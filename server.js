@@ -1,0 +1,2150 @@
+const fs = require('fs');
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const path = require('path');
+const crypto = require('crypto');
+const cors = require('cors');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const { Server } = require('socket.io');
+const { readDb, writeDb, initDb, flushDbToSupabase, getPersistenceStatus, makeFourSeats } = require('./db');
+const ent = require('./entitlements');
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+const server = http.createServer(app);
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || false;
+const io = new Server(server, { cors: { origin: ALLOWED_ORIGIN || '*' } });
+
+const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(48).toString('hex');
+
+// Security Headers (Clickjacking, MIME-sniffing, Referrer)
+app.use((req, res, next) => {
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+app.use(cors(ALLOWED_ORIGIN ? { origin: ALLOWED_ORIGIN, credentials: true } : {}));
+app.use(express.json({ limit: '5mb', verify: (req, res, buf) => { req.rawBody = buf.toString('utf8'); } }));
+
+// Brute-Force Lockout for MPIN Login (5 failed attempts -> 15 min lockout)
+const loginAttempts = new Map();
+const MAX_LOGIN_FAILS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000;
+function checkLoginLock(key) {
+  const rec = loginAttempts.get(key);
+  if (!rec) return { locked: false };
+  if (rec.lockedUntil && Date.now() < rec.lockedUntil) {
+    return { locked: true, retryAfterSec: Math.ceil((rec.lockedUntil - Date.now()) / 1000) };
+  }
+  if (rec.lockedUntil && Date.now() >= rec.lockedUntil) {
+    loginAttempts.delete(key);
+  }
+  return { locked: false };
+}
+function recordLoginFail(key) {
+  const rec = loginAttempts.get(key) || { count: 0, lockedUntil: null };
+  rec.count += 1;
+  if (rec.count >= MAX_LOGIN_FAILS) rec.lockedUntil = Date.now() + LOCKOUT_MS;
+  loginAttempts.set(key, rec);
+}
+function clearLoginFail(key) {
+  loginAttempts.delete(key);
+}
+app.use(express.static(path.join(__dirname, 'public')));
+app.get([
+  '/superadmin', '/about', '/privacy-policy', '/refund-policy', '/terms-and-conditions',
+  '/cookie-policy', '/data-policy', '/delivery-policy', '/contact', '/grievance',
+  '/partner-support', '/faq', '/pricing', '/store/:slug'
+], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
+function authMiddleware(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!token) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded.tokenScope === 'CUSTOMER') {
+      return res.status(403).json({ error: 'Customer accounts cannot access restaurant or admin endpoints.' });
+    }
+    req.user = decoded;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
+}
+
+function customerAuthMiddleware(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!token) return res.status(401).json({ error: 'Customer login required' });
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded.tokenScope !== 'CUSTOMER' || !decoded.customerId) {
+      return res.status(403).json({ error: 'Invalid customer session' });
+    }
+    req.customer = decoded;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Invalid or expired customer token' });
+  }
+}
+
+function requireSuperadmin(req, res, next) {
+  if (req.user.role !== 'Superadmin') return res.status(403).json({ error: 'Superadmin access required' });
+  next();
+}
+
+function requireFeature(featureKey) {
+  return (req, res, next) => {
+    const db = readDb();
+    const rest = db.restaurants.find(r => r.id === req.user.restId);
+    const check = ent.hasFeature(db, rest, featureKey);
+    if (!check.allowed) {
+      return res.status(403).json({
+        error: 'FEATURE_LOCKED',
+        featureKey,
+        reason: check.reason,
+        minPlan: check.minPlan || null,
+        globallyDisabled: check.globallyDisabled
+      });
+    }
+    req.db = db;
+    req.rest = rest;
+    next();
+  };
+}
+
+// 1. Email Code Auth (Sender: patner@getfood.store)
+
+// Email Verification Code Store (Sender: patner@getfood.store)
+const emailOtpStore = new Map();
+const SMTP_FROM = process.env.SMTP_FROM || 'patner@getfood.store';
+
+app.post('/api/auth/send-code', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ error: 'Valid email address is required' });
+  }
+  const code = String(crypto.randomInt(100000, 999999));
+  emailOtpStore.set(email, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
+  if (process.env.SMTP_HOST && process.env.SMTP_PASS) {
+    try {
+      const nodemailer = require('nodemailer');
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT || 587),
+        secure: Number(process.env.SMTP_PORT || 587) === 465,
+        auth: { user: process.env.SMTP_USER || SMTP_FROM, pass: process.env.SMTP_PASS }
+      });
+      await transporter.sendMail({
+        from: `"FitLite.pro" <${SMTP_FROM}>`,
+        to: email,
+        subject: 'Your FitLite.pro Login Verification Code',
+        text: `Your 6-digit FitLite.pro verification code is: ${code}. Valid for 10 minutes.`
+      });
+    } catch (err) {
+      return res.status(500).json({ error: 'Failed to send verification email' });
+    }
+  } else {
+    console.log(`[FitLite Email OTP from ${SMTP_FROM}] ${email} -> ${code}`);
+  }
+  res.json({ ok: true, from: SMTP_FROM });
+});
+
+app.post('/api/auth/verify-code', (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const code = String(req.body?.code || '').trim();
+  const lockKey = `${req.ip}:${email}`;
+  const lock = checkLoginLock(lockKey);
+  if (lock.locked) {
+    return res.status(429).json({ error: `Too many failed attempts. Try again in ${Math.ceil(lock.retryAfterSec / 60)} min.` });
+  }
+  const rec = emailOtpStore.get(email);
+  if (!rec || Date.now() > rec.expiresAt || rec.code !== code) {
+    recordLoginFail(lockKey);
+    return res.status(401).json({ error: 'Invalid or expired verification code' });
+  }
+  emailOtpStore.delete(email);
+  clearLoginFail(lockKey);
+  const db = readDb();
+  const user = db.staff.find(u => String(u.email || '').toLowerCase() === email) || {
+    id: 'u-' + Date.now(), restId: db.restaurants[0]?.id || 'FL-101', name: email.split('@')[0], email, mobile: '', role: 'Restaurant Owner', status: 'Active'
+  };
+  if (user.status === 'On Hold') return res.status(403).json({ error: 'Account is On Hold' });
+  const token = jwt.sign({ id: user.id, restId: user.restId, email, role: user.role, name: user.name }, JWT_SECRET, { expiresIn: '7d' });
+  res.json({ token, user: { id: user.id, restId: user.restId, name: user.name, email, role: user.role } });
+});
+
+
+app.post('/api/auth/signup', (req, res) => {
+  const name = String(req.body?.name || '').trim();
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '').trim();
+  const mobile = String(req.body?.mobile || '').trim();
+  if (!name || !email.includes('@') || password.length < 6) {
+    return res.status(400).json({ error: 'Restaurant name, valid email, and password (min 6 chars) required.' });
+  }
+  const db = readDb();
+  if (db.staff.find(u => String(u.email || '').toLowerCase() === email)) {
+    return res.status(409).json({ error: 'Email already registered.' });
+  }
+  const restId = 'FL-' + (101 + db.restaurants.length);
+  const now = new Date().toISOString();
+  const newRest = {
+    id: restId, name, city: 'Pune', address: '', mapsLink: '', mobile, email, gstin: '', upiId: '', logoDataUrl: '',
+    kycStatus: 'Pending', status: 'Active', billingType: 'Prepaid', payStatus: 'Paid', dueAmount: 0,
+    subscription: { planId: 'FREE', status: 'ACTIVE', billingCycle: 'monthly', activatedAt: now, expiresAt: null, graceUntil: null },
+    usage: { completedVisits: 0, reservedVisits: 0, cycleStart: now.slice(0, 10) },
+    customLimits: {}, restrictions: {}, overrides: {}, activeAddons: [], taxMode: 'GST_5', customGstRate: 5, billTheme: 'minimal',
+    menu: [], tables: { T1: { label: 'Table 1', seats: makeFourSeats() }, T2: { label: 'Table 2', seats: makeFourSeats() }, T3: { label: 'Table 3', seats: makeFourSeats() } },
+    waitlist: [], billHistory: []
+  };
+  const owner = {
+    id: 'u-' + Date.now(), restId, name: name + ' Owner', email, mobile,
+    mpinHash: bcrypt.hashSync(password, 10), role: 'Restaurant Owner', salary: 0, daysPresent: 0, leaves: 0, inTime: '—', outTime: '—', onDuty: false, status: 'Active'
+  };
+  db.restaurants.unshift(newRest);
+  db.staff.push(owner);
+  writeDb(db);
+  const token = jwt.sign({ id: owner.id, restId, email, role: owner.role, name: owner.name }, JWT_SECRET, { expiresIn: '7d' });
+  res.json({ ok: true, token, user: { id: owner.id, restId, name: owner.name, email, role: owner.role } });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const cleanMob = String(req.body?.email || req.body?.mobile || '').trim().toLowerCase();
+  const cleanPin = String(req.body?.password || req.body?.mpin || '').trim();
+  const lockKey = `${req.ip}:${cleanMob}`;
+  const lock = checkLoginLock(lockKey);
+  if (lock.locked) {
+    return res.status(429).json({ error: `Too many failed attempts. Try again in ${Math.ceil(lock.retryAfterSec / 60)} min.` });
+  }
+  if (!cleanMob || cleanPin.length < 4) {
+    recordLoginFail(lockKey);
+    return res.status(400).json({ error: 'Valid mobile and 4-6 digit MPIN required' });
+  }
+  const db = readDb();
+  const user = db.staff.find(u => String(u.email || '').toLowerCase() === cleanMob || u.mobile === cleanMob);
+  if (!user || !bcrypt.compareSync(cleanPin, user.mpinHash)) {
+    recordLoginFail(lockKey);
+    return res.status(401).json({ error: 'Invalid mobile or MPIN' });
+  }
+  if (user.status === 'On Hold') return res.status(403).json({ error: 'Account is On Hold' });
+  clearLoginFail(lockKey);
+
+  let activePlanId = 'FREE';
+  if (user.restId !== 'PLATFORM') {
+    const rest = db.restaurants.find(r => r.id === user.restId);
+    if (rest && (rest.status === 'Banned' || rest.status === 'Suspended')) {
+      return res.status(403).json({ error: 'Restaurant account is suspended/banned' });
+    }
+    if (rest) {
+      const sub = ent.resolveActiveSubscription(rest);
+      activePlanId = sub.planId || 'FREE';
+      if (user.role === 'CA' && !ent.hasFeature(db, rest, 'caAccess').allowed) {
+        return res.status(403).json({ error: 'CA login requires Growth, Pro Hotel, or Enterprise plan.' });
+      }
+      if (['Counter Manager', 'Waiter', 'Staff'].includes(user.role) && !ent.hasFeature(db, rest, 'staffManagement').allowed) {
+        return res.status(403).json({ error: 'Staff login requires Starter plan or higher.' });
+      }
+      writeDb(db);
+    }
+  }
+  const token = jwt.sign({ id: user.id, restId: user.restId, email: user.email || '', mobile: user.mobile || '', role: user.role, name: user.name, plan: activePlanId }, JWT_SECRET, { expiresIn: '7d' });
+  res.json({ token, user: { id: user.id, restId: user.restId, name: user.name, mobile: user.mobile, role: user.role } });
+});
+
+// 2. Tenant State + Computed Entitlements
+app.get('/api/state', authMiddleware, (req, res) => {
+  const db = readDb();
+  if (req.user.role === 'Superadmin') {
+    return res.json({
+      restaurants: db.restaurants,
+      globalFeatures: db.globalFeatures,
+      companyPayment: db.companyPayment,
+      paymentRequests: db.paymentRequests,
+      receipts: db.receipts,
+      auditLogs: db.auditLogs
+    });
+  }
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found for this account' });
+  ent.resolveActiveSubscription(rest);
+  writeDb(db);
+  const limits = ent.getEffectiveLimits(db, rest);
+  const catalog = ent.getPlanCatalog(db);
+  res.json({
+    restaurant: rest,
+    limits,
+    plansCatalog: catalog,
+    addonsCatalog: ent.ADDONS,
+    globalFeatures: db.globalFeatures,
+    companyPayment: db.companyPayment,
+    paymentRequests: db.paymentRequests.filter(p => p.restId === rest.id),
+    receipts: db.receipts.filter(r => r.restId === rest.id),
+    notifications: db.notifications.filter(n => n.restId === rest.id)
+  });
+});
+
+// 3. Protected Orders & Visit Reservation
+app.post('/api/orders/add', authMiddleware, requireFeature('counterPos'), (req, res) => {
+  const { tableKey, seatIdx, item, source } = req.body;
+  const db = req.db;
+  const rest = req.rest;
+  if (source === 'QR') {
+    const qrCheck = ent.hasFeature(db, rest, 'staticTableQr');
+    if (!qrCheck.allowed) return res.status(403).json({ error: 'FEATURE_LOCKED', featureKey: 'staticTableQr', minPlan: qrCheck.minPlan });
+  }
+  const tbl = rest.tables[tableKey];
+  const seat = tbl?.seats?.[seatIdx];
+  if (!seat) return res.status(404).json({ error: 'Table or seat not found' });
+
+  const visitCheck = ent.checkAndReserveVisit(db, rest, seat);
+  if (!visitCheck.ok) return res.status(402).json(visitCheck);
+
+  const existing = seat.items.find(i => i.id === item.id && i.source === source);
+  if (existing) existing.qty += (item.qty || 1);
+  else seat.items.push({ ...item, qty: item.qty || 1, source });
+
+  writeDb(db);
+  io.emit('state:updated', { restId: rest.id, tableKey, seatIdx });
+  res.json({ ok: true, seat, warningLevel: visitCheck.warningLevel });
+});
+
+// 4. Settle Bill (Cash & Counter UPI only; never interrupts active sessions)
+app.post('/api/bills/settle', authMiddleware, (req, res) => {
+  const { tableKey, seatIdx, method, grandTotal, taxLabel, duration } = req.body;
+  if (!['Cash', 'Counter UPI', 'Cashfree'].includes(method)) {
+    return res.status(400).json({ error: 'Allowed methods: Cash, Counter UPI, Cashfree.' });
+  }
+  const db = readDb();
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  const tbl = rest?.tables?.[tableKey];
+  const seat = tbl?.seats?.[seatIdx];
+  if (!seat || seat.items.length === 0) return res.status(400).json({ error: 'No items to settle' });
+
+  ent.completeVisit(rest, seat);
+  const now = new Date();
+  const bill = {
+    id: 'INV-' + (1049 + rest.billHistory.length),
+    date: now.toISOString().slice(0, 10),
+    time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    table: `${tbl.label} • ${seat.guest}`,
+    duration: duration || '30 min',
+    method,
+    taxLabel,
+    total: Number(grandTotal),
+    items: seat.items
+  };
+  rest.billHistory.unshift(bill);
+  seat.items = [];
+  seat.discount = 0;
+  if (tableKey !== 'ONLINE') seat.guest = `Seat ${seat.seatNo}`;
+  writeDb(db);
+  io.emit('state:updated', { restId: rest.id, tableKey, seatIdx });
+  res.json({ ok: true, bill });
+});
+
+// 5. CSV Export (Growth+ Feature)
+app.get('/api/history/export.csv', authMiddleware, requireFeature('csvExport'), (req, res) => {
+  const rest = req.rest;
+  const header = 'Bill ID,Date,Time,Table/Seat,Duration,Payment Method,Tax,Total (INR)\n';
+  const csv = header + rest.billHistory.map(r =>
+    `${r.id},${r.date},${r.time},"${r.table}",${r.duration},${r.method},${r.taxLabel},${r.total.toFixed(2)}`
+  ).join('\n');
+  res.setHeader('Content-Type', 'text/csv');
+  res.setHeader('Content-Disposition', 'attachment; filename="fitlite-sales.csv"');
+  res.send(csv);
+});
+
+// 6. Manual Subscription Payment Submission (Pending Verification)
+app.post('/api/subscriptions/pay', authMiddleware, (req, res) => {
+  const db = readDb();
+  const result = ent.submitPaymentRequest(db, req.user.restId, req.body);
+  if (!result.ok) return res.status(400).json(result);
+  writeDb(db);
+  res.json(result);
+});
+
+// 7. Super Admin Controls (Verify Payments, Global Features, Overrides, Limits)
+app.post('/api/superadmin/payments/:id/approve', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  const result = ent.approvePaymentRequest(db, req.params.id, req.body.note);
+  if (!result.ok) return res.status(400).json(result);
+  writeDb(db);
+  res.json(result);
+});
+
+app.post('/api/superadmin/payments/:id/reject', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  const result = ent.rejectPaymentRequest(db, req.params.id, req.body.reason);
+  if (!result.ok) return res.status(400).json(result);
+  writeDb(db);
+  res.json(result);
+});
+
+app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, (req, res) => {
+  const { name, city, mobile, gstin, planId, mpin, overrides, restrictions } = req.body;
+  if (!name || !/^\d{10}$/.test(String(mobile || '').trim())) {
+    return res.status(400).json({ error: 'Restaurant name and 10-digit owner mobile are required.' });
+  }
+  const cleanMpin = String(mpin || '').trim();
+  if (!/^\d{4,6}$/.test(cleanMpin)) {
+    return res.status(400).json({ error: 'Owner MPIN must be 4 to 6 digits.' });
+  }
+  const db = readDb();
+  const restId = 'FL-' + (101 + db.restaurants.length);
+  const chosenPlan = ent.PLANS[planId] ? planId : 'FREE';
+  const now = new Date();
+  const exp = new Date(now);
+  exp.setMonth(exp.getMonth() + 1);
+  const newRest = {
+    id: restId,
+    name: String(name).trim(),
+    city: String(city || 'Pune').trim(),
+    address: '',
+    mapsLink: '',
+    mobile: String(mobile).trim(),
+    email: '',
+    gstin: String(gstin || 'KYC-PENDING').trim(),
+    upiId: '',
+    logoDataUrl: '',
+    kycStatus: gstin && gstin !== 'KYC-PENDING' ? 'Verified' : 'Pending',
+    status: 'Active',
+    billingType: 'Prepaid',
+    payStatus: 'Paid',
+    dueAmount: 0,
+    subscription: {
+      planId: chosenPlan,
+      status: 'ACTIVE',
+      billingCycle: 'monthly',
+      activatedAt: now.toISOString(),
+      expiresAt: chosenPlan === 'FREE' ? null : exp.toISOString(),
+      graceUntil: null
+    },
+    usage: { completedVisits: 0, reservedVisits: 0, cycleStart: now.toISOString().slice(0, 10) },
+    customLimits: {},
+    restrictions: restrictions && typeof restrictions === 'object' ? restrictions : {},
+    overrides: overrides && typeof overrides === 'object' ? overrides : {},
+    activeAddons: [],
+    taxMode: 'GST_5',
+    customGstRate: 5,
+    billTheme: 'minimal',
+    menu: [],
+    tables: {
+      T1: { label: 'Table 1', seats: makeFourSeats() },
+      T2: { label: 'Table 2', seats: makeFourSeats() },
+      T3: { label: 'Table 3', seats: makeFourSeats() },
+      ONLINE: { label: 'Online Orders', seats: [{ seatNo: 1, guest: 'Order #101', items: [], discount: 0, visitReserved: false, visitCompleted: false }] }
+    },
+    waitlist: [],
+    billHistory: []
+  };
+  db.restaurants.unshift(newRest);
+  db.staff.push({
+    id: 'u-' + Date.now(),
+    restId,
+    name: `${newRest.name} Owner`,
+    mobile: newRest.mobile,
+    mpinHash: bcrypt.hashSync(cleanMpin, 10),
+    role: 'Restaurant Owner',
+    salary: 0,
+    daysPresent: 0,
+    leaves: 0,
+    inTime: '—',
+    outTime: '—',
+    onDuty: false,
+    status: 'Active'
+  });
+  db.auditLogs.unshift({ time: now.toISOString(), actor: 'Superadmin', action: `Created outlet ${newRest.name} (${restId}) on ${chosenPlan}` });
+  writeDb(db);
+  res.json({ ok: true, restaurant: newRest });
+});
+
+app.put('/api/superadmin/global-features', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  db.globalFeatures = { ...db.globalFeatures, ...req.body };
+  db.auditLogs.unshift({ time: new Date().toISOString(), actor: 'Superadmin', action: `Updated global features: ${JSON.stringify(db.globalFeatures)}` });
+  writeDb(db);
+  res.json({ ok: true, globalFeatures: db.globalFeatures });
+});
+
+
+// 8. Public Legal, Support & Grievance Endpoints
+app.get('/api/public/legal', (req, res) => {
+  const db = readDb();
+  res.json({ ok: true, legalSettings: db.legalSettings || {} });
+});
+
+app.post('/api/public/support', (req, res) => {
+  const { kind, name, mobile, email, restaurantName, category, subject, message, privacyAccepted } = req.body || {};
+  if (!name || !email || !message || !privacyAccepted) {
+    return res.status(400).json({ ok: false, error: 'Name, email, message, and privacy acknowledgement are required.' });
+  }
+  const db = readDb();
+  if (!Array.isArray(db.supportSubmissions)) db.supportSubmissions = [];
+  if (!Array.isArray(db.grievances)) db.grievances = [];
+  const isGrievance = kind === 'grievance' || category === 'Complaint or Grievance';
+  const refId = (isGrievance ? 'GRV-' : 'SUP-') + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + Math.floor(1000 + Math.random() * 9000);
+  const entry = {
+    refId,
+    kind: kind || 'contact',
+    name: String(name).trim(),
+    mobile: String(mobile || '').trim(),
+    email: String(email).trim(),
+    restaurantName: String(restaurantName || '').trim(),
+    category: String(category || 'General Enquiry').trim(),
+    subject: String(subject || '').trim(),
+    message: String(message).trim(),
+    status: isGrievance ? 'Acknowledged (48h SLA)' : 'Open',
+    createdAt: new Date().toISOString()
+  };
+  if (isGrievance) db.grievances.unshift(entry);
+  else db.supportSubmissions.unshift(entry);
+  writeDb(db);
+  res.json({ ok: true, refId, entry });
+});
+
+app.get('/api/public/grievance/:refId', (req, res) => {
+  const db = readDb();
+  const ref = String(req.params.refId || '').trim().toUpperCase();
+  const found = (db.grievances || []).find(g => g.refId === ref) || (db.supportSubmissions || []).find(s => s.refId === ref);
+  if (!found) return res.status(404).json({ ok: false, error: 'Reference number not found.' });
+  res.json({
+    ok: true,
+    record: {
+      refId: found.refId,
+      category: found.category,
+      status: found.status,
+      resolutionNote: found.resolutionNote || 'Received & queued for review.',
+      timeline: found.timeline || [{ time: found.createdAt, actor: 'System', status: found.status, note: 'Complaint registered' }],
+      createdAt: found.createdAt
+    }
+  });
+});
+
+app.get('/api/superadmin/grievances', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  res.json({ ok: true, items: [...(db.grievances || []), ...(db.supportSubmissions || [])] });
+});
+
+app.put('/api/superadmin/grievance/:refId', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  const ref = String(req.params.refId || '').trim().toUpperCase();
+  const item = (db.grievances || []).find(g => g.refId === ref) || (db.supportSubmissions || []).find(s => s.refId === ref);
+  if (!item) return res.status(404).json({ ok: false, error: 'Ticket/Grievance not found.' });
+  const newStatus = String(req.body?.status || item.status).trim();
+  const note = String(req.body?.note || '').trim() || `Status updated to ${newStatus}`;
+  item.status = newStatus;
+  item.resolutionNote = note;
+  item.updatedAt = new Date().toISOString();
+  if (!Array.isArray(item.timeline)) item.timeline = [];
+  item.timeline.unshift({ time: item.updatedAt, actor: 'Superadmin', status: newStatus, note });
+  db.auditLogs.unshift({ time: item.updatedAt, actor: 'Superadmin', action: `Updated ${ref} -> ${newStatus}` });
+  writeDb(db);
+  res.json({ ok: true, item });
+});
+
+app.put('/api/superadmin/legal', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  const prev = db.legalSettings || {};
+  const next = { ...prev, ...(req.body || {}) };
+  if (!Array.isArray(next.policyHistory)) next.policyHistory = prev.policyHistory || [];
+  next.policyHistory.unshift({
+    version: next.policyVersion || 'v1.0-draft',
+    date: new Date().toISOString().slice(0, 10),
+    note: req.body?.changeNote || 'Updated legal & business settings by Superadmin'
+  });
+  db.legalSettings = next;
+  db.auditLogs.unshift({ time: new Date().toISOString(), actor: 'Superadmin', action: `Updated Legal & Business Settings (${next.policyVersion})` });
+  writeDb(db);
+  res.json({ ok: true, legalSettings: db.legalSettings });
+});
+
+
+// 9. Cashfree Payment Gateway (Orders, Verification & Webhook)
+function getCashfreeConfig() {
+  const appId = (process.env.CASHFREE_APP_ID || process.env.CASHFREE_CLIENT_ID || '').trim();
+  const secretKey = (process.env.CASHFREE_SECRET_KEY || process.env.CASHFREE_CLIENT_SECRET || '').trim();
+  const env = (process.env.CASHFREE_ENV || (secretKey.includes('_test_') ? 'sandbox' : 'production')).toLowerCase() === 'sandbox' ? 'sandbox' : 'production';
+  const apiVersion = process.env.CASHFREE_API_VERSION || '2025-01-01';
+  const baseUrl = env === 'sandbox' ? 'https://sandbox.cashfree.com/pg' : 'https://api.cashfree.com/pg';
+  return { appId, secretKey, env, apiVersion, baseUrl };
+}
+
+app.post('/api/payments/cashfree/order', authMiddleware, async (req, res) => {
+  const amountInr = Number(req.body?.amount || 0);
+  const { planId, billingCycle, customerName, customerEmail, customerPhone } = req.body || {};
+  if (!amountInr || amountInr <= 0) return res.status(400).json({ error: 'Valid amount required' });
+
+  const cf = getCashfreeConfig();
+  const orderId = 'cf_ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+
+  if (!cf.appId || !cf.secretKey) {
+    return res.json({
+      ok: true,
+      mode: 'test_stub',
+      orderId,
+      paymentSessionId: 'session_stub_' + Date.now(),
+      amount: Number(amountInr.toFixed(2)),
+      currency: 'INR',
+      env: cf.env
+    });
+  }
+
+  try {
+    const db = readDb();
+    const rest = db.restaurants.find(r => r.id === req.user.restId);
+    const cleanPhone = String(customerPhone || rest?.mobile || '9999999999').replace(/\D/g, '').slice(-10) || '9999999999';
+    const cleanEmail = String(customerEmail || rest?.email || req.user.email || 'customer@getfood.store').trim();
+    const cleanName = String(customerName || rest?.name || req.user.name || 'FitLite Merchant').trim();
+    const custId = String(req.user.restId || 'cust_' + Date.now()).replace(/[^a-zA-Z0-9_-]/g, '_');
+    const origin = `${req.protocol}://${req.get('host')}`;
+
+    const r = await fetch(`${cf.baseUrl}/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-version': cf.apiVersion,
+        'x-client-id': cf.appId,
+        'x-client-secret': cf.secretKey
+      },
+      body: JSON.stringify({
+        order_id: orderId,
+        order_amount: Number(amountInr.toFixed(2)),
+        order_currency: 'INR',
+        customer_details: {
+          customer_id: custId,
+          customer_name: cleanName,
+          customer_email: cleanEmail,
+          customer_phone: cleanPhone
+        },
+        order_meta: {
+          return_url: `${origin}/?cf_order_id={order_id}&planId=${encodeURIComponent(planId || '')}&billingCycle=${encodeURIComponent(billingCycle || 'monthly')}`,
+          notify_url: `${origin}/api/webhooks/cashfree`
+        },
+        order_note: planId ? `FitLite.Pro ${planId} (${billingCycle || 'monthly'})` : 'FitLite.Pro Payment',
+        order_tags: {
+          restId: String(req.user.restId || ''),
+          planId: String(planId || ''),
+          billingCycle: String(billingCycle || 'monthly')
+        }
+      })
+    });
+
+    const data = await r.json();
+    if (!r.ok) return res.status(400).json({ error: data.message || 'Cashfree order creation failed' });
+
+    res.json({
+      ok: true,
+      orderId: data.order_id,
+      cfOrderId: data.cf_order_id,
+      paymentSessionId: data.payment_session_id,
+      amount: data.order_amount,
+      currency: data.order_currency || 'INR',
+      env: cf.env
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Cashfree connection error' });
+  }
+});
+
+app.post('/api/payments/cashfree/verify', authMiddleware, async (req, res) => {
+  const { orderId, planId, billingCycle } = req.body || {};
+  if (!orderId) return res.status(400).json({ error: 'orderId required' });
+
+  const cf = getCashfreeConfig();
+  let orderStatus = 'PAID';
+
+  if (cf.appId && cf.secretKey && !String(orderId).startsWith('cf_ord_stub_')) {
+    try {
+      const r = await fetch(`${cf.baseUrl}/orders/${encodeURIComponent(orderId)}`, {
+        method: 'GET',
+        headers: {
+          'x-api-version': cf.apiVersion,
+          'x-client-id': cf.appId,
+          'x-client-secret': cf.secretKey
+        }
+      });
+      const data = await r.json();
+      if (!r.ok) return res.status(400).json({ error: data.message || 'Cashfree verification failed' });
+      orderStatus = data.order_status;
+      if (orderStatus !== 'PAID') {
+        return res.status(400).json({ error: `Payment not completed (status: ${orderStatus})`, orderStatus });
+      }
+    } catch (err) {
+      return res.status(500).json({ error: 'Cashfree verification connection error' });
+    }
+  }
+
+  const db = readDb();
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  if (rest && planId && ent.PLANS[planId]) {
+    const now = new Date();
+    const exp = new Date(now);
+    if (billingCycle === 'yearly') exp.setFullYear(exp.getFullYear() + 1);
+    else exp.setMonth(exp.getMonth() + 1);
+    rest.subscription = {
+      planId,
+      status: 'ACTIVE',
+      billingCycle: billingCycle || 'monthly',
+      activatedAt: now.toISOString(),
+      expiresAt: planId === 'FREE' ? null : exp.toISOString(),
+      graceUntil: null,
+      paymentGateway: 'Cashfree',
+      lastOrderId: orderId
+    };
+    db.auditLogs.unshift({
+      time: now.toISOString(),
+      actor: req.user.email || 'Owner',
+      action: `Cashfree verified ${planId} (${orderId})`
+    });
+    writeDb(db);
+  }
+  res.json({ ok: true, orderId, orderStatus, gateway: 'Cashfree' });
+});
+
+app.post('/api/webhooks/cashfree', (req, res) => {
+  const cf = getCashfreeConfig();
+  const whSecret = (process.env.CASHFREE_WEBHOOK_SECRET || cf.secretKey || '').trim();
+  const sig = req.headers['x-webhook-signature'] || '';
+  const ts = req.headers['x-webhook-timestamp'] || '';
+  if (whSecret && sig && ts) {
+    const rawBody = req.rawBody || JSON.stringify(req.body || {});
+    const expected = crypto.createHmac('sha256', whSecret).update(ts + rawBody).digest('base64');
+    if (expected !== sig) return res.status(400).json({ error: 'Invalid Cashfree webhook signature' });
+  }
+  const eventType = req.body?.type || '';
+  if (eventType === 'PAYMENT_SUCCESS_WEBHOOK') {
+    const orderData = req.body?.data?.order || {};
+    const tags = orderData.order_tags || {};
+    if (tags.restId && tags.planId && ent.PLANS[tags.planId]) {
+      const db = readDb();
+      const rest = db.restaurants.find(r => r.id === tags.restId);
+      if (rest) {
+        const now = new Date();
+        const exp = new Date(now);
+        if (tags.billingCycle === 'yearly') exp.setFullYear(exp.getFullYear() + 1);
+        else exp.setMonth(exp.getMonth() + 1);
+        rest.subscription = {
+          planId: tags.planId,
+          status: 'ACTIVE',
+          billingCycle: tags.billingCycle || 'monthly',
+          activatedAt: now.toISOString(),
+          expiresAt: tags.planId === 'FREE' ? null : exp.toISOString(),
+          graceUntil: null,
+          paymentGateway: 'Cashfree',
+          lastOrderId: orderData.order_id
+        };
+        db.auditLogs.unshift({
+          time: now.toISOString(),
+          actor: 'Cashfree Webhook',
+          action: `Cashfree webhook activated ${tags.planId} (${orderData.order_id || ''})`
+        });
+        writeDb(db);
+      }
+    }
+  }
+  res.json({ ok: true });
+});
+
+
+// 10. RESTAURANT ONLINE STORE & CUSTOMER ACCOUNT SYSTEM (Multi-Tenant Subdomains)
+const RESERVED_STORE_SLUGS = new Set([
+  'www', 'pos', 'app', 'api', 'admin', 'superadmin', 'mail', 'smtp', 'imap', 'pop',
+  'ftp', 'cdn', 'static', 'assets', 'blog', 'docs', 'help', 'support', 'status',
+  'billing', 'pay', 'payments', 'auth', 'login', 'signup', 'getfood', 'fitlite',
+  'test', 'staging', 'dev', 'sandbox', 'ns1', 'ns2', 'localhost', 'root'
+]);
+
+function normalizeSlug(raw) {
+  return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+function validateStoreSlug(rawSlug, db, excludeRestId) {
+  const slug = normalizeSlug(rawSlug);
+  if (!slug || slug.length < 3 || slug.length > 50) {
+    return { ok: false, error: 'Store slug must be 3 to 50 characters (lowercase letters, numbers, hyphens).' };
+  }
+  if (!/^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])$/.test(slug) || slug.includes('--')) {
+    return { ok: false, error: 'Invalid slug format. Use lowercase letters, numbers, and single hyphens.' };
+  }
+  if (RESERVED_STORE_SLUGS.has(slug)) {
+    return { ok: false, error: `Subdomain "${slug}" is reserved and cannot be used.` };
+  }
+  const conflict = (db.restaurants || []).find(r => r.slug === slug && r.id !== excludeRestId);
+  if (conflict) {
+    return { ok: false, error: `Subdomain "${slug}.pos.getfood.store" is already taken.` };
+  }
+  return { ok: true, slug };
+}
+
+function extractSubdomainSlug(req) {
+  const explicit = req.query?.slug || req.params?.slug || req.body?.storeSlug || req.headers['x-store-slug'];
+  if (explicit) return normalizeSlug(explicit);
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(':')[0].trim().toLowerCase();
+  if (!rawHost) return '';
+  if (rawHost.endsWith('.pos.getfood.store')) {
+    const sub = rawHost.slice(0, -'.pos.getfood.store'.length);
+    return sub && !sub.includes('.') ? sub : '';
+  }
+  if (rawHost.endsWith('.localhost')) {
+    const sub = rawHost.slice(0, -'.localhost'.length);
+    return sub && !sub.includes('.') ? sub : '';
+  }
+  return '';
+}
+
+function resolveStoreTenant(req, db) {
+  const slug = extractSubdomainSlug(req);
+  if (!slug) return { ok: false, status: 400, error: 'Store subdomain or slug is required.' };
+  if (RESERVED_STORE_SLUGS.has(slug)) return { ok: false, status: 404, error: 'Reserved subdomain.' };
+  const rest = (db.restaurants || []).find(r => r.slug === slug);
+  if (!rest) return { ok: false, status: 404, error: 'Restaurant store not found.' };
+  return { ok: true, slug, rest };
+}
+
+function normalizeCustomerMobile(raw) {
+  let digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  if (!/^[6-9]\d{9}$/.test(digits)) return null;
+  return '+91' + digits;
+}
+
+function hasSmsOtpProvider() {
+  const provider = String(process.env.SMS_OTP_PROVIDER || '').trim().toLowerCase();
+  if (provider === 'test_mock' && process.env.NODE_ENV === 'test') return true;
+  if (provider === 'msg91' && process.env.MSG91_AUTH_KEY) return true;
+  if (provider === 'twilio' && process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) return true;
+  return false;
+}
+
+const customerOtpStore = new Map();
+const customerLoginAttempts = new Map();
+
+function getTaxRateFromRest(rest) {
+  const m = rest.taxMode || 'GST_5';
+  if (m === 'NON_GST') return 0;
+  if (m === 'GST_12') return 12;
+  if (m === 'GST_18') return 18;
+  if (m === 'CUSTOM') return Number(rest.customGstRate || 0);
+  return 5;
+}
+
+function sanitizePublicStore(db, rest) {
+  ent.resolveActiveSubscription(rest);
+  const feat = ent.hasFeature(db, rest, 'onlineOrdering');
+  const limits = ent.getEffectiveLimits(db, rest);
+  const used = Number(rest.usage?.completedVisits || 0);
+  const withinLimit = limits.monthlyVisits === Infinity || used < limits.monthlyVisits;
+  const sc = rest.storeConfig || {};
+  const orderingAllowed = feat.allowed && withinLimit && !sc.temporaryPaused && rest.status === 'Active';
+  let pauseReason = '';
+  if (!feat.allowed) pauseReason = feat.reason === 'SUBSCRIPTION_EXPIRED' ? 'Store online ordering is temporarily unavailable (subscription expired).' : 'Online ordering is not active on this plan.';
+  else if (!withinLimit) pauseReason = 'Monthly order limit reached for this restaurant.';
+  else if (sc.temporaryPaused) pauseReason = 'Restaurant has temporarily paused online ordering.';
+
+  return {
+    restId: rest.id,
+    slug: rest.slug,
+    storeUrl: `https://${rest.slug}.pos.getfood.store`,
+    name: sc.storeName || rest.name,
+    description: sc.description || '',
+    logoUrl: sc.logoUrl || rest.logoDataUrl || '',
+    coverImageUrl: sc.coverImageUrl || '',
+    address: sc.address || rest.address || '',
+    mapsLink: rest.mapsLink || '',
+    contactPhone: sc.contactPhone || rest.mobile || '',
+    contactEmail: sc.contactEmail || rest.email || '',
+    openTime: sc.openTime || '09:00',
+    closeTime: sc.closeTime || '23:00',
+    deliveryEnabled: sc.deliveryEnabled !== false,
+    takeawayEnabled: sc.takeawayEnabled !== false,
+    deliveryRadiusKm: Number(sc.deliveryRadiusKm ?? 6),
+    deliveryCharge: Number(sc.deliveryCharge ?? 30),
+    freeDeliveryAbove: Number(sc.freeDeliveryAbove ?? 499),
+    minOrderAmount: Number(sc.minOrderAmount ?? 0),
+    prepTimeMins: Number(sc.prepTimeMins ?? 25),
+    taxRate: getTaxRateFromRest(rest),
+    taxMode: rest.taxMode || 'GST_5',
+    upiId: rest.upiId || '',
+    paymentMethods: {
+      cod: sc.paymentMethods?.cod !== false,
+      payAtCounter: sc.paymentMethods?.payAtCounter !== false,
+      upi: false,
+      upiComingSoon: true,
+      onlineGateway: false
+    },
+    orderingAllowed,
+    pauseReason,
+    menu: (rest.menu || []).filter(m => m.available !== false).map(m => ({
+      id: m.id, name: m.name, desc: m.desc, price: Number(m.price), cat: m.cat, veg: !!m.veg, imageUrl: m.imageUrl || ''
+    }))
+  };
+}
+
+// Socket.IO tenant room join
+io.on('connection', (socket) => {
+  socket.on('join_restaurant', (restId) => {
+    if (restId && typeof restId === 'string') socket.join(`rest_${restId}`);
+  });
+});
+
+// Public Storefront Endpoint (Hostname or ?slug= tenant isolated)
+app.get('/api/public/store', (req, res) => {
+  const db = readDb();
+  const resolved = resolveStoreTenant(req, db);
+  if (!resolved.ok) return res.status(resolved.status).json({ error: resolved.error });
+  const rest = resolved.rest;
+  if (rest.status === 'Banned' || rest.status === 'Suspended') {
+    return res.status(403).json({ error: 'This restaurant store is currently suspended.' });
+  }
+  if (!rest.storeConfig?.published) {
+    return res.status(404).json({ error: 'This restaurant store is not published yet.' });
+  }
+  return res.json({ ok: true, store: sanitizePublicStore(db, rest) });
+});
+
+// Preserve existing Dine-In Table QR Ordering (No mandatory customer registration)
+app.post('/api/public/qr-order', (req, res) => {
+  const { restId, slug, tableKey, seatIdx, items, guestName } = req.body || {};
+  const db = readDb();
+  const rest = db.restaurants.find(r => (restId && r.id === restId) || (slug && r.slug === normalizeSlug(slug)));
+  if (!rest || rest.status !== 'Active') return res.status(404).json({ error: 'Restaurant not available' });
+  const table = rest.tables?.[tableKey || 'T1'];
+  if (!table) return res.status(400).json({ error: 'Invalid table' });
+  const seat = table.seats?.[Number(seatIdx || 0)];
+  if (!seat) return res.status(400).json({ error: 'Invalid seat' });
+  const added = [];
+  (Array.isArray(items) ? items : []).forEach(reqItem => {
+    const m = (rest.menu || []).find(x => x.id === reqItem.id && x.available !== false);
+    const qty = Math.max(1, Math.min(50, Number(reqItem.qty || 1)));
+    if (m) {
+      const existing = seat.items.find(i => i.id === m.id && i.source === 'QR');
+      if (existing) existing.qty += qty;
+      else seat.items.push({ id: m.id, name: m.name, price: Number(m.price), qty, source: 'QR' });
+      added.push({ id: m.id, name: m.name, qty, price: Number(m.price) });
+    }
+  });
+  if (!added.length) return res.status(400).json({ error: 'No valid available menu items selected' });
+  if (guestName) seat.guest = String(guestName).slice(0, 40);
+  writeDb(db);
+  io.to(`rest_${rest.id}`).emit('dinein_qr_order', { restId: rest.id, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), added });
+  res.json({ ok: true, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), added });
+});
+
+// Restaurant Store Builder Endpoints (Strictly scoped to req.user.restId)
+app.get('/api/store/config', authMiddleware, (req, res) => {
+  const db = readDb();
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+  ent.resolveActiveSubscription(rest);
+  const feat = ent.hasFeature(db, rest, 'onlineOrdering');
+  const limits = ent.getEffectiveLimits(db, rest);
+  res.json({
+    ok: true,
+    entitlement: feat,
+    usage: { completedVisits: rest.usage?.completedVisits || 0, monthlyLimit: limits.monthlyVisits },
+    slug: rest.slug,
+    storeUrl: `https://${rest.slug}.pos.getfood.store`,
+    storeConfig: rest.storeConfig,
+    menu: rest.menu
+  });
+});
+
+app.put('/api/store/config', authMiddleware, requireFeature('onlineOrdering'), (req, res) => {
+  const db = req.db;
+  const rest = req.rest;
+  const body = req.body || {};
+
+  if (body.slug !== undefined && normalizeSlug(body.slug) !== rest.slug) {
+    const check = validateStoreSlug(body.slug, db, rest.id);
+    if (!check.ok) return res.status(400).json({ error: check.error });
+    rest.slug = check.slug;
+  }
+
+  const sc = rest.storeConfig || {};
+  const strFields = ['storeName', 'description', 'logoUrl', 'coverImageUrl', 'openTime', 'closeTime', 'contactPhone', 'contactEmail', 'address'];
+  strFields.forEach(k => {
+    if (body[k] !== undefined) sc[k] = String(body[k]).trim().slice(0, 500);
+  });
+  if (body.published !== undefined) sc.published = !!body.published;
+  if (body.temporaryPaused !== undefined) sc.temporaryPaused = !!body.temporaryPaused;
+  if (body.deliveryEnabled !== undefined) sc.deliveryEnabled = !!body.deliveryEnabled;
+  if (body.takeawayEnabled !== undefined) sc.takeawayEnabled = !!body.takeawayEnabled;
+  if (body.deliveryRadiusKm !== undefined) sc.deliveryRadiusKm = Math.max(0, Number(body.deliveryRadiusKm) || 0);
+  if (body.deliveryCharge !== undefined) sc.deliveryCharge = Math.max(0, Number(body.deliveryCharge) || 0);
+  if (body.freeDeliveryAbove !== undefined) sc.freeDeliveryAbove = Math.max(0, Number(body.freeDeliveryAbove) || 0);
+  if (body.minOrderAmount !== undefined) sc.minOrderAmount = Math.max(0, Number(body.minOrderAmount) || 0);
+  if (body.prepTimeMins !== undefined) sc.prepTimeMins = Math.max(5, Number(body.prepTimeMins) || 25);
+  if (body.paymentMethods && typeof body.paymentMethods === 'object') {
+    sc.paymentMethods = {
+      cod: body.paymentMethods.cod !== false,
+      payAtCounter: body.paymentMethods.payAtCounter !== false,
+      upi: false,
+      onlineGateway: false // Disabled until properly configured and approved
+    };
+  }
+  rest.storeConfig = sc;
+  writeDb(db);
+  res.json({ ok: true, slug: rest.slug, storeUrl: `https://${rest.slug}.pos.getfood.store`, storeConfig: rest.storeConfig });
+});
+
+app.put('/api/store/menu', authMiddleware, (req, res) => {
+  const db = readDb();
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+  const incoming = Array.isArray(req.body?.menu) ? req.body.menu : null;
+  if (!incoming) return res.status(400).json({ error: 'menu array required' });
+  rest.menu = incoming.map((m, idx) => ({
+    id: String(m.id || ('m_' + (Date.now() + idx))),
+    name: String(m.name || 'Item').trim().slice(0, 120),
+    desc: String(m.desc || '').trim().slice(0, 300),
+    price: Math.max(1, Number(m.price) || 1),
+    cat: String(m.cat || 'Main Course').trim().slice(0, 60),
+    veg: m.veg !== false,
+    available: m.available !== false,
+    imageUrl: String(m.imageUrl || '').trim().slice(0, 500)
+  }));
+  writeDb(db);
+  res.json({ ok: true, menu: rest.menu });
+});
+
+app.get('/api/store/orders', authMiddleware, (req, res) => {
+  const db = readDb();
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+  res.json({ ok: true, orders: rest.onlineOrders || [] });
+});
+
+const VALID_ONLINE_STATUSES = [
+  'New Order', 'Accepted', 'Preparing', 'Ready', 'Out for Delivery',
+  'Delivered', 'Completed', 'Rejected', 'Cancelled'
+];
+
+app.patch('/api/store/orders/:orderId/status', authMiddleware, (req, res) => {
+  const { status, paymentVerified } = req.body || {};
+  if (!VALID_ONLINE_STATUSES.includes(status)) {
+    return res.status(400).json({ error: 'Invalid order status' });
+  }
+  const db = readDb();
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+  const order = (rest.onlineOrders || []).find(o => o.id === req.params.orderId);
+  if (!order) return res.status(404).json({ error: 'Order not found for this restaurant' });
+
+  // Note: Existing accepted orders can be completed even if subscription later expired
+  order.status = status;
+  order.updatedAt = new Date().toISOString();
+  order.statusHistory = order.statusHistory || [];
+  order.statusHistory.push({ status, at: order.updatedAt, by: req.user.name || req.user.role });
+
+  if (status === 'Accepted' && rest.tables?.ONLINE?.seats?.[0]) {
+    order.items.forEach(it => {
+      const existing = rest.tables.ONLINE.seats[0].items.find(x => x.id === it.id && x.orderId === order.id);
+      if (!existing) {
+        rest.tables.ONLINE.seats[0].items.push({ id: it.id, orderId: order.id, name: `${it.name} (${order.id})`, price: it.unitPrice, qty: it.qty, source: 'ONLINE' });
+      }
+    });
+  }
+
+  if ((status === 'Delivered' || status === 'Completed') && !order.syncedToHistory) {
+    if (paymentVerified === true || order.paymentMethod === 'Cash on Delivery' || order.paymentMethod === 'Pay at Counter') {
+      order.paymentStatus = 'Paid';
+    }
+    rest.billHistory.unshift({
+      id: order.billNo || ('INV-' + order.id),
+      orderId: order.id,
+      date: new Date().toISOString().slice(0, 10),
+      time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+      table: `Online (${order.orderType})`,
+      duration: order.orderType,
+      method: order.paymentMethod,
+      taxLabel: order.taxMode === 'NON_GST' ? 'Non-GST' : `${order.taxRate}% GST`,
+      total: order.grandTotal,
+      items: order.items.map(it => ({ name: it.name, qty: it.qty, price: it.unitPrice }))
+    });
+    // Decrement mapped inventory items if configured
+    (rest.inventory || []).forEach(inv => {
+      order.items.forEach(it => {
+        if (Array.isArray(inv.menuIds) && inv.menuIds.includes(it.id)) {
+          inv.stock = Math.max(0, Number(inv.stock || 0) - Number(it.qty || 1));
+        }
+      });
+    });
+    order.syncedToHistory = true;
+  }
+
+  writeDb(db);
+  io.to(`rest_${rest.id}`).emit('online_order_updated', { restId: rest.id, orderId: order.id, status: order.status });
+  res.json({ ok: true, order });
+});
+
+// Separate Customer Auth System (Mobile +91 + 6-digit MPIN)
+app.post('/api/customer/auth/register', (req, res) => {
+  const { fullName, mobile, mpin, confirmMpin, acceptedTerms } = req.body || {};
+  const name = String(fullName || '').trim();
+  const normMobile = normalizeCustomerMobile(mobile);
+  if (!name || name.length < 2) return res.status(400).json({ error: 'Full name is required.' });
+  if (!normMobile) return res.status(400).json({ error: 'Valid +91 10-digit Indian mobile number is required.' });
+  if (!/^\d{6}$/.test(String(mpin || ''))) return res.status(400).json({ error: 'Six-digit numeric MPIN is required.' });
+  if (String(mpin) !== String(confirmMpin || '')) return res.status(400).json({ error: 'MPIN and Confirm MPIN do not match.' });
+  if (acceptedTerms !== true) return res.status(400).json({ error: 'You must accept the Terms & Conditions and Privacy Policy.' });
+
+  const db = readDb();
+  const existing = (db.customers || []).find(c => c.mobile === normMobile);
+  if (existing && existing.mobileVerified) {
+    return res.status(409).json({ error: 'Mobile number already registered. Please login with your MPIN.' });
+  }
+
+  const mpinHash = bcrypt.hashSync(String(mpin), 10);
+  const cust = existing || {
+    id: 'cust_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    mobile: normMobile,
+    addresses: [],
+    createdAt: new Date().toISOString()
+  };
+  cust.fullName = name;
+  cust.mpinHash = mpinHash;
+  cust.acceptedTerms = true;
+  cust.mobileVerified = false;
+  cust.status = 'PENDING_VERIFICATION';
+  if (!existing) db.customers.push(cust);
+  writeDb(db);
+
+  if (!hasSmsOtpProvider()) {
+    return res.status(202).json({
+      ok: false,
+      verificationRequired: true,
+      smsDependencyMissing: true,
+      mobile: normMobile,
+      message: 'Account created in pending verification state. Mobile OTP verification requires an owner-approved SMS gateway (configure SMS_OTP_PROVIDER in .env). Verification cannot be bypassed.'
+    });
+  }
+
+  const otp = String(crypto.randomInt(100000, 999999));
+  customerOtpStore.set(normMobile, { otp, purpose: 'VERIFY', expiresAt: Date.now() + 10 * 60 * 1000 });
+  return res.status(201).json({
+    ok: true,
+    verificationRequired: true,
+    mobile: normMobile,
+    message: 'OTP sent to your +91 mobile number for account activation.',
+    ...(process.env.NODE_ENV === 'test' ? { testOtp: otp } : {})
+  });
+});
+
+app.post('/api/customer/auth/send-otp', (req, res) => {
+  const normMobile = normalizeCustomerMobile(req.body?.mobile);
+  const purpose = req.body?.purpose === 'RESET_MPIN' ? 'RESET_MPIN' : 'VERIFY';
+  if (!normMobile) return res.status(400).json({ error: 'Valid +91 mobile number required.' });
+  if (!hasSmsOtpProvider()) {
+    return res.status(503).json({
+      ok: false,
+      smsDependencyMissing: true,
+      error: 'Mobile OTP service unavailable: Owner-approved SMS gateway (SMS_OTP_PROVIDER) is not configured.'
+    });
+  }
+  const db = readDb();
+  const cust = (db.customers || []).find(c => c.mobile === normMobile);
+  if (!cust) return res.status(404).json({ error: 'Customer account not found.' });
+  const otp = String(crypto.randomInt(100000, 999999));
+  customerOtpStore.set(normMobile, { otp, purpose, expiresAt: Date.now() + 10 * 60 * 1000 });
+  res.json({ ok: true, message: 'OTP dispatched.', ...(process.env.NODE_ENV === 'test' ? { testOtp: otp } : {}) });
+});
+
+app.post('/api/customer/auth/verify-otp', (req, res) => {
+  const normMobile = normalizeCustomerMobile(req.body?.mobile);
+  const otp = String(req.body?.otp || '').trim();
+  if (!normMobile || !otp) return res.status(400).json({ error: 'Mobile and OTP required.' });
+  if (!hasSmsOtpProvider()) {
+    return res.status(503).json({
+      ok: false,
+      smsDependencyMissing: true,
+      error: 'Mobile OTP verification requires an owner-approved SMS gateway (SMS_OTP_PROVIDER).'
+    });
+  }
+  const rec = customerOtpStore.get(normMobile);
+  if (!rec || rec.expiresAt < Date.now() || rec.otp !== otp) {
+    return res.status(400).json({ error: 'Invalid or expired OTP.' });
+  }
+  customerOtpStore.delete(normMobile);
+  const db = readDb();
+  const cust = (db.customers || []).find(c => c.mobile === normMobile);
+  if (!cust) return res.status(404).json({ error: 'Customer not found.' });
+  cust.mobileVerified = true;
+  cust.status = 'ACTIVE';
+  writeDb(db);
+  const token = jwt.sign({ tokenScope: 'CUSTOMER', customerId: cust.id, mobile: cust.mobile, fullName: cust.fullName }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ ok: true, token, customer: { id: cust.id, fullName: cust.fullName, mobile: cust.mobile, addresses: cust.addresses || [] } });
+});
+
+app.post('/api/customer/auth/login', (req, res) => {
+  const normMobile = normalizeCustomerMobile(req.body?.mobile);
+  const mpin = String(req.body?.mpin || '');
+  if (!normMobile || !/^\d{6}$/.test(mpin)) {
+    return res.status(400).json({ error: 'Valid +91 mobile number and 6-digit MPIN required.' });
+  }
+  const lockKey = 'cust_' + normMobile;
+  const lock = checkLoginLock(lockKey);
+  if (lock.locked) {
+    return res.status(429).json({ error: `Too many failed MPIN attempts. Try again in ${Math.ceil((lock.retryAfterSec || 900) / 60)} minute(s).` });
+  }
+  const db = readDb();
+  const cust = (db.customers || []).find(c => c.mobile === normMobile);
+  if (!cust) {
+    recordLoginFail(lockKey);
+    const left = Math.max(0, MAX_LOGIN_FAILS - (loginAttempts.get(lockKey)?.count || 0));
+    return res.status(401).json({ error: `Invalid mobile number or MPIN (${left} attempts left).` });
+  }
+  if (!cust.mobileVerified) {
+    return res.status(403).json({
+      error: 'Mobile number is not verified yet. Complete OTP verification first.',
+      verificationRequired: true,
+      smsDependencyMissing: !hasSmsOtpProvider()
+    });
+  }
+  if (!bcrypt.compareSync(mpin, cust.mpinHash)) {
+    recordLoginFail(lockKey);
+    const left = Math.max(0, MAX_LOGIN_FAILS - (loginAttempts.get(lockKey)?.count || 0));
+    return res.status(401).json({ error: `Invalid mobile number or MPIN (${left} attempts left).` });
+  }
+  loginAttempts.delete(lockKey);
+  const token = jwt.sign({ tokenScope: 'CUSTOMER', customerId: cust.id, mobile: cust.mobile, fullName: cust.fullName }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ ok: true, token, customer: { id: cust.id, fullName: cust.fullName, mobile: cust.mobile, addresses: cust.addresses || [] } });
+});
+
+app.post('/api/customer/auth/reset-mpin', (req, res) => {
+  const normMobile = normalizeCustomerMobile(req.body?.mobile);
+  const otp = String(req.body?.otp || '').trim();
+  const newMpin = String(req.body?.newMpin || '');
+  const confirmMpin = String(req.body?.confirmMpin || '');
+  if (!normMobile) return res.status(400).json({ error: 'Valid +91 mobile number required.' });
+  if (!hasSmsOtpProvider()) {
+    return res.status(503).json({ ok: false, smsDependencyMissing: true, error: 'MPIN reset requires verified mobile OTP via an owner-approved SMS gateway.' });
+  }
+  const rec = customerOtpStore.get(normMobile);
+  if (!rec || rec.expiresAt < Date.now() || rec.otp !== otp) {
+    return res.status(400).json({ error: 'Invalid or expired OTP.' });
+  }
+  if (!/^\d{6}$/.test(newMpin) || newMpin !== confirmMpin) {
+    return res.status(400).json({ error: 'New MPIN must be 6 digits and match confirmation.' });
+  }
+  const db = readDb();
+  const cust = (db.customers || []).find(c => c.mobile === normMobile);
+  if (!cust) return res.status(404).json({ error: 'Customer not found.' });
+  customerOtpStore.delete(normMobile);
+  cust.mpinHash = bcrypt.hashSync(newMpin, 10);
+  loginAttempts.delete('cust_' + normMobile);
+  writeDb(db);
+  res.json({ ok: true, message: 'MPIN reset successfully. You can now login.' });
+});
+
+// Customer Dashboard Endpoints (Strictly isolated to req.customer.customerId)
+app.get('/api/customer/me', customerAuthMiddleware, (req, res) => {
+  const db = readDb();
+  const cust = (db.customers || []).find(c => c.id === req.customer.customerId);
+  if (!cust) return res.status(404).json({ error: 'Customer not found' });
+  res.json({ ok: true, customer: { id: cust.id, fullName: cust.fullName, mobile: cust.mobile, addresses: cust.addresses || [] } });
+});
+
+app.put('/api/customer/me', customerAuthMiddleware, (req, res) => {
+  const db = readDb();
+  const cust = (db.customers || []).find(c => c.id === req.customer.customerId);
+  if (!cust) return res.status(404).json({ error: 'Customer not found' });
+  if (req.body?.fullName) cust.fullName = String(req.body.fullName).trim().slice(0, 80);
+  if (Array.isArray(req.body?.addresses)) {
+    cust.addresses = req.body.addresses.slice(0, 10).map((a, i) => ({
+      id: String(a.id || ('addr_' + (i + 1))),
+      label: String(a.label || 'Home').slice(0, 30),
+      line: String(a.line || '').trim().slice(0, 250)
+    })).filter(a => a.line.length >= 4);
+  }
+  writeDb(db);
+  res.json({ ok: true, customer: { id: cust.id, fullName: cust.fullName, mobile: cust.mobile, addresses: cust.addresses || [] } });
+});
+
+app.get('/api/customer/orders', customerAuthMiddleware, (req, res) => {
+  const db = readDb();
+  const filterSlug = req.query?.slug ? normalizeSlug(req.query.slug) : '';
+  const orders = [];
+  (db.restaurants || []).forEach(r => {
+    if (filterSlug && r.slug !== filterSlug) return;
+    (r.onlineOrders || []).forEach(o => {
+      if (o.customerId === req.customer.customerId) {
+        orders.push({ ...o, storeName: r.storeConfig?.storeName || r.name, storeSlug: r.slug });
+      }
+    });
+  });
+  orders.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  res.json({ ok: true, orders });
+});
+
+app.get('/api/customer/orders/:orderId', customerAuthMiddleware, (req, res) => {
+  const db = readDb();
+  for (const r of (db.restaurants || [])) {
+    const ord = (r.onlineOrders || []).find(o => o.id === req.params.orderId);
+    if (ord) {
+      if (ord.customerId !== req.customer.customerId) {
+        return res.status(403).json({ error: 'Access denied: order belongs to another customer.' });
+      }
+      return res.json({ ok: true, order: { ...ord, storeName: r.storeConfig?.storeName || r.name, storeSlug: r.slug } });
+    }
+  }
+  return res.status(404).json({ error: 'Order not found' });
+});
+
+app.get('/api/customer/orders/:orderId/bill', customerAuthMiddleware, (req, res) => {
+  const db = readDb();
+  for (const r of (db.restaurants || [])) {
+    const ord = (r.onlineOrders || []).find(o => o.id === req.params.orderId);
+    if (ord) {
+      if (ord.customerId !== req.customer.customerId) {
+        return res.status(403).json({ error: 'Access denied: bill belongs to another customer.' });
+      }
+      return res.json({
+        ok: true,
+        bill: {
+          billNo: ord.billNo || ('INV-' + ord.id),
+          orderId: ord.id,
+          restaurantName: r.storeConfig?.storeName || r.name,
+          restaurantAddress: r.storeConfig?.address || r.address,
+          gstin: r.gstin || '',
+          customerName: ord.customerName,
+          customerMobile: ord.customerMobile,
+          orderType: ord.orderType,
+          items: ord.items,
+          subtotal: ord.subtotal,
+          gstAmount: ord.gstAmount,
+          taxRate: ord.taxRate,
+          deliveryCharge: ord.deliveryCharge,
+          discount: ord.discount,
+          grandTotal: ord.grandTotal,
+          paymentMethod: ord.paymentMethod,
+          paymentStatus: ord.paymentStatus,
+          createdAt: ord.createdAt
+        }
+      });
+    }
+  }
+  return res.status(404).json({ error: 'Bill not found' });
+});
+
+app.post('/api/customer/orders', customerAuthMiddleware, (req, res) => {
+  const db = readDb();
+  const resolved = resolveStoreTenant(req, db);
+  if (!resolved.ok) return res.status(resolved.status).json({ error: resolved.error });
+  const rest = resolved.rest;
+
+  if (rest.status !== 'Active') return res.status(403).json({ error: 'Restaurant is suspended or inactive.' });
+  if (!rest.storeConfig?.published) return res.status(404).json({ error: 'Store is not published.' });
+  if (rest.storeConfig?.temporaryPaused) return res.status(403).json({ error: 'Restaurant has temporarily paused online ordering.' });
+
+  ent.resolveActiveSubscription(rest);
+  const feat = ent.hasFeature(db, rest, 'onlineOrdering');
+  if (!feat.allowed) {
+    return res.status(403).json({
+      error: feat.reason === 'SUBSCRIPTION_EXPIRED'
+        ? 'Online ordering disabled: restaurant subscription has expired.'
+        : 'Online ordering requires Growth, Pro Hotel, or Enterprise plan.',
+      reason: feat.reason
+    });
+  }
+
+  const limits = ent.getEffectiveLimits(db, rest);
+  const used = Number(rest.usage?.completedVisits || 0);
+  if (limits.monthlyVisits !== Infinity && used >= limits.monthlyVisits) {
+    return res.status(403).json({ error: 'LIMIT_EXCEEDED: Monthly visit allowance reached for this restaurant.' });
+  }
+
+  const cust = (db.customers || []).find(c => c.id === req.customer.customerId);
+  if (!cust || !cust.mobileVerified) return res.status(403).json({ error: 'Verified customer account required.' });
+
+  const { items, orderType, deliveryAddress, paymentMethod, notes } = req.body || {};
+  const type = orderType === 'Takeaway' ? 'Takeaway' : 'Delivery';
+  const sc = rest.storeConfig || {};
+  if (type === 'Delivery' && sc.deliveryEnabled === false) return res.status(400).json({ error: 'Delivery is currently disabled for this store.' });
+  if (type === 'Takeaway' && sc.takeawayEnabled === false) return res.status(400).json({ error: 'Takeaway is currently disabled for this store.' });
+
+  const addrLine = String(deliveryAddress?.line || deliveryAddress || '').trim();
+  if (type === 'Delivery' && addrLine.length < 5) {
+    return res.status(400).json({ error: 'Valid delivery address is required for Delivery orders.' });
+  }
+
+  // Validate payment method against restaurant configuration; keep unapproved online gateways disabled
+  const pm = sc.paymentMethods || {};
+  const allowedMethods = [];
+  if (pm.cod !== false) allowedMethods.push('Cash on Delivery');
+  if (pm.payAtCounter !== false) allowedMethods.push('Pay at Counter');
+  if (pm.upi === true) allowedMethods.push('UPI on Delivery / Counter'); // Disabled (Coming Soon) by default
+  if (!allowedMethods.includes(paymentMethod)) {
+    return res.status(400).json({ error: `Invalid or disabled payment method. Allowed: ${allowedMethods.join(', ')}` });
+  }
+
+  // Backend-only price, tax, delivery & total calculation (ignores any client-submitted totals)
+  if (!Array.isArray(items) || !items.length) return res.status(400).json({ error: 'Cart is empty.' });
+  const verifiedItems = [];
+  let subtotal = 0;
+  for (const reqItem of items) {
+    const menuItem = (rest.menu || []).find(m => m.id === reqItem.id);
+    if (!menuItem || menuItem.available === false) {
+      return res.status(400).json({ error: `Item unavailable: ${reqItem.id}` });
+    }
+    const qty = Math.max(1, Math.min(50, Math.floor(Number(reqItem.qty || 1))));
+    const unitPrice = Number(menuItem.price);
+    const lineTotal = Number((unitPrice * qty).toFixed(2));
+    subtotal += lineTotal;
+    verifiedItems.push({ id: menuItem.id, name: menuItem.name, unitPrice, qty, lineTotal, veg: !!menuItem.veg });
+  }
+  subtotal = Number(subtotal.toFixed(2));
+
+  const minOrd = Number(sc.minOrderAmount || 0);
+  if (subtotal < minOrd) {
+    return res.status(400).json({ error: `Minimum order amount is ₹${minOrd}.` });
+  }
+
+  const taxRate = getTaxRateFromRest(rest);
+  const gstAmount = Number(((subtotal * taxRate) / 100).toFixed(2));
+  let deliveryCharge = 0;
+  if (type === 'Delivery') {
+    const freeAbove = Number(sc.freeDeliveryAbove || 0);
+    deliveryCharge = (freeAbove > 0 && subtotal >= freeAbove) ? 0 : Number(sc.deliveryCharge || 0);
+  }
+  const grandTotal = Number((subtotal + gstAmount + deliveryCharge).toFixed(2));
+
+  const seq = db.onlineOrderSeq || 1001;
+  db.onlineOrderSeq = seq + 1;
+  const orderId = 'ORD-' + seq;
+  const nowIso = new Date().toISOString();
+
+  const newOrder = {
+    id: orderId,
+    billNo: 'INV-' + orderId,
+    restId: rest.id,
+    storeSlug: rest.slug,
+    customerId: cust.id,
+    customerName: cust.fullName,
+    customerMobile: cust.mobile,
+    orderType: type,
+    status: 'New Order',
+    items: verifiedItems,
+    subtotal,
+    taxMode: rest.taxMode || 'GST_5',
+    taxRate,
+    gstAmount,
+    deliveryCharge,
+    discount: 0,
+    grandTotal,
+    paymentMethod,
+    paymentStatus: 'Pending',
+    deliveryAddress: type === 'Delivery' ? { line: addrLine } : null,
+    notes: String(notes || '').slice(0, 200),
+    visitCounted: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    statusHistory: [{ status: 'New Order', at: nowIso, by: 'Customer' }]
+  };
+
+  rest.onlineOrders = rest.onlineOrders || [];
+  rest.onlineOrders.unshift(newOrder);
+
+  // Count each qualifying online order once within monthly usage allowance
+  rest.usage = rest.usage || { completedVisits: 0, reservedVisits: 0, cycleStart: nowIso.slice(0, 10) };
+  rest.usage.completedVisits = Number(rest.usage.completedVisits || 0) + 1;
+
+  writeDb(db);
+  io.to(`rest_${rest.id}`).emit('new_online_order', { restId: rest.id, order: newOrder });
+  res.status(201).json({ ok: true, order: newOrder });
+});
+
+app.post('/api/customer/orders/:orderId/cancel', customerAuthMiddleware, (req, res) => {
+  const db = readDb();
+  for (const r of (db.restaurants || [])) {
+    const ord = (r.onlineOrders || []).find(o => o.id === req.params.orderId);
+    if (ord) {
+      if (ord.customerId !== req.customer.customerId) {
+        return res.status(403).json({ error: 'Access denied.' });
+      }
+      if (ord.status !== 'New Order') {
+        return res.status(400).json({ error: `Cannot cancel order once status is "${ord.status}".` });
+      }
+      ord.status = 'Cancelled';
+      ord.updatedAt = new Date().toISOString();
+      ord.statusHistory.push({ status: 'Cancelled', at: ord.updatedAt, by: 'Customer' });
+      writeDb(db);
+      io.to(`rest_${r.id}`).emit('online_order_updated', { restId: r.id, orderId: ord.id, status: 'Cancelled' });
+      return res.json({ ok: true, order: ord });
+    }
+  }
+  return res.status(404).json({ error: 'Order not found' });
+});
+
+
+// 11. ANTIGRAVITY VERSION SWITCHER & RELEASE NOTIFICATIONS
+app.get('/versions/:ver/*', (req, res) => {
+  const ver = String(req.params.ver || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  const verFile = path.join(__dirname, 'public', 'versions', ver, 'index.html');
+  if (fs.existsSync(verFile)) return res.sendFile(verFile);
+  return res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/api/versions', authMiddleware, (req, res) => {
+  const db = readDb();
+  const releases = (db.releases || []).filter(r => !r.deprecated);
+  const latestVersion = releases[0]?.version || 'v2.0.0';
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  const currentVersion = rest?.activeVersion || latestVersion;
+  res.json({
+    ok: true,
+    currentVersion,
+    latestVersion,
+    hasUpdate: currentVersion !== latestVersion,
+    unseenReleaseVersion: rest?.unseenReleaseVersion || null,
+    releases
+  });
+});
+
+app.post('/api/restaurant/version/switch', authMiddleware, (req, res) => {
+  if (!['Restaurant Owner', 'Counter Manager', 'Superadmin'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only Restaurant Owner or Counter Manager can switch software versions.' });
+  }
+  const targetVer = String(req.body?.version || '').trim();
+  const db = readDb();
+  const rel = (db.releases || []).find(r => r.version === targetVer && !r.deprecated);
+  if (!rel) return res.status(404).json({ error: 'Requested version is not available.' });
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  if (rest) {
+    rest.activeVersion = rel.version;
+    rest.unseenReleaseVersion = null;
+  }
+  db.auditLogs.unshift({
+    time: new Date().toISOString(),
+    actor: req.user.name || req.user.role,
+    action: `Switched restaurant ${req.user.restId} to ${rel.version}`
+  });
+  writeDb(db);
+  res.json({ ok: true, activeVersion: rel.version, release: rel });
+});
+
+app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, (req, res) => {
+  const { version, title, notes, deprecated } = req.body || {};
+  const cleanVer = String(version || '').trim();
+  if (!cleanVer || !/^v?\d+\.\d+\.\d+/.test(cleanVer)) {
+    return res.status(400).json({ error: 'Valid semantic version required (e.g., v2.1.0).' });
+  }
+  const db = readDb();
+  db.releases = db.releases || [];
+  const normVer = cleanVer.startsWith('v') ? cleanVer : ('v' + cleanVer);
+  const existingIdx = db.releases.findIndex(r => r.version === normVer);
+  const entry = {
+    version: normVer,
+    title: String(title || `FitLite.Pro ${normVer}`).trim(),
+    notes: String(notes || 'New Antigravity release deployed.').trim(),
+    publishedAt: new Date().toISOString(),
+    channel: 'latest',
+    deprecated: !!deprecated,
+    bundlePath: `/versions/${normVer}/index.html`
+  };
+  db.releases.forEach(r => { if (r.channel === 'latest') r.channel = 'previous'; });
+  if (existingIdx >= 0) db.releases[existingIdx] = entry;
+  else db.releases.unshift(entry);
+
+  const nowIso = new Date().toISOString();
+  (db.restaurants || []).forEach(r => {
+    r.unseenReleaseVersion = normVer;
+    db.notifications = db.notifications || [];
+    db.notifications.unshift({
+      id: 'notif_' + Date.now() + '_' + r.id,
+      restId: r.id,
+      type: 'VERSION_UPDATE',
+      title: `New Update Available: ${normVer}`,
+      message: `${entry.title} — Open Versions & Updates to switch.`,
+      time: nowIso,
+      read: false
+    });
+  });
+  writeDb(db);
+  io.emit('new_version_available', { version: normVer, title: entry.title, notes: entry.notes });
+  res.status(201).json({ ok: true, release: entry, releases: db.releases });
+});
+
+
+// 12. SUPERADMIN MAINTENANCE MANAGEMENT
+app.get('/api/public/maintenance', (req, res) => {
+  const db = readDb();
+  const activeOrUpcoming = (db.maintenanceSchedules || []).filter(m => m.dashboardBanner && (m.status === 'Active' || m.status === 'Upcoming'));
+  res.json({ ok: true, notices: activeOrUpcoming });
+});
+
+app.get('/api/superadmin/maintenance', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  res.json({ ok: true, schedules: db.maintenanceSchedules || [] });
+});
+
+app.post('/api/superadmin/maintenance', authMiddleware, requireSuperadmin, (req, res) => {
+  const b = req.body || {};
+  if (!b.subject || !b.startDate || !b.startTime || !b.endDate || !b.endTime) {
+    return res.status(400).json({ error: 'Subject, start date/time, and end date/time are required.' });
+  }
+  const db = readDb();
+  db.maintenanceSchedules = db.maintenanceSchedules || [];
+  const item = {
+    id: 'MNT-' + (1010 + db.maintenanceSchedules.length),
+    subject: String(b.subject).trim().slice(0, 140),
+    startDate: String(b.startDate),
+    startTime: String(b.startTime),
+    endDate: String(b.endDate),
+    endTime: String(b.endTime),
+    timezone: String(b.timezone || 'IST'),
+    advanceNotify: String(b.advanceNotify || '24 hours before'),
+    emailOwners: b.emailOwners !== false,
+    dashboardBanner: b.dashboardBanner !== false,
+    status: 'Upcoming',
+    createdAt: new Date().toISOString()
+  };
+  db.maintenanceSchedules.unshift(item);
+  if (item.dashboardBanner) {
+    (db.restaurants || []).forEach(r => {
+      db.notifications = db.notifications || [];
+      db.notifications.unshift({
+        id: 'notif_' + Date.now() + '_' + r.id,
+        restId: r.id,
+        type: 'MAINTENANCE',
+        title: item.subject,
+        message: `Scheduled ${item.startDate} ${item.startTime}–${item.endTime} ${item.timezone}`,
+        time: new Date().toISOString(),
+        read: false
+      });
+    });
+  }
+  writeDb(db);
+  io.emit('maintenance_updated', item);
+  if (item.emailOwners) {
+    const ownerEmails = (db.restaurants || []).map(r => r.email).filter(e => e && e.includes('@'));
+    Promise.all(ownerEmails.map(to => sendPlatformEmail({
+      to,
+      subject: `[FitLite.Pro Alert] ${item.subject}`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
+        <h3 style="margin:0 0 8px;color:#0f172a;">Scheduled Maintenance Alert</h3>
+        <p style="color:#475569;font-size:14px;"><strong>${item.subject}</strong></p>
+        <p style="color:#334155;font-size:13px;">Window: <strong>${item.startDate} ${item.startTime}</strong> to <strong>${item.endDate} ${item.endTime} (${item.timezone})</strong></p>
+        <p style="color:#64748b;font-size:12px;">Please settle open bills before the maintenance window. Support: Smartadstech.digital@gmail.com | +916287554686</p>
+      </div>`,
+      text: `${item.subject} — ${item.startDate} ${item.startTime} to ${item.endDate} ${item.endTime} (${item.timezone})`
+    }))).catch(() => {});
+  }
+  res.status(201).json({ ok: true, item });
+});
+
+app.patch('/api/superadmin/maintenance/:id', authMiddleware, requireSuperadmin, (req, res) => {
+  const status = String(req.body?.status || '');
+  if (!['Upcoming', 'Active', 'Completed', 'Cancelled'].includes(status)) {
+    return res.status(400).json({ error: 'Invalid status' });
+  }
+  const db = readDb();
+  const item = (db.maintenanceSchedules || []).find(m => m.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Schedule not found' });
+  item.status = status;
+  writeDb(db);
+  io.emit('maintenance_updated', item);
+  res.json({ ok: true, item });
+});
+
+
+
+// === SMTP EMAIL ENGINE (Gmail / Custom SMTP via .env) ===
+let _nodemailer = null;
+try { _nodemailer = require('nodemailer'); } catch (e) {}
+
+function getMailTransporter() {
+  if (!_nodemailer) return null;
+  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const port = Number(process.env.SMTP_PORT || 587);
+  const user = process.env.SMTP_USER || '';
+  const pass = process.env.SMTP_PASS || '';
+  if (!user || !pass) return null;
+  return _nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass }
+  });
+}
+
+async function sendPlatformEmail({ to, subject, html, text }) {
+  const transporter = getMailTransporter();
+  if (!transporter) return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
+  const from = process.env.SMTP_FROM || `"FitLite.Pro" <${process.env.SMTP_USER}>`;
+  try {
+    const info = await transporter.sendMail({ from, to, subject, html, text });
+    return { sent: true, messageId: info.messageId };
+  } catch (err) {
+    return { sent: false, reason: err.message };
+  }
+}
+
+// === SUPERADMIN EMAIL MARKETING & FESTIVE OFFERS ===
+app.get('/api/superadmin/email-campaigns', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  res.json({
+    ok: true,
+    smtpConfigured: !!getMailTransporter(),
+    smtpUser: process.env.SMTP_USER || '',
+    campaigns: db.emailCampaigns || [],
+    offers: db.offers || []
+  });
+});
+
+app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadmin, async (req, res) => {
+  const b = req.body || {};
+  const db = readDb();
+  const title = String(b.title || 'Festive Offer').trim();
+  const subject = String(b.subject || title).trim();
+  const occasion = String(b.occasion || 'Festive Offer').trim();
+  const planId = String(b.planId || 'GROWTH').toUpperCase();
+  const billingCycle = b.billingCycle === 'yearly' ? 'yearly' : 'monthly';
+  const discountType = b.discountType === 'flat' ? 'flat' : 'percent';
+  const discountValue = Math.max(0, Number(b.discountValue || 0));
+  const offerCode = String(b.offerCode || ('FIT' + Math.floor(1000 + Math.random() * 9000))).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  const validUntil = String(b.validUntil || '').trim();
+  const audience = String(b.audience || 'ALL').toUpperCase();
+  const customEmails = Array.isArray(b.customEmails) ? b.customEmails : String(b.customEmails || '').split(/[,\n]+/).map(s => s.trim()).filter(s => s.includes('@'));
+  const bannerDataUrl = typeof b.bannerDataUrl === 'string' && b.bannerDataUrl.startsWith('data:image/') ? b.bannerDataUrl : '';
+  const bodyHtml = String(b.bodyHtml || '').trim();
+  const appBase = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  const claimUrl = `${appBase}/?claimOffer=${encodeURIComponent(offerCode)}&plan=${encodeURIComponent(planId)}&cycle=${encodeURIComponent(billingCycle)}`;
+
+  // Resolve target recipient emails
+  let recipients = [];
+  if (audience === 'CUSTOM') {
+    recipients = customEmails;
+  } else {
+    recipients = (db.restaurants || [])
+      .filter(r => {
+        const p = (r.subscription?.planId || r.plan || 'FREE').toUpperCase();
+        if (audience === 'FREE') return p === 'FREE';
+        if (audience === 'PAID') return p !== 'FREE';
+        if (audience === 'ACTIVE') return (r.status || 'Active') === 'Active';
+        return true;
+      })
+      .map(r => r.email)
+      .filter(e => e && e.includes('@'));
+    if (customEmails.length) recipients = Array.from(new Set([...recipients, ...customEmails]));
+  }
+
+  // Save Offer in db.offers
+  db.offers = db.offers || [];
+  const offerRecord = {
+    code: offerCode,
+    title,
+    occasion,
+    planId,
+    billingCycle,
+    discountType,
+    discountValue,
+    validUntil,
+    claimUrl,
+    active: true,
+    claimsCount: 0,
+    createdAt: new Date().toISOString()
+  };
+  const existingIdx = db.offers.findIndex(o => o.code === offerCode);
+  if (existingIdx >= 0) db.offers[existingIdx] = offerRecord;
+  else db.offers.unshift(offerRecord);
+
+  // Build final email HTML with Festive Banner + Claim Offer CTA
+  const emailHtml = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+      ${bannerDataUrl ? `<img src="${bannerDataUrl}" alt="${title}" style="width:100%;display:block;" />` : ''}
+      <div style="padding:24px;">
+        <h2 style="margin:0 0 8px;color:#0f172a;font-size:20px;">${title}</h2>
+        <div style="color:#475569;font-size:14px;line-height:1.6;">${bodyHtml || `Unlock <strong>${planId}</strong> (${billingCycle}) with code <strong>${offerCode}</strong>.`}</div>
+        <div style="margin:20px 0;padding:14px;background:#fff7ed;border:1px dashed #fb923c;border-radius:10px;text-align:center;">
+          <div style="font-size:12px;color:#9a3412;font-weight:600;">USE OFFER CODE</div>
+          <div style="font-size:22px;font-weight:800;letter-spacing:2px;color:#0f172a;margin:4px 0;">${offerCode}</div>
+          ${validUntil ? `<div style="font-size:11px;color:#c2410c;">Valid until ${validUntil}</div>` : ''}
+        </div>
+        <div style="text-align:center;margin:24px 0 8px;">
+          <a href="${claimUrl}" style="display:inline-block;background:#ea580c;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 28px;border-radius:999px;font-size:14px;">Claim Offer &amp; Activate ${planId} &rarr;</a>
+        </div>
+      </div>
+      <div style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;text-align:center;">
+        FitLite.Pro &bull; Support: Smartadstech.digital@gmail.com &bull; +916287554686
+      </div>
+    </div>`;
+
+  let sentCount = 0;
+  let smtpStatus = getMailTransporter() ? 'Sent' : 'Queued (Configure SMTP in .env)';
+  for (const email of recipients) {
+    const r = await sendPlatformEmail({ to: email, subject, html: emailHtml, text: `${title} - Code: ${offerCode} - Claim: ${claimUrl}` });
+    if (r.sent) sentCount++;
+  }
+
+  db.emailCampaigns = db.emailCampaigns || [];
+  const campaign = {
+    id: 'CMP-' + (1001 + db.emailCampaigns.length),
+    title,
+    subject,
+    occasion,
+    planId,
+    billingCycle,
+    discountType,
+    discountValue,
+    offerCode,
+    claimUrl,
+    audience,
+    recipientsCount: recipients.length,
+    sentCount,
+    status: smtpStatus,
+    sentAt: new Date().toISOString()
+  };
+  db.emailCampaigns.unshift(campaign);
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: new Date().toISOString(), action: `Email Campaign "${title}" (${offerCode}) -> ${recipients.length} recipients (${smtpStatus})`, actor: req.user?.email || 'Superadmin' });
+  writeDb(db);
+  res.status(201).json({ ok: true, campaign, offer: offerRecord });
+});
+
+app.get('/api/public/offer/:code', (req, res) => {
+  const code = String(req.params.code || '').toUpperCase().trim();
+  const db = readDb();
+  const offer = (db.offers || []).find(o => o.code === code && o.active);
+  if (!offer) return res.status(404).json({ error: 'Offer code not found or expired' });
+  res.json({ ok: true, offer });
+});
+
+app.post('/api/offers/claim', authMiddleware, (req, res) => {
+  const code = String(req.body?.code || '').toUpperCase().trim();
+  const db = readDb();
+  const offer = (db.offers || []).find(o => o.code === code && o.active);
+  if (!offer) return res.status(404).json({ error: 'Invalid or inactive offer code' });
+  offer.claimsCount = (offer.claimsCount || 0) + 1;
+  writeDb(db);
+  res.json({ ok: true, offer });
+});
+
+
+// === REAL WHATSAPP-WEB STYLE QR DEVICE LOGIN + LINKED DEVICES ===
+const qrSessions = new Map(); // sessionId -> { sessionId, pairCode, expiresAt, status, token, user, restaurant }
+const passwordResetOtps = new Map(); // email -> { otp, expiresAt }
+
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of qrSessions.entries()) {
+    if (now > v.expiresAt + 60000) qrSessions.delete(k);
+  }
+  for (const [k, v] of passwordResetOtps.entries()) {
+    if (now > v.expiresAt) passwordResetOtps.delete(k);
+  }
+}, 30000);
+
+app.post('/api/auth/qr/create', (req, res) => {
+  const crypto = require('crypto');
+  const sessionId = crypto.randomBytes(16).toString('hex');
+  const pairCode = 'FL-' + String(Math.floor(100000 + Math.random() * 900000));
+  const expiresAt = Date.now() + 180000; // 3 minutes
+  const appBase = (process.env.APP_PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  const qrPayload = `${appBase}/?approveQr=${encodeURIComponent(sessionId)}&code=${encodeURIComponent(pairCode)}`;
+  qrSessions.set(sessionId, { sessionId, pairCode, expiresAt, status: 'pending', token: null, user: null, restaurant: null });
+  res.json({ ok: true, sessionId, pairCode, qrPayload, expiresAt, ttlSeconds: 180 });
+});
+
+app.get('/api/auth/qr/status/:sessionId', (req, res) => {
+  const s = qrSessions.get(req.params.sessionId);
+  if (!s) return res.json({ status: 'expired' });
+  if (Date.now() > s.expiresAt && s.status !== 'approved') {
+    s.status = 'expired';
+    return res.json({ status: 'expired' });
+  }
+  if (s.status === 'approved') {
+    const resp = { status: 'approved', token: s.token, user: s.user, restaurant: s.restaurant };
+    qrSessions.delete(req.params.sessionId); // one-time consumption
+    return res.json(resp);
+  }
+  res.json({ status: 'pending', expiresAt: s.expiresAt });
+});
+
+app.post('/api/auth/qr/approve', authMiddleware, (req, res) => {
+  const sessionId = String(req.body?.sessionId || '').trim();
+  const pairCode = String(req.body?.pairCode || '').trim().toUpperCase();
+  let target = sessionId ? qrSessions.get(sessionId) : null;
+  if (!target && pairCode) {
+    for (const s of qrSessions.values()) {
+      if (s.pairCode === pairCode) { target = s; break; }
+    }
+  }
+  if (!target) return res.status(404).json({ error: 'QR session or Pair Code not found. Please refresh QR on desktop.' });
+  if (Date.now() > target.expiresAt) {
+    target.status = 'expired';
+    return res.status(410).json({ error: 'QR code expired. Please refresh QR on desktop.' });
+  }
+
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId) || null;
+  const deviceId = 'dev_' + Date.now();
+  const desktopToken = jwt.sign(
+    { id: req.user.id, restId: req.user.restId, role: req.user.role, mobile: req.user.mobile || '', email: req.user.email || '', name: req.user.name || '', deviceId },
+    JWT_SECRET,
+    { expiresIn: '30d' }
+  );
+
+  db.linkedDevices = db.linkedDevices || [];
+  const deviceObj = {
+    id: deviceId,
+    restId: req.user.restId,
+    userId: req.user.id,
+    name: String(req.body?.deviceName || 'Desktop Counter PC • Linked via QR'),
+    ip: req.ip || '',
+    linkedAt: new Date().toISOString(),
+    status: 'Active'
+  };
+  db.linkedDevices.unshift(deviceObj);
+  writeDb(db);
+
+  target.status = 'approved';
+  target.token = desktopToken;
+  target.user = { id: req.user.id, name: req.user.name, role: req.user.role, mobile: req.user.mobile || '', email: req.user.email || '', restId: req.user.restId };
+  target.restaurant = rest ? { id: rest.id, name: rest.name, plan: rest.subscription?.planId || 'FREE' } : null;
+  io.emit('qr_login_approved', { sessionId: target.sessionId });
+  res.json({ ok: true, device: deviceObj });
+});
+
+app.get('/api/auth/devices', authMiddleware, (req, res) => {
+  const db = readDb();
+  const list = (db.linkedDevices || []).filter(d => d.restId === req.user.restId && d.status === 'Active');
+  res.json({ ok: true, devices: list });
+});
+
+app.delete('/api/auth/devices/:deviceId', authMiddleware, (req, res) => {
+  const db = readDb();
+  const dev = (db.linkedDevices || []).find(d => d.id === req.params.deviceId && d.restId === req.user.restId);
+  if (!dev) return res.status(404).json({ error: 'Device not found' });
+  dev.status = 'Revoked';
+  dev.revokedAt = new Date().toISOString();
+  writeDb(db);
+  io.emit('device_revoked', { deviceId: dev.id, restId: req.user.restId });
+  res.json({ ok: true });
+});
+
+// === REAL FORGOT PASSWORD / MPIN RESET VIA SMTP OTP ===
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!email.includes('@')) return res.status(400).json({ error: 'Enter a valid registered email address.' });
+  const db = readDb();
+  const user = (db.staff || []).find(u => (u.email || '').toLowerCase() === email);
+  if (!user) return res.status(404).json({ error: 'No account found with this email.' });
+
+  const otp = String(Math.floor(100000 + Math.random() * 900000));
+  passwordResetOtps.set(email, { otp, expiresAt: Date.now() + 600000 }); // 10 mins
+  const sent = await sendPlatformEmail({
+    to: email,
+    subject: 'FitLite.Pro — Password / MPIN Reset OTP',
+    html: `<div style="font-family:Inter,Arial,sans-serif;padding:20px;"><h3>FitLite.Pro Security OTP</h3><p>Your 6-digit verification code is <strong style="font-size:20px;letter-spacing:2px;">${otp}</strong>. Valid for 10 minutes.</p></div>`,
+    text: `Your FitLite.Pro reset OTP is ${otp} (valid 10 minutes).`
+  });
+  if (!sent.sent) {
+    return res.status(503).json({ error: 'Email SMTP is not configured on the server yet. Set SMTP_USER and SMTP_PASS in .env.' });
+  }
+  res.json({ ok: true, message: 'OTP sent to your registered email.' });
+});
+
+app.post('/api/auth/reset-password', (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const otp = String(req.body?.otp || '').trim();
+  const newPassword = String(req.body?.newPassword || '').trim();
+  const rec = passwordResetOtps.get(email);
+  if (!rec || Date.now() > rec.expiresAt || rec.otp !== otp) {
+    return res.status(400).json({ error: 'Invalid or expired OTP.' });
+  }
+  if (newPassword.length < 4) return res.status(400).json({ error: 'New password/MPIN must be at least 4 characters.' });
+  const db = readDb();
+  const user = (db.staff || []).find(u => (u.email || '').toLowerCase() === email);
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+  user.mpinHash = bcrypt.hashSync(newPassword, 10);
+  writeDb(db);
+  passwordResetOtps.delete(email);
+  res.json({ ok: true, message: 'Password / MPIN updated successfully.' });
+});
+
+
+// === MOBILE-ONLY STAFF ATTENDANCE APP (SalaryBox Style) ===
+app.get('/staff', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'staff.html'));
+});
+
+app.post('/api/staff/login', (req, res) => {
+  const rawIdent = String(req.body?.identifier || req.body?.mobile || '').trim();
+  const mobile = rawIdent.replace(/\D/g, '');
+  const mpin = String(req.body?.mpin || '').trim();
+  if (!rawIdent || mpin.length < 4) {
+    return res.status(400).json({ error: 'Enter valid 10-digit mobile and 4–6 digit MPIN.' });
+  }
+  const db = readDb();
+  const member = (db.staff || []).find(s => (String(s.id || '').toLowerCase() === rawIdent.toLowerCase() || (mobile && String(s.mobile || '').replace(/\D/g, '') === mobile)) && s.restId !== 'PLATFORM');
+  if (!member) return res.status(404).json({ error: 'Staff mobile number not registered. Ask your manager to add you.' });
+  const okPin = member.mpinHash ? bcrypt.compareSync(mpin, member.mpinHash) : String(member.mpin || '') === mpin;
+  if (!okPin) return res.status(401).json({ error: 'Invalid Staff MPIN.' });
+  const rest = (db.restaurants || []).find(r => r.id === member.restId);
+  const token = jwt.sign({ id: member.id, restId: member.restId, role: member.role, mobile: member.mobile, name: member.name }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({
+    ok: true,
+    token,
+    restaurantName: rest?.name || 'FitLite.Pro Outlet',
+    user: { id: member.id, name: member.name, mobile: member.mobile, role: member.role, salary: Number(member.salary || 0) },
+    logs: member.attendanceLogs || {},
+    leaves: (db.leaveRequests || []).filter(l => l.staffId === member.id)
+  });
+});
+
+app.post('/api/staff/punch', authMiddleware, (req, res) => {
+  const action = String(req.body?.action || '');
+  const db = readDb();
+  const member = (db.staff || []).find(s => s.id === req.user.id);
+  if (!member) return res.status(404).json({ error: 'Staff account not found' });
+  const now = new Date();
+  const key = now.toISOString().slice(0, 10);
+  const tStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+  member.attendanceLogs = member.attendanceLogs || {};
+  if (action === 'PUNCH_IN') {
+    member.onDuty = true;
+    member.inTime = tStr;
+    member.outTime = '—';
+    member.daysPresent = (member.daysPresent || 0) + (member.attendanceLogs[key] ? 0 : 1);
+    member.attendanceLogs[key] = { inTime: tStr, outTime: '--:--', status: 'Present', gps: req.body?.gps || '', hasSelfie: !!req.body?.hasSelfie };
+  } else if (action === 'PUNCH_OUT') {
+    member.onDuty = false;
+    member.outTime = tStr;
+    member.attendanceLogs[key] = Object.assign(member.attendanceLogs[key] || { inTime: member.inTime || '--:--' }, { outTime: tStr, status: 'Present' });
+  }
+  writeDb(db);
+  io.emit('staff_attendance_updated', { restId: member.restId, staffId: member.id, action, time: tStr });
+  res.json({ ok: true, onDuty: member.onDuty, log: member.attendanceLogs[key] });
+});
+
+
+app.post('/api/staff/change-mpin', authMiddleware, (req, res) => {
+  const oldPin = String(req.body?.oldPin || '').trim();
+  const newPin = String(req.body?.newPin || '').trim();
+  if (newPin.length < 4) return res.status(400).json({ error: 'New MPIN must be at least 4 characters.' });
+  const db = readDb();
+  const member = (db.staff || []).find(s => s.id === req.user.id);
+  if (!member) return res.status(404).json({ error: 'Staff account not found.' });
+  const okOld = member.mpinHash ? bcrypt.compareSync(oldPin, member.mpinHash) : String(member.mpin || '') === oldPin;
+  if (!okOld) return res.status(401).json({ error: 'Current MPIN is incorrect.' });
+  member.mpinHash = bcrypt.hashSync(newPin, 10);
+  writeDb(db);
+  res.json({ ok: true });
+});
+
+app.post('/api/staff/leaves', authMiddleware, (req, res) => {
+  const b = req.body || {};
+  const db = readDb();
+  db.leaveRequests = db.leaveRequests || [];
+  const item = {
+    id: 'lv_' + Date.now(),
+    restId: req.user.restId,
+    staffId: req.user.id,
+    staffName: req.user.name,
+    type: String(b.type || 'Casual Leave'),
+    date: String(b.date || ''),
+    reason: String(b.reason || '').slice(0, 300),
+    status: 'Pending',
+    appliedAt: new Date().toISOString()
+  };
+  db.leaveRequests.unshift(item);
+  writeDb(db);
+  io.emit('staff_leave_requested', item);
+  res.status(201).json({ ok: true, item });
+});
+
+// === PRODUCTION HEALTH CHECK & SUPERADMIN OUTLET UPDATE ===
+app.get('/api/health', (req, res) => {
+  try {
+    const db = readDb();
+    const persistence = getPersistenceStatus();
+    res.json({
+      ok: true,
+      status: 'healthy',
+      uptimeSec: Math.round(process.uptime()),
+      restaurants: (db.restaurants || []).length,
+      persistence: persistence.mode,
+      supabaseConfigured: persistence.supabaseConfigured,
+      lastSyncedAt: persistence.lastSyncedAt,
+      appPublicUrl: process.env.APP_PUBLIC_URL || 'https://pos.getfood.store',
+      timestamp: new Date().toISOString()
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: 'Database read failed' });
+  }
+});
+
+app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.params.id);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+  const b = req.body || {};
+  if (b.name) rest.name = String(b.name).trim();
+  if (b.mobile !== undefined) rest.mobile = String(b.mobile).trim();
+  if (b.email !== undefined) rest.email = String(b.email).trim();
+  if (b.gstin !== undefined) rest.gstin = String(b.gstin).trim();
+  if (b.upiId !== undefined) rest.upiId = String(b.upiId).trim();
+  if (b.address !== undefined) rest.address = String(b.address).trim();
+  if (b.kyc !== undefined) rest.kycStatus = String(b.kyc).trim();
+  if (b.status !== undefined) rest.status = String(b.status).trim();
+  if (b.billingType !== undefined) rest.billingType = String(b.billingType).trim();
+  if (b.payStatus !== undefined) rest.payStatus = String(b.payStatus).trim();
+  if (b.dueAmt !== undefined) rest.dueAmount = Number(b.dueAmt || 0);
+  if (b.plan) {
+    rest.subscription = rest.subscription || {};
+    rest.subscription.planId = String(b.plan).toUpperCase();
+  }
+  if (b.customLimits && typeof b.customLimits === 'object') rest.customLimits = b.customLimits;
+  if (b.overrides && typeof b.overrides === 'object') rest.overrides = b.overrides;
+  if (b.restrictions && typeof b.restrictions === 'object') rest.restrictions = b.restrictions;
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: new Date().toISOString(), action: `Updated outlet ${rest.name} (${rest.id})`, actor: req.user?.email || 'Superadmin' });
+  writeDb(db);
+  res.json({ ok: true, restaurant: rest });
+});
+
+// Global Express error handler so malformed JSON or unhandled route errors never crash the server
+app.use((err, req, res, next) => {
+  console.error('[FitLite.Pro Server Error]', err && err.stack ? err.stack : err);
+  if (res.headersSent) return next(err);
+  res.status(err?.status || 500).json({ error: err?.message || 'Internal server error' });
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[uncaughtException]', err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('[unhandledRejection]', reason);
+});
+
+async function gracefulShutdown(signal) {
+  console.log(`[FitLite.Pro] Received ${signal}, flushing state to Supabase...`);
+  try { await flushDbToSupabase(); } catch (e) { console.error('[Shutdown flush error]', e.message); }
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 4000).unref();
+}
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
+if (require.main === module) {
+  initDb()
+    .then((info) => {
+      console.log(`[db.js] Persistence initialized (${info.source})`);
+      server.listen(PORT, '0.0.0.0', () => console.log(`FitLite.Pro server running on http://localhost:${PORT} (Cashfree ${getCashfreeConfig().env.toUpperCase()})`));
+    })
+    .catch((err) => {
+      console.error('[db.js] Startup init failed:', err);
+      process.exit(1);
+    });
+}
+module.exports = { app, server };

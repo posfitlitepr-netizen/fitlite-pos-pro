@@ -1,0 +1,10 @@
+{
+  "name": "FitLite.Pos \u2014 Restaurant & Hotel OS",
+  "short_name": "FitLite.Pos",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": []
+}

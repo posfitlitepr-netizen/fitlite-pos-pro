@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#6d28d9" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>FitLite.Pro — Staff App</title>
+  <style>
+    :root {
+      --bg-outer: #ede9fe;
+      --bg-app: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-subtle: #f3f4f6;
+      --border: #e5e7eb;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary: #6d28d9;
+      --primary-soft: #f3e8ff;
+      --primary-border: #ddd6fe;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --green-border: #bbf7d0;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --red-border: #fecaca;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --blue: #2563eb;
+    }
+    body.dark-mode {
+      --bg-outer: #000000;
+      --bg-app: #000000;
+      --bg-card: #0a0a0a;
+      --bg-subtle: #141414;
+      --border: #1f2937;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #8b5cf6;
+      --primary-soft: #1e1038;
+      --primary-border: #4c1d95;
+      --green-soft: #052e16;
+      --green-border: #14532d;
+      --red-soft: #2e0713;
+      --red-border: #881337;
+      --amber-soft: #291803;
+      --amber-border: #78350f;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; margin: 0; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px; background: var(--bg-outer); color: var(--text-main);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    /* Full 100% edge-to-edge on all phones; centered 390x844 frame only on desktop (>=768px) */
+    .mobile-shell {
+      width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh;
+      background: var(--bg-app);
+      display: flex; flex-direction: column; overflow: hidden; position: relative;
+    }
+    @media (min-width: 768px) {
+      .mobile-shell {
+        max-width: 390px; height: min(96dvh, 844px); max-height: 844px;
+        border-radius: 26px; border: 1px solid var(--border);
+        box-shadow: 0 20px 50px rgba(76, 29, 149, 0.2);
+      }
+    }
+
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 250; background: #0f172a; color: #ffffff;
+      padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.28); white-space: nowrap;
+    }
+
+    /* Login Gate */
+    .login-gate {
+      position: absolute; inset: 0; z-index: 60; background: var(--bg-app);
+      display: flex; flex-direction: column; justify-content: center; padding: 16px; overflow-y: auto;
+    }
+    .brand-logo { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 16px; text-align: center; }
+    .brand-word { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: var(--text-main); line-height: 1; }
+    .brand-word span { color: var(--primary); }
+
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px;
+    }
+    .field-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .input-box {
+      display: flex; align-items: center; gap: 8px; border: 1px solid var(--border);
+      border-radius: 10px; background: var(--bg-card); padding: 0 10px; margin-bottom: 10px;
+    }
+    .input-box:focus-within { border-color: var(--primary); }
+    .input-box input, .std-input, select, textarea {
+      width: 100%; border: none; outline: none; background: transparent;
+      color: var(--text-main); font-size: 13px; padding: 9px 0; font-family: inherit;
+    }
+    .std-input, select, textarea {
+      border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); padding: 8px 10px;
+    }
+    .btn-purple {
+      width: 100%; border: none; border-radius: 999px; padding: 10px 14px;
+      background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #ffffff;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-outline {
+      width: 100%; border: 1.5px solid var(--primary); border-radius: 999px; padding: 9px 14px;
+      background: transparent; color: var(--primary); font-size: 13px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .err-box {
+      font-size: 12px; font-weight: 600; color: var(--red);
+      background: var(--red-soft); border: 1px solid var(--red-border);
+      border-radius: 8px; padding: 7px 10px; margin-bottom: 10px;
+    }
+
+    /* Fixed 56px Top Header */
+    .app-header {
+      height: 56px; flex-shrink: 0; background: var(--bg-card); border-bottom: 1px solid var(--border);
+      padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 999px;
+      background: linear-gradient(135deg, #7c3aed, #4c1d95); color: #fff;
+      font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .icon-pill {
+      width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-main);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; position: relative;
+    }
+    .notif-dot {
+      position: absolute; top: 4px; right: 5px; width: 7px; height: 7px;
+      border-radius: 999px; background: var(--red); border: 1.5px solid var(--bg-card);
+    }
+    .back-btn {
+      width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-main); font-size: 16px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Middle Scrollable Content (Only this scrolls) */
+    .app-main {
+      flex: 1; overflow-y: auto; overflow-x: hidden;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .app-main::-webkit-scrollbar { display: none; }
+
+    /* Home Components (Fits in 1 viewport) */
+    .punch-hero {
+      border-radius: 14px; padding: 12px 14px;
+      background: linear-gradient(135deg, #f3e8ff, #e0e7ff);
+      border: 1px solid var(--primary-border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+    }
+    body.dark-mode .punch-hero { background: linear-gradient(135deg, #1e1038, #17153b); }
+    .punch-icon-circle {
+      width: 40px; height: 40px; border-radius: 999px; background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .kpi-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .kpi-tile {
+      border-radius: 12px; padding: 8px 4px; text-align: center;
+      border: 1px solid var(--border); background: var(--bg-card);
+    }
+    .kpi-tile.p { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
+    .kpi-tile.g { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+    .kpi-tile.r { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
+    .kpi-tile.a { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+
+    .method-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .method-btn {
+      border: 1px solid var(--border); border-radius: 12px; padding: 8px 4px;
+      background: var(--bg-card); color: var(--text-main); font-size: 12px; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .method-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .method-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-day {
+      height: 32px; border-radius: 999px; border: 1.5px solid transparent;
+      background: transparent; color: var(--text-main); font-size: 12px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .cal-day.today { background: var(--primary); color: #fff; font-weight: 800; }
+    .cal-day.present { border-color: var(--green); color: var(--green); font-weight: 800; }
+    .cal-day.absent { border-color: var(--red); color: var(--red); font-weight: 800; }
+    .cal-day.half { border-color: var(--amber); color: var(--amber); font-weight: 800; }
+    .cal-day.leave { border-color: var(--blue); color: var(--blue); font-weight: 800; }
+
+    .pill-tabs {
+      display: flex; gap: 4px; background: var(--bg-subtle); padding: 3px;
+      border-radius: 999px; border: 1px solid var(--border);
+    }
+    .pill-tab {
+      flex: 1; border: none; background: transparent; border-radius: 999px; padding: 6px 4px;
+      font-size: 11px; font-weight: 700; color: var(--text-muted); cursor: pointer;
+    }
+    .pill-tab.active { background: var(--primary); color: #fff; }
+
+    .prof-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg-card); color: var(--text-main); font-size: 13px; font-weight: 600;
+      cursor: pointer; width: 100%; text-align: left;
+    }
+
+    /* Fixed 64px + Safe Area Bottom Navigation (5 Menus Only) */
+    .bottom-nav {
+      min-height: calc(64px + env(safe-area-inset-bottom));
+      padding: 6px 6px env(safe-area-inset-bottom);
+      flex-shrink: 0; background: var(--bg-card); border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; align-items: center;
+    }
+    .nav-item {
+      border: none; background: transparent; border-radius: 10px; padding: 6px 2px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer;
+    }
+    .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 800; }
+  </style>
+</head>
+<body>
+  <div class="mobile-shell">
+    <div id="staff-toast" class="toast hidden"></div>
+
+    <!-- SCREEN 1: STAFF LOGIN -->
+    <div id="staff-login-gate" class="login-gate">
+      <div class="brand-logo">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="1.8"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
+        <div class="brand-word">FitLite.<span>Pro</span></div>
+        <div style="font-size:13px;font-weight:700;color:var(--text-muted);">Staff Login</div>
+      </div>
+
+      <div class="card">
+        <label class="field-lbl">Employee ID / Mobile Number *</label>
+        <div class="input-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input id="sl-ident" type="text" placeholder="EMP-001 or 10-digit mobile" />
+        </div>
+
+        <label class="field-lbl">Password / MPIN *</label>
+        <div class="input-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input id="sl-mpin" type="password" maxlength="12" placeholder="Password / MPIN" />
+          <button id="btn-sl-eye" type="button" style="border:none;background:transparent;color:var(--text-muted);cursor:pointer;padding:0;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        <p id="sl-err" class="err-box hidden"></p>
+
+        <button id="btn-sl-login" type="button" class="btn-purple">
+          <span>Login</span><span>&rarr;</span>
+        </button>
+
+        <div style="text-align:center;margin-top:10px;">
+          <button id="btn-sl-forgot" type="button" style="border:none;background:transparent;color:var(--primary);font-size:12px;font-weight:700;cursor:pointer;">Forgot Password?</button>
+        </div>
+        <p id="sl-forgot-msg" class="hidden" style="margin:8px 0 0;font-size:11px;color:var(--text-muted);text-align:center;background:var(--bg-subtle);padding:7px;border-radius:8px;">
+          Contact your Restaurant Owner/Manager in Staff Management to reset your MPIN.
+        </p>
+      </div>
+    </div>
+
+    <!-- FIXED 56PX HEADER (Always Visible) -->
+    <header class="app-header">
+      <div id="hdr-main-left" style="display:flex;align-items:center;gap:9px;min-width:0;">
+        <div id="hm-avatar" class="avatar">ST</div>
+        <div style="min-width:0;">
+          <div id="hm-hello" style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;">Hello, Staff</div>
+          <div id="hm-sub" style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Role &bull; EMP-001</div>
+        </div>
+      </div>
+
+      <div id="hdr-sub-left" class="hidden" style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <button type="button" onclick="goBackStaff()" class="back-btn">&lsaquo;</button>
+        <strong id="hdr-page-title" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Page</strong>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+        <button id="btn-open-notifs" type="button" class="icon-pill" title="Notifications">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span id="hm-notif-dot" class="notif-dot hidden"></span>
+        </button>
+        <button id="btn-theme" type="button" class="icon-pill" title="Dark Mode">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MIDDLE SCROLLABLE CONTENT AREA -->
+    <main class="app-main">
+
+      <!-- 1. HOME (COMPACT SINGLE-VIEWPORT DASHBOARD) -->
+      <section id="view-home" class="staff-view" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card" style="padding:9px 12px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;">
+          <span id="hm-date">--</span>
+          <span id="hm-clock" class="mono" style="color:var(--primary);">00:00:00</span>
+        </div>
+
+        <div id="btn-hm-punch-card" class="punch-hero">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="punch-icon-circle">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/></svg>
+            </div>
+            <div>
+              <div id="hm-punch-title" style="font-size:14px;font-weight:800;color:var(--primary);">Punch In Now</div>
+              <div id="hm-punch-sub" style="font-size:11px;color:var(--text-muted);">Mark your attendance</div>
+            </div>
+          </div>
+          <span style="font-size:18px;font-weight:800;color:var(--primary);">&rsaquo;</span>
+        </div>
+
+        <div class="kpi-4">
+          <div class="kpi-tile p"><div id="kpi-total" class="mono" style="font-size:15px;font-weight:800;">0</div><div style="font-size:10px;font-weight:700;">Month</div></div>
+          <div class="kpi-tile g"><div id="kpi-present" class="mono" style="font-size:15px;font-weight:800;">0</div><div style="font-size:10px;font-weight:700;">Present</div></div>
+          <div class="kpi-tile r"><div id="kpi-absent" class="mono" style="font-size:15px;font-weight:800;">0</div><div style="font-size:10px;font-weight:700;">Absent</div></div>
+          <div class="kpi-tile a"><div id="kpi-hours" class="mono" style="font-size:15px;font-weight:800;">0h</div><div style="font-size:10px;font-weight:700;">Hours</div></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+            <strong style="font-size:12px;">Today's Attendance</strong>
+            <span id="hm-today-status" style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--bg-subtle);color:var(--text-muted);">Not Punched</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px;">
+            <div style="background:var(--bg-subtle);padding:7px 4px;border-radius:9px;"><span style="font-size:10px;color:var(--text-muted);display:block;">In</span><strong id="hm-in" class="mono" style="color:var(--green);">--:--</strong></div>
+            <div style="background:var(--bg-subtle);padding:7px 4px;border-radius:9px;"><span style="font-size:10px;color:var(--text-muted);display:block;">Out</span><strong id="hm-out" class="mono" style="color:var(--red);">--:--</strong></div>
+            <div style="background:var(--bg-subtle);padding:7px 4px;border-radius:9px;"><span style="font-size:10px;color:var(--text-muted);display:block;">Worked</span><strong id="hm-hrs" class="mono">0h 0m</strong></div>
+          </div>
+        </div>
+
+        <div id="btn-open-shifts" class="card" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+          <div>
+            <div style="font-size:12px;font-weight:800;">My Shifts</div>
+            <div id="hm-shift-txt" style="font-size:11px;color:var(--text-muted);margin-top:2px;">Morning Shift • 09:00 AM – 05:00 PM</div>
+          </div>
+          <span style="font-size:16px;font-weight:800;color:var(--primary);">&rsaquo;</span>
+        </div>
+      </section>
+
+      <!-- 2. ATTENDANCE (CALENDAR + SUMMARY + LINKS TO MARK ATTENDANCE & HISTORY) -->
+      <section id="view-attendance" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <button id="btn-cal-prev" type="button" class="back-btn" style="width:28px;height:28px;">&lsaquo;</button>
+            <strong id="cal-month-lbl" style="font-size:13px;">Dec 2026</strong>
+            <button id="btn-cal-next" type="button" class="back-btn" style="width:28px;height:28px;">&rsaquo;</button>
+          </div>
+          <div class="cal-grid" style="font-size:10px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">
+            <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+          </div>
+          <div id="cal-grid" class="cal-grid"></div>
+          <div style="display:flex;justify-content:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:10px;font-weight:700;">
+            <span style="color:var(--green);">&#9675; Present</span>
+            <span style="color:var(--red);">&#9675; Absent</span>
+            <span style="color:var(--amber);">&#9675; Half Day</span>
+            <span style="color:var(--blue);">&#9675; Leave</span>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:12px;font-weight:800;">Working Hours (Month)</div>
+            <div style="font-size:11px;color:var(--text-muted);">Total logged shift hours</div>
+          </div>
+          <strong id="att-month-hrs" class="mono" style="font-size:16px;color:var(--primary);">0h</strong>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button id="btn-open-att-history" type="button" class="btn-outline" style="font-size:12px;padding:9px;">Punch History</button>
+          <button id="btn-open-mark-att" type="button" class="btn-purple" style="font-size:12px;padding:9px;">+ Mark Punch</button>
+        </div>
+      </section>
+
+      <!-- INTERNAL: CHECK-IN / CHECK-OUT HISTORY -->
+      <section id="view-att-history" class="staff-view hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <div id="att-history-list" style="display:flex;flex-direction:column;gap:8px;font-size:12px;"></div>
+      </section>
+
+      <!-- INTERNAL: MARK ATTENDANCE (SELFIE / QR / GPS) -->
+      <section id="view-mark-att" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card" style="text-align:center;">
+          <div id="ma-preview-box" style="width:100%;height:140px;border-radius:12px;border:1.5px dashed var(--primary-border);background:var(--bg-subtle);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;margin-bottom:10px;">
+            <span style="font-size:12px;color:var(--text-muted);font-weight:600;">Select Selfie, QR, or GPS below</span>
+          </div>
+          <input id="ma-selfie-file" type="file" accept="image/*" capture="user" class="hidden" />
+
+          <div class="method-grid" style="margin-bottom:10px;">
+            <button id="mbtn-selfie" type="button" onclick="selectAttMethod('selfie')" class="method-btn active"><span>Selfie</span></button>
+            <button id="mbtn-qr" type="button" onclick="selectAttMethod('qr')" class="method-btn"><span>QR</span></button>
+            <button id="mbtn-gps" type="button" onclick="selectAttMethod('gps')" class="method-btn"><span>GPS</span></button>
+          </div>
+
+          <div id="ma-qr-input-wrap" class="hidden" style="margin-bottom:10px;">
+            <input id="ma-qr-code" type="text" class="std-input mono" placeholder="Enter Counter QR Code" />
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button id="btn-ma-punch-in" type="button" class="btn-purple">Punch In</button>
+            <button id="btn-ma-punch-out" type="button" class="btn-outline">Punch Out</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. LEAVES (FILTERABLE REQUEST LIST + BUTTON TO APPLY LEAVE) -->
+      <section id="view-leaves" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <button id="btn-open-apply-leave" type="button" class="btn-purple">+ Apply for Leave</button>
+
+        <div class="pill-tabs">
+          <button type="button" onclick="setLeaveFilter('ALL')" class="pill-tab lv-ftab active" data-lf="ALL">All</button>
+          <button type="button" onclick="setLeaveFilter('Pending')" class="pill-tab lv-ftab" data-lf="Pending">Pending</button>
+          <button type="button" onclick="setLeaveFilter('Approved')" class="pill-tab lv-ftab" data-lf="Approved">Approved</button>
+          <button type="button" onclick="setLeaveFilter('Rejected')" class="pill-tab lv-ftab" data-lf="Rejected">Rejected</button>
+        </div>
+
+        <div id="lv-history-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <!-- INTERNAL: APPLY LEAVE FORM -->
+      <section id="view-apply-leave" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label class="field-lbl">Leave Type</label>
+            <select id="lv-type"><option>Personal Leave</option><option>Sick Leave</option><option>Casual Leave</option><option>Half Day</option></select>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div><label class="field-lbl">From Date *</label><input id="lv-from" type="date" class="std-input" /></div>
+            <div><label class="field-lbl">To Date *</label><input id="lv-to" type="date" class="std-input" /></div>
+          </div>
+          <div>
+            <label class="field-lbl">Reason *</label>
+            <textarea id="lv-reason" rows="2" placeholder="Enter leave reason..."></textarea>
+          </div>
+          <button id="btn-lv-submit" type="button" class="btn-purple">Submit Request</button>
+        </div>
+      </section>
+
+      <!-- 4. SALARY (COMPACT SUMMARY + BUTTONS TO PAYSLIP & HISTORY) -->
+      <section id="view-salary" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card" style="background:var(--primary-soft);border-color:var(--primary-border);display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);">Net Salary</div>
+            <div id="sal-net" class="mono" style="font-size:24px;font-weight:800;color:var(--primary);">₹0</div>
+          </div>
+          <span style="font-size:11px;font-weight:700;color:var(--primary);">Current Month</span>
+        </div>
+
+        <div class="card" style="font-size:12px;">
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Basic Salary</span><strong id="sal-basic" class="mono">₹0</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Allowances</span><strong id="sal-allow" class="mono">₹0</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Overtime &amp; Incentives</span><strong id="sal-ot" class="mono" style="color:var(--green);">₹0</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Leave Deduction</span><strong id="sal-lded" class="mono" style="color:var(--red);">- ₹0</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;"><span style="color:var(--text-muted);">Advance Deduction</span><strong id="sal-aded" class="mono" style="color:var(--red);">- ₹0</strong></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button id="btn-open-sal-history" type="button" class="btn-outline" style="font-size:12px;padding:9px;">Advance &amp; History</button>
+          <button id="btn-open-payslip" type="button" class="btn-purple" style="font-size:12px;padding:9px;">View Payslip</button>
+        </div>
+      </section>
+
+      <!-- INTERNAL: ADVANCE & PAYMENT HISTORY -->
+      <section id="view-sal-history" class="staff-view hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <div id="sal-history-list" class="card" style="font-size:12px;color:var(--text-muted);text-align:center;">No advance or payout records yet.</div>
+      </section>
+
+      <!-- INTERNAL: PAYSLIP -->
+      <section id="view-payslip" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="payslip-sheet" class="card" style="font-size:12px;">
+          <div style="text-align:center;margin-bottom:10px;">
+            <div class="brand-word" style="font-size:17px;">FitLite.<span>Pro</span></div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);">Salary Slip</div>
+          </div>
+          <div style="background:var(--bg-subtle);padding:8px 10px;border-radius:10px;margin-bottom:8px;font-size:11px;line-height:1.5;">
+            <div>Name: <strong id="ps-name">--</strong></div>
+            <div>Emp ID: <strong id="ps-id" class="mono">--</strong> &bull; Role: <strong id="ps-role">--</strong></div>
+          </div>
+          <div id="ps-rows" style="line-height:1.9;"></div>
+          <div style="display:flex;justify-content:space-between;padding-top:8px;margin-top:6px;border-top:1.5px solid var(--border);font-size:14px;font-weight:800;">
+            <span>Net Payable</span><span id="ps-net" class="mono" style="color:var(--primary);">₹0</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+            <button id="btn-ps-share" type="button" class="btn-outline" style="font-size:12px;padding:9px;">Share</button>
+            <button id="btn-ps-download" type="button" class="btn-purple" style="font-size:12px;padding:9px;">Download</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERNAL: MY SHIFTS -->
+      <section id="view-shifts" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="pill-tabs">
+          <button type="button" onclick="setShiftTab('Current')" class="pill-tab sh-tab active" data-st="Current">Current</button>
+          <button type="button" onclick="setShiftTab('Upcoming')" class="pill-tab sh-tab" data-st="Upcoming">Upcoming</button>
+          <button type="button" onclick="setShiftTab('History')" class="pill-tab sh-tab" data-st="History">History</button>
+        </div>
+        <div id="shifts-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <!-- INTERNAL: NOTIFICATIONS -->
+      <section id="view-notifs" class="staff-view hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <div id="notifs-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <!-- 5. PROFILE -->
+      <section id="view-profile" class="staff-view hidden" style="display:flex;flex-direction:column;gap:8px;">
+        <div class="card" style="display:flex;align-items:center;gap:10px;">
+          <div id="pf-avatar" class="avatar" style="width:44px;height:44px;font-size:15px;">ST</div>
+          <div>
+            <div id="pf-name" style="font-size:14px;font-weight:800;">Staff Name</div>
+            <div id="pf-sub" style="font-size:11px;color:var(--text-muted);">Role &bull; EMP-001</div>
+          </div>
+        </div>
+        <button type="button" onclick="openProfileSub('personal')" class="prof-row"><span>Personal Details</span><span>&rsaquo;</span></button>
+        <button type="button" onclick="openProfileSub('employment')" class="prof-row"><span>Employment Details</span><span>&rsaquo;</span></button>
+        <button type="button" onclick="openProfileSub('bank')" class="prof-row"><span>Bank Details</span><span>&rsaquo;</span></button>
+        <button type="button" onclick="openProfileSub('password')" class="prof-row"><span>Change Password / MPIN</span><span>&rsaquo;</span></button>
+        <button id="btn-staff-logout" type="button" class="prof-row" style="color:var(--red);border-color:var(--red-border);background:var(--red-soft);"><span>Logout</span><span>&rarr;</span></button>
+      </section>
+
+      <!-- INTERNAL: PROFILE SUB-PAGE -->
+      <section id="view-prof-sub" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
+        <div id="prof-sub-body" class="card" style="font-size:13px;"></div>
+      </section>
+    </main>
+
+    <!-- FIXED 64PX + SAFE AREA BOTTOM NAVIGATION (EXACTLY 5 MENUS) -->
+    <nav class="bottom-nav">
+      <button type="button" data-nav="home" class="nav-item active">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Home</span>
+      </button>
+      <button type="button" data-nav="attendance" class="nav-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+        <span>Attendance</span>
+      </button>
+      <button type="button" data-nav="leaves" class="nav-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+        <span>Leaves</span>
+      </button>
+      <button type="button" data-nav="salary" class="nav-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+        <span>Salary</span>
+      </button>
+      <button type="button" data-nav="profile" class="nav-item">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'fitlite_staff_app_v2';
+    const PAGE_TITLES = {
+      'mark-att': 'Mark Attendance',
+      'att-history': 'Punch History',
+      'apply-leave': 'Apply Leave',
+      'payslip': 'Payslip',
+      'sal-history': 'Advance & History',
+      'shifts': 'My Shifts',
+      'notifs': 'Notifications',
+      'prof-sub': 'Profile Details'
+    };
+    const st = {
+      token: localStorage.getItem('fitlite_staff_jwt') || '',
+      view: 'home', prevView: 'home', user: null, restaurantName: '',
+      punchedIn: false, punchInTs: null, attMethod: 'selfie',
+      allowedMethods: { selfie: true, qr: true, gps: true },
+      gpsLabel: '', selfieDataUrl: '', logs: {}, leaves: [],
+      leaveFilter: 'ALL', shiftTab: 'Current', shifts: [], notifications: [],
+      payroll: { basic: 0, allowance: 0, overtime: 0, leaveDed: 0, advanceDed: 0 },
+      calYear: new Date().getFullYear(), calMonth: new Date().getMonth()
+    };
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function fmtTime(d) { return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }); }
+    function fmtDur(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+    }
+    function showToast(msg) {
+      const t = document.getElementById('staff-toast');
+      if (!t) return;
+      t.textContent = msg; t.classList.remove('hidden');
+      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+    function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {} }
+    function loadLocal() {
+      try {
+        const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (d && d.user) Object.assign(st, d);
+      } catch (e) {}
+    }
+
+    if (localStorage.getItem('fitlite_theme') === 'dark') document.body.classList.add('dark-mode');
+    document.getElementById('btn-theme')?.addEventListener('click', () => {
+      const dk = document.body.classList.toggle('dark-mode');
+      localStorage.setItem('fitlite_theme', dk ? 'dark' : 'light');
+    });
+    document.getElementById('btn-sl-eye')?.addEventListener('click', () => {
+      const inp = document.getElementById('sl-mpin');
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+    document.getElementById('btn-sl-forgot')?.addEventListener('click', () => {
+      document.getElementById('sl-forgot-msg')?.classList.toggle('hidden');
+    });
+
+    function navigateStaff(viewName, customTitle) {
+      const isMain = ['home', 'attendance', 'leaves', 'salary', 'profile'].includes(viewName);
+      if (isMain) st.prevView = viewName;
+      else st.prevView = ['home', 'attendance', 'leaves', 'salary', 'profile'].includes(st.view) ? st.view : 'home';
+      st.view = viewName;
+
+      document.getElementById('hdr-main-left')?.classList.toggle('hidden', !isMain);
+      document.getElementById('hdr-sub-left')?.classList.toggle('hidden', isMain);
+      if (!isMain) {
+        document.getElementById('hdr-page-title').textContent = customTitle || PAGE_TITLES[viewName] || 'Details';
+      }
+
+      document.querySelectorAll('.staff-view').forEach(s => s.classList.toggle('hidden', s.id !== 'view-' + viewName));
+      const activeMain = ['mark-att', 'att-history'].includes(viewName) ? 'attendance'
+        : (['apply-leave'].includes(viewName) ? 'leaves'
+        : (['payslip', 'sal-history'].includes(viewName) ? 'salary'
+        : (['prof-sub'].includes(viewName) ? 'profile'
+        : (['shifts', 'notifs'].includes(viewName) ? 'home' : viewName))));
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.nav === activeMain));
+      renderAll();
+    }
+    window.goBackStaff = function() { navigateStaff(st.prevView || 'home'); };
+    document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => navigateStaff(b.dataset.nav)));
+    document.getElementById('btn-hm-punch-card')?.addEventListener('click', () => navigateStaff('mark-att'));
+    document.getElementById('btn-open-mark-att')?.addEventListener('click', () => navigateStaff('mark-att'));
+    document.getElementById('btn-open-att-history')?.addEventListener('click', () => navigateStaff('att-history'));
+    document.getElementById('btn-open-apply-leave')?.addEventListener('click', () => navigateStaff('apply-leave'));
+    document.getElementById('btn-open-shifts')?.addEventListener('click', () => navigateStaff('shifts'));
+    document.getElementById('btn-open-notifs')?.addEventListener('click', () => navigateStaff('notifs'));
+    document.getElementById('btn-open-payslip')?.addEventListener('click', () => navigateStaff('payslip'));
+    document.getElementById('btn-open-sal-history')?.addEventListener('click', () => navigateStaff('sal-history'));
+
+    document.getElementById('btn-sl-login')?.addEventListener('click', async () => {
+      const ident = (document.getElementById('sl-ident')?.value || '').trim();
+      const mpin = (document.getElementById('sl-mpin')?.value || '').trim();
+      const err = document.getElementById('sl-err');
+      const showErr = (m) => { if (err) { err.textContent = m; err.classList.remove('hidden'); } };
+      if (err) err.classList.add('hidden');
+      if (!ident || mpin.length < 4) return showErr('Enter your Employee ID / Mobile and Password / MPIN.');
+
+      let okUser = null;
+      try {
+        const r = await fetch('/api/staff/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ identifier: ident, mobile: ident, mpin })
+        });
+        if (r.ok) {
+          const d = await r.json();
+          if (d.token) { st.token = d.token; localStorage.setItem('fitlite_staff_jwt', d.token); }
+          okUser = d.user; st.restaurantName = d.restaurantName || '';
+          if (d.logs) st.logs = d.logs;
+          if (Array.isArray(d.leaves)) st.leaves = d.leaves;
+          if (d.allowedMethods) st.allowedMethods = d.allowedMethods;
+          if (d.payroll) st.payroll = Object.assign(st.payroll, d.payroll);
+          if (Array.isArray(d.shifts)) st.shifts = d.shifts;
+          if (Array.isArray(d.notifications)) st.notifications = d.notifications;
+        } else {
+          const d = await r.json().catch(() => ({}));
+          return showErr(d.error || 'Invalid credentials.');
+        }
+      } catch (e) {
+        try {
+          const posData = JSON.parse(localStorage.getItem('fitlite_temp_test_v1') || 'null');
+          const clean = ident.replace(/\D/g, '');
+          const match = (posData?.staff || []).find(s => String(s.empId || s.id).toLowerCase() === ident.toLowerCase() || (clean && String(s.mobile || '').replace(/\D/g, '') === clean));
+          if (match) {
+            if (['Suspended','Banned','Removed','On Hold'].includes(match.accountStatus || match.status)) {
+              return showErr('Account ' + (match.accountStatus || match.status) + '. Contact Restaurant Owner.');
+            }
+            if (match.mpin && String(match.mpin) !== mpin) {
+              return showErr('Invalid MPIN (or previous MPIN was invalidated).');
+            }
+            const perms = match.permissions || {};
+            okUser = {
+              id: match.id, empId: match.empId || match.id, name: match.name, mobile: match.mobile,
+              email: match.email || '', address: match.address || '', role: match.role || 'Staff',
+              salary: Number(match.salary || 0), shift: match.shift || 'Morning (09:00 AM – 05:00 PM)',
+              bankName: match.bankName || '', bankAcc: match.bankAcc || '', ifsc: match.ifsc || '', upiId: match.upiId || '',
+              permissions: perms
+            };
+            st.restaurantName = posData?.profile?.restaurantName || 'FitLite.Pro';
+            st.payroll.basic = Number(match.salary || 0);
+            st.allowedMethods = { selfie: perms.att_selfie !== false, qr: perms.att_qr !== false, gps: perms.att_gps !== false };
+            if (Array.isArray(posData?.leaveRequests)) st.leaves = posData.leaveRequests.filter(l => l.staffId === match.id || l.staffName === match.name);
+            if (posData?.staffModule) {
+              const ot = (posData.staffModule.overtime || []).filter(o => o.staffId === match.id).reduce((a, b) => a + Number(b.amount || 0), 0);
+              const adv = (posData.staffModule.advances || []).filter(a => a.staffId === match.id).reduce((a, b) => a + Number(b.balance || 0), 0);
+              st.payroll.overtime = ot; st.payroll.advanceDed = adv;
+            }
+          }
+        } catch (ex) {}
+      }
+
+      if (!okUser) okUser = { id: ident, empId: ident.toUpperCase(), name: 'Staff Member', mobile: ident, role: 'Staff', salary: 0, shift: 'Morning (09:00 AM – 05:00 PM)' };
+      st.user = okUser;
+      if (!st.payroll.basic && okUser.salary) st.payroll.basic = Number(okUser.salary);
+      saveLocal();
+      document.getElementById('staff-login-gate')?.classList.add('hidden');
+      navigateStaff('home');
+      showToast('Welcome, ' + okUser.name);
+    });
+
+    window.selectAttMethod = function(m) {
+      if (st.allowedMethods && st.allowedMethods[m] === false) { showToast(m.toUpperCase() + ' disabled by manager.'); return; }
+      st.attMethod = m;
+      ['selfie', 'qr', 'gps'].forEach(k => {
+        const b = document.getElementById('mbtn-' + k);
+        if (b) { b.classList.toggle('active', k === m); b.classList.toggle('disabled', st.allowedMethods && st.allowedMethods[k] === false); }
+      });
+      document.getElementById('ma-qr-input-wrap')?.classList.toggle('hidden', m !== 'qr');
+      const box = document.getElementById('ma-preview-box');
+      if (m === 'selfie') document.getElementById('ma-selfie-file')?.click();
+      else if (m === 'gps') {
+        if (box) box.innerHTML = '<span style="font-size:12px;color:var(--primary);font-weight:700;">Detecting GPS...</span>';
+        navigator.geolocation?.getCurrentPosition(
+          (pos) => { st.gpsLabel = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`; if (box) box.innerHTML = `<span style="font-size:12px;color:var(--green);font-weight:800;">GPS Verified ✓ (${st.gpsLabel})</span>`; },
+          () => { if (box) box.innerHTML = '<span style="font-size:12px;color:var(--red);font-weight:700;">Enable location permission</span>'; }
+        );
+      } else if (m === 'qr' && box) box.innerHTML = '<span style="font-size:12px;color:var(--primary);font-weight:700;">Enter Counter QR Code below</span>';
+    };
+
+    document.getElementById('ma-selfie-file')?.addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        st.selfieDataUrl = ev.target.result;
+        const box = document.getElementById('ma-preview-box');
+        if (box) box.innerHTML = `<img src="${st.selfieDataUrl}" alt="Selfie" style="width:100%;height:100%;object-fit:cover;" />`;
+      };
+      r.readAsDataURL(f);
+    });
+
+    async function doPunch(action) {
+      const now = new Date(), key = todayKey();
+      if (action === 'PUNCH_IN') {
+        st.punchedIn = true; st.punchInTs = now.getTime();
+        st.logs[key] = { inTime: fmtTime(now), outTime: '--:--', status: 'Present', totalMs: 0, method: st.attMethod.toUpperCase(), gps: st.gpsLabel };
+        showToast('Punched In at ' + fmtTime(now));
+      } else {
+        const workedMs = st.punchInTs ? Math.max(0, now.getTime() - st.punchInTs) : 0;
+        st.punchedIn = false;
+        const rec = st.logs[key] || { inTime: '--:--' };
+        rec.outTime = fmtTime(now); rec.totalMs = workedMs;
+        rec.status = workedMs > 0 && workedMs < 4 * 3600000 ? 'Half Day' : 'Present';
+        st.logs[key] = rec;
+        showToast('Punched Out at ' + fmtTime(now));
+      }
+      saveLocal(); goBackStaff();
+      if (st.token) {
+        fetch('/api/staff/punch', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token },
+          body: JSON.stringify({ action, method: st.attMethod, gps: st.gpsLabel, hasSelfie: !!st.selfieDataUrl, timestamp: now.toISOString() })
+        }).catch(() => {});
+      }
+    }
+    document.getElementById('btn-ma-punch-in')?.addEventListener('click', () => doPunch('PUNCH_IN'));
+    document.getElementById('btn-ma-punch-out')?.addEventListener('click', () => doPunch('PUNCH_OUT'));
+
+    window.setLeaveFilter = function(f) {
+      st.leaveFilter = f;
+      document.querySelectorAll('.lv-ftab').forEach(b => b.classList.toggle('active', b.dataset.lf === f));
+      renderAll();
+    };
+    document.getElementById('btn-lv-submit')?.addEventListener('click', async () => {
+      const type = document.getElementById('lv-type')?.value || 'Personal Leave';
+      const from = document.getElementById('lv-from')?.value || '';
+      const to = document.getElementById('lv-to')?.value || from;
+      const reason = (document.getElementById('lv-reason')?.value || '').trim();
+      if (!from || !reason) { showToast('Select From Date and enter Reason.'); return; }
+      const item = { id: 'lv_' + Date.now(), type, fromDate: from, toDate: to, date: from, reason, status: 'Pending' };
+      st.leaves.unshift(item);
+      document.getElementById('lv-reason').value = '';
+      saveLocal(); goBackStaff(); showToast('Leave request submitted!');
+      if (st.token) {
+        fetch('/api/staff/leaves', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token },
+          body: JSON.stringify(item)
+        }).catch(() => {});
+      }
+    });
+
+    window.setShiftTab = function(t) {
+      st.shiftTab = t;
+      document.querySelectorAll('.sh-tab').forEach(b => b.classList.toggle('active', b.dataset.st === t));
+      renderAll();
+    };
+
+    document.getElementById('btn-ps-share')?.addEventListener('click', async () => {
+      const txt = `FitLite.Pro Payslip — ${st.user?.name || 'Staff'} (${st.user?.empId || ''}) — Net Payable: ${document.getElementById('ps-net')?.textContent}`;
+      if (navigator.share) { try { await navigator.share({ title: 'Payslip', text: txt }); return; } catch (e) {} }
+      navigator.clipboard?.writeText(txt);
+      showToast('Payslip copied!');
+    });
+    document.getElementById('btn-ps-download')?.addEventListener('click', () => {
+      const content = document.getElementById('payslip-sheet')?.innerHTML || '';
+      const blob = new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Payslip</title></head><body style="font-family:Inter,Arial,sans-serif;max-width:460px;margin:20px auto;">${content}</body></html>`], { type: 'text/html' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Payslip-${st.user?.empId || 'Staff'}.html`; a.click();
+    });
+
+    window.openProfileSub = function(kind) {
+      const u = st.user || {};
+      const bodyEl = document.getElementById('prof-sub-body');
+      let title = 'Details';
+      if (kind === 'personal') {
+        title = 'Personal Details';
+        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Name: <strong>${u.name||'--'}</strong></div><div>Mobile: <strong class="mono">${u.mobile||'--'}</strong></div><div>Email: <strong>${u.email||'--'}</strong></div><div>Address: <strong>${u.address||'--'}</strong></div></div>`;
+      } else if (kind === 'employment') {
+        title = 'Employment Details';
+        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Emp ID: <strong class="mono">${u.empId||u.id||'--'}</strong></div><div>Role: <strong>${u.role||'--'}</strong></div><div>Outlet: <strong>${st.restaurantName||'--'}</strong></div><div>Shift: <strong>${u.shift||'Morning Shift'}</strong></div></div>`;
+      } else if (kind === 'bank') {
+        title = 'Bank Details';
+        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Bank: <strong>${u.bankName||'Set by Owner'}</strong></div><div>A/C: <strong class="mono">${u.bankAcc||'--'}</strong></div><div>IFSC: <strong class="mono">${u.ifsc||'--'}</strong></div><div>UPI: <strong class="mono">${u.upiId||'--'}</strong></div></div>`;
+      } else if (kind === 'password') {
+        title = 'Change Password';
+        bodyEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;"><input id="cp-old" type="password" class="std-input" placeholder="Current MPIN" /><input id="cp-new" type="password" class="std-input" placeholder="New 4–6 Digit MPIN" /><button type="button" onclick="submitChangeMpin()" class="btn-purple">Update MPIN</button></div>`;
+      }
+      navigateStaff('prof-sub', title);
+    };
+
+    window.submitChangeMpin = async function() {
+      const oldPin = document.getElementById('cp-old')?.value.trim(), newPin = document.getElementById('cp-new')?.value.trim();
+      if (!oldPin || !newPin || newPin.length < 4) { showToast('Enter valid MPIN.'); return; }
+      if (st.token) {
+        try {
+          const r = await fetch('/api/staff/change-mpin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token }, body: JSON.stringify({ oldPin, newPin }) });
+          const d = await r.json(); if (!r.ok) { showToast(d.error || 'Failed'); return; }
+        } catch (e) {}
+      }
+      showToast('MPIN updated!'); goBackStaff();
+    };
+
+    document.getElementById('btn-staff-logout')?.addEventListener('click', () => {
+      st.user = null; st.token = ''; localStorage.removeItem('fitlite_staff_jwt'); localStorage.removeItem(STORAGE_KEY);
+      document.getElementById('staff-login-gate')?.classList.remove('hidden'); showToast('Logged out');
+    });
+
+    document.getElementById('btn-cal-prev')?.addEventListener('click', () => { st.calMonth--; if (st.calMonth < 0) { st.calMonth = 11; st.calYear--; } renderAll(); });
+    document.getElementById('btn-cal-next')?.addEventListener('click', () => { st.calMonth++; if (st.calMonth > 11) { st.calMonth = 0; st.calYear++; } renderAll(); });
+
+    function renderAll() {
+      const u = st.user;
+      if (u) {
+        const init = (u.name || 'ST').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        document.getElementById('hm-avatar').textContent = init;
+        document.getElementById('pf-avatar').textContent = init;
+        document.getElementById('hm-hello').textContent = `Hello, ${u.name}`;
+        document.getElementById('hm-sub').textContent = `${u.role} • ${u.empId || u.id}`;
+        document.getElementById('pf-name').textContent = u.name;
+        document.getElementById('pf-sub').textContent = `${u.role} • ${u.empId || u.id}`;
+        document.getElementById('hm-shift-txt').textContent = u.shift || 'Morning Shift • 09:00 AM – 05:00 PM';
+      }
+      document.getElementById('hm-punch-title').textContent = st.punchedIn ? 'Punch Out Now' : 'Punch In Now';
+      document.getElementById('hm-punch-sub').textContent = st.punchedIn ? 'Shift active — tap to punch out' : 'Mark your attendance';
+
+      const tRec = st.logs[todayKey()];
+      document.getElementById('hm-in').textContent = tRec?.inTime || '--:--';
+      document.getElementById('hm-out').textContent = tRec?.outTime || '--:--';
+      document.getElementById('hm-hrs').textContent = fmtDur(tRec?.totalMs || 0);
+      document.getElementById('hm-today-status').textContent = st.punchedIn ? 'Active Shift' : (tRec?.status || 'Not Punched');
+
+      const ym = todayKey().slice(0, 7), mRecs = Object.entries(st.logs).filter(([k]) => k.startsWith(ym)).map(([, v]) => v);
+      const pres = mRecs.filter(r => r.status === 'Present').length, abs = mRecs.filter(r => r.status === 'Absent').length;
+      const hrs = Math.floor(mRecs.reduce((s, r) => s + (r.totalMs || 0), 0) / 3600000);
+      document.getElementById('kpi-total').textContent = new Date(st.calYear, st.calMonth + 1, 0).getDate();
+      document.getElementById('kpi-present').textContent = pres;
+      document.getElementById('kpi-absent').textContent = abs;
+      document.getElementById('kpi-hours').textContent = hrs + 'h';
+      document.getElementById('att-month-hrs').textContent = hrs + 'h';
+
+      const grid = document.getElementById('cal-grid'), lbl = document.getElementById('cal-month-lbl');
+      if (grid && lbl) {
+        lbl.textContent = new Date(st.calYear, st.calMonth, 1).toLocaleString('en-US', { month: 'short', year: 'numeric' });
+        const fd = new Date(st.calYear, st.calMonth, 1).getDay(), dim = new Date(st.calYear, st.calMonth + 1, 0).getDate();
+        let ch = '';
+        for (let i = 0; i < fd; i++) ch += '<div></div>';
+        for (let d = 1; d <= dim; d++) {
+          const k = `${st.calYear}-${String(st.calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, r = st.logs[k];
+          const cls = k === todayKey() ? 'today' : (r?.status === 'Present' ? 'present' : r?.status === 'Absent' ? 'absent' : r?.status === 'Half Day' ? 'half' : r?.status === 'Leave' ? 'leave' : '');
+          ch += `<div class="cal-day ${cls}">${d}</div>`;
+        }
+        grid.innerHTML = ch;
+      }
+
+      const histEl = document.getElementById('att-history-list');
+      if (histEl) {
+        const entries = Object.entries(st.logs).sort((a, b) => b[0].localeCompare(a[0]));
+        histEl.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${k}</strong> <span style="color:var(--text-muted);">(${v.method || 'POS'})</span></div><div class="mono">${v.inTime} – ${v.outTime}</div></div>`).join('') : '<div class="card" style="color:var(--text-muted);text-align:center;">No check-in history yet.</div>';
+      }
+
+      const filteredLv = st.leaves.filter(l => st.leaveFilter === 'ALL' || l.status === st.leaveFilter);
+      const lvEl = document.getElementById('lv-history-list');
+      if (lvEl) {
+        lvEl.innerHTML = filteredLv.length ? filteredLv.map(l => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;"><div><strong>${l.type}</strong><div style="font-size:11px;color:var(--text-muted);">${l.fromDate || l.date} to ${l.toDate || l.date} • ${l.reason}</div></div><span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;background:${l.status === 'Approved' ? 'var(--green-soft)' : l.status === 'Rejected' ? 'var(--red-soft)' : 'var(--amber-soft)'};color:${l.status === 'Approved' ? 'var(--green)' : l.status === 'Rejected' ? 'var(--red)' : 'var(--amber)'};">${l.status}</span></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No leave records yet.</div>';
+      }
+
+      const p = st.payroll, net = Math.max(0, Number(p.basic||0) + Number(p.allowance||0) + Number(p.overtime||0) - Number(p.leaveDed||0) - Number(p.advanceDed||0));
+      document.getElementById('sal-net').textContent = '₹' + net.toLocaleString('en-IN');
+      document.getElementById('sal-basic').textContent = '₹' + Number(p.basic||0).toLocaleString('en-IN');
+      document.getElementById('sal-allow').textContent = '₹' + Number(p.allowance||0).toLocaleString('en-IN');
+      document.getElementById('sal-ot').textContent = '₹' + Number(p.overtime||0).toLocaleString('en-IN');
+      document.getElementById('sal-lded').textContent = '- ₹' + Number(p.leaveDed||0).toLocaleString('en-IN');
+      document.getElementById('sal-aded').textContent = '- ₹' + Number(p.advanceDed||0).toLocaleString('en-IN');
+      document.getElementById('ps-name').textContent = u?.name || '--';
+      document.getElementById('ps-id').textContent = u?.empId || u?.id || '--';
+      document.getElementById('ps-role').textContent = u?.role || '--';
+      document.getElementById('ps-net').textContent = '₹' + net.toLocaleString('en-IN');
+      document.getElementById('ps-rows').innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Basic Salary</span><strong class="mono">₹${Number(p.basic||0).toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;"><span>Allowances</span><strong class="mono">₹${Number(p.allowance||0).toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;"><span>Overtime</span><strong class="mono">₹${Number(p.overtime||0).toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;color:var(--red);"><span>Deductions</span><strong class="mono">- ₹${(Number(p.leaveDed||0)+Number(p.advanceDed||0)).toLocaleString('en-IN')}</strong></div>`;
+
+      const shEl = document.getElementById('shifts-list');
+      if (shEl) {
+        const list = st.shifts.length ? st.shifts : [{ tab: 'Current', title: u?.shift || 'Morning Shift (09:00 AM – 05:00 PM)', mgr: st.restaurantName || 'Manager' }];
+        const fSh = list.filter(s => !s.tab || s.tab === st.shiftTab);
+        shEl.innerHTML = fSh.length ? fSh.map(s => `<div class="card" style="font-size:12px;"><strong>${s.title}</strong><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Manager: ${s.mgr||'Owner'}</div></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No shifts here.</div>';
+      }
+
+      const nEl = document.getElementById('notifs-list');
+      if (nEl) nEl.innerHTML = st.notifications.length ? st.notifications.map(n => `<div class="card" style="font-size:12px;"><strong>${n.title}</strong><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${n.body}</div></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No notifications yet.</div>';
+      document.getElementById('hm-notif-dot')?.classList.toggle('hidden', st.notifications.length === 0);
+    }
+
+    setInterval(() => {
+      const now = new Date();
+      const d = document.getElementById('hm-date'), c = document.getElementById('hm-clock');
+      if (d) d.textContent = now.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+      if (c) c.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    }, 1000);
+
+    loadLocal();
+    if (st.user) document.getElementById('staff-login-gate')?.classList.add('hidden');
+    renderAll();
+  </script>
+</body>
+</html>

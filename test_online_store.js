@@ -1,0 +1,338 @@
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+const crypto = require('crypto');
+const Module = require('module');
+
+// Offline sandbox fallback shims when node_modules is not yet installed (uses real packages when installed)
+let hasRealDeps = true;
+try {
+  require.resolve('express');
+  require.resolve('jsonwebtoken');
+  require.resolve('bcryptjs');
+} catch {
+  hasRealDeps = false;
+}
+
+if (!hasRealDeps) {
+  const origLoad = Module._load;
+  const mockJwt = {
+    sign(payload, secret, opts) {
+      const h = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+      const b = Buffer.from(JSON.stringify(payload)).toString('base64url');
+      const s = crypto.createHmac('sha256', secret).update(h + '.' + b).digest('base64url');
+      return `${h}.${b}.${s}`;
+    },
+    verify(token, secret) {
+      const parts = String(token || '').split('.');
+      if (parts.length !== 3) throw new Error('Invalid token');
+      const expected = crypto.createHmac('sha256', secret).update(parts[0] + '.' + parts[1]).digest('base64url');
+      if (expected !== parts[2]) throw new Error('Invalid signature');
+      return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    }
+  };
+  const mockBcrypt = {
+    hashSync(val) {
+      const salt = crypto.randomBytes(8).toString('hex');
+      const h = crypto.createHmac('sha256', salt).update(String(val)).digest('hex');
+      return `mock$${salt}$${h}`;
+    },
+    compareSync(val, hash) {
+      const [, salt, h] = String(hash || '').split('$');
+      if (!salt || !h) return false;
+      return crypto.createHmac('sha256', salt).update(String(val)).digest('hex') === h;
+    }
+  };
+  function createMockExpress() {
+    const routes = [];
+    const middlewares = [];
+    const app = function (req, res) {
+      const parsedUrl = new URL(req.url, 'http://' + (req.headers.host || 'localhost'));
+      req.path = parsedUrl.pathname;
+      req.query = Object.fromEntries(parsedUrl.searchParams.entries());
+      req.protocol = 'http';
+      req.get = (k) => req.headers[String(k).toLowerCase()];
+      res.setHeader = res.setHeader.bind(res);
+      res.status = (code) => { res.statusCode = code; return res; };
+      res.json = (obj) => {
+        if (!res.headersSent) res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify(obj));
+      };
+      res.sendFile = (p) => { res.end(fs.readFileSync(p)); };
+      res.send = (s) => { res.end(String(s)); };
+
+      const chunks = [];
+      req.on('data', c => chunks.push(c));
+      req.on('end', () => {
+        const raw = Buffer.concat(chunks);
+        req.rawBody = raw.toString('utf8');
+        try { req.body = raw.length ? JSON.parse(req.rawBody) : {}; } catch { req.body = {}; }
+
+        const chain = [];
+        for (const mw of middlewares) chain.push(mw);
+        for (const r of routes) {
+          if (r.method !== req.method) continue;
+          let matched = false;
+          let params = {};
+          for (const pat of r.paths) {
+            if (pat === req.path) { matched = true; break; }
+            if (pat.includes(':')) {
+              const pParts = pat.split('/');
+              const rParts = req.path.split('/');
+              if (pParts.length === rParts.length) {
+                let ok = true;
+                const pMap = {};
+                for (let i = 0; i < pParts.length; i++) {
+                  if (pParts[i].startsWith(':')) pMap[pParts[i].slice(1)] = decodeURIComponent(rParts[i]);
+                  else if (pParts[i] !== rParts[i]) { ok = false; break; }
+                }
+                if (ok) { matched = true; params = pMap; break; }
+              }
+            }
+          }
+          if (matched) {
+            req.params = params;
+            chain.push(...r.handlers);
+            break;
+          }
+        }
+        let idx = 0;
+        function next(err) {
+          if (err) { res.status(500).json({ error: err.message }); return; }
+          const fn = chain[idx++];
+          if (!fn) { if (!res.writableEnded) res.status(404).json({ error: 'Not found' }); return; }
+          try {
+            const ret = fn(req, res, next);
+            if (ret && typeof ret.catch === 'function') ret.catch(next);
+          } catch (e) { next(e); }
+        }
+        next();
+      });
+    };
+    app.disable = () => {};
+    app.use = (fn) => { if (typeof fn === 'function') middlewares.push(fn); };
+    ['get', 'post', 'put', 'patch', 'delete'].forEach(m => {
+      app[m] = (p, ...handlers) => {
+        const paths = Array.isArray(p) ? p : [p];
+        routes.push({ method: m.toUpperCase(), paths, handlers });
+      };
+    });
+    return app;
+  }
+  createMockExpress.json = () => (req, res, next) => next();
+  createMockExpress.static = () => (req, res, next) => next();
+
+  Module._load = function (request, parent, isMain) {
+    if (request === 'dotenv') return { config: () => {} };
+    if (request === 'cors') return () => (req, res, next) => next();
+    if (request === 'bcryptjs') return mockBcrypt;
+    if (request === 'jsonwebtoken') return mockJwt;
+    if (request === 'express') return createMockExpress;
+    if (request === 'socket.io') return { Server: class { on() {} to() { return { emit() {} }; } } };
+    return origLoad.apply(this, arguments);
+  };
+}
+
+const tmpDb = path.join(os.tmpdir(), 'fitlite_online_test_' + Date.now() + '.json');
+process.env.FITLITE_DB_PATH = tmpDb;
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'test_secret_fitlite_online_store_2026';
+
+const jwt = require('jsonwebtoken');
+const { server } = require('./server');
+const { readDb, writeDb } = require('./db');
+
+function reqJson(port, method, urlPath, body, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const data = body ? JSON.stringify(body) : null;
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port,
+      path: urlPath,
+      method,
+      headers: {
+        ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}),
+        ...headers
+      }
+    }, (res) => {
+      let raw = '';
+      res.on('data', c => raw += c);
+      res.on('end', () => {
+        try { resolve({ status: res.statusCode, body: JSON.parse(raw || '{}') }); }
+        catch { resolve({ status: res.statusCode, body: raw }); }
+      });
+    });
+    req.on('error', reject);
+    if (data) req.write(data);
+    req.end();
+  });
+}
+
+(async () => {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+
+  try {
+    // 1. Subdomain tenant resolution for two independent restaurants + reserved slug check
+    const s1 = await reqJson(port, 'GET', '/api/public/store', null, { Host: 'smartadstech.pos.getfood.store' });
+    assert.strictEqual(s1.status, 200);
+    assert.strictEqual(s1.body.store.restId, 'FL-101');
+    assert.strictEqual(s1.body.store.slug, 'smartadstech');
+
+    const s2 = await reqJson(port, 'GET', '/api/public/store', null, { Host: 'royalhotel.pos.getfood.store' });
+    assert.strictEqual(s2.status, 200);
+    assert.strictEqual(s2.body.store.restId, 'FL-102');
+    assert.strictEqual(s2.body.store.slug, 'royalhotel');
+
+    const resReserved = await reqJson(port, 'GET', '/api/public/store', null, { Host: 'superadmin.pos.getfood.store' });
+    assert.strictEqual(resReserved.status, 404);
+
+    // 2. Customer registration without SMS OTP provider -> must NOT bypass verification
+    delete process.env.SMS_OTP_PROVIDER;
+    const regNoSms = await reqJson(port, 'POST', '/api/customer/auth/register', {
+      fullName: 'Aarav Sharma',
+      mobile: '9876543201',
+      mpin: '123456',
+      confirmMpin: '123456',
+      acceptedTerms: true
+    });
+    assert.strictEqual(regNoSms.status, 202);
+    assert.strictEqual(regNoSms.body.smsDependencyMissing, true);
+
+    const loginUnverified = await reqJson(port, 'POST', '/api/customer/auth/login', {
+      mobile: '9876543201',
+      mpin: '123456'
+    });
+    assert.strictEqual(loginUnverified.status, 403);
+
+    // 3. Enable test_mock SMS OTP adapter -> register, verify OTP, login two customers
+    process.env.SMS_OTP_PROVIDER = 'test_mock';
+    const reg1 = await reqJson(port, 'POST', '/api/customer/auth/register', {
+      fullName: 'Aarav Sharma',
+      mobile: '+919876543201',
+      mpin: '123456',
+      confirmMpin: '123456',
+      acceptedTerms: true
+    });
+    assert.strictEqual(reg1.status, 201);
+    const v1 = await reqJson(port, 'POST', '/api/customer/auth/verify-otp', {
+      mobile: '9876543201',
+      otp: reg1.body.testOtp
+    });
+    assert.strictEqual(v1.status, 200);
+    const cust1Token = v1.body.token;
+
+    const reg2 = await reqJson(port, 'POST', '/api/customer/auth/register', {
+      fullName: 'Priya Verma',
+      mobile: '9876543202',
+      mpin: '654321',
+      confirmMpin: '654321',
+      acceptedTerms: true
+    });
+    const v2 = await reqJson(port, 'POST', '/api/customer/auth/verify-otp', {
+      mobile: '9876543202',
+      otp: reg2.body.testOtp
+    });
+    const cust2Token = v2.body.token;
+
+    // 4. Privilege separation: customer token MUST be rejected from restaurant/admin routes
+    const privEsc = await reqJson(port, 'GET', '/api/state', null, { Authorization: 'Bearer ' + cust1Token });
+    assert.strictEqual(privEsc.status, 403);
+
+    // 5. Login rate limiting (5 wrong MPIN attempts -> 429 lockout) & MPIN reset
+    for (let i = 0; i < 5; i++) {
+      const bad = await reqJson(port, 'POST', '/api/customer/auth/login', { mobile: '9876543201', mpin: '000000' });
+      assert.strictEqual(bad.status, 401);
+    }
+    const locked = await reqJson(port, 'POST', '/api/customer/auth/login', { mobile: '9876543201', mpin: '123456' });
+    assert.strictEqual(locked.status, 429);
+
+    const resetOtp = await reqJson(port, 'POST', '/api/customer/auth/send-otp', { mobile: '9876543201', purpose: 'RESET_MPIN' });
+    const resetRes = await reqJson(port, 'POST', '/api/customer/auth/reset-mpin', {
+      mobile: '9876543201',
+      otp: resetOtp.body.testOtp,
+      newMpin: '246810',
+      confirmMpin: '246810'
+    });
+    assert.strictEqual(resetRes.status, 200);
+    const goodLogin = await reqJson(port, 'POST', '/api/customer/auth/login', { mobile: '9876543201', mpin: '246810' });
+    assert.strictEqual(goodLogin.status, 200);
+
+    // 6. Checkout on royalhotel.pos.getfood.store (backend price & GST validation, unapproved online gateway blocked)
+    const badPay = await reqJson(port, 'POST', '/api/customer/orders', {
+      items: [{ id: 'rm1', qty: 1 }],
+      orderType: 'Delivery',
+      deliveryAddress: 'Flat 302, Hinjewadi, Pune',
+      paymentMethod: 'OnlineGateway'
+    }, { Host: 'royalhotel.pos.getfood.store', Authorization: 'Bearer ' + cust1Token });
+    assert.strictEqual(badPay.status, 400);
+
+    const dbBefore = readDb();
+    const visitsBefore = dbBefore.restaurants.find(r => r.id === 'FL-102').usage.completedVisits;
+
+    const ordRes = await reqJson(port, 'POST', '/api/customer/orders', {
+      items: [{ id: 'rm1', qty: 2, price: 1 }], // attempted client price tampering (₹1 ignored!)
+      orderType: 'Delivery',
+      deliveryAddress: 'Flat 302, Hinjewadi, Pune',
+      paymentMethod: 'Cash on Delivery'
+    }, { Host: 'royalhotel.pos.getfood.store', Authorization: 'Bearer ' + cust1Token });
+    assert.strictEqual(ordRes.status, 201);
+    assert.strictEqual(ordRes.body.order.subtotal, 580); // 2 * 290
+    assert.strictEqual(ordRes.body.order.deliveryCharge, 0); // >= freeDeliveryAbove 499
+    assert.strictEqual(ordRes.body.order.gstAmount, 29); // 5% of 580
+    assert.strictEqual(ordRes.body.order.grandTotal, 609);
+
+    // Visit counted exactly once
+    const dbAfter = readDb();
+    assert.strictEqual(dbAfter.restaurants.find(r => r.id === 'FL-102').usage.completedVisits, visitsBefore + 1);
+
+    // 7. Cross-customer isolation: Cust 2 cannot access Cust 1's order or bill
+    const crossRead = await reqJson(port, 'GET', '/api/customer/orders/' + ordRes.body.order.id, null, { Authorization: 'Bearer ' + cust2Token });
+    assert.strictEqual(crossRead.status, 403);
+    const crossBill = await reqJson(port, 'GET', '/api/customer/orders/' + ordRes.body.order.id + '/bill', null, { Authorization: 'Bearer ' + cust2Token });
+    assert.strictEqual(crossBill.status, 403);
+
+    // 8. Restaurant Owner order lifecycle & expired subscription rule
+    const ownerToken = jwt.sign({ id: 'u_royal1', restId: 'FL-102', role: 'Co-Founder', name: 'Royal Owner' }, process.env.JWT_SECRET);
+    const acc = await reqJson(port, 'PATCH', `/api/store/orders/${ordRes.body.order.id}/status`, { status: 'Accepted' }, { Authorization: 'Bearer ' + ownerToken });
+    assert.strictEqual(acc.status, 200);
+
+    // Simulate subscription expiry: new orders MUST be blocked, existing accepted order CAN be completed
+    const dbExp = readDb();
+    const r2 = dbExp.restaurants.find(r => r.id === 'FL-102');
+    r2.subscription.expiresAt = '2020-01-01T00:00:00Z';
+    r2.subscription.graceUntil = '2020-01-02T00:00:00Z';
+    writeDb(dbExp);
+
+    const blockedNew = await reqJson(port, 'POST', '/api/customer/orders', {
+      items: [{ id: 'rm1', qty: 1 }],
+      orderType: 'Takeaway',
+      paymentMethod: 'Pay at Counter'
+    }, { Host: 'royalhotel.pos.getfood.store', Authorization: 'Bearer ' + cust2Token });
+    assert.strictEqual(blockedNew.status, 403);
+
+    const comp = await reqJson(port, 'PATCH', `/api/store/orders/${ordRes.body.order.id}/status`, { status: 'Completed' }, { Authorization: 'Bearer ' + ownerToken });
+    assert.strictEqual(comp.status, 200);
+    assert.strictEqual(comp.body.order.paymentStatus, 'Paid');
+
+    // 9. Preserve Dine-in Table QR ordering without customer registration
+    const qrOrd = await reqJson(port, 'POST', '/api/public/qr-order', {
+      restId: 'FL-101',
+      tableKey: 'T2',
+      seatIdx: 0,
+      guestName: 'Walk-in Guest',
+      items: [{ id: 'm1', qty: 1 }]
+    });
+    assert.strictEqual(qrOrd.status, 200);
+
+    console.log('ALL_ONLINE_STORE_AND_CUSTOMER_TESTS_PASSED');
+  } finally {
+    server.close();
+    if (fs.existsSync(tmpDb)) fs.unlinkSync(tmpDb);
+  }
+})().catch(err => {
+  console.error(err);
+  process.exit(1);
+});
