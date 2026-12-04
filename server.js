@@ -8,7 +8,7 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Server } = require('socket.io');
-const { readDb, writeDb, initDb, flushDbToSupabase, getPersistenceStatus, makeFourSeats } = require('./db');
+const { readDb, writeDb, makeFourSeats, initPersistence, flushPersistence, getPersistenceStatus } = require('./db');
 const ent = require('./entitlements');
 
 const app = express();
@@ -141,10 +141,11 @@ app.post('/api/auth/send-code', async (req, res) => {
         host: process.env.SMTP_HOST,
         port: Number(process.env.SMTP_PORT || 587),
         secure: Number(process.env.SMTP_PORT || 587) === 465,
-        auth: { user: process.env.SMTP_USER || SMTP_FROM, pass: process.env.SMTP_PASS }
+        auth: { user: process.env.SMTP_USER || 'patner@getfood.store', pass: process.env.SMTP_PASS }
       });
+      const fromAddr = String(SMTP_FROM).includes('<') ? SMTP_FROM : `"FitLite.Pro" <${SMTP_FROM}>`;
       await transporter.sendMail({
-        from: `"FitLite.pro" <${SMTP_FROM}>`,
+        from: fromAddr,
         to: email,
         subject: 'Your FitLite.pro Login Verification Code',
         text: `Your 6-digit FitLite.pro verification code is: ${code}. Valid for 10 minutes.`
@@ -570,8 +571,8 @@ app.put('/api/superadmin/legal', authMiddleware, requireSuperadmin, (req, res) =
 
 // 9. Cashfree Payment Gateway (Orders, Verification & Webhook)
 function getCashfreeConfig() {
-  const appId = (process.env.CASHFREE_APP_ID || process.env.CASHFREE_CLIENT_ID || '').trim();
-  const secretKey = (process.env.CASHFREE_SECRET_KEY || process.env.CASHFREE_CLIENT_SECRET || '').trim();
+  const appId = (process.env.CASHFREE_APP_ID || '').trim();
+  const secretKey = (process.env.CASHFREE_SECRET_KEY || '').trim();
   const env = (process.env.CASHFREE_ENV || (secretKey.includes('_test_') ? 'sandbox' : 'production')).toLowerCase() === 'sandbox' ? 'sandbox' : 'production';
   const apiVersion = process.env.CASHFREE_API_VERSION || '2025-01-01';
   const baseUrl = env === 'sandbox' ? 'https://sandbox.cashfree.com/pg' : 'https://api.cashfree.com/pg';
@@ -2067,16 +2068,12 @@ app.post('/api/staff/leaves', authMiddleware, (req, res) => {
 app.get('/api/health', (req, res) => {
   try {
     const db = readDb();
-    const persistence = getPersistenceStatus();
     res.json({
       ok: true,
       status: 'healthy',
       uptimeSec: Math.round(process.uptime()),
       restaurants: (db.restaurants || []).length,
-      persistence: persistence.mode,
-      supabaseConfigured: persistence.supabaseConfigured,
-      lastSyncedAt: persistence.lastSyncedAt,
-      appPublicUrl: process.env.APP_PUBLIC_URL || 'https://pos.getfood.store',
+      persistence: getPersistenceStatus(),
       timestamp: new Date().toISOString()
     });
   } catch (err) {
@@ -2127,24 +2124,20 @@ process.on('unhandledRejection', (reason) => {
   console.error('[unhandledRejection]', reason);
 });
 
-async function gracefulShutdown(signal) {
-  console.log(`[FitLite.Pro] Received ${signal}, flushing state to Supabase...`);
-  try { await flushDbToSupabase(); } catch (e) { console.error('[Shutdown flush error]', e.message); }
+async function shutdownGracefully(signal) {
+  console.log(`[FitLite.Pro] Received ${signal}, flushing persistence...`);
+  try { await flushPersistence(); } catch (e) {}
   server.close(() => process.exit(0));
-  setTimeout(() => process.exit(0), 4000).unref();
+  setTimeout(() => process.exit(0), 5000).unref();
 }
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => shutdownGracefully('SIGTERM'));
+process.on('SIGINT', () => shutdownGracefully('SIGINT'));
 
 if (require.main === module) {
-  initDb()
-    .then((info) => {
-      console.log(`[db.js] Persistence initialized (${info.source})`);
+  initPersistence()
+    .catch((err) => console.error('[FitLite.Pro] Persistence init warning:', err?.message || err))
+    .finally(() => {
       server.listen(PORT, '0.0.0.0', () => console.log(`FitLite.Pro server running on http://localhost:${PORT} (Cashfree ${getCashfreeConfig().env.toUpperCase()})`));
-    })
-    .catch((err) => {
-      console.error('[db.js] Startup init failed:', err);
-      process.exit(1);
     });
 }
 module.exports = { app, server };

@@ -1,33 +1,35 @@
 const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
-const { createClient } = require('@supabase/supabase-js');
+let createClient = null;
+try { ({ createClient } = require('@supabase/supabase-js')); } catch (e) {}
 
-const STATE_ROW_ID = 'main';
-let _supabaseClient = null;
-let _supabaseChecked = false;
-let _memCache = null;
-let _lastDbPath = null;
-let _syncQueue = Promise.resolve();
+const SUPABASE_STATE_ID = 'main';
+let _supabaseAdmin = null;
+let _supabaseConfiguredKey = '';
+let _memDb = null;
+let _syncInFlight = false;
+let _syncPending = false;
+let _syncWaiters = [];
 let _lastSyncedAt = null;
 let _lastSyncError = null;
 
-function getDbPath() {
-  return process.env.FITLITE_DB_PATH || path.join(__dirname, 'data.json');
-}
-
-function getSupabaseClient() {
-  if (process.env.NODE_ENV === 'test') return null;
-  if (_supabaseChecked) return _supabaseClient;
-  _supabaseChecked = true;
-  const url = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
-  const serviceKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  if (url && serviceKey) {
-    _supabaseClient = createClient(url, serviceKey, {
+function getSupabaseAdmin() {
+  const url = (process.env.SUPABASE_URL || '').trim();
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || !key || !createClient) return null;
+  const cacheKey = `${url}::${key}`;
+  if (!_supabaseAdmin || _supabaseConfiguredKey !== cacheKey) {
+    _supabaseAdmin = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false }
     });
+    _supabaseConfiguredKey = cacheKey;
   }
-  return _supabaseClient;
+  return _supabaseAdmin;
+}
+
+function getDbPath() {
+  return process.env.FITLITE_DB_PATH || path.join(__dirname, 'data.json');
 }
 
 function makeFourSeats() {
@@ -148,11 +150,20 @@ function createInitialData() {
   };
 }
 
+function writeLocalFile(data) {
+  const dbPath = getDbPath();
+  const dir = path.dirname(dbPath);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = `${dbPath}.tmp.${process.pid}`;
+  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmpPath, dbPath);
+}
+
 function normalizeDb(parsed) {
   if (!parsed || typeof parsed !== 'object') parsed = createInitialData();
   if (!Array.isArray(parsed.restaurants)) parsed.restaurants = [];
   if (!Array.isArray(parsed.customers)) parsed.customers = [];
-  if (!Array.isArray(parsed.staff) || !parsed.staff.length) parsed.staff = createInitialData().staff;
+  if (!Array.isArray(parsed.staff)) parsed.staff = createInitialData().staff;
   if (!parsed.onlineOrderSeq) parsed.onlineOrderSeq = 1001;
   if (!Array.isArray(parsed.releases) || !parsed.releases.length) parsed.releases = createInitialData().releases;
   if (!Array.isArray(parsed.maintenanceSchedules)) parsed.maintenanceSchedules = [];
@@ -162,6 +173,16 @@ function normalizeDb(parsed) {
   if (!Array.isArray(parsed.emailCampaigns)) parsed.emailCampaigns = [];
   if (!Array.isArray(parsed.offers)) parsed.offers = [];
   if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
+
+  // Ensure configured Superadmin credentials override placeholder defaults
+  const sa = parsed.staff.find(s => s.id === 'sa1' || s.role === 'Superadmin');
+  if (sa && sa.email === 'admin@getfood.store' && process.env.SUPERADMIN_EMAIL) {
+    sa.email = process.env.SUPERADMIN_EMAIL;
+    if (process.env.SUPERADMIN_MOBILE) sa.mobile = process.env.SUPERADMIN_MOBILE;
+    const sec = process.env.SUPERADMIN_PASSWORD || process.env.SUPERADMIN_MPIN;
+    if (sec) sa.mpinHash = bcrypt.hashSync(String(sec), 10);
+  }
+
   parsed.restaurants.forEach(r => {
     if (!r.slug) r.slug = String(r.name || r.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || r.id.toLowerCase();
     if (!r.activeVersion) r.activeVersion = 'v2.0.0';
@@ -176,129 +197,134 @@ function normalizeDb(parsed) {
   return parsed;
 }
 
-function writeDiskSnapshot(data) {
-  const dbPath = getDbPath();
-  const dir = path.dirname(dbPath);
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  const tmpPath = `${dbPath}.tmp.${process.pid}`;
-  fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
-  fs.renameSync(tmpPath, dbPath);
-}
-
-function enqueueSupabaseUpsert(data) {
-  const sb = getSupabaseClient();
-  if (!sb) return Promise.resolve(false);
-  const snapshot = JSON.parse(JSON.stringify(data));
-  _syncQueue = _syncQueue.then(async () => {
-    const now = new Date().toISOString();
-    const { error } = await sb
-      .from('fitlite_state')
-      .upsert({ id: STATE_ROW_ID, state: snapshot, updated_at: now }, { onConflict: 'id' });
-    if (error) {
-      _lastSyncError = error.message;
-      console.error('[db.js] Supabase state sync error:', error.message);
-      return false;
+async function runSupabaseSyncLoop() {
+  if (_syncInFlight) return;
+  const client = getSupabaseAdmin();
+  if (!client) return;
+  _syncInFlight = true;
+  try {
+    while (_syncPending) {
+      _syncPending = false;
+      const snapshot = _memDb;
+      if (!snapshot) continue;
+      const { error } = await client
+        .from('fitlite_state')
+        .upsert(
+          { id: SUPABASE_STATE_ID, state: snapshot, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        );
+      if (error) {
+        _lastSyncError = error.message;
+        console.error('[db.js] Supabase state sync error:', error.message);
+      } else {
+        _lastSyncedAt = new Date().toISOString();
+        _lastSyncError = null;
+      }
     }
-    _lastSyncedAt = now;
-    _lastSyncError = null;
-    return true;
-  }).catch(err => {
+  } catch (err) {
     _lastSyncError = err.message;
     console.error('[db.js] Supabase state sync exception:', err.message);
-    return false;
-  });
-  return _syncQueue;
+  } finally {
+    _syncInFlight = false;
+    const waiters = _syncWaiters.splice(0, _syncWaiters.length);
+    waiters.forEach(resolve => resolve());
+    if (_syncPending) runSupabaseSyncLoop();
+  }
 }
 
-async function initDb() {
-  const sb = getSupabaseClient();
-  const dbPath = getDbPath();
-  _lastDbPath = dbPath;
+function scheduleSupabaseSync() {
+  if (!getSupabaseAdmin()) return;
+  _syncPending = true;
+  runSupabaseSyncLoop();
+}
 
-  if (!sb) {
-    const local = readDb();
-    return { source: 'disk', data: local };
+async function flushPersistence() {
+  if (!getSupabaseAdmin()) return;
+  if (!_syncInFlight && !_syncPending) return;
+  return new Promise(resolve => {
+    _syncWaiters.push(resolve);
+    if (!_syncInFlight && _syncPending) runSupabaseSyncLoop();
+  });
+}
+
+async function initPersistence() {
+  const client = getSupabaseAdmin();
+  if (!client) {
+    return readDb();
   }
-
   try {
-    const { data: row, error } = await sb
+    const { data, error } = await client
       .from('fitlite_state')
       .select('state, updated_at')
-      .eq('id', STATE_ROW_ID)
+      .eq('id', SUPABASE_STATE_ID)
       .maybeSingle();
 
     if (error) {
-      console.error('[db.js] Supabase initDb read failed, falling back to disk:', error.message);
       _lastSyncError = error.message;
-      const local = readDb();
-      return { source: 'disk_fallback', data: local };
+      console.error('[db.js] Failed to read fitlite_state from Supabase, using local fallback:', error.message);
+      return readDb();
     }
 
-    if (row && row.state) {
-      const normalized = normalizeDb(row.state);
-      _memCache = normalized;
-      _lastSyncedAt = row.updated_at || new Date().toISOString();
+    if (data && data.state && typeof data.state === 'object') {
+      const normalized = normalizeDb(data.state);
+      _memDb = normalized;
+      writeLocalFile(normalized);
+      _lastSyncedAt = data.updated_at || new Date().toISOString();
       _lastSyncError = null;
-      writeDiskSnapshot(normalized);
-      console.log(`[db.js] Restored FitLite.Pro state from Supabase (${normalized.restaurants.length} restaurants).`);
-      return { source: 'supabase', data: normalized };
+      console.log('[db.js] Hydrated state from Supabase fitlite_state.');
+      return normalized;
     }
 
-    // No state row in Supabase yet: seed from local disk if present, else fresh initial data
-    const initial = fs.existsSync(dbPath)
-      ? normalizeDb(JSON.parse(fs.readFileSync(dbPath, 'utf8')))
-      : createInitialData();
-    _memCache = initial;
-    writeDiskSnapshot(initial);
-    await enqueueSupabaseUpsert(initial);
-    console.log('[db.js] Seeded initial FitLite.Pro state into Supabase.');
-    return { source: 'supabase_seeded', data: initial };
+    // First run on fresh Supabase DB: seed fitlite_state from local/initial state
+    const initial = readDb();
+    _memDb = initial;
+    const { error: upsertErr } = await client
+      .from('fitlite_state')
+      .upsert(
+        { id: SUPABASE_STATE_ID, state: initial, updated_at: new Date().toISOString() },
+        { onConflict: 'id' }
+      );
+    if (upsertErr) {
+      _lastSyncError = upsertErr.message;
+      console.error('[db.js] Failed to seed fitlite_state:', upsertErr.message);
+    } else {
+      _lastSyncedAt = new Date().toISOString();
+      _lastSyncError = null;
+      console.log('[db.js] Seeded initial state into Supabase fitlite_state.');
+    }
+    return initial;
   } catch (err) {
     _lastSyncError = err.message;
-    console.error('[db.js] initDb exception, using local disk:', err.message);
-    const local = readDb();
-    return { source: 'disk_fallback', data: local };
-  }
-}
-
-async function flushDbToSupabase() {
-  if (_memCache) {
-    await enqueueSupabaseUpsert(_memCache);
-  } else {
-    await _syncQueue;
+    console.error('[db.js] Supabase initPersistence error, using local fallback:', err.message);
+    return readDb();
   }
 }
 
 function getPersistenceStatus() {
-  const sb = getSupabaseClient();
   return {
-    mode: sb ? 'supabase+disk' : 'disk',
-    supabaseConfigured: Boolean(sb),
+    mode: getSupabaseAdmin() ? 'supabase' : 'local_json',
     lastSyncedAt: _lastSyncedAt,
     lastSyncError: _lastSyncError
   };
 }
 
 function writeDb(data) {
-  const normalized = normalizeDb(data);
-  _lastDbPath = getDbPath();
-  _memCache = normalized;
-  writeDiskSnapshot(normalized);
-  if (getSupabaseClient()) {
-    enqueueSupabaseUpsert(normalized);
-  }
+  _memDb = data;
+  writeLocalFile(data);
+  scheduleSupabaseSync();
 }
 
 function readDb() {
   const dbPath = getDbPath();
-  if (process.env.NODE_ENV !== 'test' && _memCache && _lastDbPath === dbPath) {
-    return _memCache;
-  }
-  _lastDbPath = dbPath;
   if (!fs.existsSync(dbPath)) {
+    if (_memDb) {
+      writeLocalFile(_memDb);
+      return _memDb;
+    }
     const init = createInitialData();
-    _memCache = init;
-    writeDiskSnapshot(init);
+    _memDb = init;
+    writeLocalFile(init);
+    scheduleSupabaseSync();
     return init;
   }
   let parsed;
@@ -307,19 +333,19 @@ function readDb() {
   } catch (err) {
     console.error('[db.js] Failed to parse data.json, recovering clean initial schema:', err.message);
     parsed = createInitialData();
-    writeDiskSnapshot(parsed);
+    writeLocalFile(parsed);
   }
   const normalized = normalizeDb(parsed);
-  _memCache = normalized;
+  _memDb = normalized;
   return normalized;
 }
 
 module.exports = {
   readDb,
   writeDb,
-  initDb,
-  flushDbToSupabase,
-  getPersistenceStatus,
   makeFourSeats,
-  defaultStoreConfig
+  defaultStoreConfig,
+  initPersistence,
+  flushPersistence,
+  getPersistenceStatus
 };
