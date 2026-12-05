@@ -1,26 +1,40 @@
 {
   "id": "/",
-  "name": "FitLite.Pro \u2014 Restaurant & Hotel POS",
+  "name": "FitLite.Pro — Restaurant POS & Hotel Suite",
   "short_name": "FitLite.Pro",
-  "description": "Counter Billing, Table QR Ordering, Staff Attendance & Payroll OS",
-  "start_url": "/",
+  "description": "Zero-latency offline-capable restaurant counter POS, QR self-ordering, kitchen KOT & online store builder — Powered by GetFood.store",
+  "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "orientation": "any",
+  "categories": ["business", "food", "productivity"],
   "icons": [
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

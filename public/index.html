@@ -5,10 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="FitLite.Pos" />
+  <meta name="apple-mobile-web-app-title" content="FitLite.Pro" />
+  <meta name="application-name" content="FitLite.Pro" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f172a" />
-  <link rel="manifest" href="manifest.json" />
+  <meta name="msapplication-TileColor" content="#0f172a" />
+  <meta name="msapplication-TileImage" content="/icon-192.png" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.json" />
   <title>FitLite.Pos — Restaurant &amp; Hotel Management Software</title>
   <script>
     (function () {
@@ -2958,7 +2965,7 @@
               <div>
                 <span class="inline-block text-[10px] font-semibold bg-purple-50 text-purple-700 px-2 py-0.5 rounded mb-1">Online Food Booking &amp; Takeaway</span>
                 <p class="text-sm font-bold text-slate-900">Direct Restaurant Ordering Portal</p>
-                <p class="text-xs font-mono-bill text-slate-500">https://fitlite.pos/spice-garden/online</p>
+                <p class="text-xs font-mono-bill text-slate-500">https://pos.getfood.store/qr/online</p>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -3951,7 +3958,7 @@
                 <input id="sal-cust-email" type="email" value="customer@getfood.store" placeholder="Customer Email" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
                 <input id="sal-part-email" type="email" value="Patner@getfood.store" placeholder="Partner Email" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
                 <input id="sal-entity" type="text" value="Pending Owner Confirmation (Draft)" placeholder="Legal Registered Entity" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
-                <input id="sal-gstin" type="text" value="Pending Owner Confirmation (Draft)" placeholder="Company GSTIN" class="rounded-md border border-slate-300 px-2.5 py-1.5 font-mono-bill" />
+                <input id="sal-gstin" type="text" value="" placeholder="Company GSTIN (Optional)" class="rounded-md border border-slate-300 px-2.5 py-1.5 font-mono-bill" />
                 <input id="sal-grievance-off" type="text" value="Pending Owner Confirmation (Draft)" placeholder="Grievance Officer Name & Designation" class="sm:col-span-2 rounded-md border border-slate-300 px-2.5 py-1.5" />
                 <input id="sal-address" type="text" value="Ground Floor 05, Sasar Market, Chande Village, Nande-Chande Road, Mulshi Taluka, District Pune, Maharashtra – 412115, India." class="sm:col-span-2 rounded-md border border-slate-300 px-2.5 py-1.5" />
               </div>
@@ -4253,6 +4260,127 @@
             </div>
           </div>
 
+          <!-- Email Management Mode Tabs (Inside Existing Module — Zero Duplicate Menus) -->
+          <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2.5">
+            <button id="em-mode-tab-tpl" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5">
+              Official Templates <span class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px] font-extrabold">74</span>
+            </button>
+            <button id="em-mode-tab-camp" type="button" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold">
+              Festive Offer Campaign Builder
+            </button>
+          </div>
+
+          <!-- TAB 1: OFFICIAL 74 EMAIL TEMPLATES MANAGER -->
+          <div id="em-panel-templates" class="space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="et-cat-pills" class="flex flex-wrap gap-1.5"></div>
+              <input id="et-search" type="text" placeholder="Search 74 templates..." class="w-full sm:w-64 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs" />
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+              <!-- Left 4 Cols: Template Directory -->
+              <div class="xl:col-span-4 liquid-glass rounded-xl p-3 space-y-2 max-h-[760px] overflow-y-auto">
+                <div class="flex items-center justify-between text-[11px] text-slate-500 px-1 pb-1 border-b border-slate-200">
+                  <span id="et-list-count" class="font-bold text-slate-800">74 Templates</span>
+                  <span>Click to edit &amp; preview</span>
+                </div>
+                <div id="et-template-list" class="space-y-1.5"></div>
+              </div>
+
+              <!-- Right 8 Cols: Editor + Desktop/Mobile Preview + History -->
+              <div class="xl:col-span-8 space-y-3.5">
+                <div class="liquid-glass rounded-xl p-4 space-y-3 text-xs">
+                  <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+                    <div>
+                      <h3 id="et-ed-title" class="text-sm font-extrabold text-slate-900">Select a template</h3>
+                      <p id="et-ed-meta" class="text-[11px] text-slate-500 mt-0.5"></p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer font-semibold">
+                        <input id="et-ed-enabled" type="checkbox" class="rounded" />
+                        <span id="et-ed-enabled-lbl">Active</span>
+                      </label>
+                      <button id="btn-et-restore" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold">Restore Default</button>
+                      <button id="btn-et-save" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Save Changes</button>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Email Subject</label>
+                      <input id="et-ed-subject" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Email Heading</label>
+                      <input id="et-ed-heading" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+                      <label class="text-[11px] font-semibold text-slate-600">Email Content (HTML / Text)</label>
+                      <div id="et-var-chips" class="flex flex-wrap gap-1"></div>
+                    </div>
+                    <textarea id="et-ed-body" rows="4" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-bill text-[11.5px]"></textarea>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Action Button Text</label>
+                      <input id="et-ed-cta-text" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Action Button Destination URL</label>
+                      <input id="et-ed-cta-url" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono-bill" />
+                    </div>
+                  </div>
+
+                  <!-- Send Test Email Row -->
+                  <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+                    <input id="et-test-email" type="email" placeholder="Enter test email (e.g. you@getfood.store)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                    <button id="btn-et-send-test" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">Send Test Email</button>
+                  </div>
+
+                  <!-- Marketing Manual Send & Schedule Panel (Auto-shown for Marketing templates) -->
+                  <div id="et-mkt-send-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                    <p class="font-bold text-amber-950 text-[11.5px]">Marketing Broadcast &amp; Scheduling</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <select id="et-mkt-audience" class="rounded-lg border border-amber-300 bg-white px-2 py-1.5 font-semibold">
+                        <option value="ALL">All Restaurants</option>
+                        <option value="FREE">Free Plan Outlets Only</option>
+                        <option value="PAID">Paid Plan Outlets Only</option>
+                      </select>
+                      <input id="et-mkt-schedule" type="datetime-local" class="rounded-lg border border-amber-300 bg-white px-2 py-1.5" title="Leave empty to send immediately" />
+                      <button id="btn-et-mkt-send" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Send / Schedule</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Live Desktop & Mobile Preview -->
+                <div class="liquid-glass rounded-xl p-4 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h4 class="text-xs font-extrabold text-slate-900">Live Email Preview</h4>
+                    <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
+                      <button id="btn-et-prev-desktop" type="button" class="px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm">Desktop (600px)</button>
+                      <button id="btn-et-prev-mobile" type="button" class="px-3 py-1 rounded-md text-slate-600">Mobile (375px)</button>
+                    </div>
+                  </div>
+                  <div class="rounded-xl bg-slate-100 border border-slate-200 p-3 flex justify-center overflow-x-auto">
+                    <iframe id="et-preview-frame" title="Email Template Preview" style="width:600px;max-width:100%;height:520px;border:0;border-radius:10px;background:#fff;transition:width 0.2s ease;"></iframe>
+                  </div>
+                </div>
+
+                <!-- Last Modified History -->
+                <div class="liquid-glass rounded-xl p-4 space-y-2 text-xs">
+                  <h4 class="font-extrabold text-slate-900">Last Modified History</h4>
+                  <div id="et-history-list" class="space-y-1.5 text-[11px] text-slate-600"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: EXISTING FESTIVE OFFER CAMPAIGN BUILDER -->
+          <div id="em-panel-campaigns" class="hidden space-y-4">
           <!-- 4 KPI Cards -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="liquid-glass rounded-xl p-3.5"><p class="text-[11px] text-slate-500">Campaigns Sent</p><p id="em-kpi-sent" class="text-xl font-bold text-slate-900 font-mono-bill">0</p></div>
@@ -4418,6 +4546,8 @@
                 <tbody id="em-campaigns-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+          </div>
+        </div>
           </div>
         </div>
       </section>
@@ -4798,7 +4928,7 @@
         <h3 id="print-qr-title" class="text-xl font-bold text-slate-900">Table 1</h3>
         <div id="print-qr-svg" class="w-40 h-40 mx-auto bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm"></div>
         <p class="text-xs font-semibold text-slate-700">Scan to Order &amp; Pay</p>
-        <p id="print-qr-sub" class="text-[11px] font-mono-bill text-slate-500">fitlite.pos/spice-garden/T1</p>
+        <p id="print-qr-sub" class="text-[11px] font-mono-bill text-slate-500">pos.getfood.store/qr/T1</p>
       </div>
       <button id="btn-confirm-print-qr" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
         <i data-lucide="printer" class="w-4 h-4"></i> Print / Download Sticker
@@ -5283,6 +5413,14 @@
       ];
     }
 
+    function getIstDateStr(d = new Date()) {
+      try {
+        return new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      } catch (e) {
+        return new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+      }
+    }
+
     const state = {
       activeView: 'counter',
       onlineOrders: [],
@@ -5301,8 +5439,8 @@
       profile: { restaurantName: '', gstin: '', address: '', mapsLink: '', upiId: '', logoDataUrl: '' },
       staff: [],
       historyRange: '1M',
-      historyFrom: '2026-11-02',
-      historyTo: '2026-12-02',
+      historyFrom: getIstDateStr(Date.now() - 30 * 86400000),
+      historyTo: getIstDateStr(),
       historyPayFilter: 'ALL',
       billHistory: [],
       globalFeatures: {
@@ -5543,7 +5681,7 @@
       activeEl.classList.remove('view-animate');
       void activeEl.offsetWidth;
       activeEl.classList.add('view-animate');
-      document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view]}`;
+      document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.className = btn.dataset.view === view
           ? 'nav-btn nav-btn-active flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-slate-900 text-white'
@@ -5745,7 +5883,7 @@
         </div>
         <div class="flex justify-between text-[10px] opacity-80 mb-1">
           <span>${tbl ? tbl.label : "Counter"} • ${seat.guest}</span>
-          <span>02 Dec 2026</span>
+          <span>${new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' })}</span>
         </div>
         <div class="border-t border-b border-current/15 py-1.5 space-y-0.5 text-xs max-h-32 overflow-y-auto">
           ${seat.items.length === 0 ? '<p class="text-center opacity-50 py-2">Tap any dish on the left to add</p>' : seat.items.map((it, idx) => `
@@ -5790,7 +5928,7 @@
       const tableKeys = Object.keys(state.tables).filter(k => k !== 'ONLINE');
       grid.innerHTML = tableKeys.map(key => {
         const tbl = state.tables[key];
-        const url = `fitlite.pos/spice-garden/${key}`;
+        const url = `pos.getfood.store/qr/${key}`;
         return `
           <div class="liquid-glass rounded-lg p-4 flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between">
@@ -6144,24 +6282,46 @@
       document.getElementById('btn-cycle-monthly').className = !isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
       document.getElementById('btn-cycle-yearly').className = isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
 
+      const activeOffList = [];
+      if (state.activeClaimedOffer) activeOffList.push(state.activeClaimedOffer);
+      if (Array.isArray(state.activeOffers)) state.activeOffers.forEach(o => activeOffList.push(o));
+      const findBestOffer = (planId) => activeOffList.find(o => {
+        if (!o || o.active === false) return false;
+        const oPlan = String(o.planId || '').toUpperCase();
+        if (oPlan && oPlan !== 'ALL' && oPlan !== planId) return false;
+        const oCyc = String(o.billingCycle || '').toLowerCase();
+        if (oCyc && oCyc !== 'any' && oCyc !== (isYearly ? 'yearly' : 'monthly')) return false;
+        return true;
+      });
+
       document.getElementById('plans-pricing-grid').innerHTML = state.plansCatalog.map(p => {
         const isCurrent = p.id === sub.planId;
         const displayPrice = isYearly ? p.yearlyPrice : p.price;
         const unit = p.id === 'FREE' ? 'forever' : (isYearly ? '/ year' : '/ month');
+        const matchedOff = p.id !== 'FREE' ? findBestOffer(p.id) : null;
+        let finalPrice = displayPrice;
+        let offBadge = '';
+        if (matchedOff && displayPrice > 0) {
+          const dv = Number(matchedOff.discountValue || 0);
+          finalPrice = matchedOff.discountType === 'flat' ? Math.max(1, Math.round(displayPrice - dv)) : Math.max(1, Math.round(displayPrice * (1 - Math.min(90, dv) / 100)));
+          offBadge = matchedOff.discountType === 'flat' ? `₹${dv} OFF • ${matchedOff.code}` : `${dv}% OFF • ${matchedOff.code}`;
+        }
         return `
-          <div class="liquid-glass rounded-lg p-4 flex flex-col justify-between gap-3 relative ${p.popular ? 'ring-2 ring-amber-500' : isCurrent ? 'ring-2 ring-slate-900' : ''}">
+          <div class="liquid-glass rounded-lg p-4 flex flex-col justify-between gap-3 relative ${matchedOff ? 'ring-2 ring-amber-500' : p.popular ? 'ring-2 ring-amber-500' : isCurrent ? 'ring-2 ring-slate-900' : ''}">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-1">
                 <h4 class="text-sm font-bold text-gray-900">${p.name}</h4>
-                ${p.popular ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Most Popular</span>' : isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">∞ Unlimited</span>' : ''}
+                ${matchedOff ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Most Popular</span>' : isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">∞ Unlimited</span>' : ''}
               </div>
-              <p class="text-xl font-bold text-gray-900">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p>
+              ${matchedOff && finalPrice < displayPrice
+                ? `<div class="flex items-baseline gap-2"><span class="text-sm text-gray-400 line-through">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-xl font-extrabold text-amber-600">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p></div>`
+                : `<p class="text-xl font-bold text-gray-900">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p>`}
               <ul class="pt-2 border-t border-gray-100 space-y-1 text-[11px] text-gray-700">
                 ${p.highlights.map(h => `<li class="flex items-start gap-1"><span class="text-emerald-600 font-bold">✓</span><span>${h}</span></li>`).join('')}
               </ul>
             </div>
-            <button data-plan="${p.id}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? 'Downgrade to Free' : 'Upgrade via UPI'}
+            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : matchedOff ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? 'Downgrade to Free' : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : 'Upgrade Plan'}
             </button>
           </div>
         `;
@@ -6848,24 +7008,46 @@
       document.getElementById('btn-cycle-monthly').className = !isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
       document.getElementById('btn-cycle-yearly').className = isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
 
+      const activeOffList = [];
+      if (state.activeClaimedOffer) activeOffList.push(state.activeClaimedOffer);
+      if (Array.isArray(state.activeOffers)) state.activeOffers.forEach(o => activeOffList.push(o));
+      const findBestOffer = (planId) => activeOffList.find(o => {
+        if (!o || o.active === false) return false;
+        const oPlan = String(o.planId || '').toUpperCase();
+        if (oPlan && oPlan !== 'ALL' && oPlan !== planId) return false;
+        const oCyc = String(o.billingCycle || '').toLowerCase();
+        if (oCyc && oCyc !== 'any' && oCyc !== (isYearly ? 'yearly' : 'monthly')) return false;
+        return true;
+      });
+
       document.getElementById('plans-pricing-grid').innerHTML = state.plansCatalog.map(p => {
         const isCurrent = p.id === sub.planId;
         const displayPrice = isYearly ? p.yearlyPrice : p.price;
         const unit = p.id === 'FREE' ? 'forever' : (isYearly ? '/ year' : '/ month');
+        const matchedOff = p.id !== 'FREE' ? findBestOffer(p.id) : null;
+        let finalPrice = displayPrice;
+        let offBadge = '';
+        if (matchedOff && displayPrice > 0) {
+          const dv = Number(matchedOff.discountValue || 0);
+          finalPrice = matchedOff.discountType === 'flat' ? Math.max(1, Math.round(displayPrice - dv)) : Math.max(1, Math.round(displayPrice * (1 - Math.min(90, dv) / 100)));
+          offBadge = matchedOff.discountType === 'flat' ? `₹${dv} OFF • ${matchedOff.code}` : `${dv}% OFF • ${matchedOff.code}`;
+        }
         return `
-          <div class="liquid-glass rounded-lg p-4 flex flex-col justify-between gap-3 relative ${p.popular ? 'ring-2 ring-amber-500' : isCurrent ? 'ring-2 ring-slate-900' : ''}">
+          <div class="liquid-glass rounded-lg p-4 flex flex-col justify-between gap-3 relative ${matchedOff ? 'ring-2 ring-amber-500' : p.popular ? 'ring-2 ring-amber-500' : isCurrent ? 'ring-2 ring-slate-900' : ''}">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-1">
                 <h4 class="text-sm font-bold text-gray-900">${p.name}</h4>
-                ${p.popular ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Most Popular</span>' : isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">∞ Unlimited</span>' : ''}
+                ${matchedOff ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Most Popular</span>' : isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">∞ Unlimited</span>' : ''}
               </div>
-              <p class="text-xl font-bold text-gray-900">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p>
+              ${matchedOff && finalPrice < displayPrice
+                ? `<div class="flex items-baseline gap-2"><span class="text-sm text-gray-400 line-through">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-xl font-extrabold text-amber-600">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p></div>`
+                : `<p class="text-xl font-bold text-gray-900">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p>`}
               <ul class="pt-2 border-t border-gray-100 space-y-1 text-[11px] text-gray-700">
                 ${p.highlights.map(h => `<li class="flex items-start gap-1"><span class="text-emerald-600 font-bold">✓</span><span>${h}</span></li>`).join('')}
               </ul>
             </div>
-            <button data-plan="${p.id}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? 'Downgrade to Free' : 'Upgrade via UPI'}
+            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : matchedOff ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? 'Downgrade to Free' : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : 'Upgrade Plan'}
             </button>
           </div>
         `;
@@ -7190,6 +7372,7 @@
       document.getElementById('wl-name').value = '';
       document.getElementById('wl-mobile').value = '';
       renderCounterView();
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       showToast(`${name} added to Waitlist Queue!`, 'success');
     });
 
@@ -7275,6 +7458,7 @@
       tbl.seats[0].guest = 'Group Bill (All Seats)';
       state.counterSeatIdx = 0;
       renderCounterView();
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       showToast(`Merged all ${tbl.label} seats into 1 Group Bill!`, 'success');
     });
 
@@ -7290,6 +7474,7 @@
       if (existing) existing.qty += 1;
       else seat.items.push({ id: m.id, name: m.name, price: m.price, qty: 1, source: 'Counter' });
       showToast(`Added ${m.name} to ${tbl.label} • ${seat.guest}`, 'success');
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderCounterView();
     });
 
@@ -7298,26 +7483,31 @@
       if (!btn) return;
       const seat = state.tables[state.counterTable].seats[state.counterSeatIdx];
       seat.items.splice(Number(btn.dataset.idx), 1);
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderCounterView();
     });
 
     document.getElementById('counter-discount')?.addEventListener('input', (e) => {
       const seat = state.tables[state.counterTable].seats[state.counterSeatIdx];
       seat.discount = Number(e.target.value || 0);
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderBillPreview();
     });
 
     document.getElementById('bill-tax-mode')?.addEventListener('change', (e) => {
       state.taxMode = e.target.value;
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderCounterView();
     });
     document.getElementById('topbar-gst-select')?.addEventListener('change', (e) => {
       state.taxMode = e.target.value;
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderAll();
       showToast(state.taxMode === 'NON_GST' ? 'Switched to Non-GST (0%)' : 'Tax rate updated!', 'success');
     });
     document.getElementById('topbar-custom-gst')?.addEventListener('input', (e) => {
       state.customGstRate = Number(e.target.value || 0);
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderAll();
     });
 
@@ -7331,6 +7521,7 @@
         return;
       }
       state.billTheme = val;
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderBillPreview();
     });
 
@@ -7356,7 +7547,7 @@
       const durStr = tableKey === 'ONLINE' ? 'Takeaway' : `${durMins} min`;
       state.billHistory.unshift({
         id: 'INV-' + (1049 + state.billHistory.length),
-        date: '2026-12-02',
+        date: getIstDateStr(),
         time: nowTime(),
         table: label,
         duration: durStr,
@@ -7377,6 +7568,7 @@
       seat.items = [];
       seat.discount = 0;
       if (tableKey !== 'ONLINE') seat.guest = `Seat ${seat.seatNo}`;
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       showToast(`${label} settled (₹${grandTotal.toFixed(2)}) — Seat is now Free!`, 'success');
       renderAll();
     }
@@ -7397,8 +7589,8 @@
         const key = printBtn.dataset.tbl;
         const tbl = state.tables[key];
         document.getElementById('print-qr-title').textContent = tbl.label;
-        document.getElementById('print-qr-sub').textContent = `fitlite.pos/spice-garden/${key}`;
-        document.getElementById('print-qr-svg').innerHTML = generateQrSvg(`fitlite.pos/spice-garden/${key}`);
+        document.getElementById('print-qr-sub').textContent = `pos.getfood.store/qr/${key}`;
+        document.getElementById('print-qr-svg').innerHTML = generateQrSvg(`pos.getfood.store/qr/${key}`);
         document.getElementById('qr-print-modal').classList.remove('hidden');
         document.getElementById('qr-print-modal').classList.add('flex');
         if (window.lucide) lucide.createIcons();
@@ -7418,12 +7610,13 @@
     document.getElementById('btn-add-table')?.addEventListener('click', () => {
       const n = addNewTableWithLimit();
       if (n !== null) {
+        if (typeof saveTempTestState === 'function') saveTempTestState();
         renderQrManagerView();
         showToast(`Table ${n} QR generated!`, 'success');
       }
     });
     document.getElementById('btn-print-all-qrs')?.addEventListener('click', () => showToast('Prepared printable PDF for all Table QRs!', 'success'));
-    document.getElementById('btn-copy-online')?.addEventListener('click', () => showToast('Copied: https://fitlite.pos/spice-garden/online', 'success'));
+    document.getElementById('btn-copy-online')?.addEventListener('click', () => showToast('Copied: https://pos.getfood.store/qr/online', 'success'));
     document.getElementById('btn-sim-online')?.addEventListener('click', () => {
       state.simTable = 'ONLINE';
       state.simSeatIdx = 0;
@@ -7533,6 +7726,7 @@
       state.profile.address = document.getElementById('prof-address').value.trim() || 'Nande, Pune';
       state.profile.mapsLink = document.getElementById('prof-maps').value.trim();
       state.profile.upiId = document.getElementById('prof-upi').value.trim();
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       showToast('Restaurant profile, address, Google Maps & UPI saved!', 'success');
       renderAll();
     });
@@ -7640,7 +7834,7 @@
         staffId: st.id,
         name: st.name,
         role: st.role,
-        date: '02 Dec 2026',
+        date: new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' }),
         reason: 'Requested from Staff Kiosk',
         status: 'Pending'
       });
@@ -7890,16 +8084,17 @@
     // Bill History & Report Download Events
     function setRangeDates(range) {
       state.historyRange = range;
-      const to = new Date('2026-12-02T00:00:00');
-      const from = new Date(to);
+      const toStr = getIstDateStr();
+      const [yy, mm, dd] = toStr.split('-').map(Number);
+      const from = new Date(Date.UTC(yy, mm - 1, dd));
       if (range === '1D') { /* same day */ }
-      else if (range === '1W') from.setDate(from.getDate() - 7);
-      else if (range === '1M') from.setMonth(from.getMonth() - 1);
-      else if (range === '3M') from.setMonth(from.getMonth() - 3);
-      else if (range === '6M') from.setMonth(from.getMonth() - 6);
-      else if (range === '1Y') from.setFullYear(from.getFullYear() - 1);
+      else if (range === '1W') from.setUTCDate(from.getUTCDate() - 7);
+      else if (range === '1M') from.setUTCMonth(from.getUTCMonth() - 1);
+      else if (range === '3M') from.setUTCMonth(from.getUTCMonth() - 3);
+      else if (range === '6M') from.setUTCMonth(from.getUTCMonth() - 6);
+      else if (range === '1Y') from.setUTCFullYear(from.getUTCFullYear() - 1);
       state.historyFrom = from.toISOString().slice(0, 10);
-      state.historyTo = to.toISOString().slice(0, 10);
+      state.historyTo = toStr;
       renderHistoryView();
     }
     document.querySelectorAll('.hist-range-btn').forEach(btn => {
@@ -7989,8 +8184,12 @@
         showToast('Downgraded to Free Forever. All existing data preserved.');
         return;
       }
-      const amt = state.billingCycleView === 'yearly' ? plan.yearlyPrice : plan.price;
-      openManualPayModal('PLAN', plan.id, `Upgrade to ${plan.name}`, amt);
+      const baseAmt = state.billingCycleView === 'yearly' ? plan.yearlyPrice : plan.price;
+      const offerAmt = btn.dataset.finalAmt ? Number(btn.dataset.finalAmt) : baseAmt;
+      const offCode = btn.dataset.offerCode || '';
+      const amt = (offCode && offerAmt >= 0 && offerAmt < baseAmt) ? offerAmt : baseAmt;
+      openManualPayModal('PLAN', plan.id, offCode ? `Upgrade to ${plan.name} (Offer ${offCode})` : `Upgrade to ${plan.name}`, amt);
+      if (offCode && state.pendingPaymentTarget) state.pendingPaymentTarget.offerCode = offCode;
     });
 
     document.getElementById('addons-grid')?.addEventListener('click', (e) => {
@@ -8268,7 +8467,7 @@
       e.preventDefault();
       const st = document.getElementById('contact-status');
       if (st) {
-        st.textContent = 'Thank you! Inquiry noted. For urgent help, email smartadstech.digital@gmail.com.';
+        st.textContent = 'Thank you! Inquiry noted. For urgent help, email customer@getfood.store or call +91 7821960307.';
         st.classList.remove('hidden');
       }
       e.target.reset();
@@ -8305,13 +8504,79 @@
   
 
     // === COMPLETE SUPERADMIN & DEVICE RENDERERS (Full Live Testing) ===
-    function saveTempTestState() {
+    let _restSyncTimer = null;
+    let _restSyncInFlight = false;
+    let _restSyncQueued = false;
+    let _lastRestMutationAt = 0;
+
+    function scheduleRestaurantCloudSync() {
+      if (window.__FITLITE_PREVIEW__) return;
+      if (!state.authenticated || !state.user || state.user.role === 'Superadmin') return;
+      const tok = localStorage.getItem('fitlite_token');
+      if (!tok) return;
+      _lastRestMutationAt = Date.now();
+      if (_restSyncInFlight) { _restSyncQueued = true; return; }
+      clearTimeout(_restSyncTimer);
+      _restSyncTimer = setTimeout(async () => {
+        if (_restSyncInFlight) { _restSyncQueued = true; return; }
+        _restSyncInFlight = true;
+        _restSyncQueued = false;
+        try {
+          const syncRes = await fetch('/api/restaurant/sync', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({
+              baseSyncVersion: state.syncVersion || 1,
+              baseUpdatedAt: state.lastSyncedUpdatedAt || null,
+              menu: Array.isArray(MENU) ? MENU : [],
+              menuCategories: typeof menuCategories !== 'undefined' && Array.isArray(menuCategories) ? menuCategories : undefined,
+              tables: state.tables || {},
+              billHistory: state.billHistory || [],
+              waitlist: state.waitlist || [],
+              staff: state.staff || [],
+              staffModule: state.staffModule || null,
+              cashfreeLogs: state.cashfreeLogs || [],
+              profile: state.profile || {},
+              taxMode: state.taxMode || 'GST_5',
+              customGstRate: state.customGstRate ?? 5,
+              billTheme: state.billTheme || 'minimal'
+            })
+          });
+          if (syncRes.status === 409) {
+            _restSyncQueued = false;
+            if (typeof showToast === 'function') showToast('Newer cloud update detected — syncing latest changes...', 'info');
+            _restSyncInFlight = false;
+            if (typeof hydrateFromBackend === 'function') await hydrateFromBackend(true);
+            return;
+          }
+          if (syncRes.ok) {
+            const syncData = await syncRes.json().catch(() => ({}));
+            if (syncData.syncVersion) state.syncVersion = syncData.syncVersion;
+            if (syncData.updatedAt) state.lastSyncedUpdatedAt = syncData.updatedAt;
+          }
+        } catch (e) {} finally {
+          _restSyncInFlight = false;
+          if (_restSyncQueued) {
+            _restSyncQueued = false;
+            scheduleRestaurantCloudSync();
+          }
+        }
+      }, 350);
+    }
+
+    function saveTempTestState(skipCloudSync) {
       try {
         const snap = {
           restaurants: state.restaurants || [],
+          menu: typeof MENU !== 'undefined' && Array.isArray(MENU) ? MENU : [],
+          menuCategories: typeof menuCategories !== 'undefined' && Array.isArray(menuCategories) ? menuCategories : null,
           staff: state.staff || [],
           staffModule: state.staffModule || null,
           tables: state.tables || {},
+          waitlist: state.waitlist || [],
+          taxMode: state.taxMode || 'GST_5',
+          customGstRate: state.customGstRate ?? 5,
+          billTheme: state.billTheme || 'minimal',
           history: state.history || state.billHistory || [],
           billHistory: state.billHistory || state.history || [],
           onlineOrders: state.onlineOrders || [],
@@ -8347,6 +8612,7 @@
           }));
         }
         localStorage.setItem('fitlite_temp_test_v1', JSON.stringify(snap));
+        if (!skipCloudSync) scheduleRestaurantCloudSync();
       } catch (e) {}
     }
 
@@ -8356,6 +8622,12 @@
         if (!raw) return;
         const d = JSON.parse(raw);
         if (Array.isArray(d.restaurants) && d.restaurants.length) state.restaurants = d.restaurants;
+        if (Array.isArray(d.menu) && d.menu.length) MENU = d.menu;
+        if (Array.isArray(d.menuCategories) && d.menuCategories.length && typeof menuCategories !== 'undefined') menuCategories = d.menuCategories;
+        if (Array.isArray(d.waitlist)) state.waitlist = d.waitlist;
+        if (d.taxMode) state.taxMode = d.taxMode;
+        if (d.customGstRate !== undefined) state.customGstRate = Number(d.customGstRate);
+        if (d.billTheme) state.billTheme = d.billTheme;
         if (Array.isArray(d.staff) && d.staff.length) state.staff = d.staff;
         if (d.staffModule) state.staffModule = d.staffModule;
         if (d.tables && Object.keys(d.tables).length) state.tables = d.tables;
@@ -9266,12 +9538,16 @@
     }
     function ensureSocketConnected() {
       if (window.__FITLITE_PREVIEW__ || typeof window.io !== 'function') return;
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (!tok) return;
       if (_fitliteSocket) {
+        _fitliteSocket.auth = { token: tok };
+        if (!_fitliteSocket.connected) _fitliteSocket.connect();
         joinRestaurantSocketRoom();
         return;
       }
       try {
-        _fitliteSocket = window.io({ transports: ['websocket', 'polling'] });
+        _fitliteSocket = window.io({ auth: { token: tok }, transports: ['websocket', 'polling'] });
         _fitliteSocket.on('connect', () => {
           joinRestaurantSocketRoom();
         });
@@ -9280,10 +9556,48 @@
           const isSuper = state.user?.role === 'Superadmin';
           if (!state.authenticated) return;
           if (!payload?.restId || payload.restId === 'ALL' || payload.restId === myId || isSuper) {
-            await hydrateFromBackend();
+            await hydrateFromBackend(true);
             if (!isSuper && payload?.restId === myId && payload?.planId && typeof showToast === 'function') {
               showToast(`Your plan is now updated to ${payload.planId}!`, 'success');
             }
+          }
+        });
+        _fitliteSocket.on('state:updated', (p) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          if (!p || !myId || p.restId === myId) {
+            if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
+          }
+        });
+        _fitliteSocket.on('offer_published', (off) => {
+          if (state.user?.role === 'Superadmin' || !off) return;
+          state.activeOffers = state.activeOffers || [];
+          if (!state.activeOffers.some(x => x.code === off.code)) state.activeOffers.unshift(off);
+          if (typeof applyClaimedOfferToPlans === 'function') applyClaimedOfferToPlans(off);
+          if (!Array.isArray(state.onlineOrderNotifs)) state.onlineOrderNotifs = [];
+          state.onlineOrderNotifs.unshift({
+            id: 'off_' + Date.now(),
+            type: 'OFFER',
+            title: off.title || 'New Offer Unlocked!',
+            desc: `Code ${off.code} active on ${off.planId} plan.`,
+            time: new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }),
+            unread: true
+          });
+          if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
+          if (typeof renderPlansView === 'function') renderPlansView();
+          if (typeof window.showOfferClaimPopup === 'function') window.showOfferClaimPopup(off, true);
+        });
+        _fitliteSocket.on('staff_attendance_updated', (ev) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          if (!ev || !myId || ev.restId === myId) {
+            if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
+            if (typeof showToast === 'function') showToast(`Staff attendance updated (${ev.action || 'Punch'})`, 'info');
+          }
+        });
+        _fitliteSocket.on('staff_leave_requested', (lv) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          if (!lv || !myId || lv.restId === myId) {
+            if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
+            if (typeof showToast === 'function') showToast(`New Leave Request from ${lv.staffName || 'Staff'}`, 'info');
           }
         });
         _fitliteSocket.on('maintenance_updated', () => {
@@ -9300,17 +9614,17 @@
         _fitliteSocket.on('support_ticket_updated', () => {
           if (!state.authenticated) return;
           if (typeof syncSupportTicketsFromBackend === 'function') syncSupportTicketsFromBackend(true);
-          else if (typeof hydrateFromBackend === 'function') hydrateFromBackend();
+          else if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
         });
       } catch (e) {}
     }
 
-    async function hydrateFromBackend() {
+    async function hydrateFromBackend(forceSync = false) {
       const tok = localStorage.getItem('fitlite_token');
       if (!tok || window.__FITLITE_PREVIEW__) return false;
       ensureSocketConnected();
       try {
-        const r = await fetch('/api/state', { headers: { Authorization: 'Bearer ' + tok } });
+        const r = await fetch('/api/state', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
         if (!r.ok) return false;
         const data = await r.json();
         if (state.user?.role === 'Superadmin' && Array.isArray(data.restaurants)) {
@@ -9327,12 +9641,15 @@
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
           if (data.companyPayment) state.companyPayment = Object.assign({}, state.companyPayment, data.companyPayment);
           joinRestaurantSocketRoom();
-          if (typeof saveTempTestState === 'function') saveTempTestState();
+          if (typeof saveTempTestState === 'function') saveTempTestState(true);
           if (typeof renderAll === 'function') renderAll();
           return true;
         }
         if (data && data.restaurant) {
+          if (!forceSync && (_restSyncInFlight || (Date.now() - _lastRestMutationAt < 1800))) return true;
           const rest = data.restaurant;
+          state.syncVersion = Number(data.syncVersion || rest.syncVersion || 1);
+          if (rest.updatedAt) state.lastSyncedUpdatedAt = rest.updatedAt;
           const nextPlanId = rest.subscription?.planId || rest.plan || 'FREE';
           state.subscription = Object.assign({}, state.subscription || {}, {
             planId: nextPlanId,
@@ -9348,24 +9665,52 @@
             restaurantName: rest.name || state.profile?.restaurantName || 'My Restaurant',
             gstin: rest.gstin !== undefined ? rest.gstin : (state.profile?.gstin || ''),
             address: rest.address || rest.city || state.profile?.address || '',
+            mapsLink: rest.mapsLink !== undefined ? rest.mapsLink : (state.profile?.mapsLink || ''),
             upiId: rest.upiId !== undefined ? rest.upiId : (state.profile?.upiId || ''),
+            logoDataUrl: rest.logoDataUrl !== undefined ? rest.logoDataUrl : (state.profile?.logoDataUrl || ''),
             mobile: rest.mobile || state.profile?.mobile || ''
           });
+          if (rest.taxMode) state.taxMode = rest.taxMode;
+          if (rest.customGstRate !== undefined) state.customGstRate = Number(rest.customGstRate);
+          if (rest.billTheme) state.billTheme = rest.billTheme;
+          if (Array.isArray(rest.menu)) MENU = rest.menu;
+          if (Array.isArray(rest.menuCategories) && rest.menuCategories.length && typeof menuCategories !== 'undefined') {
+            menuCategories = rest.menuCategories;
+            if (typeof syncCategorySelects === 'function') syncCategorySelects();
+          }
+          if (Array.isArray(rest.waitlist)) state.waitlist = rest.waitlist;
+          if (rest.staffModule && typeof rest.staffModule === 'object') state.staffModule = rest.staffModule;
+          if (Array.isArray(data.leaveRequests)) state.leaveRequests = data.leaveRequests;
+          if (Array.isArray(rest.cashfreeLogs)) state.cashfreeLogs = rest.cashfreeLogs;
+          if (Array.isArray(data.staff)) state.staff = data.staff;
+          if (Array.isArray(data.notifications)) state.inAppNotifications = data.notifications;
+          if (Array.isArray(data.activeOffers)) {
+            state.activeOffers = data.activeOffers;
+            if (state.activeClaimedOffer && !data.activeOffers.some(o => o.code === state.activeClaimedOffer.code)) {
+              state.activeClaimedOffer = null;
+            }
+            if (!state.activeClaimedOffer && data.activeOffers.length > 0 && state.user?.role !== 'Superadmin') {
+              const best = data.activeOffers.find(o => o.active !== false && String(o.planId || '').toUpperCase() !== nextPlanId) || data.activeOffers[0];
+              if (best && typeof applyClaimedOfferToPlans === 'function') {
+                applyClaimedOfferToPlans(best);
+                if (typeof window.showOfferClaimPopup === 'function') window.showOfferClaimPopup(best);
+              }
+            }
+          }
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
           if (Array.isArray(data.paymentRequests)) state.paymentRequests = data.paymentRequests;
           if (Array.isArray(data.receipts)) state.receipts = data.receipts;
           if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
-          if (Array.isArray(rest.billHistory) && rest.billHistory.length) state.billHistory = rest.billHistory;
+          if (Array.isArray(rest.billHistory)) state.billHistory = rest.billHistory;
           if (rest.tables && Object.keys(rest.tables).length) state.tables = rest.tables;
           if (state.user) {
             state.user.restaurantId = rest.id;
             state.user.restId = rest.id;
           }
           joinRestaurantSocketRoom();
-          // If the user's current view just got unlocked by a plan upgrade, close any upgrade modal
           const curLock = VIEW_FEATURE_LOCKS[state.activeView];
           if (curLock && hasPlanFeature(curLock)) closeUpgradePopup();
-          if (typeof saveTempTestState === 'function') saveTempTestState();
+          if (typeof saveTempTestState === 'function') saveTempTestState(true);
           if (typeof applySidebarPermissions === 'function') applySidebarPermissions();
           if (typeof updateSidebarPlanCard === 'function') updateSidebarPlanCard();
           if (typeof renderAll === 'function') renderAll();
@@ -9709,7 +10054,7 @@
         showToast(`Order #${ord.id} marked Ready!`, 'success');
       } else if (act === 'complete') {
         ord.status = 'Completed';
-        state.billHistory.unshift({ id: ord.id, date: '2026-12-02', time: ord.time, table: `Online (${ord.orderType})`, duration: 'Online', method: ord.payMethod, taxLabel: '5% GST', total: ord.total, items: ord.items });
+        state.billHistory.unshift({ id: ord.id, date: getIstDateStr(), time: ord.time, table: `Online (${ord.orderType})`, duration: 'Online', method: ord.payMethod, taxLabel: '5% GST', total: ord.total, items: ord.items });
         showToast(`Order #${ord.id} settled & added to Bill History!`, 'success');
       }
       renderOnlineOrdersView();
@@ -10192,6 +10537,8 @@
         MENU.splice(idx, 1);
         showToast('Menu item removed.');
       }
+      syncMenuToServer();
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderMenuManagerView();
       renderCounterQuickAdd();
     });
@@ -10225,6 +10572,7 @@
       if (!menuCategories.includes(val)) menuCategories.push(val);
       document.getElementById('menu-new-cat').value = '';
       syncCategorySelects();
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       showToast(`Category "${val}" added!`, 'success');
     });
     document.getElementById('menu-cat-chips')?.addEventListener('click', (e) => {
@@ -10234,6 +10582,7 @@
       if (menuCategories.length <= 1) { showToast('Keep at least 1 category.'); return; }
       menuCategories = menuCategories.filter(c => c !== cat);
       syncCategorySelects();
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       showToast(`Category "${cat}" deleted.`);
     });
     syncCategorySelects();
@@ -10251,27 +10600,8 @@
       document.body.classList.toggle('platform-tablet', isTablet);
       document.body.classList.toggle('platform-desktop', !isIOS && !isAndroid && w >= 1024);
 
-      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      }
-
-      let deferredPrompt = null;
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPrompt = e;
-        document.getElementById('btn-install-pwa')?.classList.remove('hidden');
-      });
-
-      document.getElementById('btn-install-pwa')?.addEventListener('click', async () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          await deferredPrompt.userChoice;
-          deferredPrompt = null;
-        } else if (isIOS) {
-          showToast('iPhone/iPad: Tap Share (↑) in Safari → "Add to Home Screen" to install FitLite.Pos!', 'success');
-        } else {
-          showToast('Browser Menu (⋮) → "Install FitLite.Pos App" / "Add to Home Screen"!', 'success');
-        }
+      document.getElementById('btn-install-pwa')?.addEventListener('click', () => {
+        if (typeof window.triggerPwaInstall === 'function') window.triggerPwaInstall();
       });
     })();
 
@@ -11838,10 +12168,35 @@
       const polEl = e.target.closest('[data-open-policy]');
       if (polEl) {
         e.preventDefault();
-        document.getElementById('auth-gate')?.classList.add('hidden');
-        document.getElementById('manual-pay-modal')?.classList.add('hidden');
-        document.getElementById('public-website')?.classList.remove('hidden');
-        navigateWebsitePage(polEl.dataset.openPolicy, true);
+        e.stopPropagation();
+        const slug = polEl.dataset.openPolicy;
+        const srcSec = document.getElementById('site-page-' + slug);
+        let modal = document.getElementById('inline-policy-reader-modal');
+        if (!modal) {
+          modal = document.createElement('div');
+          modal.id = 'inline-policy-reader-modal';
+          modal.className = 'fixed inset-0 z-[9998] bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6';
+          modal.innerHTML = '<div class="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-2xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">' +
+            '<div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-zinc-800">' +
+            '<h3 id="ipr-title" class="text-sm font-bold text-slate-900 dark:text-white">Policy Document</h3>' +
+            '<button type="button" id="ipr-close" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Close ✕</button>' +
+            '</div>' +
+            '<div id="ipr-body" class="p-5 overflow-y-auto text-xs sm:text-sm text-slate-700 space-y-4"></div>' +
+            '</div>';
+          document.body.appendChild(modal);
+          modal.addEventListener('click', (ev) => { if (ev.target === modal || ev.target.closest('#ipr-close')) modal.classList.add('hidden'); });
+        }
+        const titleMap = {
+          'terms-and-conditions': 'Terms & Conditions — FitLite.Pro',
+          'privacy-policy': 'Privacy Policy — FitLite.Pro',
+          'refund-policy': 'Refund & Cancellation Policy — FitLite.Pro',
+          'cookie-policy': 'Cookie Policy — FitLite.Pro'
+        };
+        const tEl = modal.querySelector('#ipr-title');
+        const bEl = modal.querySelector('#ipr-body');
+        if (tEl) tEl.textContent = titleMap[slug] || 'FitLite.Pro Policy';
+        if (bEl && srcSec) bEl.innerHTML = srcSec.innerHTML;
+        modal.classList.remove('hidden');
       }
     });
 
@@ -13456,17 +13811,19 @@
         return;
       }
       const tgt = (typeof state !== 'undefined' && state.pendingPaymentTarget) ? state.pendingPaymentTarget : {};
-      const amtText = document.getElementById('mp-amount')?.textContent || '499';
-      const amt = Number(tgt.amount) || Number(amtText.replace(/[^\d.]/g, '')) || 499;
-      const planId = tgt.targetId || tgt.planId || (typeof state !== 'undefined' && state.selectedUpgradePlan ? state.selectedUpgradePlan : '');
+      const type = tgt.type || 'PLAN';
+      const targetId = tgt.targetId || tgt.planId || (typeof state !== 'undefined' && state.selectedUpgradePlan ? state.selectedUpgradePlan : '');
+      const planId = type === 'ADDON' ? '' : targetId;
+      const addonId = type === 'ADDON' ? targetId : null;
       const billingCycle = tgt.cycle || tgt.billingCycle || (typeof state !== 'undefined' && (state.billingCycleView || state.billingCycle)) || 'monthly';
+      const offerCode = tgt.offerCode || (typeof state !== 'undefined' && state.activeClaimedOffer ? state.activeClaimedOffer.code : '') || '';
       const btn = document.getElementById('btn-mp-cashfree');
       if (btn) { btn.disabled = true; btn.textContent = 'Connecting to Cashfree...'; }
       try {
         const res = await fetch('/api/payments/cashfree/order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
-          body: JSON.stringify({ amount: amt, planId, billingCycle })
+          body: JSON.stringify({ type, targetId, planId, addonId, billingCycle, offerCode })
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Cashfree order creation failed');
@@ -13483,22 +13840,24 @@
             const verRes = await fetch('/api/payments/cashfree/verify', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
-              body: JSON.stringify({ orderId: data.orderId, planId, billingCycle })
+              body: JSON.stringify({ orderId: data.orderId, planId: targetId, billingCycle })
             });
             const verData = await verRes.json();
             if (verRes.ok && verData.ok) {
+              if (state) state.activeClaimedOffer = null;
+              document.getElementById('plan-offer-banner')?.classList.add('hidden');
               if (typeof showToast === 'function') showToast(`Cashfree Payment Verified (${data.orderId})! Plan activated.`, 'success');
               const mpModal = document.getElementById('manual-pay-modal');
               mpModal?.classList.add('hidden');
               mpModal?.classList.remove('flex');
-              if (typeof hydrateFromBackend === 'function') await hydrateFromBackend();
+              if (typeof hydrateFromBackend === 'function') await hydrateFromBackend(true);
               if (typeof renderAll === 'function') renderAll();
             } else {
               if (typeof showToast === 'function') showToast(verData.error || 'Payment verification pending');
             }
           }
         } else {
-          if (typeof showToast === 'function') showToast(`Cashfree Order Ready (${data.orderId}).`, 'success');
+          if (typeof showToast === 'function') showToast(`Cashfree merchant approval pending / Sandbox mode order (${data.orderId}).`, 'info');
         }
       } catch (e) {
         if (window.__FITLITE_PREVIEW__) {
@@ -13528,7 +13887,7 @@
         const data = await res.json();
         if (res.ok && data.ok && typeof showToast === 'function') {
           showToast(`Cashfree Payment Verified (${cfOrderId})!`, 'success');
-          if (typeof hydrateFromBackend === 'function') await hydrateFromBackend();
+          if (typeof hydrateFromBackend === 'function') await hydrateFromBackend(true);
           if (typeof renderAll === 'function') renderAll();
         }
         window.history.replaceState({}, '', window.location.pathname);
@@ -14059,19 +14418,117 @@
       }
     });
 
-    // Auto-detect ?claimOffer=... URL parameter on page load
-    (function checkUrlClaimOffer() {
+    // === LIVE OFFER CLAIM POPUP (ON LOGIN / REFRESH / EMAIL LINK) + WEBSITE OFFER BANNER ===
+    window.showOfferClaimPopup = function(offer, forceShow) {
+      if (!offer || !offer.code) return;
+      if (state.user?.role === 'Superadmin') return;
+      const dismissKey = 'fitlite_offer_popup_seen_' + offer.code;
+      if (!forceShow && sessionStorage.getItem(dismissKey) === '1') return;
+
+      const planObj = (state.plansCatalog || []).find(p => p.id === offer.planId) || { id: offer.planId, name: offer.planId || 'GROWTH', price: 499, yearlyPrice: 4990 };
+      const orig = offer.billingCycle === 'yearly' ? Number(planObj.yearlyPrice || planObj.price * 10) : Number(planObj.price || 0);
+      const dv = Number(offer.discountValue || 0);
+      const finalAmt = offer.discountType === 'flat' ? Math.max(1, Math.round(orig - dv)) : Math.max(1, Math.round(orig * (1 - Math.min(90, dv) / 100)));
+      offer.finalAmount = finalAmt;
+
+      let modal = document.getElementById('fitlite-offer-claim-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'fitlite-offer-claim-modal';
+        modal.className = 'fixed inset-0 z-[9997] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.innerHTML = `
+          <div class="bg-white dark:bg-zinc-950 border border-amber-300 dark:border-amber-500/40 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div style="height:4px;background:#f59e0b;"></div>
+            <div class="p-6 text-center space-y-4">
+              <div class="w-14 h-14 rounded-full bg-amber-100 mx-auto flex items-center justify-center text-2xl">🎁</div>
+              <div>
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600">Exclusive Offer Unlocked</p>
+                <h3 id="ocm-title" class="text-lg font-extrabold text-slate-900 dark:text-white mt-1">Special Plan Discount!</h3>
+              </div>
+              <div class="rounded-xl bg-amber-50 dark:bg-zinc-900 border border-amber-200 dark:border-zinc-800 p-4">
+                <p id="ocm-plan-label" class="text-xs font-bold text-amber-800 dark:text-amber-400 uppercase"></p>
+                <div class="flex items-baseline justify-center gap-2.5 mt-1.5">
+                  <span id="ocm-orig" class="text-sm text-slate-400 line-through"></span>
+                  <span id="ocm-final" class="text-2xl font-extrabold text-slate-900 dark:text-white"></span>
+                </div>
+                <p id="ocm-code" class="inline-block mt-2 px-3 py-1 rounded-md bg-white dark:bg-black border border-dashed border-amber-500 text-xs font-extrabold text-amber-700 dark:text-amber-400 font-mono-bill"></p>
+              </div>
+              <div class="flex flex-col gap-2 pt-1">
+                <button id="btn-ocm-claim" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm transition">Claim Offer &amp; Upgrade Now &rarr;</button>
+                <button id="btn-ocm-later" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800">Maybe Later</button>
+              </div>
+            </div>
+          </div>`;
+        document.body.appendChild(modal);
+      }
+      modal.querySelector('#ocm-title').textContent = offer.title || 'Special Plan Offer!';
+      modal.querySelector('#ocm-plan-label').textContent = `${planObj.name} (${offer.billingCycle || 'monthly'})`;
+      modal.querySelector('#ocm-orig').textContent = `₹${orig.toLocaleString('en-IN')}`;
+      modal.querySelector('#ocm-final').textContent = `₹${finalAmt.toLocaleString('en-IN')}`;
+      modal.querySelector('#ocm-code').textContent = `CODE: ${offer.code}`;
+      modal.classList.remove('hidden');
+
+      modal.querySelector('#btn-ocm-later').onclick = () => {
+        sessionStorage.setItem(dismissKey, '1');
+        modal.classList.add('hidden');
+      };
+      modal.querySelector('#btn-ocm-claim').onclick = () => {
+        sessionStorage.setItem(dismissKey, '1');
+        modal.classList.add('hidden');
+        applyClaimedOfferToPlans(offer);
+        if (state.authenticated) {
+          switchView('plans');
+          setTimeout(() => document.getElementById('btn-plan-offer-checkout')?.click(), 250);
+        } else {
+          try { localStorage.setItem('fitlite_pending_offer_v1', JSON.stringify(offer)); } catch (e) {}
+          document.getElementById('public-website')?.classList.add('hidden');
+          document.getElementById('auth-gate')?.classList.remove('hidden');
+        }
+      };
+    };
+
+    // Auto-detect ?claimOffer=... URL parameter & fetch authoritative server-validated offer ONLY (zero client-trusted price fallback)
+    (async function checkUrlClaimOffer() {
       try {
         const sp = new URLSearchParams(window.location.search);
         const code = sp.get('claimOffer');
-        if (!code) return;
-        const planId = (sp.get('plan') || 'GROWTH').toUpperCase();
-        const cycle = sp.get('cycle') === 'yearly' ? 'yearly' : 'monthly';
-        const dtype = sp.get('dtype') === 'flat' ? 'flat' : 'percent';
-        const dval = Number(sp.get('dval') || 20);
-        const offer = { code: code.toUpperCase(), title: 'Email Offer Claimed', planId, billingCycle: cycle, discountType: dtype, discountValue: dval };
+        let offer = null;
+        if (code) {
+          const res = await fetch('/api/public/offer/' + encodeURIComponent(code), { cache: 'no-store' });
+          if (res.ok) {
+            const d = await res.json();
+            if (d && d.offer) offer = d.offer;
+          } else {
+            const errData = await res.json().catch(() => ({}));
+            if (typeof showToast === 'function') showToast(errData.error || 'Offer code is invalid or expired.');
+            try { localStorage.removeItem('fitlite_pending_offer_v1'); } catch (e) {}
+            return;
+          }
+          try { localStorage.setItem('fitlite_pending_offer_v1', JSON.stringify(offer)); } catch (e) {}
+        } else {
+          const saved = localStorage.getItem('fitlite_pending_offer_v1');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed?.code) {
+              const res = await fetch('/api/public/offer/' + encodeURIComponent(parsed.code), { cache: 'no-store' }).catch(() => null);
+              if (res && res.ok) {
+                const d = await res.json().catch(() => ({}));
+                offer = d?.offer || null;
+              } else if (res && res.status >= 400) {
+                try { localStorage.removeItem('fitlite_pending_offer_v1'); } catch (e) {}
+              }
+            }
+          }
+        }
+        if (!offer) return;
         applyClaimedOfferToPlans(offer);
-        if (state.authenticated) switchView('plans');
+        if (state.authenticated && state.user?.role !== 'Superadmin') {
+          switchView('plans');
+          window.showOfferClaimPopup(offer, true);
+          try { localStorage.removeItem('fitlite_pending_offer_v1'); } catch (e) {}
+        } else if (code) {
+          window.showOfferClaimPopup(offer, true);
+        }
       } catch (e) {}
     })();
 
@@ -14412,28 +14869,62 @@
     })();
 
   
-    // === CHROME DESKTOP & MOBILE PWA INSTALL PROMPT ===
+    // === UNIFIED SINGLETON PWA INSTALL MANAGER (PREVENTS DUPLICATE INSTALLS) ===
     let _deferredPwaPrompt = null;
+    let _pwaPromptBusy = false;
+    function _isPwaStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: window-controls-overlay)').matches || window.navigator.standalone === true;
+    }
+    function _hideAllPwaInstallBtns() {
+      ['btn-pwa-install-web', 'btn-install-pwa'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.classList.add('hidden'); el.classList.remove('inline-flex'); }
+      });
+    }
+    function _showAllPwaInstallBtns() {
+      if (_isPwaStandalone()) { _hideAllPwaInstallBtns(); return; }
+      const bWeb = document.getElementById('btn-pwa-install-web');
+      if (bWeb) { bWeb.classList.remove('hidden'); bWeb.classList.add('inline-flex'); }
+      const bApp = document.getElementById('btn-install-pwa');
+      if (bApp) bApp.classList.remove('hidden');
+    }
+    if (_isPwaStandalone()) _hideAllPwaInstallBtns();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
     }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       _deferredPwaPrompt = e;
-      const bWeb = document.getElementById('btn-pwa-install-web');
-      if (bWeb) { bWeb.classList.remove('hidden'); bWeb.classList.add('inline-flex'); }
+      _showAllPwaInstallBtns();
+    });
+    window.addEventListener('appinstalled', () => {
+      _deferredPwaPrompt = null;
+      _pwaPromptBusy = false;
+      _hideAllPwaInstallBtns();
+      if (typeof showToast === 'function') showToast('FitLite.Pro App installed!', 'success');
     });
     window.triggerPwaInstall = async function() {
+      if (_pwaPromptBusy) return;
+      if (_isPwaStandalone()) {
+        if (typeof showToast === 'function') showToast('FitLite.Pro App is already installed & open!', 'success');
+        _hideAllPwaInstallBtns();
+        return;
+      }
       if (_deferredPwaPrompt) {
-        _deferredPwaPrompt.prompt();
-        const { outcome } = await _deferredPwaPrompt.userChoice;
-        if (outcome === 'accepted' && typeof showToast === 'function') {
-          showToast('Installing FitLite.Pro App...', 'success');
+        _pwaPromptBusy = true;
+        try {
+          _deferredPwaPrompt.prompt();
+          const { outcome } = await _deferredPwaPrompt.userChoice;
+          if (outcome === 'accepted') {
+            _hideAllPwaInstallBtns();
+            if (typeof showToast === 'function') showToast('Installing FitLite.Pro App...', 'success');
+          }
+          _deferredPwaPrompt = null;
+        } finally {
+          _pwaPromptBusy = false;
         }
-        _deferredPwaPrompt = null;
-        document.getElementById('btn-pwa-install-web')?.classList.add('hidden');
       } else {
-        alert('To install FitLite.Pro as an App:\n• Chrome Desktop: Click the Install (⊕) icon in the address bar.\n• Android Chrome: Tap ⋮ Menu -> Install App.\n• iPhone Safari: Tap Share -> Add to Home Screen.');
+        if (typeof window.openPlatformInstallGuide === 'function') window.openPlatformInstallGuide();
       }
     };
 
@@ -14457,5 +14948,703 @@
       <p id="vso-step" class="text-[11px] font-mono-bill text-slate-400">Syncing restaurant data safely...</p>
     </div>
   </div>
+
+  <script>
+    // === FITLITE.PRO OFFICIAL 74 EMAIL TEMPLATES MANAGER ===
+    (function initOfficialEmailTemplatesManager() {
+      let etCategories = [];
+      let etTemplates = [];
+      let etActiveCat = 'ALL';
+      let etSelectedId = 'acc_welcome';
+      let etPreviewMode = 'desktop';
+
+      function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function buildClientPreviewHtml(tpl) {
+        const sample = {
+          user_name: 'Rahul',
+          restaurant_name: 'Spice House Bistro',
+          restaurant_id: 'FL-101',
+          plan_name: 'GROWTH',
+          billing_cycle: 'monthly',
+          amount: '499',
+          transaction_id: 'TXN-89421',
+          invoice_id: 'INV-1042',
+          otp_code: '482910',
+          offer_code: 'FITLITE25',
+          discount_label: '25% OFF',
+          valid_until: '31 Dec 2026',
+          expiry_date: '31 Dec 2026',
+          ticket_id: 'SUP-2041',
+          ticket_subject: 'Printer Setup Assistance',
+          reply_message: 'Your thermal printer driver is now configured.',
+          maintenance_window: 'Tonight 2:00 AM – 3:00 AM IST',
+          device_info: 'Chrome on Windows',
+          event_time: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
+          reason: 'Verification review',
+          addon_name: 'Extra Tables Pack',
+          usage_percent: '85',
+          version_name: 'v2.2.0',
+          feature_name: 'Real-Time Cloud Sync',
+          announcement_body: 'New performance updates are live for all outlets.',
+          store_url: 'https://pos.getfood.store/store'
+        };
+        const sub = (str) => String(str || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, k) => esc(sample[k] || ''));
+        const heading = sub(tpl.heading || tpl.name);
+        const greeting = sub(tpl.greeting || 'Hello, {{user_name}}!');
+        const bodyHtml = sub(tpl.bodyHtml || '');
+        const ctaText = sub(tpl.ctaText || '');
+        const ctaUrl = sub(tpl.ctaUrl || 'https://pos.getfood.store');
+        const unsubRow = tpl.isMarketing
+          ? '<p style="margin:8px 0 0;font-size:11px;color:#94a3b8;">Receiving promotional emails from FitLite.Pro &middot; <a href="https://pos.getfood.store" onclick="return false;" style="color:#64748b;text-decoration:underline;">Unsubscribe</a></p>'
+          : '';
+        return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+        <body style="margin:0;padding:16px 10px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1e293b;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+            <tr><td style="padding:22px 20px 14px;text-align:center;background:#ffffff;">
+              <div style="font-size:25px;font-weight:800;letter-spacing:-0.4px;color:#0f172a;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+              <div style="font-size:12px;color:#64748b;margin-top:4px;">Powered by GetFood.store</div>
+            </td></tr>
+            <tr><td style="height:3px;background:#f59e0b;font-size:0;line-height:0;">&nbsp;</td></tr>
+            <tr><td style="padding:24px 24px 20px;background:#ffffff;">
+              <div style="text-align:center;margin-bottom:14px;"><div style="display:inline-block;width:54px;height:54px;line-height:54px;border-radius:50%;background:#fef3c7;font-size:24px;text-align:center;">${tpl.icon || '✉️'}</div></div>
+              <h1 style="margin:0 0 16px;text-align:center;font-size:20px;font-weight:800;color:#0f172a;line-height:1.3;">${heading}</h1>
+              <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f172a;">${greeting}</p>
+              <div style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#475569;">${bodyHtml}</div>
+              ${ctaText ? `<div style="margin:18px 0 20px;text-align:center;"><a href="${ctaUrl}" target="_blank" style="display:block;width:100%;box-sizing:border-box;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;font-size:14.5px;padding:13px 18px;border-radius:8px;text-align:center;">${ctaText}</a></div>` : ''}
+              <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#64748b;">If you need any assistance, our support team is always here to help.</p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">Best regards,<br/><strong style="color:#0f172a;">FitLite.Pro Support Team</strong></p>
+            </td></tr>
+            <tr><td style="padding:20px 20px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+              <p style="margin:0 0 5px;font-size:13px;font-weight:700;color:#0f172a;">Need help?</p>
+              <p style="margin:0 0 4px;font-size:13px;color:#475569;">+91 7821960307</p>
+              <p style="margin:0 0 12px;font-size:13px;"><a href="https://pos.getfood.store" style="color:#475569;text-decoration:none;">pos.getfood.store</a></p>
+              <div style="border-top:1px solid #e2e8f0;margin:0 0 10px;"></div>
+              <p style="margin:0 0 8px;font-size:11.5px;color:#64748b;"><a href="https://pos.getfood.store/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="https://pos.getfood.store/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a></p>
+              <p style="margin:0;font-size:11px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
+              ${unsubRow}
+            </td></tr>
+          </table>
+        </body></html>`;
+      }
+
+      function renderCatPills() {
+        const box = document.getElementById('et-cat-pills');
+        if (!box) return;
+        const allBtn = `<button type="button" data-et-cat="ALL" class="et-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold ${etActiveCat === 'ALL' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'}">All (${etTemplates.length})</button>`;
+        const catBtns = etCategories.map(c => `<button type="button" data-et-cat="${c.id}" class="et-cat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold ${etActiveCat === c.id ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'}">${c.label.replace(/^\d+\.\s*/, '')} (${c.count})</button>`).join('');
+        box.innerHTML = allBtn + catBtns;
+        box.querySelectorAll('.et-cat-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            etActiveCat = b.dataset.etCat;
+            renderCatPills();
+            renderList();
+          });
+        });
+      }
+
+      function renderList() {
+        const listEl = document.getElementById('et-template-list');
+        if (!listEl) return;
+        const q = (document.getElementById('et-search')?.value || '').trim().toLowerCase();
+        const filtered = etTemplates.filter(t => (etActiveCat === 'ALL' || t.category === etActiveCat) && (!q || t.name.toLowerCase().includes(q) || t.subject.toLowerCase().includes(q)));
+        const cntEl = document.getElementById('et-list-count');
+        if (cntEl) cntEl.textContent = `${filtered.length} of ${etTemplates.length} Templates`;
+        listEl.innerHTML = filtered.map(t => `
+          <button type="button" data-et-id="${t.id}" class="et-row-btn w-full text-left p-2.5 rounded-lg border transition flex items-center justify-between gap-2 ${t.id === etSelectedId ? 'border-amber-500 bg-amber-50/70' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 truncate">${t.icon} ${esc(t.name)}</p>
+              <p class="text-[10.5px] text-slate-500 truncate">${esc(t.subject)}</p>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-full text-[9.5px] font-bold ${t.essential ? 'bg-amber-100 text-amber-800' : t.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${t.essential ? 'Essential' : (t.enabled ? 'Active' : 'Inactive')}</span>
+          </button>
+        `).join('');
+        listEl.querySelectorAll('.et-row-btn').forEach(b => {
+          b.addEventListener('click', () => {
+            etSelectedId = b.dataset.etId;
+            renderList();
+            renderEditor();
+          });
+        });
+      }
+
+      function updateLivePreviewFromEditor() {
+        const tpl = etTemplates.find(t => t.id === etSelectedId);
+        if (!tpl) return;
+        const draft = {
+          ...tpl,
+          subject: document.getElementById('et-ed-subject')?.value || tpl.subject,
+          heading: document.getElementById('et-ed-heading')?.value || tpl.heading,
+          bodyHtml: document.getElementById('et-ed-body')?.value || tpl.bodyHtml,
+          ctaText: document.getElementById('et-ed-cta-text')?.value ?? tpl.ctaText,
+          ctaUrl: document.getElementById('et-ed-cta-url')?.value || tpl.ctaUrl
+        };
+        const frame = document.getElementById('et-preview-frame');
+        if (frame) {
+          frame.style.width = etPreviewMode === 'mobile' ? '375px' : '600px';
+          frame.srcdoc = buildClientPreviewHtml(draft);
+        }
+      }
+
+      function renderEditor() {
+        const tpl = etTemplates.find(t => t.id === etSelectedId) || etTemplates[0];
+        if (!tpl) return;
+        etSelectedId = tpl.id;
+        const catObj = etCategories.find(c => c.id === tpl.category);
+        document.getElementById('et-ed-title').textContent = `${tpl.icon} ${tpl.name}`;
+        document.getElementById('et-ed-meta').textContent = `${catObj ? catObj.label : tpl.category} • Event: ${tpl.eventKey || 'Manual'}${tpl.lastModifiedAt ? ' • Modified ' + new Date(tpl.lastModifiedAt).toLocaleString('en-IN') : ''}`;
+        const enChk = document.getElementById('et-ed-enabled');
+        if (enChk) {
+          enChk.checked = !!tpl.enabled;
+          enChk.disabled = !!tpl.essential;
+        }
+        const enLbl = document.getElementById('et-ed-enabled-lbl');
+        if (enLbl) enLbl.textContent = tpl.essential ? 'Essential (Locked Active)' : (tpl.enabled ? 'Active' : 'Inactive');
+        document.getElementById('et-ed-subject').value = tpl.subject || '';
+        document.getElementById('et-ed-heading').value = tpl.heading || '';
+        document.getElementById('et-ed-body').value = tpl.bodyHtml || '';
+        document.getElementById('et-ed-cta-text').value = tpl.ctaText || '';
+        document.getElementById('et-ed-cta-url').value = tpl.ctaUrl || '';
+
+        const varBox = document.getElementById('et-var-chips');
+        if (varBox) {
+          varBox.innerHTML = (tpl.variables || []).map(v => `<button type="button" data-var="{{${v}}}" class="et-var-btn px-1.5 py-0.5 rounded bg-slate-100 hover:bg-amber-100 text-slate-700 font-mono-bill text-[10px]">{{${v}}}</button>`).join('');
+          varBox.querySelectorAll('.et-var-btn').forEach(b => {
+            b.addEventListener('click', () => {
+              const ta = document.getElementById('et-ed-body');
+              if (!ta) return;
+              ta.value = ta.value + ' ' + b.dataset.var;
+              updateLivePreviewFromEditor();
+            });
+          });
+        }
+
+        document.getElementById('et-mkt-send-box')?.classList.toggle('hidden', !tpl.isMarketing);
+
+        const histEl = document.getElementById('et-history-list');
+        if (histEl) {
+          const h = Array.isArray(tpl.history) ? tpl.history : [];
+          histEl.innerHTML = h.length
+            ? h.map(item => `<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100"><span><strong>${esc(item.note)}</strong> by ${esc(item.by || 'Superadmin')}</span><span class="text-slate-400 font-mono-bill">${new Date(item.at).toLocaleString('en-IN')}</span></div>`).join('')
+            : '<p class="text-slate-400">Using official default template (no custom edits yet).</p>';
+        }
+        updateLivePreviewFromEditor();
+      }
+
+      async function loadOfficialTemplates() {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        if (!tok || window.__FITLITE_PREVIEW__) return;
+        try {
+          const r = await fetch('/api/superadmin/email-templates', { headers: { Authorization: 'Bearer ' + tok } });
+          if (!r.ok) return;
+          const d = await r.json();
+          if (d && d.ok) {
+            etCategories = d.categories || [];
+            etTemplates = d.templates || [];
+            renderCatPills();
+            renderList();
+            renderEditor();
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById('em-mode-tab-tpl')?.addEventListener('click', () => {
+        document.getElementById('em-panel-templates')?.classList.remove('hidden');
+        document.getElementById('em-panel-campaigns')?.classList.add('hidden');
+        document.getElementById('em-mode-tab-tpl').className = 'px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5';
+        document.getElementById('em-mode-tab-camp').className = 'px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold';
+        if (!etTemplates.length) loadOfficialTemplates();
+      });
+      document.getElementById('em-mode-tab-camp')?.addEventListener('click', () => {
+        document.getElementById('em-panel-templates')?.classList.add('hidden');
+        document.getElementById('em-panel-campaigns')?.classList.remove('hidden');
+        document.getElementById('em-mode-tab-camp').className = 'px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold';
+        document.getElementById('em-mode-tab-tpl').className = 'px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold flex items-center gap-1.5';
+      });
+
+      document.getElementById('et-search')?.addEventListener('input', renderList);
+      ['et-ed-subject', 'et-ed-heading', 'et-ed-body', 'et-ed-cta-text', 'et-ed-cta-url'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', updateLivePreviewFromEditor);
+      });
+      document.getElementById('et-ed-enabled')?.addEventListener('change', (e) => {
+        const lbl = document.getElementById('et-ed-enabled-lbl');
+        if (lbl) lbl.textContent = e.target.checked ? 'Active' : 'Inactive';
+      });
+
+      document.getElementById('btn-et-prev-desktop')?.addEventListener('click', () => {
+        etPreviewMode = 'desktop';
+        document.getElementById('btn-et-prev-desktop').className = 'px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm';
+        document.getElementById('btn-et-prev-mobile').className = 'px-3 py-1 rounded-md text-slate-600';
+        updateLivePreviewFromEditor();
+      });
+      document.getElementById('btn-et-prev-mobile')?.addEventListener('click', () => {
+        etPreviewMode = 'mobile';
+        document.getElementById('btn-et-prev-mobile').className = 'px-3 py-1 rounded-md bg-white text-slate-900 shadow-sm';
+        document.getElementById('btn-et-prev-desktop').className = 'px-3 py-1 rounded-md text-slate-600';
+        updateLivePreviewFromEditor();
+      });
+
+      document.getElementById('btn-et-save')?.addEventListener('click', async () => {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        if (!tok || !etSelectedId) return;
+        const payload = {
+          enabled: !!document.getElementById('et-ed-enabled')?.checked,
+          subject: document.getElementById('et-ed-subject')?.value || '',
+          heading: document.getElementById('et-ed-heading')?.value || '',
+          bodyHtml: document.getElementById('et-ed-body')?.value || '',
+          ctaText: document.getElementById('et-ed-cta-text')?.value || '',
+          ctaUrl: document.getElementById('et-ed-cta-url')?.value || ''
+        };
+        const r = await fetch('/api/superadmin/email-templates/' + encodeURIComponent(etSelectedId), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify(payload)
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.template) {
+          const idx = etTemplates.findIndex(x => x.id === etSelectedId);
+          if (idx >= 0) etTemplates[idx] = d.template;
+          renderList();
+          renderEditor();
+          if (typeof showToast === 'function') showToast(d.essentialProtected ? 'Template saved (Essential security/OTP emails stay active).' : 'Template changes saved!', 'success');
+        }
+      });
+
+      document.getElementById('btn-et-restore')?.addEventListener('click', async () => {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        if (!tok || !etSelectedId) return;
+        const r = await fetch('/api/superadmin/email-templates/' + encodeURIComponent(etSelectedId) + '/restore', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + tok }
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.template) {
+          const idx = etTemplates.findIndex(x => x.id === etSelectedId);
+          if (idx >= 0) etTemplates[idx] = d.template;
+          renderList();
+          renderEditor();
+          if (typeof showToast === 'function') showToast('Restored official default template!', 'success');
+        }
+      });
+
+      document.getElementById('btn-et-send-test')?.addEventListener('click', async () => {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        const to = (document.getElementById('et-test-email')?.value || '').trim();
+        if (!to.includes('@')) { if (typeof showToast === 'function') showToast('Enter a valid test email address.'); return; }
+        const btn = document.getElementById('btn-et-send-test');
+        if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+        try {
+          const r = await fetch('/api/superadmin/email-templates/' + encodeURIComponent(etSelectedId) + '/test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ to })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && d.sent) {
+            if (typeof showToast === 'function') showToast('Test email sent to ' + to + '!', 'success');
+          } else {
+            if (typeof showToast === 'function') showToast('Test email note: ' + (d.reason || d.error || 'Check SMTP config'));
+          }
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Send Test Email'; }
+        }
+      });
+
+      document.getElementById('btn-et-mkt-send')?.addEventListener('click', async () => {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        const audience = document.getElementById('et-mkt-audience')?.value || 'ALL';
+        const scheduledAt = document.getElementById('et-mkt-schedule')?.value || '';
+        const r = await fetch('/api/superadmin/email-templates/' + encodeURIComponent(etSelectedId) + '/send-campaign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ audience, scheduledAt: scheduledAt || null })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.ok) {
+          if (typeof showToast === 'function') showToast(d.scheduled ? `Scheduled for ${d.job?.recipientCount || 0} outlets!` : `Sent to ${d.sentCount}/${d.totalRecipients} outlets!`, 'success');
+        }
+      });
+
+      window.loadOfficialEmailTemplates = loadOfficialTemplates;
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('[data-view="sa_email_marketing"]')) setTimeout(loadOfficialTemplates, 150);
+      });
+      setTimeout(() => { if (state.user?.role === 'Superadmin') loadOfficialTemplates(); }, 1200);
+    })();
+  </script>
+
+  <!-- === ALL-DEVICE PREMIUM PWA STARTUP SPLASH SCREEN (10-15s REAL CHECKS ON INSTALLED PWA ONLY) === -->
+  <style>
+    #fitlite-boot-splash {
+      position: fixed; inset: 0; z-index: 99999;
+      width: 100vw; height: 100dvh; min-height: 100vh;
+      background: radial-gradient(circle at 50% 25%, #1e293b 0%, #0f172a 55%, #020617 100%);
+      color: #f8fafc;
+      display: flex; align-items: center; justify-content: center;
+      padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+      overflow-y: auto; overflow-x: hidden;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #fitlite-boot-splash.boot-done { opacity: 0; visibility: hidden; pointer-events: none; display: none !important; }
+    .fbs-step.hidden, .fbs-alert-box.hidden, .fbs-maint-box.hidden { display: none !important; }
+    .fbs-card {
+      width: 100%; max-width: 440px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px;
+      padding: 24px 20px; border-radius: 20px;
+      background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(245, 158, 11, 0.24);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    @media (max-height: 540px) and (orientation: landscape) {
+      .fbs-card { max-width: 680px; flex-direction: row; text-align: left; align-items: center; gap: 22px; padding: 16px 22px; }
+      .fbs-brand-col { flex: 0 0 210px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .fbs-body-col { flex: 1; min-width: 0; }
+    }
+    .fbs-logo-wrap {
+      width: 76px; height: 76px; border-radius: 20px; padding: 3px;
+      background: linear-gradient(135deg, #f59e0b, #fbbf24, #b45309);
+      box-shadow: 0 0 36px rgba(245, 158, 11, 0.32);
+      animation: fbsFloat 2.6s ease-in-out infinite;
+    }
+    .fbs-logo-wrap img { width: 100%; height: 100%; border-radius: 17px; display: block; object-fit: cover; }
+    @keyframes fbsFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    .fbs-progress-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.2); overflow: hidden; }
+    .fbs-progress-bar { height: 100%; width: 6%; border-radius: 999px; background: linear-gradient(90deg, #f59e0b, #fbbf24); transition: width 0.4s ease; }
+    .fbs-steps { width: 100%; display: flex; flex-direction: column; gap: 7px; text-align: left; }
+    .fbs-step {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-radius: 10px; font-size: 12px;
+      background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.14); color: #cbd5e1;
+    }
+    .fbs-step .fbs-st-badge { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .fbs-st-wait { background: rgba(148, 163, 184, 0.16); color: #94a3b8; }
+    .fbs-st-run { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+    .fbs-st-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .fbs-st-err { background: rgba(244, 63, 94, 0.2); color: #fb7185; }
+    .fbs-alert-box {
+      width: 100%; border-radius: 12px; padding: 12px 14px; font-size: 12px; text-align: left;
+      background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.35); color: #fecdd3;
+    }
+    .fbs-maint-box {
+      width: 100%; border-radius: 12px; padding: 12px 14px; font-size: 12px; text-align: left;
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a;
+    }
+    .fbs-btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .fbs-btn {
+      padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; border: none;
+    }
+    .fbs-btn-gold { background: #f59e0b; color: #0f172a; }
+    .fbs-btn-ghost { background: rgba(255, 255, 255, 0.1); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.18); }
+  </style>
+
+  <div id="fitlite-boot-splash" class="boot-done" aria-live="polite">
+    <div class="fbs-card">
+      <div class="fbs-brand-col">
+        <div class="fbs-logo-wrap">
+          <img src="/icon-192.png" alt="FitLite.Pro Logo" />
+        </div>
+        <div style="margin-top:10px;">
+          <div style="font-size:22px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:2px;">Powered by GetFood.store</div>
+        </div>
+      </div>
+
+      <div class="fbs-body-col" style="width:100%;display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#cbd5e1;margin-bottom:6px;">
+            <span id="fbs-status-text">Initializing FitLite.Pro...</span>
+            <span id="fbs-pct-text" style="font-weight:700;color:#fbbf24;font-family:monospace;">0%</span>
+          </div>
+          <div class="fbs-progress-track"><div id="fbs-progress-bar" class="fbs-progress-bar"></div></div>
+        </div>
+
+        <div class="fbs-steps">
+          <div class="fbs-step" id="fbs-step-health">
+            <span>1. Server Health &amp; Maintenance Check</span>
+            <span class="fbs-st-badge fbs-st-wait" id="fbs-badge-health">Waiting</span>
+          </div>
+          <div class="fbs-step" id="fbs-step-session">
+            <span>2. Session Verification</span>
+            <span class="fbs-st-badge fbs-st-wait" id="fbs-badge-session">Waiting</span>
+          </div>
+          <div class="fbs-step hidden" id="fbs-step-setup">
+            <span>3. Account Setup Required</span>
+            <span class="fbs-st-badge fbs-st-wait" id="fbs-badge-setup">Waiting</span>
+          </div>
+          <div class="fbs-step" id="fbs-step-sync">
+            <span id="fbs-step-sync-label">3. Workspace &amp; Cloud Synchronization</span>
+            <span class="fbs-st-badge fbs-st-wait" id="fbs-badge-sync">Waiting</span>
+          </div>
+        </div>
+
+        <div id="fbs-error-panel" class="hidden fbs-alert-box">
+          <strong style="display:block;margin-bottom:4px;">Connection Error</strong>
+          <span id="fbs-error-msg">Unable to reach FitLite.Pro servers. Please check your internet connection.</span>
+          <div class="fbs-btn-row">
+            <button type="button" id="btn-fbs-retry" class="fbs-btn fbs-btn-gold">Retry Connection</button>
+          </div>
+        </div>
+
+        <div id="fbs-maint-panel" class="hidden fbs-maint-box">
+          <strong style="display:block;margin-bottom:4px;">Maintenance Active</strong>
+          <span id="fbs-maint-msg">Scheduled maintenance is currently in progress.</span>
+          <p style="margin:6px 0 0;font-size:11px;opacity:0.9;">Support: +91 7821960307</p>
+          <div class="fbs-btn-row">
+            <button type="button" id="btn-fbs-maint-retry" class="fbs-btn fbs-btn-gold">Check Again</button>
+            <button type="button" id="btn-fbs-maint-continue" class="fbs-btn fbs-btn-ghost">Continue to App</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // === PLATFORM-SPECIFIC PWA INSTALL GUIDE MODAL ===
+    window.openPlatformInstallGuide = function() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+      const isCrOS = /CrOS/i.test(ua);
+      const isMac = /Macintosh|Mac OS X/i.test(ua) && !isIOS;
+      const isLinux = /Linux/i.test(ua) && !isAndroid && !isCrOS;
+
+      let platform = 'Windows PC / Laptop';
+      let steps = [
+        'Open <strong>pos.getfood.store</strong> in Google Chrome or Microsoft Edge.',
+        'Click the <strong>Install App (⊕)</strong> icon in the right side of the address bar.',
+        'Click <strong>Install</strong> to launch FitLite.Pro as a standalone desktop app.'
+      ];
+      if (isIOS) {
+        platform = /iPad/i.test(ua) ? 'iPad (Safari)' : 'iPhone (Safari)';
+        steps = [
+          'Open <strong>pos.getfood.store</strong> in Apple Safari.',
+          'Tap the <strong>Share (↑)</strong> icon in the toolbar.',
+          'Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.'
+        ];
+      } else if (isAndroid) {
+        platform = 'Android Mobile / Tablet';
+        steps = [
+          'Open <strong>pos.getfood.store</strong> in Google Chrome.',
+          'Tap the <strong>⋮ Menu</strong> icon in the top-right corner.',
+          'Tap <strong>Install App</strong> or <strong>Add to Home Screen</strong> and confirm.'
+        ];
+      } else if (isCrOS) {
+        platform = 'Chromebook';
+        steps = [
+          'Open <strong>pos.getfood.store</strong> in Chrome.',
+          'Click the <strong>Install (⊕)</strong> icon in the address bar.',
+          'Click <strong>Install</strong> — FitLite.Pro will pin cleanly to your Shelf.'
+        ];
+      } else if (isMac) {
+        platform = 'macOS / MacBook';
+        steps = [
+          '<strong>Chrome / Edge:</strong> Click the <strong>Install (⊕)</strong> icon in the address bar.',
+          '<strong>Safari (macOS Sonoma+):</strong> Click <strong>File → Add to Dock</strong>.',
+          'FitLite.Pro opens as a standalone native window with your FL icon.'
+        ];
+      } else if (isLinux) {
+        platform = 'Linux Desktop';
+        steps = [
+          'Open <strong>pos.getfood.store</strong> in Chrome, Brave, or Chromium.',
+          'Click the <strong>Install (⊕)</strong> icon in the address bar (or Menu → Save and Share → Install).',
+          'Launch FitLite.Pro directly from your Applications menu.'
+        ];
+      }
+
+      let modal = document.getElementById('pwa-platform-guide-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'pwa-platform-guide-modal';
+        modal.className = 'fixed inset-0 z-[9998] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4';
+        modal.innerHTML = `<div class="bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+          <div style="height:4px;background:#f59e0b;"></div>
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <img src="/icon-192.png" alt="FL" class="w-10 h-10 rounded-xl border border-amber-400/50" />
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Install FitLite.Pro App</h3>
+                  <p id="ppg-platform" class="text-[11px] font-semibold text-amber-600"></p>
+                </div>
+              </div>
+              <button type="button" id="ppg-close" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">✕</button>
+            </div>
+            <ol id="ppg-steps" class="list-decimal pl-5 space-y-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></ol>
+            <button type="button" id="ppg-done" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Got It</button>
+          </div>
+        </div>`;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', (ev) => {
+          if (ev.target === modal || ev.target.closest('#ppg-close') || ev.target.closest('#ppg-done')) modal.classList.add('hidden');
+        });
+      }
+      modal.querySelector('#ppg-platform').textContent = 'Detected: ' + platform;
+      modal.querySelector('#ppg-steps').innerHTML = steps.map(s => `<li>${s}</li>`).join('');
+      modal.classList.remove('hidden');
+    };
+
+    // === INSTALLED PWA ONLY: 10-15 SECOND HONEST STARTUP BOOT SEQUENCE ===
+    // Normal browser tabs, website visits, and browser refreshes bypass this splash immediately.
+    (function initFitLiteStartupSplash() {
+      const splash = document.getElementById('fitlite-boot-splash');
+      if (window.__FITLITE_PREVIEW__) { if (splash) { splash.classList.add('boot-done'); splash.style.display = 'none'; } return; }
+      const isPwaLaunch = window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+        window.navigator.standalone === true ||
+        new URLSearchParams(location.search).get('source') === 'pwa';
+      if (!isPwaLaunch) {
+        if (splash) { splash.classList.add('boot-done'); }
+        return;
+      }
+      if (!splash) return;
+      splash.style.display = 'flex';
+      splash.classList.remove('boot-done');
+
+      const bar = document.getElementById('fbs-progress-bar');
+      const pctEl = document.getElementById('fbs-pct-text');
+      const statusEl = document.getElementById('fbs-status-text');
+      const errPanel = document.getElementById('fbs-error-panel');
+      const errMsg = document.getElementById('fbs-error-msg');
+      const mntPanel = document.getElementById('fbs-maint-panel');
+      const mntMsg = document.getElementById('fbs-maint-msg');
+      const setupRow = document.getElementById('fbs-step-setup');
+
+      function setProg(p, msg) {
+        if (bar) bar.style.width = Math.min(100, Math.max(0, p)) + '%';
+        if (pctEl) pctEl.textContent = Math.round(p) + '%';
+        if (msg && statusEl) statusEl.textContent = msg;
+      }
+      function setBadge(id, text, cls) {
+        const el = document.getElementById('fbs-badge-' + id);
+        if (!el) return;
+        el.textContent = text;
+        el.className = 'fbs-st-badge ' + cls;
+      }
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+      async function runBootSequence(ignoreMaint) {
+        const bootStart = Date.now();
+        errPanel?.classList.add('hidden');
+        mntPanel?.classList.add('hidden');
+        setupRow?.classList.add('hidden');
+        setBadge('health', 'Checking...', 'fbs-st-run');
+        setBadge('session', 'Waiting', 'fbs-st-wait');
+        setBadge('sync', 'Waiting', 'fbs-st-wait');
+        setProg(12, 'Connecting to FitLite.Pro cloud...');
+
+        // STEP 1: Real Server Health & Live Maintenance Check (NEVER fake success)
+        let activeMaint = null;
+        try {
+          if (!navigator.onLine) throw new Error('Device is offline. Please reconnect to the internet.');
+          const hRes = await fetch('/api/health', { cache: 'no-store' });
+          if (!hRes.ok) throw new Error('Server health check returned HTTP ' + hRes.status);
+          const hData = await hRes.json();
+          if (!hData || !hData.ok) throw new Error('Server reported unhealthy status.');
+
+          const mRes = await fetch('/api/public/maintenance', { cache: 'no-store' }).catch(() => null);
+          if (mRes && mRes.ok) {
+            const mData = await mRes.json().catch(() => ({}));
+            const list = mData.notices || mData.schedules || [];
+            activeMaint = list.find(m => m.status === 'Active') || null;
+          }
+        } catch (err) {
+          setBadge('health', 'Failed', 'fbs-st-err');
+          setProg(18, 'Connection failed');
+          if (errMsg) errMsg.textContent = err.message || 'Unable to connect to FitLite.Pro server.';
+          errPanel?.classList.remove('hidden');
+          return;
+        }
+
+        if (activeMaint && !ignoreMaint) {
+          setBadge('health', 'Maintenance', 'fbs-st-run');
+          setProg(28, 'Maintenance window active');
+          if (mntMsg) mntMsg.textContent = `${activeMaint.subject} (${activeMaint.startTime} – ${activeMaint.endTime} ${activeMaint.timezone || 'IST'})`;
+          mntPanel?.classList.remove('hidden');
+          return;
+        }
+
+        setBadge('health', 'Connected', 'fbs-st-ok');
+        setProg(34, 'Verifying active session...');
+        await sleep(1800);
+
+        // STEP 2: Real Session Verification
+        setBadge('session', 'Verifying...', 'fbs-st-run');
+        const tok = localStorage.getItem('fitlite_token') || '';
+        let sessionValid = false;
+        let needsSetup = false;
+        if (tok) {
+          try {
+            const sRes = await fetch('/api/state', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+            if (sRes.ok) {
+              const sData = await sRes.json();
+              sessionValid = true;
+              if (sData?.restaurant?.mustChangePassword) needsSetup = true;
+              setBadge('session', 'Verified', 'fbs-st-ok');
+            } else if (sRes.status === 401) {
+              localStorage.removeItem('fitlite_token');
+              setBadge('session', 'Sign In Needed', 'fbs-st-wait');
+            } else {
+              throw new Error('Session check returned HTTP ' + sRes.status);
+            }
+          } catch (err) {
+            setBadge('session', 'Error', 'fbs-st-err');
+            if (errMsg) errMsg.textContent = 'Session verification failed: ' + (err.message || 'Network error');
+            errPanel?.classList.remove('hidden');
+            return;
+          }
+        } else {
+          setBadge('session', 'Guest Ready', 'fbs-st-ok');
+        }
+        setProg(58, needsSetup ? 'Account setup required...' : 'Synchronizing workspace & cloud data...');
+        await sleep(1600);
+
+        // Show Account Setup row ONLY when actually required
+        if (needsSetup && setupRow) {
+          setupRow.classList.remove('hidden');
+          const syncLbl = document.getElementById('fbs-step-sync-label');
+          if (syncLbl) syncLbl.textContent = '4. Workspace & Cloud Synchronization';
+          setBadge('setup', 'Required', 'fbs-st-run');
+          setProg(72, 'Preparing first-time account setup...');
+          await sleep(1400);
+          setBadge('setup', 'Ready', 'fbs-st-ok');
+        }
+
+        // STEP 3: Real Workspace & Cloud Data Sync
+        setBadge('sync', 'Syncing...', 'fbs-st-run');
+        if (sessionValid && typeof hydrateFromBackend === 'function') {
+          const synced = await hydrateFromBackend(true);
+          if (!synced) {
+            setBadge('sync', 'Sync Failed', 'fbs-st-err');
+            if (errMsg) errMsg.textContent = 'Workspace sync could not complete. Please retry.';
+            errPanel?.classList.remove('hidden');
+            return;
+          }
+          setBadge('sync', 'Synced', 'fbs-st-ok');
+        } else {
+          setBadge('sync', 'Ready', 'fbs-st-ok');
+        }
+
+        // Ensure smooth 10-15s startup duration on installed PWA launches
+        const elapsed = Date.now() - bootStart;
+        const minDurationMs = 10500;
+        if (elapsed < minDurationMs) {
+          setProg(92, 'Finalizing dashboard...');
+          await sleep(minDurationMs - elapsed);
+        }
+
+        setProg(100, 'Welcome to FitLite.Pro!');
+        await sleep(350);
+        splash.classList.add('boot-done');
+      }
+
+      document.getElementById('btn-fbs-retry')?.addEventListener('click', () => runBootSequence(false));
+      document.getElementById('btn-fbs-maint-retry')?.addEventListener('click', () => runBootSequence(false));
+      document.getElementById('btn-fbs-maint-continue')?.addEventListener('click', () => runBootSequence(true));
+
+      runBootSequence(false);
+    })();
+  </script>
 </body>
 </html>

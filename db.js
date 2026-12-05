@@ -4,6 +4,9 @@ const bcrypt = require('bcryptjs');
 
 let _supabase = null;
 function getSupabaseClient() {
+  if ((process.env.NODE_ENV === 'test' && process.env.FITLITE_DB_PATH) || process.env.FITLITE_DISABLE_SUPABASE === '1') {
+    return false;
+  }
   if (_supabase !== null) return _supabase;
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
@@ -97,25 +100,168 @@ function createInitialData() {
       ceoName: 'Md Shabab Anwar',
       customerEmail: 'customer@getfood.store',
       partnerEmail: 'patner@getfood.store',
-      supportPhone: '+916287554686',
+      supportPhone: '+91 7821960307',
       address: 'Ground Floor 05, Sasar Market, Chande Village, Nande-Chande Road, Mulshi Taluka, District Pune, Maharashtra – 412115, India.',
-      registeredEntity: 'FitLite.Pro / GetFood.store',
+      registeredEntity: 'Pending Owner Confirmation (Draft)',
       gstin: '',
-      grievanceOfficer: 'Md Shabab Anwar',
-      policyStatus: 'Active',
-      effectiveDate: new Date().toISOString().slice(0, 10),
-      policyVersion: 'v1.0',
+      grievanceOfficer: 'Pending Owner Confirmation (Draft)',
+      policyStatus: 'Draft — Pending Legal Review',
+      effectiveDate: getIstDateStr(),
+      policyVersion: 'v1.0-draft',
       policyHistory: []
     },
     supportSubmissions: [],
     grievances: [],
     maintenanceSchedules: [],
     emailCampaigns: [],
+    emailTemplates: {},
+    scheduledEmailCampaigns: [],
+    unsubscribedEmails: [],
+    emailDedupeLog: {},
     offers: [],
     linkedDevices: [],
     leaveRequests: [],
     auditLogs: []
   };
+}
+
+function getIstDateStr(d = new Date()) {
+  return new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
+const INSTANCE_ID = process.env.RENDER_INSTANCE_ID || process.env.RAILWAY_REPLICA_ID || `${require('os').hostname()}_${process.pid}`;
+const _localLocks = new Map();
+
+function getLockFilePath(lockKey) {
+  const safe = String(lockKey).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+  return `${getDbPath()}.${safe}.lock`;
+}
+
+/**
+ * Acquires a distributed mutex across Render / Railway via Supabase primary-key row
+ * (fitlite_distributed_locks after migration 004, or fitlite_state 'lock:<key>' row fallback),
+ * or atomic O_EXCL lockfile in local JSON mode.
+ */
+async function acquireDistributedLock(lockKey, ttlMs = 120000, metadata = {}) {
+  const now = Date.now();
+  const expiresAtIso = new Date(now + ttlMs).toISOString();
+  const payload = { ownerId: INSTANCE_ID, acquiredAt: new Date(now).toISOString(), expiresAt: expiresAtIso, metadata };
+  const sb = getSupabaseClient();
+  if (sb) {
+    // 1. Try dedicated migration-004 table first if available
+    try {
+      await sb.from('fitlite_distributed_locks').delete().eq('lock_key', lockKey).lt('expires_at', new Date(now).toISOString());
+      const { error } = await sb.from('fitlite_distributed_locks').insert({
+        lock_key: lockKey,
+        owner_id: INSTANCE_ID,
+        acquired_at: payload.acquiredAt,
+        expires_at: expiresAtIso,
+        metadata
+      });
+      if (!error) return { acquired: true, mode: 'supabase_table' };
+      if (!/relation|does not exist|schema cache/i.test(error.message || '')) {
+        return { acquired: false, reason: 'LOCK_HELD' };
+      }
+    } catch (e) {}
+
+    // 2. Fallback atomic lock using existing fitlite_state PRIMARY KEY (no schema change needed)
+    const pkId = `lock:${lockKey}`;
+    try {
+      const { data: existing } = await sb.from('fitlite_state').select('state').eq('id', pkId).maybeSingle();
+      if (existing?.state?.expiresAt && Date.parse(existing.state.expiresAt) < now) {
+        await sb.from('fitlite_state').delete().eq('id', pkId).eq('updated_at', existing.state.acquiredAt || '');
+      }
+      const { error: insErr } = await sb.from('fitlite_state').insert({
+        id: pkId,
+        state: payload,
+        updated_at: payload.acquiredAt
+      });
+      if (!insErr) return { acquired: true, mode: 'supabase_pk' };
+      return { acquired: false, reason: 'LOCK_HELD' };
+    } catch (e) {
+      return { acquired: false, reason: e.message };
+    }
+  }
+
+  // Local file-system exclusive O_EXCL lock (enforces mutual exclusion across multiple local processes)
+  const lp = getLockFilePath(lockKey);
+  try {
+    const dir = path.dirname(lp);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    if (fs.existsSync(lp)) {
+      try {
+        const cur = JSON.parse(fs.readFileSync(lp, 'utf8'));
+        if (cur && cur.expiresAt && Date.parse(cur.expiresAt) < now) fs.unlinkSync(lp);
+      } catch (e) {}
+    }
+    const fd = fs.openSync(lp, 'wx');
+    fs.writeFileSync(fd, JSON.stringify(payload), 'utf8');
+    fs.closeSync(fd);
+    _localLocks.set(lockKey, lp);
+    return { acquired: true, mode: 'local_file' };
+  } catch (e) {
+    return { acquired: false, reason: 'LOCK_HELD' };
+  }
+}
+
+async function releaseDistributedLock(lockKey) {
+  const sb = getSupabaseClient();
+  if (sb) {
+    try {
+      await sb.from('fitlite_distributed_locks').delete().eq('lock_key', lockKey).eq('owner_id', INSTANCE_ID);
+    } catch (e) {}
+    try {
+      const { data } = await sb.from('fitlite_state').select('state').eq('id', `lock:${lockKey}`).maybeSingle();
+      if (data?.state?.ownerId === INSTANCE_ID) {
+        await sb.from('fitlite_state').delete().eq('id', `lock:${lockKey}`);
+      }
+    } catch (e) {}
+    return;
+  }
+  const lp = _localLocks.get(lockKey) || getLockFilePath(lockKey);
+  _localLocks.delete(lockKey);
+  try { if (fs.existsSync(lp)) fs.unlinkSync(lp); } catch (e) {}
+}
+
+/**
+ * Durable event-based email idempotency ledger (survives restarts + shared across Render/Railway).
+ */
+async function claimEmailDedupeKey(dedupeKey, { templateId = '', recipient = '', ttlMs = 30 * 86400000 } = {}) {
+  if (!dedupeKey) return true;
+  const now = Date.now();
+  const expIso = new Date(now + ttlMs).toISOString();
+  const sb = getSupabaseClient();
+  if (sb) {
+    try {
+      await sb.from('fitlite_email_dedupe').delete().eq('dedupe_key', dedupeKey).lt('expires_at', new Date(now).toISOString());
+      const { error } = await sb.from('fitlite_email_dedupe').insert({
+        dedupe_key: dedupeKey,
+        template_id: templateId,
+        recipient,
+        created_at: new Date(now).toISOString(),
+        expires_at: expIso
+      });
+      if (!error) return true;
+      if (!/relation|does not exist|schema cache/i.test(error.message || '')) {
+        return false;
+      }
+    } catch (e) {}
+  }
+
+  const db = readDb();
+  db.emailDedupeLog = db.emailDedupeLog && typeof db.emailDedupeLog === 'object' ? db.emailDedupeLog : {};
+  const existing = db.emailDedupeLog[dedupeKey];
+  if (existing && (!existing.expiresAt || Date.parse(existing.expiresAt) > now)) {
+    return false;
+  }
+  db.emailDedupeLog[dedupeKey] = { templateId, recipient, createdAt: new Date(now).toISOString(), expiresAt: expIso };
+  const keys = Object.keys(db.emailDedupeLog);
+  if (keys.length > 5000) {
+    keys.sort((a, b) => String(db.emailDedupeLog[a]?.createdAt || '').localeCompare(String(db.emailDedupeLog[b]?.createdAt || '')));
+    for (let i = 0; i < keys.length - 5000; i++) delete db.emailDedupeLog[keys[i]];
+  }
+  writeDb(db);
+  return true;
 }
 
 let _lastSyncedAt = null;
@@ -251,12 +397,20 @@ function normalizeSchema(parsed) {
   if (!Array.isArray(parsed.linkedDevices)) parsed.linkedDevices = [];
   if (!Array.isArray(parsed.leaveRequests)) parsed.leaveRequests = [];
   if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
+  if (!parsed.emailTemplates || typeof parsed.emailTemplates !== 'object') parsed.emailTemplates = {};
+  if (!Array.isArray(parsed.scheduledEmailCampaigns)) parsed.scheduledEmailCampaigns = [];
+  if (!Array.isArray(parsed.unsubscribedEmails)) parsed.unsubscribedEmails = [];
+  if (!parsed.emailDedupeLog || typeof parsed.emailDedupeLog !== 'object') parsed.emailDedupeLog = {};
+  if (parsed.legalSettings && parsed.legalSettings.supportPhone === '+916287554686') {
+    parsed.legalSettings.supportPhone = '+91 7821960307';
+  }
   parsed.restaurants.forEach(r => {
     if (!r.slug) r.slug = String(r.name || r.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || r.id.toLowerCase();
     if (!r.activeVersion) r.activeVersion = 'v2.0.0';
     if (!r.storeConfig) r.storeConfig = defaultStoreConfig(r);
     if (!Array.isArray(r.onlineOrders)) r.onlineOrders = [];
     if (!Array.isArray(r.inventory)) r.inventory = [];
+    if (!Number.isFinite(Number(r.syncVersion))) r.syncVersion = 1;
     (r.menu || []).forEach(m => {
       if (m.available === undefined) m.available = true;
       if (m.imageUrl === undefined) m.imageUrl = '';
@@ -282,4 +436,16 @@ function readDb() {
   return normalizeSchema(parsed);
 }
 
-module.exports = { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, defaultStoreConfig };
+module.exports = {
+  readDb,
+  writeDb,
+  initDbFromSupabase,
+  flushPersistence,
+  getPersistenceStatus,
+  makeFourSeats,
+  defaultStoreConfig,
+  getIstDateStr,
+  acquireDistributedLock,
+  releaseDistributedLock,
+  claimEmailDedupeKey
+};
