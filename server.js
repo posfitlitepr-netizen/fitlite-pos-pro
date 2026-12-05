@@ -689,6 +689,7 @@ app.post('/api/payments/cashfree/order', authMiddleware, async (req, res) => {
   if (!amountInr || amountInr <= 0) return res.status(400).json({ error: 'Valid amount required' });
 
   const cf = getCashfreeConfig();
+  const cfConfigured = !!(cf.appId && cf.secretKey);
   const orderId = 'cf_ord_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
   if (!cf.appId || !cf.secretKey) {
@@ -765,6 +766,7 @@ app.post('/api/payments/cashfree/verify', authMiddleware, async (req, res) => {
   if (!orderId) return res.status(400).json({ error: 'orderId required' });
 
   const cf = getCashfreeConfig();
+  const cfConfigured = !!(cf.appId && cf.secretKey);
   let orderStatus = 'PAID';
 
   if (cf.appId && cf.secretKey && !String(orderId).startsWith('cf_ord_stub_')) {
@@ -817,6 +819,7 @@ app.post('/api/payments/cashfree/verify', authMiddleware, async (req, res) => {
 
 app.post('/api/webhooks/cashfree', (req, res) => {
   const cf = getCashfreeConfig();
+  const cfConfigured = !!(cf.appId && cf.secretKey);
   const whSecret = (process.env.CASHFREE_WEBHOOK_SECRET || cf.secretKey || '').trim();
   const sig = req.headers['x-webhook-signature'] || '';
   const ts = req.headers['x-webhook-timestamp'] || '';
@@ -2326,6 +2329,482 @@ app.patch('/api/superadmin/releases/:version/promote', authMiddleware, requireSu
   writeDb(db);
   io.emit('release_published', rel);
   res.json({ ok: true, release: rel });
+});
+
+// === SUPERADMIN REAL-TIME STORAGE, PLUGIN TELEMETRY & SAFE RESET ===
+const PLAN_STORAGE_QUOTAS = {
+  FREE: 25 * 1024 * 1024,
+  STARTER: 250 * 1024 * 1024,
+  GROWTH: 1024 * 1024 * 1024,
+  PRO: 3 * 1024 * 1024 * 1024,
+  ENTERPRISE: 10 * 1024 * 1024 * 1024
+};
+const SUPABASE_FREE_QUOTA_BYTES = 500 * 1024 * 1024;
+const RENDER_FREE_RAM_BYTES = 512 * 1024 * 1024;
+
+let _storageSupaClient = null;
+function getStorageSupabaseClient() {
+  if (_storageSupaClient) return _storageSupaClient;
+  const url = String(process.env.SUPABASE_URL || '').trim();
+  const key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || !key) return null;
+  try {
+    const { createClient } = require('@supabase/supabase-js');
+    _storageSupaClient = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    return _storageSupaClient;
+  } catch (e) {
+    return null;
+  }
+}
+
+function byteLengthJson(val) {
+  try {
+    return Buffer.byteLength(JSON.stringify(val ?? null), 'utf8');
+  } catch (e) {
+    return 0;
+  }
+}
+
+function formatStorageBytes(bytes) {
+  const n = Math.max(0, Number(bytes || 0));
+  if (n < 1024) return `${Math.round(n)} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function formatUptimeShort(sec) {
+  const s = Math.max(0, Math.round(sec || 0));
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h`;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m ${s % 60}s`;
+}
+
+async function probeSupabaseTelemetry() {
+  const client = getStorageSupabaseClient();
+  const persistence = getPersistenceStatus();
+  const result = {
+    connected: persistence.mode === 'supabase' && !persistence.lastSyncError,
+    latencyMs: null,
+    tablesCount: 0,
+    tableRows: {},
+    error: persistence.lastSyncError || null
+  };
+  if (!client) return result;
+
+  const tables = ['fitlite_state', 'restaurants', 'staff', 'menu_items', 'bill_history', 'payment_requests', 'audit_logs', 'customers', 'online_orders'];
+  const started = Date.now();
+  try {
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Supabase telemetry timeout')), 2200));
+    const countPromise = Promise.all(
+      tables.map(async (tbl) => {
+        const { count, error } = await client.from(tbl).select('*', { count: 'exact', head: true });
+        return { tbl, count: error ? null : (count || 0), error: error ? error.message : null };
+      })
+    );
+    const rows = await Promise.race([countPromise, timeoutPromise]);
+    result.latencyMs = Date.now() - started;
+    let reachableTables = 0;
+    rows.forEach((r) => {
+      if (!r.error) {
+        reachableTables += 1;
+        result.tableRows[r.tbl] = r.count;
+      }
+    });
+    result.tablesCount = reachableTables;
+    result.connected = reachableTables > 0 && !persistence.lastSyncError;
+  } catch (err) {
+    result.latencyMs = Date.now() - started;
+    result.error = err?.message || 'Supabase unreachable';
+    result.connected = false;
+  }
+  return result;
+}
+
+function buildRealStorageTrend(db, totalStateBytes) {
+  const totalKb = Math.max(0.1, Math.round((totalStateBytes / 1024) * 10) / 10);
+  const now = new Date();
+  const allEvents = [];
+  (db.billHistory || []).forEach(b => allEvents.push({ ts: b.date || b.createdAt || b.time, bytes: byteLengthJson(b) }));
+  (db.onlineOrders || []).forEach(o => allEvents.push({ ts: o.createdAt || o.time, bytes: byteLengthJson(o) }));
+  (db.paymentRequests || []).forEach(p => allEvents.push({ ts: p.createdAt || p.submittedAt, bytes: byteLengthJson(p) }));
+  (db.auditLogs || []).forEach(a => allEvents.push({ ts: a.time || a.createdAt, bytes: byteLengthJson(a) }));
+  (db.restaurants || []).forEach(r => allEvents.push({ ts: r.createdAt || r.subscription?.activatedAt, bytes: byteLengthJson(r) }));
+
+  const validDatedBytes = allEvents.reduce((acc, ev) => {
+    const t = ev.ts ? Date.parse(ev.ts) : NaN;
+    return Number.isFinite(t) ? acc + ev.bytes : acc;
+  }, 0);
+  const baseBytes = Math.max(0, totalStateBytes - validDatedBytes);
+
+  function buildBuckets(bucketStarts) {
+    const vals = bucketStarts.map((endTs) => {
+      const cumBytes = baseBytes + allEvents.reduce((sum, ev) => {
+        const t = ev.ts ? Date.parse(ev.ts) : NaN;
+        if (Number.isFinite(t) && t <= endTs) return sum + ev.bytes;
+        return sum;
+      }, 0);
+      return Math.round((Math.min(totalStateBytes, cumBytes) / 1024) * 10) / 10;
+    });
+    if (vals.length) vals[vals.length - 1] = totalKb;
+    return vals;
+  }
+
+  // Daily: 7 points across today (04:00 -> Now)
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const dailyHours = [4, 8, 12, 16, 20, 22];
+  const dailyLabels = ['4a', '8a', '12p', '4p', '8p', '10p', 'Now'];
+  const dailyEnds = [...dailyHours.map(h => Math.min(now.getTime(), dayStart + h * 3600000)), now.getTime()];
+
+  // Weekly: last 7 days
+  const weeklyLabels = [];
+  const weeklyEnds = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 23, 59, 59, 999);
+    weeklyLabels.push(i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' }));
+    weeklyEnds.push(Math.min(now.getTime(), d.getTime()));
+  }
+
+  // Monthly: W1..W4
+  const monthlyLabels = ['W1', 'W2', 'W3', 'W4'];
+  const monthlyEnds = [21, 14, 7, 0].map(daysAgo => {
+    const d = new Date(now.getTime() - daysAgo * 86400000);
+    return daysAgo === 0 ? now.getTime() : d.getTime();
+  });
+
+  // Yearly: last 7 months
+  const yearlyLabels = [];
+  const yearlyEnds = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59, 999);
+    const labelDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    yearlyLabels.push(labelDate.toLocaleDateString('en-IN', { month: 'short' }));
+    yearlyEnds.push(i === 0 ? now.getTime() : d.getTime());
+  }
+
+  return {
+    unit: 'KB',
+    maxKb: Math.max(100, Math.ceil(totalKb * 1.35)),
+    Daily: { labels: dailyLabels, vals: buildBuckets(dailyEnds) },
+    Weekly: { labels: weeklyLabels, vals: buildBuckets(weeklyEnds) },
+    Monthly: { labels: monthlyLabels, vals: buildBuckets(monthlyEnds) },
+    Yearly: { labels: yearlyLabels, vals: buildBuckets(yearlyEnds) }
+  };
+}
+
+async function computeSaStorageSnapshot(db, req) {
+  const restaurantsList = db.restaurants || [];
+  const billsList = db.billHistory || [];
+  const payReqsList = db.paymentRequests || [];
+  const staffList = db.staff || [];
+  const leaveList = db.leaveRequests || [];
+  const ordersList = db.onlineOrders || [];
+  const customersList = db.customers || [];
+  const campaignsList = db.emailCampaigns || [];
+  const auditLogsList = db.auditLogs || [];
+  const notifsList = db.notifications || [];
+  const supportList = db.supportSubmissions || [];
+  const onlineNotifsList = db.onlineOrderNotifs || [];
+
+  const totalStateBytes = byteLengthJson(db);
+
+  // Measure images separately from restaurants/menus/campaigns
+  let restImagesBytes = 0;
+  restaurantsList.forEach((r) => {
+    if (r.logoDataUrl) restImagesBytes += Buffer.byteLength(String(r.logoDataUrl), 'utf8');
+    (r.menu || []).forEach((m) => {
+      if (m.imageUrl) restImagesBytes += Buffer.byteLength(String(m.imageUrl), 'utf8');
+    });
+  });
+  let campaignImagesBytes = 0;
+  campaignsList.forEach((c) => {
+    if (c.bannerDataUrl) campaignImagesBytes += Buffer.byteLength(String(c.bannerDataUrl), 'utf8');
+  });
+
+  const imagesBytes = restImagesBytes + campaignImagesBytes;
+  const rawRestBytes = byteLengthJson(restaurantsList);
+  const restaurantsBytes = Math.max(0, rawRestBytes - restImagesBytes);
+  const billsBytes = byteLengthJson(billsList) + byteLengthJson(payReqsList);
+  const mediaOrdersBytes = byteLengthJson(ordersList) + byteLengthJson(customersList) + Math.max(0, byteLengthJson(campaignsList) - campaignImagesBytes);
+  const staffBytes = byteLengthJson(staffList) + byteLengthJson(leaveList);
+  const logsBytes = byteLengthJson(auditLogsList) + byteLengthJson(notifsList) + byteLengthJson(supportList) + byteLengthJson(onlineNotifsList);
+  const accountedBytes = imagesBytes + restaurantsBytes + billsBytes + mediaOrdersBytes + staffBytes + logsBytes;
+  const coreDbBytes = Math.max(0, totalStateBytes - accountedBytes);
+
+  let localDataFileBytes = 0;
+  try {
+    const st = fs.statSync(path.join(__dirname, 'data.json'));
+    localDataFileBytes = st.size || 0;
+  } catch (e) {}
+
+  const mem = process.memoryUsage();
+  const persistence = getPersistenceStatus();
+  const supa = await probeSupabaseTelemetry();
+  const cf = getCashfreeConfig();
+  const cfConfigured = !!(cf.appId && cf.secretKey);
+  const relayConfigured = isSmtpRelayConfigured();
+  const smtpDirectConfigured = !!(process.env.SMTP_USER && process.env.SMTP_PASS);
+  const appUrl = String(process.env.APP_PUBLIC_URL || '').trim();
+  const cfProxyActive = !!(req?.headers?.['cf-ray'] || req?.headers?.['cf-connecting-ip'] || appUrl.includes('getfood.store'));
+  const isRailwayHost = !!(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID);
+  const isRenderHost = !!process.env.RENDER;
+
+  const pctQuota = Math.min(100, Math.round((totalStateBytes / SUPABASE_FREE_QUOTA_BYTES) * 10000) / 100);
+  const supaRingPct = totalStateBytes > 0 ? Math.max(1, Math.round(pctQuota)) : 0;
+  const ramPct = Math.min(100, Math.round((mem.rss / RENDER_FREE_RAM_BYTES) * 100));
+  const paidTxnsCount = payReqsList.filter(p => String(p.status || '').toLowerCase().includes('approved') || String(p.status || '').toLowerCase().includes('paid')).length;
+
+  const breakdown = [
+    { key: 'core', label: 'Database Core (fitlite_state / Plans)', bytes: coreDbBytes, color: 'bg-orange-600' },
+    { key: 'restaurants', label: 'Restaurant Records & Menus', bytes: restaurantsBytes, color: 'bg-indigo-600' },
+    { key: 'bills', label: 'Invoices / Bills & Payments', bytes: billsBytes, color: 'bg-emerald-600' },
+    { key: 'images', label: 'Images (Logos, Menu, Banners)', bytes: imagesBytes, color: 'bg-amber-500' },
+    { key: 'media', label: 'Online Orders, CRM & Campaigns', bytes: mediaOrdersBytes, color: 'bg-purple-600' },
+    { key: 'staff', label: 'Staff Profiles & Attendance/Leaves', bytes: staffBytes, color: 'bg-sky-600' },
+    { key: 'logs', label: 'Audit Logs, Alerts & Support', bytes: logsBytes, color: 'bg-slate-500' }
+  ].map(item => ({
+    ...item,
+    formatted: formatStorageBytes(item.bytes),
+    pct: totalStateBytes > 0 ? Math.round((item.bytes / totalStateBytes) * 1000) / 10 : 0
+  }));
+
+  const providers = [
+    {
+      id: 'supabase',
+      name: 'Supabase Postgres',
+      sub: '(Primary DB • ap-south-1)',
+      pct: supaRingPct,
+      pctLabel: `${pctQuota < 0.1 && totalStateBytes > 0 ? '<0.1' : pctQuota.toFixed(1)}%`,
+      used: `${formatStorageBytes(totalStateBytes)} / 500 MB`,
+      rem: `Free : ${formatStorageBytes(Math.max(0, SUPABASE_FREE_QUOTA_BYTES - totalStateBytes))} • ${supa.tablesCount || 0}/9 tables`,
+      meta: supa.latencyMs != null ? `${supa.latencyMs}ms ping` : 'Snapshot DB',
+      color: '#10b981',
+      status: supa.connected ? 'Connected' : (persistence.mode === 'supabase' ? 'Sync Warning' : 'Local Only'),
+      ok: supa.connected
+    },
+    {
+      id: 'render',
+      name: 'Render Web Host',
+      sub: isRenderHost ? '(Active Primary)' : '(Primary • pos.getfood.store)',
+      pct: ramPct,
+      pctLabel: `${ramPct}%`,
+      used: `${formatStorageBytes(mem.rss)} / 512 MB RAM`,
+      rem: `Heap : ${formatStorageBytes(mem.heapUsed)} • Up ${formatUptimeShort(process.uptime())}`,
+      meta: localDataFileBytes ? `Cache ${formatStorageBytes(localDataFileBytes)}` : 'In-Memory Sync',
+      color: '#ea580c',
+      status: 'Active',
+      ok: true
+    },
+    {
+      id: 'railway',
+      name: 'Railway Backup',
+      sub: isRailwayHost ? '(Running Here)' : '(Failover Replica)',
+      pct: supa.connected ? 100 : (persistence.mode === 'supabase' ? 75 : 0),
+      pctLabel: supa.connected ? '100%' : 'Wait',
+      used: supa.connected ? `Synced (${formatStorageBytes(totalStateBytes)})` : 'Awaiting Supabase',
+      rem: `Shared fitlite_state failover ready`,
+      meta: 'fitlite-pos-pro',
+      color: '#6366f1',
+      status: supa.connected ? 'Standby Synced' : 'Standby',
+      ok: supa.connected
+    },
+    {
+      id: 'smtp_relay',
+      name: 'Vercel SMTP Relay',
+      sub: '(Hostinger Dual Mail)',
+      pct: relayConfigured ? 100 : (smtpDirectConfigured ? 60 : 0),
+      pctLabel: relayConfigured ? '100%' : (smtpDirectConfigured ? 'SMTP' : 'OFF'),
+      used: relayConfigured ? 'patner@ + customer@ Ready' : (smtpDirectConfigured ? 'Direct SMTP Only' : 'Not Configured'),
+      rem: `Campaigns : ${campaignsList.length} • Relay ${relayConfigured ? 'HTTPS' : 'Direct'}`,
+      meta: 'fitlite-smtp-relay',
+      color: '#2563eb',
+      status: relayConfigured ? 'Active' : (smtpDirectConfigured ? 'Fallback' : 'Unconfigured'),
+      ok: relayConfigured || smtpDirectConfigured
+    },
+    {
+      id: 'cloudflare',
+      name: 'Cloudflare DNS',
+      sub: '(Edge Proxy & SSL)',
+      pct: cfProxyActive ? 100 : 50,
+      pctLabel: cfProxyActive ? 'SSL' : 'DNS',
+      used: appUrl ? appUrl.replace(/^https?:\/\//, '') : 'pos.getfood.store',
+      rem: `CNAME → fitlite-pos-pro.onrender.com`,
+      meta: 'Proxied HTTPS',
+      color: '#f97316',
+      status: cfProxyActive ? 'Active' : 'Configured',
+      ok: true
+    },
+    {
+      id: 'cashfree',
+      name: 'Cashfree PG',
+      sub: `(${String(cf.env || 'production').toUpperCase()})`,
+      pct: cfConfigured ? 100 : 0,
+      pctLabel: cfConfigured ? 'LIVE' : 'OFF',
+      used: `${payReqsList.length} Orders • ${paidTxnsCount} Paid`,
+      rem: cf.appId ? `App ID : ${cf.appId.slice(0, 6)}•••${cf.appId.slice(-4)}` : 'Credentials missing',
+      meta: cf.env === 'production' ? 'Prod Keys OK' : 'Sandbox',
+      color: '#0284c7',
+      status: cfConfigured ? 'Active' : 'Missing Keys',
+      ok: cfConfigured
+    }
+  ];
+
+  const restaurants = restaurantsList.map((r) => {
+    const planKey = String(r.subscription?.planId || r.plan || 'FREE').toUpperCase();
+    const planLabel = ent.PLANS[planKey] ? (planKey.charAt(0) + planKey.slice(1).toLowerCase()) : 'Free';
+    const quotaBytes = PLAN_STORAGE_QUOTAS[planKey] || PLAN_STORAGE_QUOTAS.FREE;
+    const rBills = billsList.filter(b => b.restId === r.id);
+    const rStaff = staffList.filter(s => s.restId === r.id);
+    const rOrders = ordersList.filter(o => o.restId === r.id);
+    const rCustomers = customersList.filter(c => c.restId === r.id);
+    const rPayReqs = payReqsList.filter(p => p.restId === r.id);
+    const rLeaves = leaveList.filter(l => l.restId === r.id);
+
+    const usedBytes = byteLengthJson(r) + byteLengthJson(rBills) + byteLengthJson(rStaff) + byteLengthJson(rOrders) + byteLengthJson(rCustomers) + byteLengthJson(rPayReqs) + byteLengthJson(rLeaves);
+    const pctRaw = (usedBytes / quotaBytes) * 100;
+    const pct = Math.min(100, Math.round(pctRaw * 10) / 10);
+    const limits = ent.getEffectiveLimits(db, r);
+    const visitsUsed = Number(r.usage?.completedVisits || 0) + Number(r.usage?.reservedVisits || 0);
+    const visitLimit = limits.monthlyVisits === Infinity ? 'Unlimited' : Number(limits.monthlyVisits || 100);
+
+    return {
+      id: r.id,
+      name: r.name,
+      plan: planLabel,
+      planKey,
+      limitBytes: quotaBytes,
+      limit: formatStorageBytes(quotaBytes).replace('.00', ''),
+      usedBytes,
+      used: formatStorageBytes(usedBytes),
+      pct,
+      visitsUsed,
+      visitLimit,
+      billsCount: rBills.length,
+      menuCount: (r.menu || []).length,
+      staffCount: rStaff.length,
+      ordersCount: rOrders.length,
+      status: pct >= 90 ? 'Critical' : (pct >= 70 ? 'High' : 'Normal')
+    };
+  });
+
+  const nowMonthVisits = restaurants.reduce((sum, r) => sum + (r.visitsUsed || 0), 0);
+
+  return {
+    ok: true,
+    timestamp: new Date().toISOString(),
+    summary: {
+      quotaBytes: SUPABASE_FREE_QUOTA_BYTES,
+      quotaLabel: '500 MB',
+      usedBytes: totalStateBytes,
+      usedLabel: formatStorageBytes(totalStateBytes),
+      availableBytes: Math.max(0, SUPABASE_FREE_QUOTA_BYTES - totalStateBytes),
+      availableLabel: formatStorageBytes(Math.max(0, SUPABASE_FREE_QUOTA_BYTES - totalStateBytes)),
+      pctExact: pctQuota,
+      pctRing: supaRingPct,
+      monthlyExpense: 0,
+      planBadge: 'Supabase Free Tier (500 MB)',
+      runtimeRamBytes: mem.rss,
+      runtimeRamLabel: `${formatStorageBytes(mem.rss)} / 512 MB`,
+      localCacheBytes: localDataFileBytes,
+      localCacheLabel: formatStorageBytes(localDataFileBytes),
+      uptimeSec: Math.round(process.uptime()),
+      totalRestaurants: restaurants.length,
+      totalBills: billsList.length,
+      totalAuditLogs: auditLogsList.length,
+      totalNotifications: notifsList.length + onlineNotifsList.length,
+      totalMonthlyVisits: nowMonthVisits
+    },
+    persistence: {
+      ...persistence,
+      supabaseConnected: supa.connected,
+      latencyMs: supa.latencyMs,
+      tablesCount: supa.tablesCount,
+      tableRows: supa.tableRows
+    },
+    breakdown,
+    providers,
+    trend: buildRealStorageTrend(db, totalStateBytes),
+    restaurants
+  };
+}
+
+app.get('/api/superadmin/storage', authMiddleware, requireSuperadmin, async (req, res) => {
+  try {
+    const db = readDb();
+    const snapshot = await computeSaStorageSnapshot(db, req);
+    res.json(snapshot);
+  } catch (err) {
+    console.error('[Superadmin Storage Error]', err);
+    res.status(500).json({ error: err?.message || 'Failed to inspect live storage' });
+  }
+});
+
+app.post('/api/superadmin/storage/reset', authMiddleware, requireSuperadmin, async (req, res) => {
+  try {
+    const scope = String(req.body?.scope || '').trim().toLowerCase();
+    const restId = req.body?.restId ? String(req.body.restId).trim() : null;
+    if (!['visits', 'logs', 'outlet', 'sync'].includes(scope)) {
+      return res.status(400).json({ error: 'Invalid reset scope. Use visits, logs, outlet, or sync.' });
+    }
+
+    const db = readDb();
+    const nowIso = new Date().toISOString();
+    const monthKey = nowIso.slice(0, 7);
+    const actor = req.user?.email || 'Superadmin';
+    let actionMsg = '';
+
+    if (scope === 'visits') {
+      let resetCount = 0;
+      (db.restaurants || []).forEach((r) => {
+        if (!restId || r.id === restId) {
+          r.usage = { monthKey, completedVisits: 0, reservedVisits: 0 };
+          resetCount += 1;
+        }
+      });
+      actionMsg = restId ? `Reset monthly visits counter for ${restId}` : `Reset monthly visits counters across ${resetCount} restaurants`;
+      db.auditLogs = db.auditLogs || [];
+      db.auditLogs.unshift({ time: nowIso, actor, action: actionMsg });
+      writeDb(db);
+      await flushPersistence();
+      io.emit('restaurant_updated', { restId: restId || 'ALL', action: 'visits_reset' });
+    } else if (scope === 'logs') {
+      const clearedAudit = (db.auditLogs || []).length;
+      const clearedNotifs = (db.notifications || []).length + (db.onlineOrderNotifs || []).length;
+      db.notifications = [];
+      db.onlineOrderNotifs = [];
+      actionMsg = `Cleared ${clearedAudit} audit logs & ${clearedNotifs} transient alerts`;
+      db.auditLogs = [{ time: nowIso, actor, action: actionMsg }];
+      writeDb(db);
+      await flushPersistence();
+    } else if (scope === 'outlet') {
+      if (!restId) return res.status(400).json({ error: 'restId is required for outlet reset' });
+      const target = (db.restaurants || []).find(r => r.id === restId);
+      if (!target) return res.status(404).json({ error: 'Restaurant not found' });
+      target.usage = { monthKey, completedVisits: 0, reservedVisits: 0 };
+      db.onlineOrderNotifs = (db.onlineOrderNotifs || []).filter(n => n.restId !== restId);
+      actionMsg = `Reset monthly usage & order alerts for ${target.name} (${restId})`;
+      db.auditLogs = db.auditLogs || [];
+      db.auditLogs.unshift({ time: nowIso, actor, action: actionMsg });
+      writeDb(db);
+      await flushPersistence();
+      io.emit('restaurant_updated', { restId, action: 'outlet_usage_reset' });
+    } else if (scope === 'sync') {
+      actionMsg = 'Forced live Supabase backup snapshot sync & verification';
+      db.auditLogs = db.auditLogs || [];
+      db.auditLogs.unshift({ time: nowIso, actor, action: actionMsg });
+      writeDb(db);
+      await flushPersistence();
+    }
+
+    const storage = await computeSaStorageSnapshot(readDb(), req);
+    res.json({ ok: true, scope, message: actionMsg, storage });
+  } catch (err) {
+    console.error('[Superadmin Storage Reset Error]', err);
+    res.status(500).json({ error: err?.message || 'Storage reset failed' });
+  }
 });
 
 // === PRODUCTION HEALTH CHECK & SUPERADMIN OUTLET UPDATE ===

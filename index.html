@@ -3970,19 +3970,22 @@
               <div>
                 <div class="flex flex-wrap items-center gap-2">
                   <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Storage Usage</h2>
-                  <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">Demo Data (Frontend Preview)</span>
+                  <span id="sas-live-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">Live Backend • Supabase</span>
                 </div>
-                <p class="text-[11px] text-slate-500">Platform storage, usage, and capacity across all restaurants</p>
+                <p class="text-[11px] text-slate-500">Live Supabase storage, connected plugins, and per-restaurant usage quotas</p>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <button id="btn-sas-refresh" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-700 flex items-center gap-1.5">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
               </button>
+              <button id="btn-sas-reset-open" type="button" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 font-semibold text-rose-700 flex items-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Usage / Logs
+              </button>
               <button id="btn-sas-export" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-700 flex items-center gap-1.5">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Report
               </button>
-              <span id="sas-last-updated" class="text-[11px] text-slate-500 pl-1">Last Updated : Today, 11:24 AM</span>
+              <span id="sas-last-updated" class="text-[11px] text-slate-500 pl-1">Syncing live telemetry...</span>
             </div>
           </div>
 
@@ -3994,8 +3997,8 @@
               </div>
               <div>
                 <p class="text-[11px] font-semibold text-slate-500">Total Storage</p>
-                <p class="text-xl font-extrabold text-slate-900">200 GB</p>
-                <p class="text-[10px] text-slate-500">(Primary : 150 GB | Backup : 50 GB)</p>
+                <p id="sas-kpi-total" class="text-xl font-extrabold text-slate-900">500 MB</p>
+                <p id="sas-kpi-total-sub" class="text-[10px] text-slate-500">(Supabase DB • 512 MB Node RAM)</p>
               </div>
             </div>
 
@@ -4005,8 +4008,8 @@
               </div>
               <div>
                 <p class="text-[11px] font-semibold text-slate-500">Used Storage</p>
-                <p class="text-xl font-extrabold text-slate-900">48 GB</p>
-                <p class="text-[10px] text-slate-500">(24% of total)</p>
+                <p id="sas-kpi-used" class="text-xl font-extrabold text-slate-900">-- KB</p>
+                <p id="sas-kpi-used-sub" class="text-[10px] text-slate-500">(Loading live size...)</p>
               </div>
             </div>
 
@@ -4016,8 +4019,8 @@
               </div>
               <div>
                 <p class="text-[11px] font-semibold text-slate-500">Available Storage</p>
-                <p class="text-xl font-extrabold text-slate-900">152 GB</p>
-                <p class="text-[10px] text-slate-500">(76% remaining)</p>
+                <p id="sas-kpi-avail" class="text-xl font-extrabold text-slate-900">500 MB</p>
+                <p id="sas-kpi-avail-sub" class="text-[10px] text-slate-500">(100% remaining)</p>
               </div>
             </div>
 
@@ -4025,11 +4028,12 @@
               <div class="flex items-center gap-3.5">
                 <div class="w-11 h-11 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 font-extrabold text-lg shrink-0">₹</div>
                 <div>
-                  <p class="text-[11px] font-semibold text-slate-500">Monthly Storage Expense</p>
-                  <p class="text-xl font-extrabold text-slate-900">₹0</p>
+                  <p class="text-[11px] font-semibold text-slate-500">Monthly Cloud Expense</p>
+                  <p id="sas-kpi-expense" class="text-xl font-extrabold text-slate-900">₹0</p>
+                  <p id="sas-kpi-runtime-sub" class="text-[10px] text-slate-500">Free Stack (Active)</p>
                 </div>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">Free (Demo)</span>
+              <span id="sas-kpi-plan-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold shrink-0">Free Tier (500 MB)</span>
             </div>
           </div>
 
@@ -4041,12 +4045,12 @@
               <div class="relative w-36 h-36 flex items-center justify-center my-2">
                 <svg class="w-36 h-36" viewBox="0 0 36 36">
                   <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e2e8f0" stroke-width="3.2"></circle>
-                  <circle cx="18" cy="18" r="15.5" fill="none" stroke="#ea580c" stroke-width="3.2" stroke-dasharray="24, 100" stroke-linecap="round" transform="rotate(-90 18 18)"></circle>
+                  <circle id="sas-donut-arc" cx="18" cy="18" r="15.5" fill="none" stroke="#ea580c" stroke-width="3.2" stroke-dasharray="1, 100" stroke-linecap="round" transform="rotate(-90 18 18)"></circle>
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <span class="text-2xl font-extrabold text-slate-900">24%</span>
+                  <span id="sas-donut-pct" class="text-2xl font-extrabold text-slate-900">--%</span>
                   <span class="text-[11px] font-bold text-slate-600">Used</span>
-                  <span class="text-[10px] text-slate-400">48 GB / 200 GB</span>
+                  <span id="sas-donut-used-total" class="text-[10px] text-slate-400">-- / 500 MB</span>
                 </div>
               </div>
             </div>
@@ -4055,23 +4059,18 @@
             <div class="lg:col-span-5 liquid-glass rounded-xl p-4 space-y-2.5">
               <div class="flex items-center justify-between border-b border-slate-200 pb-2">
                 <h3 class="text-sm font-bold text-slate-900">Storage Breakdown</h3>
-                <span class="text-[11px] font-semibold text-slate-500">(Used : 48 GB)</span>
+                <span id="sas-breakdown-total" class="text-[11px] font-semibold text-slate-500">(Used : --)</span>
               </div>
-              <div class="space-y-2 text-xs">
-                <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-sm bg-orange-600"></span> Database</span><span class="font-mono-bill font-semibold text-slate-900">24.0 GB <span class="text-slate-400">(50.0%)</span></span></div>
-                <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-600"></span> Restaurant Records</span><span class="font-mono-bill font-semibold text-slate-900">6.0 GB <span class="text-slate-400">(12.5%)</span></span></div>
-                <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600"></span> Invoices / Bills</span><span class="font-mono-bill font-semibold text-slate-900">4.0 GB <span class="text-slate-400">(8.3%)</span></span></div>
-                <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span> Images (Logos, Menu, etc.)</span><span class="font-mono-bill font-semibold text-slate-900">8.0 GB <span class="text-slate-400">(16.7%)</span></span></div>
-                <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-sm bg-purple-600"></span> Media (QR, Banners, etc.)</span><span class="font-mono-bill font-semibold text-slate-900">3.0 GB <span class="text-slate-400">(6.3%)</span></span></div>
-                <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-sm bg-sky-600"></span> Backups</span><span class="font-mono-bill font-semibold text-slate-900">2.0 GB <span class="text-slate-400">(4.2%)</span></span></div>
-                <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-sm bg-slate-500"></span> Logs &amp; System Files</span><span class="font-mono-bill font-semibold text-slate-900">1.0 GB <span class="text-slate-400">(2.1%)</span></span></div>
-              </div>
+              <div id="sas-breakdown-list" class="space-y-2 text-xs"></div>
             </div>
 
             <!-- Storage Alerts -->
             <div class="lg:col-span-4 liquid-glass rounded-xl p-4 space-y-2.5">
-              <h3 class="text-sm font-bold text-slate-900 border-b border-slate-200 pb-2">Storage Alerts</h3>
-              <div class="space-y-2 text-xs">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="text-sm font-bold text-slate-900">Storage &amp; Capacity Alerts</h3>
+                <span id="sas-alert-status-pill" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Healthy</span>
+              </div>
+              <div id="sas-alerts-list" class="space-y-2 text-xs">
                 <div class="p-2 rounded-lg border border-amber-200 bg-amber-50/70 flex items-center gap-2.5">
                   <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
                   <span class="font-extrabold text-slate-900 w-10">70%</span>
@@ -4096,12 +4095,13 @@
             </div>
           </div>
 
-          <!-- Row 3: Cloud Storage Providers + Storage Usage Trend -->
+          <!-- Row 3: Connected Cloud & Plugins + Storage Usage Trend -->
           <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-            <!-- Cloud Storage Providers -->
+            <!-- Connected Infrastructure & Plugins -->
             <div class="xl:col-span-7 liquid-glass rounded-xl p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="text-sm font-bold text-slate-900">Cloud Storage Providers <span class="text-xs font-normal text-slate-500">(Each Provider is Separate)</span></h3>
+                <h3 class="text-sm font-bold text-slate-900">Connected Cloud &amp; Plugins <span class="text-xs font-normal text-slate-500">(Live Backend Integrations)</span></h3>
+                <span id="sas-sync-latency" class="text-[11px] font-semibold text-emerald-700">Supabase Sync Active</span>
               </div>
               <div id="sas-providers-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3"></div>
             </div>
@@ -4125,8 +4125,8 @@
           <div class="liquid-glass rounded-xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-sm font-bold text-slate-900">Restaurant-wise Storage Usage</h3>
-                <span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-semibold text-slate-600">Plan Quotas (Frontend Reference)</span>
+                <h3 class="text-sm font-bold text-slate-900">Restaurant-wise Storage &amp; Monthly Usage</h3>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700">Live DB Telemetry</span>
               </div>
               <p class="text-[11px] text-slate-500 font-medium">Free : 25 MB &nbsp;|&nbsp; Starter : 250 MB &nbsp;|&nbsp; Growth : 1 GB &nbsp;|&nbsp; Pro : 3 GB &nbsp;|&nbsp; Enterprise : 10 GB</p>
             </div>
@@ -4148,7 +4148,7 @@
                   <option value="HIGH">High (≥70%)</option>
                 </select>
               </div>
-              <span id="sas-rest-count" class="text-xs font-bold text-slate-700">Total Restaurants : 4</span>
+              <span id="sas-rest-count" class="text-xs font-bold text-slate-700">Total Restaurants : 0</span>
             </div>
 
             <div id="sas-rest-mobile-list" class="md:hidden space-y-2"></div>
@@ -4160,15 +4160,61 @@
                     <th class="py-2.5 px-3">Restaurant Name</th>
                     <th class="py-2.5 px-3">ID</th>
                     <th class="py-2.5 px-3">Plan</th>
-                    <th class="py-2.5 px-3">Plan Storage Limit</th>
+                    <th class="py-2.5 px-3">Plan Limit / Visits</th>
                     <th class="py-2.5 px-3">Used Storage</th>
                     <th class="py-2.5 px-3">Usage</th>
                     <th class="py-2.5 px-3">Status</th>
-                    <th class="py-2.5 px-3 text-right">Details</th>
+                    <th class="py-2.5 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody id="sas-rest-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Safe Reset Modal -->
+        <div id="sas-reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="liquid-glass rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Reset Usage, Logs &amp; Sync Cache</h3>
+                <p id="sas-reset-target-sub" class="text-[11px] text-slate-500">Safe cleanup without deleting outlets, menus, or billing records.</p>
+              </div>
+              <button id="btn-sas-reset-close" type="button" class="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:text-slate-900 font-bold">✕</button>
+            </div>
+            <div id="sas-reset-actions-list" class="space-y-2.5 text-xs">
+              <button type="button" data-sas-reset="visits" class="sas-reset-exec-btn w-full text-left p-3 rounded-xl border border-slate-200 bg-white/80 hover:border-amber-400 hover:bg-amber-50/40 transition flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-bold text-slate-900">Reset Monthly Visit Counters</p>
+                  <p class="text-[11px] text-slate-500">Sets active &amp; completed monthly visits back to 0 across outlets.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold shrink-0">Reset</span>
+              </button>
+              <button type="button" data-sas-reset="logs" class="sas-reset-exec-btn w-full text-left p-3 rounded-xl border border-slate-200 bg-white/80 hover:border-rose-400 hover:bg-rose-50/40 transition flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-bold text-slate-900">Clear Audit Logs &amp; Transient Alerts</p>
+                  <p class="text-[11px] text-slate-500">Frees audit logs, bell alerts, and order notification queues.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-bold shrink-0">Clear</span>
+              </button>
+              <button type="button" data-sas-reset="sync" class="sas-reset-exec-btn w-full text-left p-3 rounded-xl border border-slate-200 bg-white/80 hover:border-emerald-400 hover:bg-emerald-50/40 transition flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-bold text-slate-900">Force Sync Snapshot to Supabase</p>
+                  <p class="text-[11px] text-slate-500">Flushes live memory state to <span class="font-mono-bill">public.fitlite_state</span> and re-checks DB latency.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold shrink-0">Sync</span>
+              </button>
+            </div>
+            <div id="sas-reset-single-wrap" class="hidden space-y-2.5 text-xs">
+              <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-900">
+                <p class="font-bold" id="sas-reset-single-title">Reset Outlet Usage</p>
+                <p class="text-[11px] mt-0.5">Resets monthly visit counters &amp; queued order alerts for this outlet. Menu items, staff, and bill history remain untouched.</p>
+              </div>
+              <div class="flex justify-end gap-2">
+                <button id="btn-sas-reset-single-cancel" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 font-semibold text-slate-700">Cancel</button>
+                <button id="btn-sas-reset-single-confirm" type="button" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold">Confirm Reset</button>
+              </div>
             </div>
           </div>
         </div>
@@ -12580,106 +12626,268 @@
 
     renderVersionsUI();
 
-    // === SUPERADMIN STORAGE USAGE DASHBOARD (DEMO FRONTEND REFERENCE) ===
-    const SAS_PROVIDERS = [
-      { name: 'Oracle Cloud', sub: '(Primary Storage)', pct: 24, used: '36 GB / 150 GB', rem: 'Remaining : 114 GB', color: '#ea580c' },
-      { name: 'Google Cloud', sub: '', pct: 10, used: '3 GB / 30 GB', rem: 'Remaining : 27 GB', color: '#2563eb' },
-      { name: 'Cloudflare R2', sub: '', pct: 20, used: '2 GB / 10 GB', rem: 'Remaining : 8 GB', color: '#f97316' },
-      { name: 'Backblaze B2', sub: '', pct: 10, used: '1 GB / 10 GB', rem: 'Remaining : 9 GB', color: '#dc2626' },
-      { name: 'AWS', sub: '', pct: 5, used: '2.5 GB / 50 GB', rem: 'Remaining : 47.5 GB', color: '#d97706' },
-      { name: 'Azure', sub: '', pct: 6, used: '3 GB / 50 GB', rem: 'Remaining : 47 GB', color: '#0284c7' }
-    ];
-    const SAS_TREND_SERIES = {
-      Daily:   { labels: ['4a', '8a', '12p', '4p', '8p', '10p', 'Now'], vals: [41, 42, 44, 45, 46, 47, 48] },
-      Weekly:  { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], vals: [15, 25, 22, 31, 37, 42, 48] },
-      Monthly: { labels: ['W1', 'W2', 'W3', 'W4'], vals: [20, 30, 39, 48] },
-      Yearly:  { labels: ['Jan', 'Mar', 'May', 'Jul', 'Sep', 'Nov', 'Dec'], vals: [8, 14, 21, 29, 36, 43, 48] }
-    };
-    const SAS_RESTAURANTS = [
-      { id: 'FL-102', name: 'Royal Hotel & Kitchen', plan: 'Pro', limit: '3 GB', used: '1.20 GB', pct: 40, status: 'Normal' },
-      { id: 'FL-101', name: 'Smart Ads Tech', plan: 'Growth', limit: '1 GB', used: '420 MB', pct: 43, status: 'Normal' },
-      { id: 'FL-103', name: 'Pune Kitchen', plan: 'Free', limit: '25 MB', used: '10 MB', pct: 40, status: 'Normal' },
-      { id: 'FL-104', name: 'City Restaurant', plan: 'Enterprise', limit: '10 GB', used: '3.60 GB', pct: 36, status: 'Normal' }
-    ];
+    // === SUPERADMIN STORAGE & PLUGIN TELEMETRY (LIVE BACKEND CONNECTED) ===
+    let sasSnapshot = null;
+    let sasLoadingPromise = null;
+    let sasLastLoadedAt = 0;
+    let sasLastAttemptAt = 0;
     let sasActiveTrend = 'Weekly';
+    let sasPendingOutletReset = null;
+
+    function formatSasBytesClient(bytes) {
+      const n = Math.max(0, Number(bytes || 0));
+      if (n < 1024) return `${Math.round(n)} B`;
+      if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+
+    function buildLocalFallbackStorageSnapshot() {
+      const rests = state.restaurants || [];
+      const bills = state.billHistory || [];
+      const auditLogs = state.auditLogs || [];
+      const approxBytes = new Blob([JSON.stringify({ restaurants: rests, billHistory: bills, auditLogs })]).size || 0;
+      const quota = 500 * 1024 * 1024;
+      const pctExact = Math.min(100, Math.round((approxBytes / quota) * 10000) / 100);
+      return {
+        summary: {
+          quotaBytes: quota,
+          quotaLabel: '500 MB',
+          usedBytes: approxBytes,
+          usedLabel: formatSasBytesClient(approxBytes),
+          availableLabel: formatSasBytesClient(Math.max(0, quota - approxBytes)),
+          pctExact,
+          pctRing: approxBytes > 0 ? Math.max(1, Math.round(pctExact)) : 0,
+          monthlyExpense: 0,
+          planBadge: 'Supabase Free Tier (500 MB)',
+          runtimeRamLabel: 'Backend telemetry pending...',
+          totalRestaurants: rests.length
+        },
+        persistence: { supabaseConnected: false, mode: 'local', latencyMs: null },
+        breakdown: [
+          { label: 'Restaurant Records & Menus', formatted: formatSasBytesClient(new Blob([JSON.stringify(rests)]).size), pct: 45, color: 'bg-indigo-600' },
+          { label: 'Invoices / Bills & Payments', formatted: formatSasBytesClient(new Blob([JSON.stringify(bills)]).size), pct: 35, color: 'bg-emerald-600' },
+          { label: 'Audit Logs, Alerts & Support', formatted: formatSasBytesClient(new Blob([JSON.stringify(auditLogs)]).size), pct: 20, color: 'bg-slate-500' }
+        ],
+        providers: [],
+        trend: {
+          unit: 'KB',
+          maxKb: Math.max(50, Math.ceil((approxBytes / 1024) * 1.4)),
+          Daily: { labels: ['Now'], vals: [Math.round((approxBytes / 1024) * 10) / 10] },
+          Weekly: { labels: ['Today'], vals: [Math.round((approxBytes / 1024) * 10) / 10] },
+          Monthly: { labels: ['Now'], vals: [Math.round((approxBytes / 1024) * 10) / 10] },
+          Yearly: { labels: ['Now'], vals: [Math.round((approxBytes / 1024) * 10) / 10] }
+        },
+        restaurants: rests.map(r => ({
+          id: r.id,
+          name: r.name,
+          plan: r.plan || 'Free',
+          limit: '25 MB',
+          used: formatSasBytesClient(new Blob([JSON.stringify(r)]).size),
+          pct: 1,
+          visitsUsed: Number(r.usage?.completedVisits || 0) + Number(r.usage?.reservedVisits || 0),
+          visitLimit: 100,
+          billsCount: bills.filter(b => b.restId === r.id).length,
+          status: 'Normal'
+        }))
+      };
+    }
+
+    async function loadSaStorageFromBackend(force = false) {
+      if (sasLoadingPromise && !force) return sasLoadingPromise;
+      const tok = localStorage.getItem('fitlite_token');
+      if (!tok || window.__FITLITE_PREVIEW__) {
+        renderSaStorageView();
+        return null;
+      }
+      sasLastAttemptAt = Date.now();
+      sasLoadingPromise = (async () => {
+        try {
+          const res = await fetch('/api/superadmin/storage', {
+            headers: { Authorization: 'Bearer ' + tok }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.summary) {
+              sasSnapshot = data;
+              sasLastLoadedAt = Date.now();
+              const lu = document.getElementById('sas-last-updated');
+              if (lu) lu.textContent = 'Last Updated : ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            }
+          }
+        } catch (err) {
+          console.warn('[Storage Telemetry]', err);
+        } finally {
+          sasLoadingPromise = null;
+          renderSaStorageView();
+        }
+        return sasSnapshot;
+      })();
+      return sasLoadingPromise;
+    }
 
     function renderSaStorageTrend() {
       const box = document.getElementById('sas-trend-chart');
       if (!box) return;
-      const ds = SAS_TREND_SERIES[sasActiveTrend] || SAS_TREND_SERIES.Weekly;
-      const w = 360, h = 155, padL = 34, padR = 16, padT = 22, padB = 24;
+      const snap = sasSnapshot || buildLocalFallbackStorageSnapshot();
+      const trend = snap.trend || { unit: 'KB', maxKb: 100 };
+      const ds = trend[sasActiveTrend] || trend.Weekly || { labels: ['Now'], vals: [0] };
+      const labels = Array.isArray(ds.labels) && ds.labels.length ? ds.labels : ['Now'];
+      const vals = Array.isArray(ds.vals) && ds.vals.length ? ds.vals : [0];
+      const maxVal = Math.max(10, Number(trend.maxKb || 0), ...vals);
+      const scaleMax = Math.ceil(maxVal * 1.2);
+      const unitLabel = scaleMax >= 2048 ? 'MB' : (trend.unit || 'KB');
+      const formatAxis = (v) => unitLabel === 'MB' ? `${(v / 1024).toFixed(1)} MB` : `${Math.round(v)} KB`;
+
+      const w = 360, h = 155, padL = 44, padR = 16, padT = 22, padB = 24;
       const innerW = w - padL - padR, innerH = h - padT - padB;
-      const pts = ds.vals.map((v, i) => {
-        const x = padL + (ds.vals.length === 1 ? innerW / 2 : (i / (ds.vals.length - 1)) * innerW);
-        const y = padT + innerH - (Math.min(60, v) / 60) * innerH;
-        return { x, y, v, label: ds.labels[i] };
+      const pts = vals.map((v, i) => {
+        const x = padL + (vals.length === 1 ? innerW / 2 : (i / (vals.length - 1)) * innerW);
+        const y = padT + innerH - (Math.min(scaleMax, v) / scaleMax) * innerH;
+        return { x, y, v, label: labels[i] || '' };
       });
       const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
       const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + innerH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + innerH).toFixed(1)} Z`;
       const last = pts[pts.length - 1];
+      const ticks = [0, Math.round(scaleMax * 0.33), Math.round(scaleMax * 0.66), scaleMax];
       box.innerHTML = `
         <svg viewBox="0 0 ${w} ${h}" class="w-full h-44">
-          ${[0, 20, 40, 60].map(g => {
-            const yy = padT + innerH - (g / 60) * innerH;
-            return `<line x1="${padL}" y1="${yy}" x2="${w - padR}" y2="${yy}" stroke="#e2e8f0" stroke-dasharray="2,2"/><text x="${padL - 5}" y="${yy + 3}" text-anchor="end" font-size="8.5" fill="#64748b">${g} GB</text>`;
+          ${ticks.map(g => {
+            const yy = padT + innerH - (g / scaleMax) * innerH;
+            return `<line x1="${padL}" y1="${yy}" x2="${w - padR}" y2="${yy}" stroke="#e2e8f0" stroke-dasharray="2,2"/><text x="${padL - 5}" y="${yy + 3}" text-anchor="end" font-size="8" fill="#64748b">${formatAxis(g)}</text>`;
           }).join('')}
           <path d="${areaPath}" fill="rgba(234, 88, 12, 0.14)"></path>
           <path d="${linePath}" fill="none" stroke="#ea580c" stroke-width="2.2"></path>
           ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.2" fill="#ffffff" stroke="#ea580c" stroke-width="2"></circle><text x="${p.x}" y="${h - 6}" text-anchor="middle" font-size="8.5" fill="#64748b">${p.label}</text>`).join('')}
-          <rect x="${Math.min(w - 50, last.x - 22)}" y="${Math.max(2, last.y - 20)}" width="42" height="15" rx="4" fill="#0f172a"></rect>
-          <text x="${Math.min(w - 29, last.x - 1)}" y="${Math.max(12, last.y - 10)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffffff">${last.v} GB</text>
+          <rect x="${Math.min(w - 58, Math.max(padL, last.x - 28))}" y="${Math.max(2, last.y - 20)}" width="54" height="15" rx="4" fill="#0f172a"></rect>
+          <text x="${Math.min(w - 31, Math.max(padL + 27, last.x - 1))}" y="${Math.max(12, last.y - 10)}" text-anchor="middle" font-size="8" font-weight="700" fill="#ffffff">${formatAxis(last.v)}</text>
         </svg>`;
     }
 
     function renderSaStorageView() {
+      const isSuper = (state.user?.role === 'Superadmin');
+      if (isSuper && !sasLoadingPromise && Date.now() - sasLastAttemptAt > 15000) {
+        loadSaStorageFromBackend();
+      }
+      const snap = sasSnapshot || buildLocalFallbackStorageSnapshot();
+      const s = snap.summary || {};
+      const p = snap.persistence || {};
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('sas-kpi-total', s.quotaLabel || '500 MB');
+      setTxt('sas-kpi-total-sub', `(Supabase Free Tier • RAM ${s.runtimeRamLabel || '512 MB'})`);
+      setTxt('sas-kpi-used', s.usedLabel || '0 B');
+      setTxt('sas-kpi-used-sub', `(${Number(s.pctExact || 0).toFixed(2)}% of ${s.quotaLabel || '500 MB'})`);
+      setTxt('sas-kpi-avail', s.availableLabel || '500 MB');
+      setTxt('sas-kpi-avail-sub', `(${(100 - Number(s.pctExact || 0)).toFixed(2)}% remaining)`);
+      setTxt('sas-kpi-expense', `₹${Number(s.monthlyExpense || 0)}`);
+      setTxt('sas-kpi-runtime-sub', `${s.totalRestaurants || 0} Outlets • ${s.totalBills || 0} Bills`);
+      setTxt('sas-kpi-plan-badge', s.planBadge || 'Free Tier (500 MB)');
+
+      const liveBadge = document.getElementById('sas-live-badge');
+      if (liveBadge) {
+        if (p.supabaseConnected) {
+          liveBadge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold';
+          liveBadge.textContent = `Live Backend • Supabase${p.latencyMs != null ? ' (' + p.latencyMs + 'ms)' : ''}`;
+        } else {
+          liveBadge.className = 'px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold';
+          liveBadge.textContent = sasSnapshot ? 'Live Backend • Local Cache' : 'Connecting Live Backend...';
+        }
+      }
+
+      const syncLat = document.getElementById('sas-sync-latency');
+      if (syncLat) {
+        syncLat.textContent = p.supabaseConnected
+          ? `Supabase Synced • ${p.tablesCount || 0}/9 tables${p.latencyMs != null ? ' • ' + p.latencyMs + 'ms' : ''}`
+          : (p.lastSyncError ? `Sync Warning: ${p.lastSyncError}` : 'Sync Status Ready');
+      }
+
+      const donutArc = document.getElementById('sas-donut-arc');
+      if (donutArc) donutArc.setAttribute('stroke-dasharray', `${Math.max(1, Number(s.pctRing || 0))}, 100`);
+      setTxt('sas-donut-pct', `${Number(s.pctExact || 0) < 0.1 && (s.usedBytes || 0) > 0 ? '<0.1' : Number(s.pctExact || 0).toFixed(1)}%`);
+      setTxt('sas-donut-used-total', `${s.usedLabel || '0 B'} / ${s.quotaLabel || '500 MB'}`);
+      setTxt('sas-breakdown-total', `(Used : ${s.usedLabel || '0 B'})`);
+
+      const alertPill = document.getElementById('sas-alert-status-pill');
+      if (alertPill) {
+        const pctNum = Number(s.pctExact || 0);
+        if (pctNum >= 90) {
+          alertPill.className = 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold';
+          alertPill.textContent = 'Critical Usage';
+        } else if (pctNum >= 70) {
+          alertPill.className = 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold';
+          alertPill.textContent = 'Warning';
+        } else {
+          alertPill.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold';
+          alertPill.textContent = 'Healthy (<70%)';
+        }
+      }
+
+      const bdBox = document.getElementById('sas-breakdown-list');
+      if (bdBox) {
+        const items = snap.breakdown || [];
+        bdBox.innerHTML = items.map(b => `
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-sm ${b.color || 'bg-slate-500'}"></span> ${b.label}</span>
+            <span class="font-mono-bill font-semibold text-slate-900">${b.formatted} <span class="text-slate-400">(${Number(b.pct || 0).toFixed(1)}%)</span></span>
+          </div>`).join('');
+      }
+
       const pGrid = document.getElementById('sas-providers-grid');
       if (pGrid) {
-        pGrid.innerHTML = SAS_PROVIDERS.map(p => `
+        const providers = snap.providers || [];
+        pGrid.innerHTML = providers.length ? providers.map(pr => `
           <div class="rounded-xl border border-slate-200 bg-white/80 p-3 flex items-center gap-3">
             <svg class="w-12 h-12 shrink-0" viewBox="0 0 36 36">
               <circle cx="18" cy="18" r="15.5" fill="none" stroke="#e2e8f0" stroke-width="3"></circle>
-              <circle cx="18" cy="18" r="15.5" fill="none" stroke="${p.color}" stroke-width="3" stroke-dasharray="${p.pct}, 100" stroke-linecap="round" transform="rotate(-90 18 18)"></circle>
-              <text x="18" y="20.5" text-anchor="middle" font-size="8" font-weight="700" fill="#0f172a">${p.pct}%</text>
+              <circle cx="18" cy="18" r="15.5" fill="none" stroke="${pr.color}" stroke-width="3" stroke-dasharray="${Math.max(2, pr.pct || 0)}, 100" stroke-linecap="round" transform="rotate(-90 18 18)"></circle>
+              <text x="18" y="20.5" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0f172a">${pr.pctLabel || (pr.pct + '%')}</text>
             </svg>
             <div class="min-w-0 space-y-0.5">
-              <p class="text-xs font-extrabold text-slate-900 truncate">${p.name} <span class="text-[10px] font-normal text-slate-500">${p.sub}</span></p>
-              <p class="text-[11px] font-semibold text-slate-700">${p.used}</p>
-              <p class="text-[10px] text-slate-400">${p.rem}</p>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-bold">● Active</span>
+              <p class="text-xs font-extrabold text-slate-900 truncate">${pr.name} <span class="text-[10px] font-normal text-slate-500">${pr.sub || ''}</span></p>
+              <p class="text-[11px] font-semibold text-slate-700 truncate">${pr.used}</p>
+              <p class="text-[10px] text-slate-400 truncate">${pr.rem}</p>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full ${pr.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} text-[9px] font-bold">● ${pr.status}${pr.meta ? ' • ' + pr.meta : ''}</span>
             </div>
-          </div>`).join('');
+          </div>`).join('') : '<div class="col-span-full text-xs text-slate-500 py-4 text-center">Loading live plugin &amp; cloud telemetry...</div>';
       }
       renderSaStorageTrend();
 
       const q = (document.getElementById('sas-rest-search')?.value || '').trim().toLowerCase();
       const pf = document.getElementById('sas-rest-plan')?.value || 'ALL';
       const uf = document.getElementById('sas-rest-usage')?.value || 'ALL';
-      const rows = SAS_RESTAURANTS.filter(r =>
-        (!q || r.name.toLowerCase().includes(q) || r.id.toLowerCase().includes(q)) &&
+      const allRows = snap.restaurants || [];
+      const rows = allRows.filter(r =>
+        (!q || String(r.name || '').toLowerCase().includes(q) || String(r.id || '').toLowerCase().includes(q)) &&
         (pf === 'ALL' || r.plan === pf) &&
-        (uf === 'ALL' || (uf === 'HIGH' ? r.pct >= 70 : r.pct < 70))
+        (uf === 'ALL' || (uf === 'HIGH' ? Number(r.pct) >= 70 : Number(r.pct) < 70))
       );
       const cnt = document.getElementById('sas-rest-count');
       if (cnt) cnt.textContent = `Total Restaurants : ${rows.length}`;
       const tbody = document.getElementById('sas-rest-tbody');
       if (tbody) {
-        tbody.innerHTML = rows.map((r, i) => `
+        tbody.innerHTML = rows.length ? rows.map((r, i) => `
           <tr>
             <td class="py-2.5 px-3 font-mono-bill text-slate-500">${i + 1}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${r.name}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${r.name} <span class="block text-[10px] font-normal text-slate-500">${r.billsCount || 0} bills • ${r.menuCount || 0} items • ${r.staffCount || 0} staff</span></td>
             <td class="py-2.5 px-3 font-mono-bill text-slate-600">${r.id}</td>
             <td class="py-2.5 px-3 font-semibold text-slate-700">${r.plan}</td>
-            <td class="py-2.5 px-3 font-mono-bill text-slate-600">${r.limit}</td>
+            <td class="py-2.5 px-3 font-mono-bill text-slate-600">${r.limit} <span class="block text-[10px] text-slate-500">${r.visitsUsed || 0} / ${r.visitLimit} visits</span></td>
             <td class="py-2.5 px-3 font-mono-bill font-semibold text-slate-900">${r.used}</td>
             <td class="py-2.5 px-3">
               <div class="flex items-center gap-2">
-                <div class="w-20 h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-orange-600 rounded-full" style="width:${r.pct}%"></div></div>
+                <div class="w-20 h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-orange-600 rounded-full" style="width:${Math.min(100, Math.max(2, Number(r.pct || 0)))}%"></div></div>
                 <span class="font-mono-bill font-bold text-slate-700">${r.pct}%</span>
               </div>
             </td>
-            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${r.status}</span></td>
-            <td class="py-2.5 px-3 text-right"><button type="button" onclick="if(typeof switchView==='function') switchView('sa_restaurants')" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">View</button></td>
-          </tr>`).join('');
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full ${r.status === 'Critical' ? 'bg-rose-100 text-rose-800' : (r.status === 'High' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')} text-[10px] font-bold">${r.status}</span></td>
+            <td class="py-2.5 px-3 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="if(typeof openSaStorageResetModal==='function') openSaStorageResetModal('${r.id}', '${String(r.name || '').replace(/'/g, '')}')" class="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700">Reset</button>
+                <button type="button" onclick="if(typeof switchView==='function') switchView('sa_restaurants')" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">View</button>
+              </div>
+            </td>
+          </tr>`).join('') : '<tr><td colspan="9" class="py-6 text-center text-xs text-slate-500">No restaurants match the selected filter.</td></tr>';
       }
       const mobList = document.getElementById('sas-rest-mobile-list');
       if (mobList) {
@@ -12689,18 +12897,78 @@
               <span class="w-5 h-5 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600 shrink-0">${i + 1}</span>
               <div class="min-w-0">
                 <p class="font-bold text-slate-900 truncate">${r.name}</p>
-                <p class="text-[10px] text-slate-500">${r.id} • ${r.plan} • ${r.used} / ${r.limit}</p>
+                <p class="text-[10px] text-slate-500">${r.id} • ${r.plan} • ${r.used} / ${r.limit} • ${r.visitsUsed || 0}/${r.visitLimit} visits</p>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <div class="w-12 h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-orange-600 rounded-full" style="width:${r.pct}%"></div></div>
+            <div class="flex items-center gap-1.5 shrink-0">
               <span class="font-mono-bill font-bold text-[11px] text-slate-800">${r.pct}%</span>
+              <button type="button" onclick="if(typeof openSaStorageResetModal==='function') openSaStorageResetModal('${r.id}', '${String(r.name || '').replace(/'/g, '')}')" class="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 text-[10px] font-bold text-rose-700">Reset</button>
               <button type="button" onclick="if(typeof switchView==='function') switchView('sa_restaurants')" class="w-6 h-6 rounded-md border border-slate-200 flex items-center justify-center text-slate-600 font-bold">›</button>
             </div>
           </div>`).join('');
       }
       if (window.lucide) lucide.createIcons();
     }
+
+    function openSaStorageResetModal(restId = null, restName = '') {
+      const modal = document.getElementById('sas-reset-modal');
+      if (!modal) return;
+      const listWrap = document.getElementById('sas-reset-actions-list');
+      const singleWrap = document.getElementById('sas-reset-single-wrap');
+      const subEl = document.getElementById('sas-reset-target-sub');
+      const singleTitle = document.getElementById('sas-reset-single-title');
+      if (restId) {
+        sasPendingOutletReset = restId;
+        listWrap?.classList.add('hidden');
+        singleWrap?.classList.remove('hidden');
+        if (subEl) subEl.textContent = `Targeted outlet usage reset for ${restName || restId}`;
+        if (singleTitle) singleTitle.textContent = `Reset Usage for ${restName || restId} (${restId})`;
+      } else {
+        sasPendingOutletReset = null;
+        listWrap?.classList.remove('hidden');
+        singleWrap?.classList.add('hidden');
+        if (subEl) subEl.textContent = 'Safe cleanup without deleting outlets, menus, or billing records.';
+      }
+      modal.classList.remove('hidden');
+    }
+    window.openSaStorageResetModal = openSaStorageResetModal;
+
+    async function executeSaStorageReset(scope, restId = null) {
+      const tok = localStorage.getItem('fitlite_token');
+      if (!tok) {
+        if (typeof showToast === 'function') showToast('Superadmin session token required.', 'error');
+        return;
+      }
+      try {
+        const res = await fetch('/api/superadmin/storage/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ scope, restId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Reset failed');
+        if (data.storage) {
+          sasSnapshot = data.storage;
+          sasLastLoadedAt = Date.now();
+        }
+        document.getElementById('sas-reset-modal')?.classList.add('hidden');
+        if (typeof hydrateFromBackend === 'function') await hydrateFromBackend();
+        renderSaStorageView();
+        if (typeof showToast === 'function') showToast(data.message || 'Storage/usage reset complete.', 'success');
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Failed to reset storage.', 'error');
+      }
+    }
+
+    document.getElementById('btn-sas-reset-open')?.addEventListener('click', () => openSaStorageResetModal(null));
+    document.getElementById('btn-sas-reset-close')?.addEventListener('click', () => document.getElementById('sas-reset-modal')?.classList.add('hidden'));
+    document.getElementById('btn-sas-reset-single-cancel')?.addEventListener('click', () => document.getElementById('sas-reset-modal')?.classList.add('hidden'));
+    document.getElementById('btn-sas-reset-single-confirm')?.addEventListener('click', () => {
+      if (sasPendingOutletReset) executeSaStorageReset('outlet', sasPendingOutletReset);
+    });
+    document.querySelectorAll('.sas-reset-exec-btn').forEach(btn => {
+      btn.addEventListener('click', () => executeSaStorageReset(btn.dataset.sasReset));
+    });
 
     document.querySelectorAll('.sas-trend-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -12715,17 +12983,17 @@
       document.getElementById(id)?.addEventListener('input', renderSaStorageView);
       document.getElementById(id)?.addEventListener('change', renderSaStorageView);
     });
-    document.getElementById('btn-sas-refresh')?.addEventListener('click', () => {
-      const lu = document.getElementById('sas-last-updated');
-      if (lu) lu.textContent = 'Last Updated : ' + new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-      renderSaStorageView();
-      if (typeof showToast === 'function') showToast('Storage stats refreshed (Demo Preview).', 'success');
+    document.getElementById('btn-sas-refresh')?.addEventListener('click', async () => {
+      await loadSaStorageFromBackend(true);
+      if (typeof showToast === 'function') showToast('Live backend & Supabase stats refreshed.', 'success');
     });
     document.getElementById('btn-sas-export')?.addEventListener('click', () => {
-      const csv = ['ID,Restaurant,Plan,Limit,Used,Usage%,Status', ...SAS_RESTAURANTS.map(r => `${r.id},"${r.name}",${r.plan},${r.limit},${r.used},${r.pct}%,${r.status}`)].join('\\n');
+      const snap = sasSnapshot || buildLocalFallbackStorageSnapshot();
+      const rows = snap.restaurants || [];
+      const csv = ['ID,Restaurant,Plan,StorageLimit,UsedStorage,StorageUsage%,VisitsUsed,VisitLimit,Bills,MenuItems,Status', ...rows.map(r => `${r.id},"${String(r.name || '').replace(/"/g, '""')}",${r.plan},${r.limit},${r.used},${r.pct}%,${r.visitsUsed || 0},${r.visitLimit},${r.billsCount || 0},${r.menuCount || 0},${r.status}`)].join('\n');
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      a.download = 'fitlite-storage-usage-demo.csv';
+      a.download = `fitlite-storage-report-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     });
 
