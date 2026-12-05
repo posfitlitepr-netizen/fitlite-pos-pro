@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 
 let _supabase = null;
@@ -131,6 +132,7 @@ function getIstDateStr(d = new Date()) {
 
 const INSTANCE_ID = process.env.RENDER_INSTANCE_ID || process.env.RAILWAY_REPLICA_ID || `${require('os').hostname()}_${process.pid}`;
 const _localLocks = new Map();
+const _activeLockTokens = new Map();
 
 function getLockFilePath(lockKey) {
   const safe = String(lockKey).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
@@ -138,33 +140,54 @@ function getLockFilePath(lockKey) {
 }
 
 /**
- * Acquires a distributed mutex across Render / Railway via Supabase primary-key row
- * (fitlite_distributed_locks after migration 004, or fitlite_state 'lock:<key>' row fallback),
- * or atomic O_EXCL lockfile in local JSON mode.
+ * Acquires a distributed mutex across Render / Railway & same-process coroutines
+ * via Migration 004 atomic SQL RPC (`fitlite_acquire_lock`), table PK fallback,
+ * `fitlite_state` PK row fallback, or atomic O_EXCL lockfile in local JSON mode.
  */
 async function acquireDistributedLock(lockKey, ttlMs = 120000, metadata = {}) {
   const now = Date.now();
   const expiresAtIso = new Date(now + ttlMs).toISOString();
-  const payload = { ownerId: INSTANCE_ID, acquiredAt: new Date(now).toISOString(), expiresAt: expiresAtIso, metadata };
+  const lockToken = `${INSTANCE_ID}:${crypto.randomUUID()}`;
+  const payload = { ownerId: lockToken, instanceId: INSTANCE_ID, acquiredAt: new Date(now).toISOString(), expiresAt: expiresAtIso, metadata };
   const sb = getSupabaseClient();
   if (sb) {
-    // 1. Try dedicated migration-004 table first if available
+    // 1. Try Migration-004 atomic single-statement RPC first
+    try {
+      const { data: rpcRes, error: rpcErr } = await sb.rpc('fitlite_acquire_lock', {
+        p_lock_key: lockKey,
+        p_owner_id: lockToken,
+        p_ttl_ms: ttlMs,
+        p_metadata: metadata
+      });
+      if (!rpcErr && rpcRes && typeof rpcRes === 'object') {
+        if (rpcRes.acquired) {
+          _activeLockTokens.set(lockKey, lockToken);
+          return { acquired: true, mode: 'supabase_rpc', lockToken };
+        }
+        return { acquired: false, reason: rpcRes.reason || 'LOCK_HELD' };
+      }
+    } catch (e) {}
+
+    // 2. Try dedicated migration-004 table directly if RPC not yet exposed
     try {
       await sb.from('fitlite_distributed_locks').delete().eq('lock_key', lockKey).lt('expires_at', new Date(now).toISOString());
       const { error } = await sb.from('fitlite_distributed_locks').insert({
         lock_key: lockKey,
-        owner_id: INSTANCE_ID,
+        owner_id: lockToken,
         acquired_at: payload.acquiredAt,
         expires_at: expiresAtIso,
         metadata
       });
-      if (!error) return { acquired: true, mode: 'supabase_table' };
+      if (!error) {
+        _activeLockTokens.set(lockKey, lockToken);
+        return { acquired: true, mode: 'supabase_table', lockToken };
+      }
       if (!/relation|does not exist|schema cache/i.test(error.message || '')) {
         return { acquired: false, reason: 'LOCK_HELD' };
       }
     } catch (e) {}
 
-    // 2. Fallback atomic lock using existing fitlite_state PRIMARY KEY (no schema change needed)
+    // 3. Fallback atomic lock using existing fitlite_state PRIMARY KEY (no schema change needed)
     const pkId = `lock:${lockKey}`;
     try {
       const { data: existing } = await sb.from('fitlite_state').select('state').eq('id', pkId).maybeSingle();
@@ -176,7 +199,10 @@ async function acquireDistributedLock(lockKey, ttlMs = 120000, metadata = {}) {
         state: payload,
         updated_at: payload.acquiredAt
       });
-      if (!insErr) return { acquired: true, mode: 'supabase_pk' };
+      if (!insErr) {
+        _activeLockTokens.set(lockKey, lockToken);
+        return { acquired: true, mode: 'supabase_pk', lockToken };
+      }
       return { acquired: false, reason: 'LOCK_HELD' };
     } catch (e) {
       return { acquired: false, reason: e.message };
@@ -198,29 +224,44 @@ async function acquireDistributedLock(lockKey, ttlMs = 120000, metadata = {}) {
     fs.writeFileSync(fd, JSON.stringify(payload), 'utf8');
     fs.closeSync(fd);
     _localLocks.set(lockKey, lp);
-    return { acquired: true, mode: 'local_file' };
+    _activeLockTokens.set(lockKey, lockToken);
+    return { acquired: true, mode: 'local_file', lockToken };
   } catch (e) {
     return { acquired: false, reason: 'LOCK_HELD' };
   }
 }
 
-async function releaseDistributedLock(lockKey) {
+async function releaseDistributedLock(lockKey, lockToken) {
+  const token = lockToken || _activeLockTokens.get(lockKey);
+  if (!lockToken || _activeLockTokens.get(lockKey) === lockToken) {
+    _activeLockTokens.delete(lockKey);
+  }
   const sb = getSupabaseClient();
   if (sb) {
+    if (!token) return;
     try {
-      await sb.from('fitlite_distributed_locks').delete().eq('lock_key', lockKey).eq('owner_id', INSTANCE_ID);
+      await sb.from('fitlite_distributed_locks').delete().eq('lock_key', lockKey).eq('owner_id', token);
     } catch (e) {}
     try {
       const { data } = await sb.from('fitlite_state').select('state').eq('id', `lock:${lockKey}`).maybeSingle();
-      if (data?.state?.ownerId === INSTANCE_ID) {
+      if (data?.state?.ownerId === token) {
         await sb.from('fitlite_state').delete().eq('id', `lock:${lockKey}`);
       }
     } catch (e) {}
     return;
   }
   const lp = _localLocks.get(lockKey) || getLockFilePath(lockKey);
-  _localLocks.delete(lockKey);
-  try { if (fs.existsSync(lp)) fs.unlinkSync(lp); } catch (e) {}
+  try {
+    if (fs.existsSync(lp)) {
+      const cur = JSON.parse(fs.readFileSync(lp, 'utf8'));
+      if (!token || cur?.ownerId === token) {
+        fs.unlinkSync(lp);
+        _localLocks.delete(lockKey);
+      }
+    } else {
+      _localLocks.delete(lockKey);
+    }
+  } catch (e) {}
 }
 
 /**
@@ -232,6 +273,15 @@ async function claimEmailDedupeKey(dedupeKey, { templateId = '', recipient = '',
   const expIso = new Date(now + ttlMs).toISOString();
   const sb = getSupabaseClient();
   if (sb) {
+    try {
+      const { data: rpcClaimed, error: rpcErr } = await sb.rpc('fitlite_claim_email_dedupe', {
+        p_dedupe_key: dedupeKey,
+        p_template_id: templateId,
+        p_recipient: recipient,
+        p_ttl_ms: ttlMs
+      });
+      if (!rpcErr && typeof rpcClaimed === 'boolean') return rpcClaimed;
+    } catch (e) {}
     try {
       await sb.from('fitlite_email_dedupe').delete().eq('dedupe_key', dedupeKey).lt('expires_at', new Date(now).toISOString());
       const { error } = await sb.from('fitlite_email_dedupe').insert({
@@ -264,12 +314,94 @@ async function claimEmailDedupeKey(dedupeKey, { templateId = '', recipient = '',
   return true;
 }
 
+/**
+ * Releases a previously claimed dedupe key when SMTP delivery fails so scheduled retries can re-attempt safely.
+ */
+async function releaseEmailDedupeKey(dedupeKey) {
+  if (!dedupeKey) return;
+  const sb = getSupabaseClient();
+  if (sb) {
+    try {
+      await sb.from('fitlite_email_dedupe').delete().eq('dedupe_key', dedupeKey);
+    } catch (e) {}
+  }
+  const db = readDb();
+  if (db.emailDedupeLog && db.emailDedupeLog[dedupeKey]) {
+    delete db.emailDedupeLog[dedupeKey];
+    writeDb(db);
+  }
+}
+
 let _lastSyncedAt = null;
 let _lastSyncError = null;
+let _remoteVersion = null;
+let _casConflictCount = 0;
 let _syncInFlight = false;
 let _syncPending = false;
 let _syncWaiters = [];
 let _memDb = null;
+
+function mergeById(remoteArr = [], localArr = [], keyField = 'id') {
+  const map = new Map();
+  for (const item of remoteArr) {
+    if (item && item[keyField] != null) map.set(String(item[keyField]), item);
+  }
+  for (const item of localArr) {
+    if (!item || item[keyField] == null) continue;
+    const k = String(item[keyField]);
+    const prev = map.get(k);
+    if (!prev) {
+      map.set(k, item);
+      continue;
+    }
+    const prevSv = Number(prev.syncVersion || 0);
+    const curSv = Number(item.syncVersion || 0);
+    if (curSv !== prevSv) {
+      map.set(k, curSv > prevSv ? item : prev);
+      continue;
+    }
+    const prevTs = Date.parse(prev.updatedAt || prev.sentAt || prev.createdAt || 0) || 0;
+    const curTs = Date.parse(item.updatedAt || item.sentAt || item.createdAt || 0) || 0;
+    map.set(k, curTs >= prevTs ? item : prev);
+  }
+  return Array.from(map.values());
+}
+
+/**
+ * Deterministic merge used only on an optimistic CAS version conflict between concurrent replicas
+ * so neither Render nor Railway loses newly committed orders, payments, or email jobs.
+ */
+function mergeSnapshotStates(remoteState, localState) {
+  const r = normalizeSchema({ ...(remoteState || {}) });
+  const l = normalizeSchema({ ...(localState || {}) });
+  return normalizeSchema({
+    ...r,
+    ...l,
+    globalFeatures: { ...(r.globalFeatures || {}), ...(l.globalFeatures || {}) },
+    companyPayment: l.companyPayment || r.companyPayment,
+    planOverrides: { ...(r.planOverrides || {}), ...(l.planOverrides || {}) },
+    onlineOrderSeq: Math.max(Number(r.onlineOrderSeq || 1001), Number(l.onlineOrderSeq || 1001)),
+    restaurants: mergeById(r.restaurants, l.restaurants, 'id'),
+    customers: mergeById(r.customers, l.customers, 'id'),
+    staff: mergeById(r.staff, l.staff, 'id'),
+    paymentRequests: mergeById(r.paymentRequests, l.paymentRequests, 'id'),
+    receipts: mergeById(r.receipts, l.receipts, 'id'),
+    notifications: mergeById(r.notifications, l.notifications, 'id'),
+    supportTickets: mergeById(r.supportTickets, l.supportTickets, 'id'),
+    supportSubmissions: mergeById(r.supportSubmissions, l.supportSubmissions, 'id'),
+    grievances: mergeById(r.grievances, l.grievances, 'id'),
+    maintenanceSchedules: mergeById(r.maintenanceSchedules, l.maintenanceSchedules, 'id'),
+    emailCampaigns: mergeById(r.emailCampaigns, l.emailCampaigns, 'id'),
+    scheduledEmailCampaigns: mergeById(r.scheduledEmailCampaigns, l.scheduledEmailCampaigns, 'id'),
+    offers: mergeById(r.offers, l.offers, 'id'),
+    linkedDevices: mergeById(r.linkedDevices, l.linkedDevices, 'id'),
+    leaveRequests: mergeById(r.leaveRequests, l.leaveRequests, 'id'),
+    auditLogs: mergeById(r.auditLogs, l.auditLogs, 'id').slice(-500),
+    unsubscribedEmails: Array.from(new Set([...(r.unsubscribedEmails || []), ...(l.unsubscribedEmails || [])])),
+    emailTemplates: { ...(r.emailTemplates || {}), ...(l.emailTemplates || {}) },
+    emailDedupeLog: { ...(r.emailDedupeLog || {}), ...(l.emailDedupeLog || {}) }
+  });
+}
 
 async function runSupabaseSyncLoop() {
   if (_syncInFlight) return;
@@ -277,20 +409,61 @@ async function runSupabaseSyncLoop() {
   if (!sb) return;
   _syncInFlight = true;
   try {
+    let casRetries = 0;
     while (_syncPending) {
       _syncPending = false;
       const snapshot = _memDb;
       if (!snapshot) continue;
-      const { error } = await sb.from('fitlite_state').upsert(
-        { id: 'main', state: snapshot, updated_at: new Date().toISOString() },
-        { onConflict: 'id' }
-      );
-      if (error) {
-        _lastSyncError = error.message;
-        console.error('[db.js] Supabase cloud sync warning:', error.message);
-      } else {
-        _lastSyncedAt = new Date().toISOString();
-        _lastSyncError = null;
+
+      let casHandled = false;
+      if (_remoteVersion !== null) {
+        const { data: casRes, error: casErr } = await sb.rpc('fitlite_cas_save_state', {
+          p_state: snapshot,
+          p_expected_version: _remoteVersion
+        });
+        if (!casErr && casRes && typeof casRes === 'object') {
+          casHandled = true;
+          if (casRes.ok) {
+            _remoteVersion = Number(casRes.new_version);
+            _lastSyncedAt = new Date().toISOString();
+            _lastSyncError = null;
+            casRetries = 0;
+          } else if (casRes.error === 'CAS_VERSION_CONFLICT' || casRes.error === 'VERSION_REQUIRED') {
+            _casConflictCount += 1;
+            _lastSyncError = `CAS_VERSION_CONFLICT (expected ${_remoteVersion}, server ${casRes.current_version})`;
+            _remoteVersion = Number(casRes.current_version || _remoteVersion || 1);
+            if (casRes.server_state && casRetries < 3) {
+              casRetries += 1;
+              const merged = mergeSnapshotStates(casRes.server_state, snapshot);
+              _memDb = merged;
+              const dbPath = getDbPath();
+              const tmpPath = `${dbPath}.tmp.${process.pid}`;
+              fs.writeFileSync(tmpPath, JSON.stringify(merged, null, 2), 'utf8');
+              fs.renameSync(tmpPath, dbPath);
+              _syncPending = true;
+            }
+          } else {
+            _lastSyncError = casRes.error || 'CAS_SAVE_FAILED';
+          }
+        } else if (casErr && !/could not find the function|does not exist|schema cache/i.test(casErr.message || '')) {
+          casHandled = true;
+          _lastSyncError = casErr.message;
+          console.error('[db.js] Supabase CAS sync warning:', casErr.message);
+        }
+      }
+
+      if (!casHandled) {
+        const { error } = await sb.from('fitlite_state').upsert(
+          { id: 'main', state: snapshot, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        );
+        if (error) {
+          _lastSyncError = error.message;
+          console.error('[db.js] Supabase cloud sync warning:', error.message);
+        } else {
+          _lastSyncedAt = new Date().toISOString();
+          _lastSyncError = null;
+        }
       }
     }
   } catch (err) {
@@ -323,6 +496,8 @@ async function flushPersistence() {
 function getPersistenceStatus() {
   return {
     mode: getSupabaseClient() ? 'supabase' : 'local_json',
+    remoteVersion: _remoteVersion,
+    casConflictCount: _casConflictCount,
     lastSyncedAt: _lastSyncedAt,
     lastSyncError: _lastSyncError
   };
@@ -335,10 +510,16 @@ async function initDbFromSupabase() {
     return;
   }
   try {
-    const { data, error } = await sb.from('fitlite_state').select('state, updated_at').eq('id', 'main').maybeSingle();
+    let { data, error } = await sb.from('fitlite_state').select('state, updated_at, version').eq('id', 'main').maybeSingle();
+    if (error && /column .*version|schema cache/i.test(error.message || '')) {
+      const fb = await sb.from('fitlite_state').select('state, updated_at').eq('id', 'main').maybeSingle();
+      data = fb.data;
+      error = fb.error;
+    }
     if (!error && data && data.state && typeof data.state === 'object') {
       const normalized = normalizeSchema(data.state);
       _memDb = normalized;
+      _remoteVersion = data.version != null ? Number(data.version) : null;
       const dbPath = getDbPath();
       const dir = path.dirname(dbPath);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -347,22 +528,30 @@ async function initDbFromSupabase() {
       fs.renameSync(tmpPath, dbPath);
       _lastSyncedAt = data.updated_at || new Date().toISOString();
       _lastSyncError = null;
-      console.log('[db.js] Hydrated persistent state from Supabase Postgres (fitlite_state).');
+      console.log(`[db.js] Hydrated persistent state from Supabase Postgres (fitlite_state, version=${_remoteVersion ?? 'legacy'}).`);
     } else if (error) {
       _lastSyncError = error.message;
       console.error('[db.js] Supabase boot read warning, using local:', error.message);
     } else {
       const init = readDb();
       _memDb = init;
-      const { error: upsertErr } = await sb.from('fitlite_state').upsert(
-        { id: 'main', state: init, updated_at: new Date().toISOString() },
-        { onConflict: 'id' }
-      );
-      if (upsertErr) _lastSyncError = upsertErr.message;
-      else {
+      const { data: casRes, error: casErr } = await sb.rpc('fitlite_cas_save_state', { p_state: init, p_expected_version: 1 });
+      if (!casErr && casRes?.ok) {
+        _remoteVersion = Number(casRes.new_version || 1);
         _lastSyncedAt = new Date().toISOString();
         _lastSyncError = null;
-        console.log('[db.js] Seeded initial clean schema to Supabase Postgres (fitlite_state).');
+        console.log('[db.js] Seeded initial clean schema to Supabase Postgres via CAS.');
+      } else {
+        const { error: upsertErr } = await sb.from('fitlite_state').upsert(
+          { id: 'main', state: init, updated_at: new Date().toISOString() },
+          { onConflict: 'id' }
+        );
+        if (upsertErr) _lastSyncError = upsertErr.message;
+        else {
+          _lastSyncedAt = new Date().toISOString();
+          _lastSyncError = null;
+          console.log('[db.js] Seeded initial clean schema to Supabase Postgres (fitlite_state).');
+        }
       }
     }
   } catch (err) {
@@ -409,6 +598,7 @@ function normalizeSchema(parsed) {
     if (!r.activeVersion) r.activeVersion = 'v2.0.0';
     if (!r.storeConfig) r.storeConfig = defaultStoreConfig(r);
     if (!Array.isArray(r.onlineOrders)) r.onlineOrders = [];
+    if (!Array.isArray(r.billHistory)) r.billHistory = [];
     if (!Array.isArray(r.inventory)) r.inventory = [];
     if (!Number.isFinite(Number(r.syncVersion))) r.syncVersion = 1;
     (r.menu || []).forEach(m => {
@@ -447,5 +637,7 @@ module.exports = {
   getIstDateStr,
   acquireDistributedLock,
   releaseDistributedLock,
-  claimEmailDedupeKey
+  claimEmailDedupeKey,
+  releaseEmailDedupeKey,
+  mergeSnapshotStates
 };

@@ -8,7 +8,7 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Server } = require('socket.io');
-const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, getIstDateStr, acquireDistributedLock, releaseDistributedLock, claimEmailDedupeKey } = require('./db');
+const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, getIstDateStr, acquireDistributedLock, releaseDistributedLock, claimEmailDedupeKey, releaseEmailDedupeKey } = require('./db');
 const ent = require('./entitlements');
 const emailTpl = require('./email_templates');
 
@@ -398,6 +398,12 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
   }
   const restLockKey = `rest_sync:${req.user.restId}`;
   const lock = await acquireDistributedLock(restLockKey, 15000, { op: 'sync' });
+  if (!lock?.acquired) {
+    return res.status(409).json({
+      error: 'SYNC_LOCKED',
+      message: 'Another save is currently in progress. Please retry shortly.'
+    });
+  }
   try {
     const db = readDb();
     const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
@@ -526,7 +532,7 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
     io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, updatedAt: rest.updatedAt, syncVersion: rest.syncVersion });
     res.json({ ok: true, updatedAt: rest.updatedAt, syncVersion: rest.syncVersion });
   } finally {
-    if (lock?.acquired) await releaseDistributedLock(restLockKey);
+    if (lock?.acquired) await releaseDistributedLock(restLockKey, lock.lockToken);
   }
 });
 
@@ -1426,7 +1432,7 @@ async function activateCashfreeOrderPayment({ orderId, restId, planId, billingCy
     }
     return { ok: true, alreadyActivated: false, planId: rest.subscription?.planId || rest.plan || 'FREE', amount: receiptAmt };
   } finally {
-    await releaseDistributedLock(lockKey);
+    await releaseDistributedLock(lockKey, lock.lockToken);
   }
 }
 
@@ -1982,6 +1988,7 @@ app.patch('/api/store/orders/:orderId/status', authMiddleware, (req, res) => {
     if (paymentVerified === true || order.paymentMethod === 'Cash on Delivery' || order.paymentMethod === 'Pay at Counter') {
       order.paymentStatus = 'Paid';
     }
+    if (!Array.isArray(rest.billHistory)) rest.billHistory = [];
     rest.billHistory.unshift({
       id: order.billNo || ('INV-' + order.id),
       orderId: order.id,
@@ -2830,14 +2837,24 @@ async function sendOfficialTemplateEmail(db, templateId, { to, vars = {}, channe
   const unsubscribeUrl = tpl.isMarketing ? `${baseUrl}/api/public/unsubscribe?token=${encodeURIComponent(signUnsubscribeToken(cleanTo))}` : '';
   const rendered = emailTpl.renderOfficialEmailHtml(tpl, { ...vars, recipient_email: cleanTo, unsubscribe_url: unsubscribeUrl }, { ...extra, unsubscribeUrl });
   const targetChannel = channel || (tpl.isMarketing || tpl.category === 'account' ? 'customer' : 'partner');
-  return await sendPlatformEmail({
-    to: cleanTo,
-    channel: targetChannel,
-    subject: rendered.subject,
-    html: rendered.html,
-    text: rendered.text,
-    attachments
-  });
+  let sendRes;
+  try {
+    sendRes = await sendPlatformEmail({
+      to: cleanTo,
+      channel: targetChannel,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+      attachments
+    });
+  } catch (err) {
+    if (dedupeKey) await releaseEmailDedupeKey(dedupeKey).catch(() => {});
+    throw err;
+  }
+  if (!sendRes?.sent && dedupeKey) {
+    await releaseEmailDedupeKey(dedupeKey).catch(() => {});
+  }
+  return sendRes;
 }
 
 app.get('/api/public/unsubscribe', (req, res) => {
@@ -3099,7 +3116,7 @@ async function processScheduledEmailCampaigns() {
         writeDb(db);
         await flushPersistence();
       } finally {
-        await releaseDistributedLock(lockKey);
+        await releaseDistributedLock(lockKey, lock.lockToken);
       }
     }
   } catch (e) {

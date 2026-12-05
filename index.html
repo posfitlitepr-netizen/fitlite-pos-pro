@@ -15492,8 +15492,9 @@
       if (window.__FITLITE_PREVIEW__) { if (splash) { splash.classList.add('boot-done'); splash.style.display = 'none'; } return; }
       const isPwaLaunch = window.matchMedia('(display-mode: standalone)').matches ||
         window.matchMedia('(display-mode: window-controls-overlay)').matches ||
-        window.navigator.standalone === true ||
-        new URLSearchParams(location.search).get('source') === 'pwa';
+        window.matchMedia('(display-mode: minimal-ui)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true;
       if (!isPwaLaunch) {
         if (splash) { splash.classList.add('boot-done'); }
         return;

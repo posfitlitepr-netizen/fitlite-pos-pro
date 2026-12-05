@@ -137,12 +137,98 @@ if (!hasRealDeps) {
 
 const tmpDb = path.join(os.tmpdir(), 'fitlite_online_test_' + Date.now() + '.json');
 process.env.FITLITE_DB_PATH = tmpDb;
+process.env.FITLITE_DISABLE_SUPABASE = '1';
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test_secret_fitlite_online_store_2026';
 
 const jwt = require('jsonwebtoken');
 const { server } = require('./server');
-const { readDb, writeDb } = require('./db');
+const { readDb, writeDb, makeFourSeats } = require('./db');
+
+// Seed isolated QA restaurant fixtures strictly into tmpDb (never touches production DB)
+(function seedIsolatedOnlineStoreFixtures() {
+  const db = readDb();
+  const now = new Date();
+  const ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const activeSub = {
+    planId: 'GROWTH',
+    status: 'ACTIVE',
+    billingCycle: 'monthly',
+    activatedAt: now.toISOString(),
+    expiresAt: '2099-01-01T00:00:00Z',
+    graceUntil: null
+  };
+  db.restaurants = [
+    {
+      id: 'FL-101',
+      name: 'SmartAds Kitchen',
+      slug: 'smartadstech',
+      city: 'Pune',
+      address: 'Hinjewadi Phase 1, Pune',
+      mobile: '9876500101',
+      email: 'qa-fl101@example.com',
+      plan: 'GROWTH',
+      status: 'Active',
+      kyc: 'Verified',
+      taxMode: 'GST_5',
+      subscription: { ...activeSub },
+      usage: { month: ym, reservedVisits: 0, completedVisits: 0 },
+      menu: [
+        { id: 'm1', name: 'Paneer Tikka', price: 220, category: 'Starters', veg: true, available: true }
+      ],
+      tables: {
+        T1: { name: 'Table 1', status: 'available', guests: 4, seats: makeFourSeats() },
+        T2: { name: 'Table 2', status: 'available', guests: 4, seats: makeFourSeats() }
+      },
+      storeConfig: {
+        published: true,
+        temporaryPaused: false,
+        storeName: 'SmartAds Kitchen',
+        deliveryEnabled: true,
+        takeawayEnabled: true,
+        deliveryCharge: 30,
+        freeDeliveryAbove: 499,
+        minOrderAmount: 100,
+        paymentMethods: { cod: true, payAtCounter: true, upi: false, onlineGateway: false }
+      },
+      onlineOrders: []
+    },
+    {
+      id: 'FL-102',
+      name: 'Royal Hotel',
+      slug: 'royalhotel',
+      city: 'Pune',
+      address: 'Baner Road, Pune',
+      mobile: '9876500102',
+      email: 'qa-fl102@example.com',
+      plan: 'GROWTH',
+      status: 'Active',
+      kyc: 'Verified',
+      taxMode: 'GST_5',
+      subscription: { ...activeSub },
+      usage: { month: ym, reservedVisits: 0, completedVisits: 0 },
+      menu: [
+        { id: 'rm1', name: 'Royal Dum Biryani', price: 290, category: 'Main Course', veg: false, available: true }
+      ],
+      tables: {
+        T1: { name: 'Table 1', status: 'available', guests: 4, seats: makeFourSeats() }
+      },
+      storeConfig: {
+        published: true,
+        temporaryPaused: false,
+        storeName: 'Royal Hotel',
+        deliveryEnabled: true,
+        takeawayEnabled: true,
+        deliveryCharge: 30,
+        freeDeliveryAbove: 499,
+        minOrderAmount: 100,
+        paymentMethods: { cod: true, payAtCounter: true, upi: false, onlineGateway: false }
+      },
+      onlineOrders: []
+    }
+  ];
+  writeDb(db);
+})();
 
 function reqJson(port, method, urlPath, body, headers = {}) {
   return new Promise((resolve, reject) => {
@@ -329,9 +415,11 @@ function reqJson(port, method, urlPath, body, headers = {}) {
 
     console.log('ALL_ONLINE_STORE_AND_CUSTOMER_TESTS_PASSED');
   } finally {
+    try { server.closeAllConnections && server.closeAllConnections(); } catch (e) {}
     server.close();
     if (fs.existsSync(tmpDb)) fs.unlinkSync(tmpDb);
   }
+  process.exit(0);
 })().catch(err => {
   console.error(err);
   process.exit(1);
