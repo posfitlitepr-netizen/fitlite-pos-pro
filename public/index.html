@@ -462,6 +462,32 @@
     body.dark-mode #public-website textarea::placeholder {
       color: #71717a !important;
     }
+
+    /* === SPLIT SIGNUP REFERENCE UI (ALL 3 STEPS + DESKTOP/TABLET/MOBILE) === */
+    #auth-gate.gs-signup-active {
+      background: linear-gradient(135deg, #070e1d 0%, #0b162d 55%, #070e1d 100%) !important;
+      padding: 0 !important;
+      align-items: stretch !important;
+      justify-content: flex-start !important;
+    }
+    body.dark-mode #auth-gate.gs-signup-active {
+      background: linear-gradient(135deg, #050a14 0%, #091224 55%, #050a14 100%) !important;
+    }
+    #gs-hero-panel {
+      background: #081122;
+      color: #ffffff;
+    }
+    .gs-hero-step-card {
+      transition: transform 180ms ease, opacity 180ms ease;
+    }
+    #auth-gate.gs-signup-active #auth-gate-card {
+      box-shadow: 0 24px 60px -15px rgba(2, 6, 23, 0.55);
+    }
+    @media (max-width: 767px) {
+      #auth-gate.gs-signup-active #auth-gate-card {
+        border-radius: 18px;
+      }
+    }
   </style>
 </head>
 <body class="text-slate-900 h-screen h-[100dvh] overflow-hidden flex flex-col lg:flex-row relative">
@@ -1258,7 +1284,158 @@
 
   <!-- FULL-SCREEN LOGIN / SIGNUP / LINK DEVICE GATE (All Devices Responsive) -->
   <div id="auth-gate" class="fixed inset-0 z-[90] bg-slate-100 flex items-center justify-center p-3 sm:p-6 overflow-y-auto hidden">
-    <div id="auth-gate-card" class="bg-white border border-slate-200 rounded-2xl shadow-lg max-w-md w-full p-5 sm:p-7 space-y-5 transition-all">
+    <div id="auth-gate-shell" class="w-full flex items-center justify-center">
+      <!-- LEFT NAVY BRAND & STEP ROADMAP PANEL (Shown cleanly in Signup Mode across Desktop, Tablet & Mobile) -->
+      <aside id="gs-hero-panel" class="hidden relative overflow-hidden flex flex-col justify-between text-white md:w-[300px] lg:w-[39%] xl:w-[40%] md:max-w-[530px] shrink-0 md:min-h-[100dvh]">
+        <!-- Subtle Warm Restaurant Table Ambiance Backdrop (Bottom Fade) -->
+        <div class="pointer-events-none select-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_88%,rgba(245,158,11,0.18),transparent_55%)]"></div>
+          <svg viewBox="0 0 480 320" preserveAspectRatio="xMidYMax slice" class="hidden md:block absolute bottom-0 left-0 right-0 w-full h-[46%] opacity-90">
+            <defs>
+              <linearGradient id="gsFadeTop" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#081122" stop-opacity="1"/>
+                <stop offset="52%" stop-color="#081122" stop-opacity="0.78"/>
+                <stop offset="100%" stop-color="#081122" stop-opacity="0.12"/>
+              </linearGradient>
+              <radialGradient id="gsLampGlow" cx="50%" cy="52%" r="46%">
+                <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.95"/>
+                <stop offset="28%" stop-color="#f59e0b" stop-opacity="0.65"/>
+                <stop offset="68%" stop-color="#b45309" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#071021" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="gsBokehWarm" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fde68a" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="gsTableGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#292524" stop-opacity="0.95"/>
+                <stop offset="55%" stop-color="#1c1917" stop-opacity="0.98"/>
+                <stop offset="100%" stop-color="#0c0a09" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+            <circle cx="85" cy="115" r="32" fill="url(#gsBokehWarm)"/>
+            <circle cx="385" cy="95" r="24" fill="url(#gsBokehWarm)"/>
+            <circle cx="430" cy="145" r="18" fill="url(#gsBokehWarm)"/>
+            <circle cx="145" cy="150" r="16" fill="url(#gsBokehWarm)"/>
+            <ellipse cx="220" cy="222" rx="185" ry="95" fill="url(#gsLampGlow)"/>
+            <ellipse cx="220" cy="296" rx="215" ry="62" fill="url(#gsTableGrad)" stroke="#fbbf24" stroke-opacity="0.22" stroke-width="1.5"/>
+            <ellipse cx="220" cy="285" rx="200" ry="50" fill="none" stroke="#f59e0b" stroke-opacity="0.16" stroke-width="1"/>
+            <ellipse cx="226" cy="252" rx="26" ry="7" fill="#1c1917"/>
+            <rect x="223" y="218" width="6" height="34" rx="2" fill="#44403c"/>
+            <path d="M196 218 L256 218 L244 176 L208 176 Z" fill="#fef3c7" fill-opacity="0.92"/>
+            <path d="M196 218 L256 218 L244 176 L208 176 Z" fill="#f59e0b" fill-opacity="0.35"/>
+            <path d="M148 256 L176 256 L172 276 L152 276 Z" fill="#292524" stroke="#78716c" stroke-opacity="0.35"/>
+            <ellipse cx="162" cy="250" rx="14" ry="7" fill="#166534" fill-opacity="0.72"/>
+            <ellipse cx="154" cy="246" rx="8" ry="11" transform="rotate(-22 154 246)" fill="#15803d" fill-opacity="0.65"/>
+            <ellipse cx="170" cy="246" rx="8" ry="11" transform="rotate(22 170 246)" fill="#15803d" fill-opacity="0.65"/>
+            <rect x="0" y="0" width="480" height="320" fill="url(#gsFadeTop)"/>
+          </svg>
+        </div>
+
+        <div class="relative z-10 flex flex-col justify-between h-full px-4 py-4 sm:px-6 sm:py-5 md:p-7 lg:p-10 xl:p-12 gap-4 md:gap-6">
+          <!-- Brand + Tagline + Amber Accent Bar -->
+          <div class="space-y-3 md:space-y-5">
+            <div class="flex items-center justify-between md:block gap-2">
+              <div>
+                <div class="text-xl sm:text-2xl md:text-[26px] font-extrabold tracking-tight leading-none text-white">FitLite.<span style="color:#f59e0b">pro</span></div>
+                <p class="text-[11px] font-medium text-slate-300 mt-1">Powered by GetFood.store</p>
+              </div>
+              <span class="md:hidden text-[10px] font-bold px-2.5 py-1 rounded-full border border-amber-400/40 bg-amber-500/15 text-amber-300">Free Setup</span>
+            </div>
+            <div class="hidden md:block w-8 h-[3px] rounded-full" style="background:#f59e0b"></div>
+            <div class="space-y-1.5 md:space-y-2.5">
+              <h1 class="text-lg sm:text-xl md:text-[26px] lg:text-[32px] font-extrabold tracking-tight text-white leading-[1.15]">
+                Your restaurant.<br class="hidden md:inline"> Your workspace.
+              </h1>
+              <p class="text-[11px] sm:text-xs lg:text-[13px] text-slate-300/90 leading-relaxed max-w-xs">
+                Get started in three simple steps and set up your restaurant on FitLite.Pro.
+              </p>
+            </div>
+          </div>
+
+          <!-- Compact Mobile Horizontal Progress Roadmap (< md) -->
+          <div class="grid grid-cols-3 gap-1.5 md:hidden pt-1">
+            <div id="gs-mobile-step-1" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-amber-400/60 bg-white/10 text-white text-[10px] font-bold min-w-0">
+              <span class="gs-m-badge w-4 h-4 rounded-full bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center shrink-0 text-[9px]">1</span>
+              <span class="truncate">Account</span>
+            </div>
+            <div id="gs-mobile-step-2" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-white/15 bg-white/5 text-slate-300 text-[10px] font-semibold min-w-0">
+              <span class="gs-m-badge w-4 h-4 rounded-full bg-white/15 text-white font-bold flex items-center justify-center shrink-0 text-[9px]">2</span>
+              <span class="truncate">Restaurant</span>
+            </div>
+            <div id="gs-mobile-step-3" class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border border-white/15 bg-white/5 text-slate-300 text-[10px] font-semibold min-w-0">
+              <span class="gs-m-badge w-4 h-4 rounded-full bg-white/15 text-white font-bold flex items-center justify-center shrink-0 text-[9px]">3</span>
+              <span class="truncate">Review</span>
+            </div>
+          </div>
+
+          <!-- Desktop & Tablet Vertical 3-Step Roadmap (md+) -->
+          <div class="hidden md:flex flex-col py-2">
+            <div id="gs-hero-step-1" class="gs-hero-step-card flex items-center gap-3.5">
+              <div id="gs-hero-icon-1" class="w-10 h-10 rounded-xl border border-white/45 bg-white/10 flex items-center justify-center shrink-0 text-white shadow-sm transition-all">
+                <i data-lucide="user" class="w-4 h-4"></i>
+              </div>
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span id="gs-hero-badge-1" class="w-5 h-5 mt-0.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 transition-all" style="background:#f59e0b;color:#090d16;">1</span>
+                <div class="min-w-0">
+                  <p class="text-[13px] font-bold text-white leading-tight">Account Details</p>
+                  <p class="text-[11px] text-slate-300/85 mt-0.5 leading-snug">Create your owner account</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="ml-5 h-6 border-l border-dashed border-slate-500/50"></div>
+
+            <div id="gs-hero-step-2" class="gs-hero-step-card flex items-center gap-3.5 opacity-80">
+              <div id="gs-hero-icon-2" class="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center shrink-0 text-slate-200 transition-all">
+                <i data-lucide="store" class="w-4 h-4"></i>
+              </div>
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span id="gs-hero-badge-2" class="w-5 h-5 mt-0.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 transition-all" style="background:#f59e0b;color:#090d16;">2</span>
+                <div class="min-w-0">
+                  <p class="text-[13px] font-bold text-white leading-tight">Restaurant Details</p>
+                  <p class="text-[11px] text-slate-300/85 mt-0.5 leading-snug">Tell us about your restaurant</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="ml-5 h-6 border-l border-dashed border-slate-500/50"></div>
+
+            <div id="gs-hero-step-3" class="gs-hero-step-card flex items-center gap-3.5 opacity-80">
+              <div id="gs-hero-icon-3" class="w-10 h-10 rounded-xl border border-white/15 bg-white/5 flex items-center justify-center shrink-0 text-slate-200 transition-all">
+                <i data-lucide="check-circle" class="w-4 h-4"></i>
+              </div>
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span id="gs-hero-badge-3" class="w-5 h-5 mt-0.5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 transition-all" style="background:#f59e0b;color:#090d16;">3</span>
+                <div class="min-w-0">
+                  <p class="text-[13px] font-bold text-white leading-tight">Review &amp; Confirm</p>
+                  <p class="text-[11px] text-slate-300/85 mt-0.5 leading-snug">Verify your details and create your account</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trust Highlights (Desktop & Tablet) -->
+          <div class="hidden md:grid grid-cols-3 gap-2 pt-3 border-t border-white/10 text-center">
+            <div class="flex flex-col items-center gap-1">
+              <i data-lucide="zap" class="w-5 h-5 text-amber-400"></i>
+              <span class="text-[11px] font-semibold text-white/95">Quick Setup</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <i data-lucide="shield-check" class="w-5 h-5 text-amber-400"></i>
+              <span class="text-[11px] font-semibold text-white/95">Secure &amp; Reliable</span>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              <i data-lucide="monitor-smartphone" class="w-5 h-5 text-amber-400"></i>
+              <span class="text-[11px] font-semibold text-white/95">All Devices</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT FORM CARD WRAPPER -->
+      <div id="auth-gate-right-col" class="w-full flex items-center justify-center">
+        <div id="auth-gate-card" class="bg-white border border-slate-200 rounded-2xl shadow-lg max-w-md w-full p-5 sm:p-7 space-y-5 transition-all">
       <!-- Top Bar -->
       <div class="flex items-center justify-between gap-2">
         <button id="btn-back-to-website" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1">
@@ -1387,10 +1564,10 @@
           <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
             <div id="gs-progress-bar" class="h-full bg-slate-900 transition-all duration-300" style="width: 33.33%;"></div>
           </div>
-          <div class="grid grid-cols-3 gap-1.5 text-[10px] font-semibold">
-            <div id="gs-pill-1" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-slate-900 text-white transition"><span>1.</span><span class="truncate">Account</span></div>
-            <div id="gs-pill-2" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-slate-100 text-slate-500 transition"><span>2.</span><span class="truncate">Restaurant</span></div>
-            <div id="gs-pill-3" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-slate-100 text-slate-500 transition"><span>3.</span><span class="truncate">Review</span></div>
+          <div class="grid grid-cols-3 gap-1.5 text-[10px] sm:text-[11px] font-semibold">
+            <div id="gs-pill-1" onclick="if(typeof _gsStep==='number'&&1<_gsStep&&typeof goSignupStep==='function')goSignupStep(1)" class="flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg bg-[#0b1324] text-white shadow-sm transition cursor-pointer"><i data-lucide="user" class="w-3 h-3 shrink-0"></i><span class="gs-pill-num">1.</span><span class="truncate">Account</span></div>
+            <div id="gs-pill-2" onclick="if(typeof _gsStep==='number'&&2<_gsStep&&typeof goSignupStep==='function')goSignupStep(2)" class="flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg bg-slate-100 text-slate-500 transition"><i data-lucide="store" class="w-3 h-3 shrink-0"></i><span class="gs-pill-num">2.</span><span class="truncate">Restaurant</span></div>
+            <div id="gs-pill-3" class="flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg bg-slate-100 text-slate-500 transition"><i data-lucide="check-square" class="w-3 h-3 shrink-0"></i><span class="gs-pill-num">3.</span><span class="truncate">Review</span></div>
           </div>
         </div>
 
@@ -1571,6 +1748,8 @@
             Refresh QR
           </button>
         </div>
+      </div>
+      </div>
       </div>
     </div>
   </div>
@@ -10473,6 +10652,54 @@
           if (numSpan) numSpan.textContent = isDone ? '✓' : `${n}.`;
         }
       });
+      [1, 2, 3].forEach(n => {
+        const isDone = n < _gsStep;
+        const isAct = n === _gsStep;
+        const pill = document.getElementById(`gs-pill-${n}`);
+        if (pill) {
+          pill.className = 'flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg transition text-[10px] sm:text-[11px] font-semibold ' + (
+            isAct ? 'bg-[#0b1324] text-white shadow-sm'
+              : isDone ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-pointer hover:bg-emerald-100'
+              : 'bg-slate-100 text-slate-500'
+          );
+        }
+        const heroRow = document.getElementById(`gs-hero-step-${n}`);
+        const heroIcon = document.getElementById(`gs-hero-icon-${n}`);
+        const heroBadge = document.getElementById(`gs-hero-badge-${n}`);
+        if (heroRow) {
+          heroRow.classList.toggle('opacity-100', isAct || isDone);
+          heroRow.classList.toggle('opacity-75', !isAct && !isDone);
+        }
+        if (heroIcon) {
+          heroIcon.className = 'w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-all ' + (
+            isAct ? 'border-white/55 bg-white/15 text-white shadow-sm'
+              : isDone ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-300'
+              : 'border-white/15 bg-white/5 text-slate-300'
+          );
+        }
+        if (heroBadge) {
+          heroBadge.textContent = isDone ? '\u2713' : String(n);
+          heroBadge.style.background = isDone ? '#10b981' : (isAct ? '#f59e0b' : 'rgba(245, 158, 11, 0.88)');
+          heroBadge.style.color = isDone ? '#ffffff' : '#090d16';
+        }
+        const mobRow = document.getElementById(`gs-mobile-step-${n}`);
+        if (mobRow) {
+          mobRow.className = 'flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] min-w-0 transition ' + (
+            isAct ? 'border-amber-400/70 bg-white/15 text-white font-bold'
+              : isDone ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200 font-semibold'
+              : 'border-white/15 bg-white/5 text-slate-300 font-semibold'
+          );
+          const mb = mobRow.querySelector('.gs-m-badge');
+          if (mb) {
+            mb.textContent = isDone ? '\u2713' : String(n);
+            mb.className = 'gs-m-badge w-4 h-4 rounded-full font-extrabold flex items-center justify-center shrink-0 text-[9px] ' + (
+              isAct ? 'bg-amber-500 text-slate-950'
+                : isDone ? 'bg-emerald-500 text-white'
+                : 'bg-white/15 text-white'
+            );
+          }
+        }
+      });
       const titles = { 1: 'Account Details', 2: 'Restaurant Details', 3: 'Review & Confirm' };
       const indEl = document.getElementById('gs-step-indicator');
       const titEl = document.getElementById('gs-step-title');
@@ -12527,6 +12754,10 @@
   
     // === AUTH GATE MODE SWITCHING (Login / Sign Up / Link a Device) + MPIN EYE TOGGLE ===
     function setAuthGateMode(mode) {
+      const gate = document.getElementById('auth-gate');
+      const shell = document.getElementById('auth-gate-shell');
+      const hero = document.getElementById('gs-hero-panel');
+      const rightCol = document.getElementById('auth-gate-right-col');
       const card = document.getElementById('auth-gate-card');
       const heading = document.getElementById('gate-heading');
       const subheading = document.getElementById('gate-subheading');
@@ -12537,19 +12768,33 @@
       const tabLogin = document.getElementById('gate-tab-login');
       const tabQr = document.getElementById('gate-tab-qr');
 
+      const isSignup = mode === 'signup';
+      gate?.classList.toggle('gs-signup-active', isSignup);
+      hero?.classList.toggle('hidden', !isSignup);
+      if (shell) {
+        shell.className = isSignup
+          ? 'w-full min-h-full flex flex-col md:flex-row items-stretch'
+          : 'w-full flex items-center justify-center';
+      }
+      if (rightCol) {
+        rightCol.className = isSignup
+          ? 'flex-1 flex items-center justify-center p-2.5 sm:p-4 md:p-5 lg:p-6'
+          : 'w-full flex items-center justify-center';
+      }
+
       loginBox?.classList.toggle('hidden', mode !== 'login');
-      signupBox?.classList.toggle('hidden', mode !== 'signup');
+      signupBox?.classList.toggle('hidden', !isSignup);
       qrBox?.classList.toggle('hidden', mode !== 'qr');
       document.getElementById('gate-forgot-box')?.classList.add('hidden');
-      pills?.classList.toggle('hidden', mode === 'signup');
+      pills?.classList.toggle('hidden', isSignup);
 
       if (card) {
-        card.classList.toggle('max-w-2xl', mode === 'qr');
-        card.classList.toggle('max-w-lg', mode === 'signup');
-        card.classList.toggle('max-w-md', mode !== 'qr' && mode !== 'signup');
+        card.classList.toggle('max-w-2xl', mode === 'qr' || isSignup);
+        card.classList.toggle('max-w-md', mode !== 'qr' && !isSignup);
+        card.classList.toggle('md:p-8', isSignup);
       }
       if (heading && subheading) {
-        if (mode === 'signup') {
+        if (isSignup) {
           heading.textContent = 'Create Your Account';
           subheading.textContent = 'Complete 3 quick steps to launch your restaurant workspace';
           if (typeof goSignupStep === 'function') goSignupStep(_gsStep || 1);
@@ -12566,6 +12811,7 @@
         tabQr.className = 'py-2 px-3 rounded-full flex items-center justify-center gap-1.5 transition ' + (mode === 'qr' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
       }
       if (mode === 'qr' && typeof renderGateLinkQr === 'function') renderGateLinkQr();
+      if (window.lucide) lucide.createIcons();
     }
 
     document.getElementById('gate-tab-login')?.addEventListener('click', () => setAuthGateMode('login'));
