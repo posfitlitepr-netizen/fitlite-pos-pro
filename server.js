@@ -711,7 +711,16 @@ app.post('/api/payments/cashfree/order', authMiddleware, async (req, res) => {
     const cleanEmail = String(customerEmail || rest?.email || req.user.email || 'customer@getfood.store').trim();
     const cleanName = String(customerName || rest?.name || req.user.name || 'FitLite Merchant').trim();
     const custId = String(req.user.restId || 'cust_' + Date.now()).replace(/[^a-zA-Z0-9_-]/g, '_');
-    const origin = `${req.protocol}://${req.get('host')}`;
+    const fwdProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim().toLowerCase();
+    const host = String(req.get('host') || 'pos.getfood.store').trim();
+    const isLocalHost = host.includes('localhost') || host.startsWith('127.0.0.1');
+    const publicEnvUrl = String(process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').trim().replace(/\/+$/, '');
+    let origin = (publicEnvUrl && /^https:\/\//i.test(publicEnvUrl) && !isLocalHost)
+      ? publicEnvUrl
+      : `${(fwdProto === 'https' || !isLocalHost) ? 'https' : fwdProto}://${host}`;
+    if (cf.env === 'production' && !origin.startsWith('https://')) {
+      origin = /^https:\/\//i.test(publicEnvUrl) ? publicEnvUrl : 'https://pos.getfood.store';
+    }
 
     const r = await fetch(`${cf.baseUrl}/orders`, {
       method: 'POST',
@@ -797,6 +806,7 @@ app.post('/api/payments/cashfree/verify', authMiddleware, async (req, res) => {
     const exp = new Date(now);
     if (billingCycle === 'yearly') exp.setFullYear(exp.getFullYear() + 1);
     else exp.setMonth(exp.getMonth() + 1);
+    rest.plan = planId;
     rest.subscription = {
       planId,
       status: 'ACTIVE',
@@ -813,8 +823,9 @@ app.post('/api/payments/cashfree/verify', authMiddleware, async (req, res) => {
       action: `Cashfree verified ${planId} (${orderId})`
     });
     writeDb(db);
+    io.emit('restaurant_updated', { restId: rest.id, planId, source: 'cashfree_verify' });
   }
-  res.json({ ok: true, orderId, orderStatus, gateway: 'Cashfree' });
+  res.json({ ok: true, orderId, orderStatus, gateway: 'Cashfree', planId: planId || null });
 });
 
 app.post('/api/webhooks/cashfree', (req, res) => {
@@ -840,6 +851,7 @@ app.post('/api/webhooks/cashfree', (req, res) => {
         const exp = new Date(now);
         if (tags.billingCycle === 'yearly') exp.setFullYear(exp.getFullYear() + 1);
         else exp.setMonth(exp.getMonth() + 1);
+        rest.plan = tags.planId;
         rest.subscription = {
           planId: tags.planId,
           status: 'ACTIVE',
@@ -856,6 +868,7 @@ app.post('/api/webhooks/cashfree', (req, res) => {
           action: `Cashfree webhook activated ${tags.planId} (${orderData.order_id || ''})`
         });
         writeDb(db);
+        io.emit('restaurant_updated', { restId: rest.id, planId: tags.planId, source: 'cashfree_webhook' });
       }
     }
   }

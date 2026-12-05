@@ -39,6 +39,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -1601,6 +1602,13 @@
 
     <!-- Workspace Viewport -->
     <main class="flex-1 p-2.5 sm:p-4 pb-4 overflow-y-auto overflow-x-hidden bg-slate-50"><div class="w-full max-w-[1440px] mx-auto min-w-0">
+      <div id="rest-maintenance-banner" class="hidden mb-3 px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 flex items-center justify-between gap-2.5 text-xs shadow-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span id="rest-mnt-banner-text" class="font-semibold truncate">Scheduled Software Maintenance</span>
+        </div>
+        <button type="button" onclick="document.getElementById('rest-maintenance-banner')?.classList.add('hidden')" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold shrink-0">Dismiss</button>
+      </div>
 
       <!-- VIEW 8: FITLITE.POS SUPERADMIN MAIN DASHBOARD -->
       <section id="view-superadmin" class="view-section hidden">
@@ -4955,8 +4963,8 @@
         </div>
         <button id="btn-mp-close" type="button" class="text-xs font-semibold text-gray-500 hover:text-gray-900 px-2.5 py-1 rounded bg-gray-100">Close</button>
       </div>
-      <div id="mp-upi-not-configured" class="hidden p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
-        Company payment details are not configured by Super Admin yet. Payment submission is disabled.
+      <div id="mp-upi-not-configured" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
+        Manual Company UPI QR is not configured yet — you can pay online instantly via Cashfree below.
       </div>
       <div id="mp-upi-body" class="space-y-3">
         <div class="bg-gray-50 border border-gray-200 rounded-lg p-3.5 flex items-center gap-3.5">
@@ -4968,7 +4976,7 @@
             <p class="text-[10px] text-gray-500">GPay • PhonePe • Paytm • BHIM</p>
           </div>
         </div>
-        <div class="space-y-2.5 text-xs">
+        <div id="mp-manual-upi-fields" class="space-y-2.5 text-xs">
           <div>
             <label class="block font-semibold text-gray-700 mb-1">UTR / Transaction Reference Number *</label>
             <input id="mp-utr-input" type="text" placeholder="e.g., 433612894512" class="w-full rounded-md border border-gray-300 px-3 py-2 font-mono-bill text-xs" />
@@ -4978,14 +4986,14 @@
             <input id="mp-ss-input" type="file" accept="image/*" class="block w-full text-xs text-gray-600" />
           </div>
         </div>
-              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-        <p><strong>Pre-Payment Summary:</strong> Digital SaaS subscription · INR (₹) · Auto-downgrades to Free Forever on expiry; cancel future renewals anytime.</p>
-        <label class="flex items-start gap-2 cursor-pointer pt-1">
-          <input id="mp-legal-agree" type="checkbox" class="mt-0.5 rounded border-slate-300" />
-          <span>I have reviewed the subscription details, applicable charges and <button type="button" data-open-policy="refund-policy" class="font-semibold text-slate-900 underline">Refund &amp; Cancellation Policy</button>.</span>
-        </label>
-      </div>
-      <button id="btn-mp-cashfree" type="button" class="spring-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-md text-xs flex items-center justify-center gap-1.5">
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
+          <p><strong>Pre-Payment Summary:</strong> Digital SaaS subscription · INR (₹) · Auto-downgrades to Free Forever on expiry; cancel future renewals anytime.</p>
+          <label class="flex items-start gap-2 cursor-pointer pt-1">
+            <input id="mp-legal-agree" type="checkbox" class="mt-0.5 rounded border-slate-300" />
+            <span>I have reviewed the subscription details, applicable charges and <button type="button" data-open-policy="refund-policy" class="font-semibold text-slate-900 underline">Refund &amp; Cancellation Policy</button>.</span>
+          </label>
+        </div>
+        <button id="btn-mp-cashfree" type="button" class="spring-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-md text-xs flex items-center justify-center gap-1.5">
           <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Pay Online via Cashfree
         </button>
         <button id="btn-mp-submit" type="button" class="spring-btn w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-md text-xs">
@@ -6027,17 +6035,27 @@
     }
 
     function openManualPayModal(type, targetId, title, amount) {
-      state.pendingPaymentTarget = { type, targetId, amount, cycle: state.billingCycleView };
+      const numAmt = Number(amount || 0);
+      if (type === 'PLAN') state.selectedUpgradePlan = targetId;
+      state.pendingPaymentTarget = { type, targetId, planId: type === 'PLAN' ? targetId : '', amount: numAmt, cycle: state.billingCycleView || state.billingCycle || 'monthly' };
       document.getElementById('mp-title').textContent = title;
-      document.getElementById('mp-subtitle').textContent = type === 'PLAN' ? `Billing Cycle: ${state.billingCycleView}` : 'Add-on Pack Purchase';
+      document.getElementById('mp-subtitle').textContent = type === 'PLAN' ? `Billing Cycle: ${state.billingCycleView || 'monthly'}` : 'Add-on Pack Purchase';
       const hasUpi = Boolean(state.companyPayment && state.companyPayment.upiId);
+      const cashfreeOn = !(state.globalFeatures && state.globalFeatures.cashfree === false);
       document.getElementById('mp-upi-not-configured').classList.toggle('hidden', hasUpi);
-      document.getElementById('mp-upi-body').classList.toggle('hidden', !hasUpi);
+      document.getElementById('mp-upi-body').classList.toggle('hidden', !hasUpi && !cashfreeOn);
+      document.getElementById('mp-amount').textContent = `₹${numAmt.toLocaleString('en-IN')}`;
+      document.getElementById('mp-manual-upi-fields')?.classList.toggle('hidden', !hasUpi);
+      document.getElementById('btn-mp-submit')?.classList.toggle('hidden', !hasUpi);
+      document.getElementById('mp-qr-svg')?.parentElement?.classList.toggle('hidden', !hasUpi && !cashfreeOn);
+      document.getElementById('btn-mp-cashfree')?.classList.toggle('hidden', !cashfreeOn);
       if (hasUpi) {
-        document.getElementById('mp-amount').textContent = `₹${amount.toLocaleString('en-IN')}`;
         document.getElementById('mp-company-upi').textContent = state.companyPayment.upiId;
-        document.getElementById('mp-qr-svg').innerHTML = generateQrSvg(`upi://pay?pa=${state.companyPayment.upiId}&pn=FitLitePos&am=${amount}&cu=INR`);
+        document.getElementById('mp-qr-svg').innerHTML = generateQrSvg(`upi://pay?pa=${state.companyPayment.upiId}&pn=FitLitePos&am=${numAmt}&cu=INR`);
         document.getElementById('mp-utr-input').value = '';
+      } else {
+        document.getElementById('mp-company-upi').textContent = 'Pay online via Cashfree PG';
+        document.getElementById('mp-qr-svg').innerHTML = '<div class="w-full h-full flex items-center justify-center text-[10px] font-bold text-indigo-700 text-center">Cashfree Online</div>';
       }
       document.getElementById('manual-pay-modal').classList.remove('hidden');
       document.getElementById('manual-pay-modal').classList.add('flex');
@@ -7183,6 +7201,7 @@
       if (state.activeView === 'menu') renderMenuManagerView();
       if (state.activeView === 'online_store') renderOnlineStoreView();
       renderTopbarNotifs();
+      if (typeof renderMaintenanceBanner === "function") renderMaintenanceBanner();
       if (typeof updateSidebarPlanCard === "function") updateSidebarPlanCard();
       if (state.activeView === 'sa_restaurants') renderSaRestaurantsView();
       if (state.activeView === 'sa_rest_detail') renderSaDetailView();
@@ -9246,9 +9265,53 @@
       if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
     });
 
+    let _fitliteSocket = null;
+    function joinRestaurantSocketRoom() {
+      const restId = state.user?.restId || state.user?.restaurantId;
+      if (_fitliteSocket && _fitliteSocket.connected && restId) {
+        _fitliteSocket.emit('join_restaurant', restId);
+      }
+    }
+    function ensureSocketConnected() {
+      if (window.__FITLITE_PREVIEW__ || typeof window.io !== 'function') return;
+      if (_fitliteSocket) {
+        joinRestaurantSocketRoom();
+        return;
+      }
+      try {
+        _fitliteSocket = window.io({ transports: ['websocket', 'polling'] });
+        _fitliteSocket.on('connect', () => {
+          joinRestaurantSocketRoom();
+        });
+        _fitliteSocket.on('restaurant_updated', async (payload) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          const isSuper = state.user?.role === 'Superadmin';
+          if (!state.authenticated) return;
+          if (!payload?.restId || payload.restId === 'ALL' || payload.restId === myId || isSuper) {
+            await hydrateFromBackend();
+            if (!isSuper && payload?.restId === myId && payload?.planId && typeof showToast === 'function') {
+              showToast(`Your plan is now updated to ${payload.planId}!`, 'success');
+            }
+          }
+        });
+        _fitliteSocket.on('maintenance_updated', () => {
+          if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(true);
+        });
+        const handleVerPush = () => {
+          if (typeof loadVersionsView === 'function') loadVersionsView();
+          if (state.user?.role !== 'Superadmin' && typeof showToast === 'function') {
+            showToast('New FitLite.Pro update is available!', 'info');
+          }
+        };
+        _fitliteSocket.on('new_version_available', handleVerPush);
+        _fitliteSocket.on('release_published', handleVerPush);
+      } catch (e) {}
+    }
+
     async function hydrateFromBackend() {
       const tok = localStorage.getItem('fitlite_token');
       if (!tok || window.__FITLITE_PREVIEW__) return false;
+      ensureSocketConnected();
       try {
         const r = await fetch('/api/state', { headers: { Authorization: 'Bearer ' + tok } });
         if (!r.ok) return false;
@@ -9265,6 +9328,7 @@
           if (Array.isArray(data.auditLogs)) state.saAuditLogs = data.auditLogs;
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
           if (data.companyPayment) state.companyPayment = Object.assign({}, state.companyPayment, data.companyPayment);
+          joinRestaurantSocketRoom();
           if (typeof saveTempTestState === 'function') saveTempTestState();
           if (typeof renderAll === 'function') renderAll();
           return true;
@@ -9294,7 +9358,11 @@
           if (Array.isArray(data.receipts)) state.receipts = data.receipts;
           if (Array.isArray(rest.billHistory) && rest.billHistory.length) state.billHistory = rest.billHistory;
           if (rest.tables && Object.keys(rest.tables).length) state.tables = rest.tables;
-          if (state.user) state.user.restaurantId = rest.id;
+          if (state.user) {
+            state.user.restaurantId = rest.id;
+            state.user.restId = rest.id;
+          }
+          joinRestaurantSocketRoom();
           // If the user's current view just got unlocked by a plan upgrade, close any upgrade modal
           const curLock = VIEW_FEATURE_LOCKS[state.activeView];
           if (curLock && hasPlanFeature(curLock)) closeUpgradePopup();
@@ -12997,12 +13065,12 @@
       a.click();
     });
 
-    // === SUPERADMIN MAINTENANCE MANAGEMENT ===
-    let saMaintList = [
-      { id: 'MNT-1009', subject: 'Scheduled Software Maintenance', startDate: '2026-12-06', startTime: '02:00', endDate: '2026-12-06', endTime: '04:00', timezone: 'IST', advanceNotify: '24 hours before', emailOwners: true, dashboardBanner: true, status: 'Upcoming' }
-    ];
-    let samntCompletedBase = 8;
+    // === SUPERADMIN MAINTENANCE MANAGEMENT & LIVE SYNC ===
+    let saMaintList = [];
+    let samntCompletedBase = 0;
     let samntActiveTab = 'schedule';
+    let _saMaintLastSyncAt = 0;
+    let _saMaintSyncPromise = null;
 
     function fmtTime12(t) {
       if (!t || !t.includes(':')) return t || '02:00 AM';
@@ -13010,6 +13078,77 @@
       const ap = hh >= 12 ? 'PM' : 'AM';
       const h12 = hh % 12 || 12;
       return `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ap}`;
+    }
+
+    function renderMaintenanceBanner() {
+      const banner = document.getElementById('rest-maintenance-banner');
+      const bText = document.getElementById('rest-mnt-banner-text');
+      if (!banner || !bText) return;
+      const list = Array.isArray(saMaintList) && saMaintList.length ? saMaintList : (state.maintenanceAlerts || []);
+      const liveAlert = list.find(x => x.dashboardBanner !== false && x.status === 'Active')
+        || list.find(x => x.dashboardBanner !== false && x.status === 'Upcoming');
+      if ((state.user?.role !== 'Superadmin' || state.saInspecting) && liveAlert) {
+        const prefix = liveAlert.status === 'Active' ? 'ACTIVE MAINTENANCE' : 'Upcoming Maintenance';
+        bText.textContent = `${prefix} — ${liveAlert.subject}: ${liveAlert.startDate} (${fmtTime12(liveAlert.startTime)} – ${fmtTime12(liveAlert.endTime)} ${liveAlert.timezone || 'IST'})`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    async function syncMaintenanceAlerts(force = false) {
+      if (window.__FITLITE_PREVIEW__) return;
+      if (_saMaintSyncPromise && !force) return _saMaintSyncPromise;
+      _saMaintLastSyncAt = Date.now();
+      _saMaintSyncPromise = (async () => {
+        try {
+          const tok = localStorage.getItem('fitlite_token') || '';
+          const isSuper = (state.user?.role === 'Superadmin' && !state.saInspecting);
+          let nextList = null;
+          if (isSuper && tok) {
+            const r = await fetch('/api/superadmin/maintenance', { headers: { Authorization: 'Bearer ' + tok } });
+            if (r.ok) {
+              const d = await r.json();
+              if (Array.isArray(d.schedules)) nextList = d.schedules;
+            }
+          }
+          if (!nextList) {
+            const rPub = await fetch('/api/public/maintenance');
+            if (rPub.ok) {
+              const dPub = await rPub.json();
+              if (Array.isArray(dPub.notices)) nextList = dPub.notices;
+            }
+          }
+          if (nextList) {
+            saMaintList = nextList;
+            state.maintenanceAlerts = nextList;
+            if (!Array.isArray(state.onlineOrderNotifs)) state.onlineOrderNotifs = [];
+            nextList
+              .filter(m => m.dashboardBanner !== false && (m.status === 'Active' || m.status === 'Upcoming'))
+              .forEach(m => {
+                const already = state.onlineOrderNotifs.some(n => n.mntId === m.id && n.mntStatus === m.status);
+                if (!already) {
+                  state.onlineOrderNotifs.unshift({
+                    id: 'mnt_' + m.id + '_' + m.status + '_' + Date.now(),
+                    mntId: m.id,
+                    mntStatus: m.status,
+                    type: 'MAINTENANCE',
+                    title: `${m.status === 'Active' ? '⚠ Maintenance Active' : 'Maintenance Alert'}: ${m.subject}`,
+                    desc: `${m.startDate} ${fmtTime12(m.startTime)} – ${fmtTime12(m.endTime)} (${m.timezone || 'IST'})`,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                    unread: true
+                  });
+                }
+              });
+            if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
+          }
+        } catch (e) {} finally {
+          _saMaintSyncPromise = null;
+          renderMaintenanceBanner();
+          if (state.activeView === 'sa_maintenance') renderMaintenanceView(true);
+        }
+      })();
+      return _saMaintSyncPromise;
     }
 
     function updateMaintenanceEmailPreview() {
@@ -13026,7 +13165,10 @@
       setT('samnt-prev-end', `${fmtTime12(et)} ${tz}`);
     }
 
-    function renderMaintenanceView() {
+    function renderMaintenanceView(skipFetch = false) {
+      if (!skipFetch && state.user?.role === 'Superadmin' && !_saMaintSyncPromise && Date.now() - _saMaintLastSyncAt > 10000) {
+        syncMaintenanceAlerts(false);
+      }
       const up = saMaintList.filter(x => x.status === 'Upcoming');
       const act = saMaintList.filter(x => x.status === 'Active');
       const comp = saMaintList.filter(x => x.status === 'Completed');
@@ -13049,19 +13191,7 @@
           : 'px-3 py-1.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold';
       }
 
-      const banner = document.getElementById('rest-maintenance-banner');
-      const bText = document.getElementById('rest-mnt-banner-text');
-      const liveAlert = act.find(x => x.dashboardBanner) || up.find(x => x.dashboardBanner);
-      if (banner && bText && state.user?.role !== 'Superadmin') {
-        if (liveAlert) {
-          bText.textContent = `${liveAlert.subject}: ${liveAlert.startDate} (${fmtTime12(liveAlert.startTime)} – ${fmtTime12(liveAlert.endTime)} ${liveAlert.timezone})`;
-          banner.classList.remove('hidden');
-        } else {
-          banner.classList.add('hidden');
-        }
-      } else if (banner) {
-        banner.classList.add('hidden');
-      }
+      renderMaintenanceBanner();
 
       document.getElementById('samnt-panel-schedule')?.classList.toggle('hidden', samntActiveTab !== 'schedule');
       const listPanel = document.getElementById('samnt-panel-list');
@@ -13083,10 +13213,36 @@
               </div>
             </div>`).join('') : '<p class="text-slate-400 text-center py-6">No records in this tab.</p>';
           listPanel.querySelectorAll('.btn-mnt-act').forEach(b => {
-            b.addEventListener('click', () => {
-              const target = saMaintList.find(x => x.id === b.dataset.mntId);
-              if (target) target.status = b.dataset.mntSt;
-              renderMaintenanceView();
+            b.addEventListener('click', async () => {
+              const mId = b.dataset.mntId;
+              const nextSt = b.dataset.mntSt;
+              const tok = localStorage.getItem('fitlite_token') || '';
+              b.disabled = true;
+              try {
+                if (tok && !window.__FITLITE_PREVIEW__) {
+                  const res = await fetch(`/api/superadmin/maintenance/${encodeURIComponent(mId)}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+                    body: JSON.stringify({ status: nextSt })
+                  });
+                  const d = await res.json();
+                  if (!res.ok) throw new Error(d.error || 'Failed to update maintenance status');
+                  const target = saMaintList.find(x => x.id === mId);
+                  if (target && d.item) Object.assign(target, d.item);
+                  else if (d.item) saMaintList.unshift(d.item);
+                } else {
+                  const target = saMaintList.find(x => x.id === mId);
+                  if (target) target.status = nextSt;
+                }
+                state.maintenanceAlerts = saMaintList;
+                if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
+                renderMaintenanceBanner();
+                renderMaintenanceView(true);
+                if (typeof showToast === 'function') showToast(`Maintenance ${mId} marked ${nextSt}.`, 'success');
+              } catch (err) {
+                b.disabled = false;
+                if (typeof showToast === 'function') showToast(err.message || 'Failed to update maintenance status', 'error');
+              }
             });
           });
         }
@@ -13135,23 +13291,32 @@
         emailOwners: !!document.getElementById('samnt-ch-email')?.checked,
         dashboardBanner: !!document.getElementById('samnt-ch-banner')?.checked
       };
-      saMaintList.unshift({ id: 'MNT-' + (1010 + saMaintList.length), ...payload, status: 'Upcoming' });
+      let createdItem = null;
       try {
         const tok = localStorage.getItem('fitlite_token') || '';
-        if (tok) {
-          await fetch('/api/superadmin/maintenance', {
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const res = await fetch('/api/superadmin/maintenance', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
             body: JSON.stringify(payload)
           });
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error || 'Failed to schedule maintenance');
+          createdItem = d.item;
         }
-      } catch (e) {}
+      } catch (e) {
+        if (typeof showToast === 'function') showToast(e.message || 'Maintenance schedule error', 'error');
+        return;
+      }
+      const itemToSave = createdItem || { id: 'MNT-' + (1010 + saMaintList.length), ...payload, status: 'Upcoming' };
+      saMaintList.unshift(itemToSave);
       const mntNotif = {
-        id: 'mnt_' + Date.now(),
+        id: 'mnt_' + itemToSave.id + '_' + Date.now(),
+        mntId: itemToSave.id,
+        mntStatus: itemToSave.status,
         type: 'MAINTENANCE',
-        orderId: 'ALERT',
-        customer: 'System Maintenance Alert',
-        summary: `${payload.subject} — ${payload.startDate} ${payload.startTime} to ${payload.endDate} ${payload.endTime} (${payload.timezone})`,
+        title: `Maintenance Scheduled: ${itemToSave.subject}`,
+        desc: `${itemToSave.startDate} ${fmtTime12(itemToSave.startTime)} to ${itemToSave.endDate} ${fmtTime12(itemToSave.endTime)} (${itemToSave.timezone})`,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         unread: true
       };
@@ -13160,7 +13325,8 @@
       state.maintenanceAlerts = saMaintList;
       if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
       if (typeof saveTempTestState === 'function') saveTempTestState();
-      renderMaintenanceView();
+      renderMaintenanceBanner();
+      renderMaintenanceView(true);
       if (typeof showToast === 'function') showToast('Maintenance scheduled — Dashboard Notification Bell & Owner Emails triggered!', 'success');
     });
 
@@ -13170,16 +13336,22 @@
         if (typeof showToast === 'function') showToast('Please review & check the Refund & Cancellation Policy box first.');
         return;
       }
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (!tok && !window.__FITLITE_PREVIEW__) {
+        if (typeof showToast === 'function') showToast('Please sign in first to upgrade your plan.', 'error');
+        return;
+      }
+      const tgt = (typeof state !== 'undefined' && state.pendingPaymentTarget) ? state.pendingPaymentTarget : {};
       const amtText = document.getElementById('mp-amount')?.textContent || '499';
-      const amt = Number(amtText.replace(/[^\d.]/g, '')) || 499;
-      const planId = (typeof state !== 'undefined' && state.selectedUpgradePlan) ? state.selectedUpgradePlan : '';
-      const billingCycle = (typeof state !== 'undefined' && state.billingCycle) ? state.billingCycle : 'monthly';
+      const amt = Number(tgt.amount) || Number(amtText.replace(/[^\d.]/g, '')) || 499;
+      const planId = tgt.targetId || tgt.planId || (typeof state !== 'undefined' && state.selectedUpgradePlan ? state.selectedUpgradePlan : '');
+      const billingCycle = tgt.cycle || tgt.billingCycle || (typeof state !== 'undefined' && (state.billingCycleView || state.billingCycle)) || 'monthly';
       const btn = document.getElementById('btn-mp-cashfree');
       if (btn) { btn.disabled = true; btn.textContent = 'Connecting to Cashfree...'; }
       try {
         const res = await fetch('/api/payments/cashfree/order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
           body: JSON.stringify({ amount: amt, planId, billingCycle })
         });
         const data = await res.json();
@@ -13196,14 +13368,17 @@
           } else {
             const verRes = await fetch('/api/payments/cashfree/verify', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
               body: JSON.stringify({ orderId: data.orderId, planId, billingCycle })
             });
             const verData = await verRes.json();
             if (verRes.ok && verData.ok) {
               if (typeof showToast === 'function') showToast(`Cashfree Payment Verified (${data.orderId})! Plan activated.`, 'success');
-              document.getElementById('manual-pay-modal')?.classList.add('hidden');
-              if (typeof loadInitialState === 'function') await loadInitialState();
+              const mpModal = document.getElementById('manual-pay-modal');
+              mpModal?.classList.add('hidden');
+              mpModal?.classList.remove('flex');
+              if (typeof hydrateFromBackend === 'function') await hydrateFromBackend();
+              if (typeof renderAll === 'function') renderAll();
             } else {
               if (typeof showToast === 'function') showToast(verData.error || 'Payment verification pending');
             }
@@ -13228,17 +13403,19 @@
         const params = new URLSearchParams(window.location.search);
         const cfOrderId = params.get('cf_order_id');
         if (!cfOrderId) return;
+        const tok = localStorage.getItem('fitlite_token') || '';
         const planId = params.get('planId') || '';
         const billingCycle = params.get('billingCycle') || 'monthly';
         const res = await fetch('/api/payments/cashfree/verify', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
           body: JSON.stringify({ orderId: cfOrderId, planId, billingCycle })
         });
         const data = await res.json();
         if (res.ok && data.ok && typeof showToast === 'function') {
           showToast(`Cashfree Payment Verified (${cfOrderId})!`, 'success');
-          if (typeof loadInitialState === 'function') await loadInitialState();
+          if (typeof hydrateFromBackend === 'function') await hydrateFromBackend();
+          if (typeof renderAll === 'function') renderAll();
         }
         window.history.replaceState({}, '', window.location.pathname);
       } catch (e) {}
@@ -13690,9 +13867,11 @@
     document.getElementById('btn-plan-offer-checkout')?.addEventListener('click', () => {
       const off = state.activeClaimedOffer;
       if (!off) return;
-      state.pendingPaymentTarget = { planId: off.planId, billingCycle: off.billingCycle, amount: off.finalAmount, offerCode: off.code };
+      state.selectedUpgradePlan = off.planId;
+      state.billingCycleView = off.billingCycle || 'monthly';
       if (typeof openManualPayModal === 'function') {
-        openManualPayModal(off.planId, off.billingCycle, off.finalAmount);
+        openManualPayModal('PLAN', off.planId, `Upgrade to ${off.planId} (Offer ${off.code})`, off.finalAmount);
+        state.pendingPaymentTarget = { type: 'PLAN', targetId: off.planId, planId: off.planId, cycle: off.billingCycle || 'monthly', amount: off.finalAmount, offerCode: off.code };
       } else {
         // Direct activation after payment confirmation
         if (state.subscription) {
@@ -14041,11 +14220,21 @@
           }
         }
         document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
-        // Hydrate live plan, overrides, and outlets from backend
+        // Hydrate live plan, overrides, outlets, socket & maintenance alerts from backend
+        if (typeof ensureSocketConnected === 'function') ensureSocketConnected();
+        if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
         if (typeof hydrateFromBackend === 'function') {
           hydrateFromBackend();
-          window.addEventListener('focus', () => { if (state.authenticated) hydrateFromBackend(); });
-          setInterval(() => { if (state.authenticated && document.visibilityState === 'visible') hydrateFromBackend(); }, 20000);
+          window.addEventListener('focus', () => {
+            if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
+            if (state.authenticated) hydrateFromBackend();
+          });
+          setInterval(() => {
+            if (document.visibilityState === 'visible') {
+              if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
+              if (state.authenticated) hydrateFromBackend();
+            }
+          }, 20000);
         }
       } catch (e) {
         document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
