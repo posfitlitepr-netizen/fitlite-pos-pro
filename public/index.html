@@ -7170,14 +7170,18 @@
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
     function logoutUser() {
+      const wasSa = (typeof isSuperadminRoute === 'function' && isSuperadminRoute()) || state.user?.role === 'Superadmin';
       try { localStorage.removeItem('fitlite_session_v1'); localStorage.removeItem('fitlite_token'); } catch(e){}
       document.documentElement.classList.remove('boot-hide-gates');
       state.authenticated = false;
       closeUpgradePopup();
-      const g = document.getElementById('auth-gate');
-      g.classList.remove('hidden');
-      g.classList.add('flex');
-      g.style.display = 'flex';
+      if (wasSa && typeof isSuperadminRoute === 'function' && isSuperadminRoute()) {
+        const sg = document.getElementById('superadmin-gate');
+        if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
+      } else {
+        const g = document.getElementById('auth-gate');
+        if (g) { g.classList.remove('hidden'); g.classList.add('flex'); g.style.display = 'flex'; }
+      }
       showToast('Logged out successfully.');
     }
     document.getElementById('btn-sidebar-switch-user')?.addEventListener('click', logoutUser);
@@ -13751,7 +13755,7 @@
             if (s.restrictions && typeof s.restrictions === 'object') state.restrictions = s.restrictions;
             if (s.customLimits && typeof s.customLimits === 'object') state.customLimits = s.customLimits;
 
-            const isSaRoute = typeof isSuperAdminPath === 'function' ? isSuperAdminPath() : false;
+            const isSaRoute = typeof isSuperadminRoute === 'function' ? isSuperadminRoute() : false;
             const isSaUser = state.user.role === 'Superadmin';
             const tok = localStorage.getItem('fitlite_token');
             if ((isSaRoute && isSaUser && tok) || (!isSaRoute && !isSaUser)) {
@@ -13759,6 +13763,7 @@
               document.getElementById('superadmin-gate')?.classList.add('hidden');
               document.getElementById('public-website')?.classList.add('hidden');
               let targetView = s.activeView || (isSaUser ? 'superadmin' : 'counter');
+              if (isSaUser && !targetView.startsWith('sa_') && targetView !== 'superadmin') targetView = 'superadmin';
               if (!isSaUser && typeof VIEW_FEATURE_LOCKS !== 'undefined' && VIEW_FEATURE_LOCKS[targetView] && !hasPlanFeature(VIEW_FEATURE_LOCKS[targetView])) {
                 targetView = 'counter';
               }
