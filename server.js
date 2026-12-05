@@ -279,7 +279,23 @@ app.post('/api/auth/login', (req, res) => {
     }
   }
   const token = jwt.sign({ id: user.id, restId: user.restId, email: user.email || '', mobile: user.mobile || '', role: user.role, name: user.name, plan: activePlanId }, JWT_SECRET, { expiresIn: '7d' });
-  res.json({ token, user: { id: user.id, restId: user.restId, name: user.name, mobile: user.mobile, role: user.role } });
+  const restObj = user.restId !== 'PLATFORM' ? (db.restaurants || []).find(r => r.id === user.restId) : null;
+  res.json({
+    token,
+    user: { id: user.id, restId: user.restId, name: user.name, email: user.email || '', mobile: user.mobile || '', role: user.role },
+    restaurant: restObj ? {
+      id: restObj.id,
+      name: restObj.name,
+      email: restObj.email || '',
+      mobile: restObj.mobile || '',
+      plan: activePlanId,
+      subscription: restObj.subscription,
+      overrides: restObj.overrides || {},
+      restrictions: restObj.restrictions || {},
+      customLimits: restObj.customLimits || {},
+      activeVersion: restObj.activeVersion || 'v2.0.0'
+    } : null
+  });
 });
 
 // 2. Tenant State + Computed Entitlements
@@ -440,37 +456,50 @@ app.post('/api/superadmin/payments/:id/reject', authMiddleware, requireSuperadmi
 });
 
 app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async (req, res) => {
-  const { name, city, mobile, email, gstin, planId, mpin, tempPassword, status, overrides, restrictions } = req.body;
-  if (!name || !/^\d{10}$/.test(String(mobile || '').trim())) {
+  const { name, city, mobile, email, gstin, planId, plan, password, mpin, tempPassword, status, overrides, restrictions } = req.body;
+  const cleanName = String(name || '').trim();
+  const cleanMobile = String(mobile || '').replace(/\D/g, '');
+  if (!cleanName || !/^\d{10}$/.test(cleanMobile)) {
     return res.status(400).json({ error: 'Restaurant name and 10-digit owner mobile are required.' });
   }
   const cleanEmail = String(email || '').trim().toLowerCase();
-  const cleanMpin = String(tempPassword || mpin || ('Fit@' + Math.floor(100000 + Math.random() * 900000))).trim();
-  if (cleanMpin.length < 4) {
-    return res.status(400).json({ error: 'Temporary password / MPIN must be at least 4 characters.' });
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({ error: 'Please enter a valid owner email address.' });
+  }
+  const cleanMpin = String(password || tempPassword || mpin || ('Fit@' + Math.floor(100000 + Math.random() * 900000))).trim();
+  if (cleanMpin.length < 4 || cleanMpin.length > 64) {
+    return res.status(400).json({ error: 'Password / MPIN must be 4 to 64 characters.' });
   }
   const db = readDb();
+  if (cleanEmail && (db.staff || []).some(u => String(u.email || '').toLowerCase() === cleanEmail)) {
+    return res.status(409).json({ error: 'An account with this owner email already exists.' });
+  }
+  if ((db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === cleanMobile)) {
+    return res.status(409).json({ error: 'An account with this owner mobile already exists.' });
+  }
   const restId = 'FL-' + (101 + db.restaurants.length);
-  const chosenPlan = ent.PLANS[planId] ? planId : 'FREE';
+  const reqPlan = String(planId || plan || 'FREE').toUpperCase();
+  const chosenPlan = ent.PLANS[reqPlan] ? reqPlan : 'FREE';
   const now = new Date();
   const exp = new Date(now);
   exp.setMonth(exp.getMonth() + 1);
   const newRest = {
     id: restId,
-    name: String(name).trim(),
+    name: cleanName,
     city: String(city || 'Pune').trim(),
     address: '',
     mapsLink: '',
-    mobile: String(mobile).trim(),
+    mobile: cleanMobile,
     email: cleanEmail,
     gstin: String(gstin || 'KYC-PENDING').trim(),
     upiId: '',
     logoDataUrl: '',
     kycStatus: gstin && gstin !== 'KYC-PENDING' ? 'Verified' : 'Pending',
-    status: 'Active',
+    status: status || 'Active',
     billingType: 'Prepaid',
-    payStatus: 'Paid',
+    payStatus: chosenPlan === 'FREE' ? 'Free' : 'Paid',
     dueAmount: 0,
+    plan: chosenPlan,
     subscription: {
       planId: chosenPlan,
       status: 'ACTIVE',
@@ -502,8 +531,10 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
     id: 'u-' + Date.now(),
     restId,
     name: `${newRest.name} Owner`,
+    email: cleanEmail,
     mobile: newRest.mobile,
     mpinHash: bcrypt.hashSync(cleanMpin, 10),
+    mustChangePassword: Boolean(req.body?.mustChangePassword),
     role: 'Restaurant Owner',
     salary: 0,
     daysPresent: 0,
@@ -515,7 +546,17 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
   });
   db.auditLogs.unshift({ time: now.toISOString(), actor: 'Superadmin', action: `Created outlet ${newRest.name} (${restId}) on ${chosenPlan}` });
   writeDb(db);
-  res.json({ ok: true, restaurant: newRest });
+  if (cleanEmail) {
+    const appUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+    sendPlatformEmail({
+      to: cleanEmail,
+      channel: 'partner',
+      subject: `Welcome to FitLite.Pro — ${newRest.name} Account Ready`,
+      text: `Your FitLite.Pro outlet ${newRest.name} (${restId}) is active on ${chosenPlan}.\nLogin URL: ${appUrl}\nEmail: ${cleanEmail}\nMobile: ${newRest.mobile}\nPassword: ${cleanMpin}`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;padding:20px;"><h3>Welcome to FitLite.Pro</h3><p>Your outlet <strong>${newRest.name}</strong> (${restId}) is active on <strong>${chosenPlan}</strong>.</p><p><strong>Login URL:</strong> <a href="${appUrl}">${appUrl}</a><br/><strong>Email:</strong> ${cleanEmail}<br/><strong>Mobile:</strong> ${newRest.mobile}<br/><strong>Password:</strong> <code>${cleanMpin}</code></p></div>`
+    }).catch(() => {});
+  }
+  res.json({ ok: true, restaurant: newRest, credentials: { email: cleanEmail, mobile: newRest.mobile, password: cleanMpin } });
 });
 
 app.put('/api/superadmin/global-features', authMiddleware, requireSuperadmin, (req, res) => {
@@ -2320,16 +2361,30 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, (r
   if (b.billingType !== undefined) rest.billingType = String(b.billingType).trim();
   if (b.payStatus !== undefined) rest.payStatus = String(b.payStatus).trim();
   if (b.dueAmt !== undefined) rest.dueAmount = Number(b.dueAmt || 0);
-  if (b.plan) {
+  const reqPlan = b.plan || b.subscription?.planId;
+  if (reqPlan) {
+    const nextPlan = String(reqPlan).toUpperCase();
+    rest.plan = nextPlan;
     rest.subscription = rest.subscription || {};
-    rest.subscription.planId = String(b.plan).toUpperCase();
+    rest.subscription.planId = nextPlan;
+    rest.subscription.status = 'ACTIVE';
+    rest.subscription.activatedAt = rest.subscription.activatedAt || new Date().toISOString();
+    rest.subscription.expiresAt = nextPlan === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString();
+    rest.subscription.graceUntil = null;
   }
+  if (b.activeVersion) rest.activeVersion = String(b.activeVersion).trim();
   if (b.customLimits && typeof b.customLimits === 'object') rest.customLimits = b.customLimits;
   if (b.overrides && typeof b.overrides === 'object') rest.overrides = b.overrides;
   if (b.restrictions && typeof b.restrictions === 'object') rest.restrictions = b.restrictions;
+  const ownerStaff = (db.staff || []).find(s => s.restId === rest.id && s.role === 'Restaurant Owner');
+  if (ownerStaff) {
+    if (b.email !== undefined) ownerStaff.email = String(b.email).trim().toLowerCase();
+    if (b.mobile !== undefined) ownerStaff.mobile = String(b.mobile).trim();
+  }
   db.auditLogs = db.auditLogs || [];
-  db.auditLogs.unshift({ time: new Date().toISOString(), action: `Updated outlet ${rest.name} (${rest.id})`, actor: req.user?.email || 'Superadmin' });
+  db.auditLogs.unshift({ time: new Date().toISOString(), action: `Updated outlet ${rest.name} (${rest.id}) -> ${rest.subscription?.planId || rest.plan || 'FREE'}`, actor: req.user?.email || 'Superadmin' });
   writeDb(db);
+  io.emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE' });
   res.json({ ok: true, restaurant: rest });
 });
 
