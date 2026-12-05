@@ -138,8 +138,21 @@ app.post('/api/auth/send-code', async (req, res) => {
     const sent = await sendPlatformEmail({
       to: email,
       channel: 'partner',
-      subject: 'Your FitLite.pro Login Verification Code',
-      text: `Your 6-digit FitLite.pro verification code is: ${code}. Valid for 10 minutes.`
+      subject: 'Your FitLite.Pro Login Verification Code',
+      html: buildFitLiteEmailHtml({
+        badge: 'LOGIN VERIFICATION',
+        accent: '#ea580c',
+        title: 'Verify Your Login Email',
+        subtitle: 'Use the one-time verification code below to continue signing in to FitLite.Pro.',
+        codeLabel: 'ONE-TIME VERIFICATION CODE',
+        codeBox: code,
+        details: [
+          ['Email', email],
+          ['Valid For', '10 minutes']
+        ],
+        footerNote: 'Do not share this code with anyone.'
+      }),
+      text: `Your 6-digit FitLite.Pro verification code is: ${code}. Valid for 10 minutes.`
     });
     if (!sent.sent) {
       return res.status(500).json({ error: `Failed to send verification email: ${sent.reason}` });
@@ -210,16 +223,20 @@ app.post('/api/auth/signup', (req, res) => {
     to: email,
     channel: 'customer',
     subject: `Welcome to FitLite.Pro — ${name} is Live!`,
-    html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
-      <h2 style="margin:0 0 8px;color:#0f172a;">Welcome to FitLite.Pro!</h2>
-      <p style="color:#475569;font-size:14px;">Your restaurant <strong>${name}</strong> (${restId}) has been created on the <strong>Free Forever Plan (₹0, No Expiry)</strong>.</p>
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:16px 0;font-size:13px;line-height:1.8;">
-        <div>POS Portal: <a href="${appUrl}">${appUrl}</a></div>
-        <div>Registered Email: <strong>${email}</strong></div>
-        <div>Outlet ID: <strong>${restId}</strong></div>
-      </div>
-      <p style="color:#64748b;font-size:12px;">Support: Smartadstech.digital@gmail.com | +916287554686</p>
-    </div>`,
+    html: buildFitLiteEmailHtml({
+      badge: 'WELCOME ABOARD',
+      accent: '#10b981',
+      title: `Welcome to FitLite.Pro, ${name}!`,
+      subtitle: 'Your restaurant POS & online storefront account is active on the Free Forever plan.',
+      details: [
+        ['Restaurant', name],
+        ['Outlet ID', restId],
+        ['Registered Email', email],
+        ['Current Plan', 'Free Forever (₹0, No Expiry)']
+      ],
+      ctaText: 'Open FitLite.Pro POS',
+      ctaUrl: appUrl
+    }),
     text: `Welcome to FitLite.Pro! Your restaurant ${name} (${restId}) is ready on the Free Forever plan. Login at ${appUrl}`
   }).catch(() => {});
   const token = jwt.sign({ id: owner.id, restId, email, role: owner.role, name: owner.name }, JWT_SECRET, { expiresIn: '7d' });
@@ -302,13 +319,15 @@ app.post('/api/auth/login', (req, res) => {
 app.get('/api/state', authMiddleware, (req, res) => {
   const db = readDb();
   if (req.user.role === 'Superadmin') {
+    const mergedTkt = getCombinedSupportTickets(db);
     return res.json({
       restaurants: db.restaurants,
       globalFeatures: db.globalFeatures,
       companyPayment: db.companyPayment,
       paymentRequests: db.paymentRequests,
       receipts: db.receipts,
-      auditLogs: db.auditLogs
+      auditLogs: db.auditLogs,
+      supportTickets: mergedTkt
     });
   }
   const rest = db.restaurants.find(r => r.id === req.user.restId);
@@ -326,7 +345,8 @@ app.get('/api/state', authMiddleware, (req, res) => {
     companyPayment: db.companyPayment,
     paymentRequests: db.paymentRequests.filter(p => p.restId === rest.id),
     receipts: db.receipts.filter(r => r.restId === rest.id),
-    notifications: db.notifications.filter(n => n.restId === rest.id)
+    notifications: db.notifications.filter(n => n.restId === rest.id),
+    supportTickets: (db.supportTickets || []).filter(t => t.restId === rest.id)
   });
 });
 
@@ -421,14 +441,25 @@ app.post('/api/superadmin/payments/:id/approve', authMiddleware, requireSuperadm
   writeDb(db);
   if (rest) io.emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', source: 'payment_approved' });
   if (rest && rest.email && rest.email.includes('@')) {
+    const appUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
     sendPlatformEmail({
       to: rest.email,
+      channel: 'partner',
       subject: `FitLite.Pro — Payment Approved & ${reqObj.targetId} Plan Activated!`,
-      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
-        <h2 style="margin:0 0 8px;color:#059669;">Plan Activated!</h2>
-        <p style="color:#475569;font-size:14px;">Your payment of <strong>₹${reqObj.amount}</strong> (UTR: <strong>${reqObj.utr}</strong>) for <strong>${rest.name}</strong> has been approved.</p>
-        <p style="color:#0f172a;font-size:13px;">Active Plan: <strong>${reqObj.targetId}</strong> (${reqObj.billingCycle || 'monthly'})</p>
-      </div>`,
+      html: buildFitLiteEmailHtml({
+        badge: 'SUBSCRIPTION ACTIVE',
+        accent: '#059669',
+        title: `${reqObj.targetId} Plan Activated!`,
+        subtitle: `Thank you! Your payment for ${rest.name} has been verified and approved.`,
+        details: [
+          ['Restaurant', `${rest.name} (${rest.id})`],
+          ['Activated Plan', `${reqObj.targetId} (${reqObj.billingCycle || 'monthly'})`],
+          ['Amount Paid', `₹${reqObj.amount}`],
+          ['UTR Reference', reqObj.utr || '—']
+        ],
+        ctaText: 'Open Restaurant Dashboard',
+        ctaUrl: appUrl
+      }),
       text: `Payment approved for ${rest.name}. Plan ${reqObj.targetId} is now active.`
     }).catch(() => {});
   }
@@ -443,14 +474,25 @@ app.post('/api/superadmin/payments/:id/reject', authMiddleware, requireSuperadmi
   const reqObj = result.request;
   const rejRest = reqObj ? (db.restaurants || []).find(r => r.id === reqObj.restId) : null;
   if (rejRest && rejRest.email && rejRest.email.includes('@')) {
+    const appUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
     sendPlatformEmail({
       to: rejRest.email,
+      channel: 'partner',
       subject: `FitLite.Pro — Subscription Payment Verification Update`,
-      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
-        <h2 style="margin:0 0 8px;color:#dc2626;">Payment Verification Declined</h2>
-        <p style="color:#475569;font-size:14px;">Your subscription payment request (UTR: <strong>${reqObj.utr}</strong>, Amount: ₹${reqObj.amount}) could not be verified.</p>
-        <p style="color:#64748b;font-size:12px;">Please re-submit a valid UTR or contact Smartadstech.digital@gmail.com / +916287554686.</p>
-      </div>`,
+      html: buildFitLiteEmailHtml({
+        badge: 'PAYMENT UPDATE',
+        accent: '#dc2626',
+        title: 'Payment Verification Declined',
+        subtitle: `We could not match your payment submission for ${rejRest.name}. Please review and resubmit with a valid UTR.`,
+        details: [
+          ['Restaurant', `${rejRest.name} (${rejRest.id})`],
+          ['Amount', `₹${reqObj.amount}`],
+          ['UTR Submitted', reqObj.utr || '—'],
+          ['Reason', reqObj.adminNote || 'UTR not matched in bank statement']
+        ],
+        ctaText: 'Resubmit Payment',
+        ctaUrl: appUrl
+      }),
       text: `Payment verification declined for UTR ${reqObj.utr}. Contact Smartadstech.digital@gmail.com.`
     }).catch(() => {});
   }
@@ -555,7 +597,23 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
       channel: 'partner',
       subject: `Welcome to FitLite.Pro — ${newRest.name} Account Ready`,
       text: `Your FitLite.Pro outlet ${newRest.name} (${restId}) is active on ${chosenPlan}.\nLogin URL: ${appUrl}\nEmail: ${cleanEmail}\nMobile: ${newRest.mobile}\nPassword: ${cleanMpin}`,
-      html: `<div style="font-family:Inter,Arial,sans-serif;padding:20px;"><h3>Welcome to FitLite.Pro</h3><p>Your outlet <strong>${newRest.name}</strong> (${restId}) is active on <strong>${chosenPlan}</strong>.</p><p><strong>Login URL:</strong> <a href="${appUrl}">${appUrl}</a><br/><strong>Email:</strong> ${cleanEmail}<br/><strong>Mobile:</strong> ${newRest.mobile}<br/><strong>Password:</strong> <code>${cleanMpin}</code></p></div>`
+      html: buildFitLiteEmailHtml({
+        badge: 'OUTLET ONBOARDED',
+        accent: '#ea580c',
+        title: `Your FitLite.Pro Outlet is Live!`,
+        subtitle: `${newRest.name} (${restId}) has been created and activated on the ${chosenPlan} plan.`,
+        codeLabel: 'LOGIN PASSWORD / MPIN',
+        codeBox: cleanMpin,
+        details: [
+          ['Outlet Name', `${newRest.name} (${restId})`],
+          ['Active Plan', chosenPlan],
+          ['Login Email', cleanEmail],
+          ['Registered Mobile', `+91 ${newRest.mobile}`]
+        ],
+        ctaText: 'Login to POS Dashboard',
+        ctaUrl: appUrl,
+        footerNote: 'Please keep your login password confidential.'
+      })
     }).catch(() => {});
   }
   res.json({ ok: true, restaurant: newRest, credentials: { email: cleanEmail, mobile: newRest.mobile, password: cleanMpin } });
@@ -618,17 +676,254 @@ app.post('/api/public/support', (req, res) => {
   if (email && email.includes('@')) {
     sendPlatformEmail({
       to: email,
-      subject: `[FitLite.Pro Support] Ticket Received — ${record.refId}`,
-      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
-        <h2 style="margin:0 0 8px;color:#0f172a;">Support Request Received</h2>
-        <p style="color:#475569;font-size:14px;">Reference ID: <strong>${record.refId}</strong></p>
-        <p style="color:#475569;font-size:13px;">Subject: ${record.subject}</p>
-        <p style="color:#64748b;font-size:12px;">Our team will respond shortly. Support: Smartadstech.digital@gmail.com | +916287554686</p>
-      </div>`,
-      text: `Support ticket ${record.refId} received: ${record.subject}`
+      channel: 'customer',
+      subject: `[FitLite.Pro Support] Ticket Received — ${entry.refId}`,
+      html: buildFitLiteEmailHtml({
+        badge: isGrievance ? 'GRIEVANCE ACKNOWLEDGED' : 'SUPPORT TICKET',
+        accent: '#0f172a',
+        title: 'We Have Received Your Request',
+        subtitle: isGrievance ? 'Your grievance has been logged under our 48-hour acknowledgement SLA.' : 'Our support team has received your enquiry and will respond shortly.',
+        codeLabel: 'REFERENCE ID',
+        codeBox: entry.refId,
+        details: [
+          ['Category', entry.category],
+          ['Subject', entry.subject || entry.category],
+          ['Restaurant', entry.restaurantName || entry.name],
+          ['Status', entry.status]
+        ]
+      }),
+      text: `Support ticket ${entry.refId} received: ${entry.subject || entry.category}`
     }).catch(() => {});
   }
+  const saAlertEmail = (process.env.SUPERADMIN_EMAIL || '').trim();
+  if (saAlertEmail && saAlertEmail.includes('@')) {
+    sendPlatformEmail({
+      to: saAlertEmail,
+      channel: 'partner',
+      subject: `[Admin Alert] New ${isGrievance ? 'Grievance' : 'Support'} ${entry.refId}`,
+      html: buildFitLiteEmailHtml({
+        badge: 'NEW SUPPORT / GRIEVANCE',
+        accent: '#ea580c',
+        title: `${entry.subject || entry.category} (${entry.refId})`,
+        subtitle: `Submitted by ${entry.name} (${entry.email}${entry.mobile ? ' • ' + entry.mobile : ''})`,
+        bodyHtml: escapeHtmlEmail(entry.message),
+        details: [
+          ['Reference ID', entry.refId],
+          ['Restaurant', entry.restaurantName || 'Public Web'],
+          ['Category', entry.category]
+        ]
+      }),
+      text: `New ${entry.refId} from ${entry.name}: ${entry.message}`
+    }).catch(() => {});
+  }
+  io.emit('support_ticket_updated', { type: 'public_support', refId: entry.refId });
   res.json({ ok: true, refId, entry });
+});
+
+function getCombinedSupportTickets(db) {
+  const base = Array.isArray(db.supportTickets) ? [...db.supportTickets] : [];
+  const pubItems = [...(db.supportSubmissions || []), ...(db.grievances || [])];
+  pubItems.forEach((p) => {
+    if (!base.some(t => t.id === p.refId)) {
+      base.push({
+        id: p.refId,
+        restId: 'PUBLIC',
+        restaurant: p.restaurantName || p.name || 'Public / Website',
+        mobile: p.mobile || '',
+        email: p.email || '',
+        subject: p.subject || p.category || 'Support Request',
+        category: p.category || 'General Enquiry',
+        priority: 'Normal',
+        status: (p.status === 'Closed' || p.status === 'Resolved') ? 'Closed' : 'Open',
+        time: p.createdAt ? new Date(p.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Just now',
+        createdAt: p.createdAt || new Date().toISOString(),
+        messages: [
+          { sender: 'Restaurant', text: p.message || '', time: p.createdAt ? new Date(p.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '' },
+          ...((p.timeline || []).map(tl => ({ sender: tl.actor || 'System', text: tl.note || tl.status, time: tl.time || '' })))
+        ]
+      });
+    }
+  });
+  return base.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
+
+// Authenticated Restaurant <-> Superadmin Support Tickets
+app.get('/api/support/tickets', authMiddleware, (req, res) => {
+  const db = readDb();
+  if (req.user.role === 'Superadmin') {
+    return res.json({ ok: true, tickets: getCombinedSupportTickets(db) });
+  }
+  const restTickets = (db.supportTickets || []).filter(t => t.restId === req.user.restId);
+  res.json({ ok: true, tickets: restTickets });
+});
+
+app.post('/api/support/tickets', authMiddleware, (req, res) => {
+  const b = req.body || {};
+  const subject = String(b.subject || '').trim();
+  const message = String(b.message || b.msg || '').trim();
+  if (!subject || !message) {
+    return res.status(400).json({ ok: false, error: 'Subject and message are required.' });
+  }
+  const db = readDb();
+  db.supportTickets = db.supportTickets || [];
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  const nowIso = new Date().toISOString();
+  const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  const id = 'TKT-' + (1001 + db.supportTickets.length + Math.floor(Math.random() * 90));
+  const ticket = {
+    id,
+    restId: req.user.restId || rest?.id || 'PLATFORM',
+    restaurant: String(b.restaurant || rest?.name || req.user.name || 'Restaurant').trim(),
+    mobile: String(b.mobile || rest?.mobile || req.user.mobile || '').trim(),
+    email: String(rest?.email || req.user.email || '').trim(),
+    subject,
+    category: String(b.category || 'Technical Issue').trim(),
+    priority: String(b.priority || 'Normal').trim(),
+    status: 'Open',
+    time: timeStr,
+    createdAt: nowIso,
+    messages: [{ sender: 'Restaurant', text: message, time: timeStr }]
+  };
+  db.supportTickets.unshift(ticket);
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: nowIso, actor: ticket.restaurant, action: `Raised Support Ticket ${ticket.id}: ${ticket.subject}` });
+  writeDb(db);
+  io.emit('support_ticket_updated', { action: 'created', ticket });
+
+  const ownerEmail = ticket.email;
+  if (ownerEmail && ownerEmail.includes('@')) {
+    sendPlatformEmail({
+      to: ownerEmail,
+      channel: 'partner',
+      subject: `[FitLite.Pro] Ticket ${ticket.id} Received — ${ticket.subject}`,
+      html: buildFitLiteEmailHtml({
+        badge: 'SUPPORT TICKET CREATED',
+        accent: '#ea580c',
+        title: `Ticket ${ticket.id} Logged`,
+        subtitle: `Hi ${ticket.restaurant}, our technical & billing team has received your ticket.`,
+        codeLabel: 'TICKET ID',
+        codeBox: ticket.id,
+        bodyHtml: escapeHtmlEmail(message),
+        details: [
+          ['Subject', ticket.subject],
+          ['Category', ticket.category],
+          ['Priority', ticket.priority],
+          ['Status', 'Open']
+        ]
+      }),
+      text: `Ticket ${ticket.id} received: ${ticket.subject}`
+    }).catch(() => {});
+  }
+  const saEmail = (process.env.SUPERADMIN_EMAIL || '').trim();
+  if (saEmail && saEmail.includes('@')) {
+    sendPlatformEmail({
+      to: saEmail,
+      channel: 'partner',
+      subject: `[Superadmin Alert] New Ticket ${ticket.id} from ${ticket.restaurant}`,
+      html: buildFitLiteEmailHtml({
+        badge: 'RESTAURANT TICKET',
+        accent: '#2563eb',
+        title: `${ticket.subject} (${ticket.id})`,
+        subtitle: `Raised by ${ticket.restaurant} (${ticket.restId}) • Priority: ${ticket.priority}`,
+        bodyHtml: escapeHtmlEmail(message),
+        details: [
+          ['Outlet', `${ticket.restaurant} (${ticket.restId})`],
+          ['Category', ticket.category],
+          ['Contact', `${ownerEmail || '—'} • ${ticket.mobile || '—'}`]
+        ]
+      }),
+      text: `New ticket ${ticket.id} from ${ticket.restaurant}: ${ticket.subject} - ${message}`
+    }).catch(() => {});
+  }
+  res.status(201).json({ ok: true, ticket });
+});
+
+app.post('/api/support/tickets/:id/reply', authMiddleware, (req, res) => {
+  const txt = String(req.body?.text || req.body?.message || '').trim();
+  if (!txt) return res.status(400).json({ ok: false, error: 'Reply message is required.' });
+  const db = readDb();
+  const tid = String(req.params.id || '').trim();
+  const ticket = (db.supportTickets || []).find(t => t.id === tid);
+  const isSa = req.user.role === 'Superadmin';
+  if (!ticket) {
+    // Also support replying to GRV-/SUP- public submissions
+    const pub = (db.grievances || []).find(g => g.refId === tid) || (db.supportSubmissions || []).find(s => s.refId === tid);
+    if (!pub) return res.status(404).json({ ok: false, error: 'Support ticket not found.' });
+    if (!isSa) return res.status(403).json({ ok: false, error: 'Forbidden' });
+    pub.updatedAt = new Date().toISOString();
+    if (!Array.isArray(pub.timeline)) pub.timeline = [];
+    pub.timeline.push({ time: pub.updatedAt, actor: 'Superadmin', status: pub.status, note: txt });
+    writeDb(db);
+    io.emit('support_ticket_updated', { action: 'replied', ticketId: tid });
+    if (pub.email && pub.email.includes('@')) {
+      sendPlatformEmail({
+        to: pub.email,
+        channel: 'customer',
+        subject: `[FitLite.Pro Support] Reply on ${tid}`,
+        html: buildFitLiteEmailHtml({
+          badge: 'SUPPORT REPLY',
+          accent: '#2563eb',
+          title: `Update on ${tid}`,
+          subtitle: 'Superadmin team replied to your support request:',
+          bodyHtml: escapeHtmlEmail(txt)
+        }),
+        text: `Reply on ${tid}: ${txt}`
+      }).catch(() => {});
+    }
+    return res.json({ ok: true, ticketId: tid });
+  }
+  if (!isSa && ticket.restId !== req.user.restId) {
+    return res.status(403).json({ ok: false, error: 'Cannot reply to another restaurant ticket.' });
+  }
+  const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  ticket.messages = ticket.messages || [];
+  ticket.messages.push({ sender: isSa ? 'Superadmin' : 'Restaurant', text: txt, time: timeStr });
+  if (isSa && ticket.status === 'Closed') ticket.status = 'Open';
+  ticket.updatedAt = new Date().toISOString();
+  writeDb(db);
+  io.emit('support_ticket_updated', { action: 'replied', ticket });
+
+  if (isSa && ticket.email && ticket.email.includes('@')) {
+    sendPlatformEmail({
+      to: ticket.email,
+      channel: 'partner',
+      subject: `[FitLite.Pro Support] Reply on Ticket ${ticket.id} — ${ticket.subject}`,
+      html: buildFitLiteEmailHtml({
+        badge: 'SUPPORT TEAM REPLY',
+        accent: '#10b981',
+        title: `New Reply on ${ticket.id}`,
+        subtitle: `Superadmin responded to "${ticket.subject}":`,
+        bodyHtml: escapeHtmlEmail(txt),
+        details: [
+          ['Ticket ID', ticket.id],
+          ['Status', ticket.status]
+        ]
+      }),
+      text: `Reply on ${ticket.id}: ${txt}`
+    }).catch(() => {});
+  }
+  res.json({ ok: true, ticket });
+});
+
+app.patch('/api/superadmin/tickets/:id/status', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  const tid = String(req.params.id || '').trim();
+  const nextStatus = req.body?.status === 'Closed' ? 'Closed' : 'Open';
+  const ticket = (db.supportTickets || []).find(t => t.id === tid);
+  if (!ticket) {
+    const pub = (db.grievances || []).find(g => g.refId === tid) || (db.supportSubmissions || []).find(s => s.refId === tid);
+    if (!pub) return res.status(404).json({ ok: false, error: 'Ticket not found.' });
+    pub.status = nextStatus === 'Closed' ? 'Resolved' : 'Open';
+    pub.updatedAt = new Date().toISOString();
+    writeDb(db);
+    io.emit('support_ticket_updated', { action: 'status', ticketId: tid, status: nextStatus });
+    return res.json({ ok: true, status: nextStatus });
+  }
+  ticket.status = nextStatus;
+  ticket.updatedAt = new Date().toISOString();
+  writeDb(db);
+  io.emit('support_ticket_updated', { action: 'status', ticket });
+  res.json({ ok: true, ticket });
 });
 
 app.get('/api/public/grievance/:refId', (req, res) => {
@@ -1778,18 +2073,30 @@ app.post('/api/superadmin/maintenance', authMiddleware, requireSuperadmin, (req,
   writeDb(db);
   io.emit('maintenance_updated', item);
   if (item.emailOwners) {
-    const ownerEmails = (db.restaurants || []).map(r => r.email).filter(e => e && e.includes('@'));
-    Promise.all(ownerEmails.map(to => sendPlatformEmail({
-      to,
-      subject: `[FitLite.Pro Alert] ${item.subject}`,
-      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px;">
-        <h3 style="margin:0 0 8px;color:#0f172a;">Scheduled Maintenance Alert</h3>
-        <p style="color:#475569;font-size:14px;"><strong>${item.subject}</strong></p>
-        <p style="color:#334155;font-size:13px;">Window: <strong>${item.startDate} ${item.startTime}</strong> to <strong>${item.endDate} ${item.endTime} (${item.timezone})</strong></p>
-        <p style="color:#64748b;font-size:12px;">Please settle open bills before the maintenance window. Support: Smartadstech.digital@gmail.com | +916287554686</p>
-      </div>`,
-      text: `${item.subject} — ${item.startDate} ${item.startTime} to ${item.endDate} ${item.endTime} (${item.timezone})`
-    }))).catch(() => {});
+    const ownerEmails = Array.from(new Set((db.restaurants || []).map(r => r.email).filter(e => e && e.includes('@'))));
+    (async () => {
+      for (const to of ownerEmails) {
+        await sendPlatformEmail({
+          to,
+          channel: 'partner',
+          subject: `[FitLite.Pro Alert] ${item.subject}`,
+          html: buildFitLiteEmailHtml({
+            badge: 'SCHEDULED MAINTENANCE',
+            accent: '#f59e0b',
+            title: item.subject,
+            subtitle: 'FitLite.Pro will undergo scheduled maintenance to improve stability and performance.',
+            details: [
+              ['Maintenance ID', item.id],
+              ['Starts', `${item.startDate} ${item.startTime} ${item.timezone}`],
+              ['Ends', `${item.endDate} ${item.endTime} ${item.timezone}`]
+            ],
+            footerNote: 'Please settle open tables/bills before the maintenance window begins.'
+          }),
+          text: `${item.subject} — ${item.startDate} ${item.startTime} to ${item.endDate} ${item.endTime} (${item.timezone})`
+        }).catch(() => {});
+        await new Promise(w => setTimeout(w, 250));
+      }
+    })();
   }
   res.status(201).json({ ok: true, item });
 });
@@ -1848,43 +2155,105 @@ function getMailTransporter(channel = 'partner', overridePort) {
   };
 }
 
-async function sendPlatformEmail({ to, subject, html, text, channel = 'partner' }) {
+function escapeHtmlEmail(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/\n/g, '<br/>');
+}
+
+function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#ea580c', title = '', subtitle = '', bodyHtml = '', codeLabel = '', codeBox = '', details = [], ctaText = '', ctaUrl = '', bannerCid = '', footerNote = '' }) {
+  const detailRows = Array.isArray(details) && details.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:16px 0;">
+        ${details.map(([k, v]) => `<tr><td style="padding:8px 14px;font-size:12px;color:#64748b;font-weight:600;border-bottom:1px solid #e2e8f0;width:38%;">${escapeHtmlEmail(k)}</td><td style="padding:8px 14px;font-size:13px;color:#0f172a;font-weight:700;border-bottom:1px solid #e2e8f0;">${escapeHtmlEmail(v)}</td></tr>`).join('')}
+      </table>`
+    : '';
+  const codeHtml = codeBox
+    ? `<div style="margin:18px 0;padding:16px;background:#fff7ed;border:1px dashed #fb923c;border-radius:12px;text-align:center;">
+        ${codeLabel ? `<div style="font-size:11px;color:#9a3412;font-weight:700;letter-spacing:1px;margin-bottom:4px;">${escapeHtmlEmail(codeLabel)}</div>` : ''}
+        <div style="font-size:24px;font-weight:800;letter-spacing:3px;color:#0f172a;font-family:monospace;">${escapeHtmlEmail(codeBox)}</div>
+      </div>`
+    : '';
+  const ctaHtml = (ctaText && ctaUrl)
+    ? `<div style="text-align:center;margin:22px 0 6px;">
+        <a href="${ctaUrl}" style="display:inline-block;background:${accent};color:#ffffff;text-decoration:none;font-weight:700;padding:12px 26px;border-radius:999px;font-size:13px;">${escapeHtmlEmail(ctaText)} &rarr;</a>
+      </div>`
+    : '';
+  const bannerHtml = bannerCid
+    ? `<tr><td style="padding:0;"><img src="cid:${bannerCid}" alt="${escapeHtmlEmail(title)}" style="width:100%;max-width:600px;display:block;border:0;" /></td></tr>`
+    : '';
+  return `<!DOCTYPE html><html><body style="margin:0;padding:16px;background:#f1f5f9;font-family:Inter,-apple-system,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
+      <tr><td style="background:#0f172a;padding:16px 24px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td style="color:#ffffff;font-size:16px;font-weight:800;letter-spacing:-0.3px;">FitLite.Pro</td>
+          <td align="right"><span style="display:inline-block;background:${accent};color:#ffffff;font-size:10px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:0.6px;">${escapeHtmlEmail(badge)}</span></td>
+        </tr></table>
+      </td></tr>
+      ${bannerHtml}
+      <tr><td style="padding:24px;">
+        ${title ? `<h2 style="margin:0 0 8px;color:#0f172a;font-size:20px;line-height:1.3;">${escapeHtmlEmail(title)}</h2>` : ''}
+        ${subtitle ? `<p style="margin:0 0 14px;color:#475569;font-size:14px;line-height:1.5;">${escapeHtmlEmail(subtitle)}</p>` : ''}
+        ${bodyHtml ? `<div style="color:#334155;font-size:14px;line-height:1.65;margin-bottom:14px;">${bodyHtml}</div>` : ''}
+        ${codeHtml}
+        ${detailRows}
+        ${ctaHtml}
+        ${footerNote ? `<p style="margin:14px 0 0;color:#b45309;font-size:12px;font-weight:600;">${escapeHtmlEmail(footerNote)}</p>` : ''}
+      </td></tr>
+      <tr><td style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;text-align:center;">
+        FitLite.Pro &bull; Powered by GetFood.store &bull; Support: Smartadstech.digital@gmail.com &bull; +916287554686
+      </td></tr>
+    </table>
+  </body></html>`;
+}
+
+async function sendPlatformEmail({ to, subject, html, text, channel = 'partner', attachments = [] }) {
   const mt = getMailTransporter(channel);
   if (!mt) return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
   const replyTo = channel === 'customer' ? (process.env.CUSTOMER_EMAIL || 'customer@getfood.store') : (process.env.PARTNER_EMAIL || 'patner@getfood.store');
-  const from = channel === 'customer'
-    ? `"FitLite.Pro" <${process.env.SMTP_CUSTOMER_USER || 'customer@getfood.store'}>`
-    : (process.env.SMTP_FROM || `"FitLite.Pro" <${mt.user}>`);
+  const envFrom = (process.env.SMTP_FROM || '').trim();
+  const from = (channel === 'partner' && envFrom && envFrom.toLowerCase().includes(mt.user.toLowerCase()))
+    ? envFrom
+    : `"FitLite.Pro" <${mt.user}>`;
+  const finalHtml = html || buildFitLiteEmailHtml({ badge: 'NOTIFICATION', title: subject, bodyHtml: escapeHtmlEmail(text || '') });
 
   if (mt.relay) {
-    try {
-      const relayRes = await fetch(process.env.SMTP_RELAY_URL.trim(), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-relay-secret': process.env.SMTP_RELAY_SECRET.trim()
-        },
-        body: JSON.stringify({ channel, to, subject, html, text, replyTo, from })
-      });
-      const relayData = await relayRes.json().catch(() => ({}));
-      if (!relayRes.ok || !relayData.ok) {
-        return { sent: false, reason: relayData.error || `Relay HTTP ${relayRes.status}` };
+    let lastReason = 'Relay failure';
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const relayRes = await fetch(process.env.SMTP_RELAY_URL.trim(), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-relay-secret': process.env.SMTP_RELAY_SECRET.trim()
+          },
+          body: JSON.stringify({ channel, to, subject, html: finalHtml, text, replyTo, from, ...(attachments.length ? { attachments } : {}) }),
+          signal: AbortSignal.timeout(15000)
+        });
+        const relayData = await relayRes.json().catch(() => ({}));
+        if (relayRes.ok && relayData.ok) {
+          return { sent: true, messageId: relayData.messageId, via: 'vercel-relay' };
+        }
+        lastReason = relayData.error || `Relay HTTP ${relayRes.status}`;
+      } catch (err) {
+        lastReason = `Relay error: ${err.message}`;
       }
-      return { sent: true, messageId: relayData.messageId, via: 'vercel-relay' };
-    } catch (err) {
-      return { sent: false, reason: `Relay error: ${err.message}` };
+      if (attempt < 2) await new Promise(w => setTimeout(w, 700));
     }
+    return { sent: false, reason: lastReason };
   }
 
+  const mailPayload = { from, replyTo, to, subject, html: finalHtml, text, ...(attachments.length ? { attachments } : {}) };
   try {
-    const info = await mt.transporter.sendMail({ from, replyTo, to, subject, html, text });
+    const info = await mt.transporter.sendMail(mailPayload);
     return { sent: true, messageId: info.messageId };
   } catch (err) {
-    // Fallback to STARTTLS port 587 if port 465 is blocked or times out
     if (mt.port === 465 && /timeout|ECONNREFUSED|ETIMEDOUT|ENETUNREACH/i.test(err.message || '')) {
       try {
         const mt587 = getMailTransporter(channel, 587);
-        const info = await mt587.transporter.sendMail({ from, replyTo, to, subject, html, text });
+        const info = await mt587.transporter.sendMail(mailPayload);
         return { sent: true, messageId: info.messageId };
       } catch (err587) {
         return { sent: false, reason: err587.message };
@@ -1963,33 +2332,69 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
   if (existingIdx >= 0) db.offers[existingIdx] = offerRecord;
   else db.offers.unshift(offerRecord);
 
-  // Build final email HTML with Festive Banner + Claim Offer CTA
-  const emailHtml = `
-    <div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">
-      ${bannerDataUrl ? `<img src="${bannerDataUrl}" alt="${title}" style="width:100%;display:block;" />` : ''}
-      <div style="padding:24px;">
-        <h2 style="margin:0 0 8px;color:#0f172a;font-size:20px;">${title}</h2>
-        <div style="color:#475569;font-size:14px;line-height:1.6;">${bodyHtml || `Unlock <strong>${planId}</strong> (${billingCycle}) with code <strong>${offerCode}</strong>.`}</div>
-        <div style="margin:20px 0;padding:14px;background:#fff7ed;border:1px dashed #fb923c;border-radius:10px;text-align:center;">
-          <div style="font-size:12px;color:#9a3412;font-weight:600;">USE OFFER CODE</div>
-          <div style="font-size:22px;font-weight:800;letter-spacing:2px;color:#0f172a;margin:4px 0;">${offerCode}</div>
-          ${validUntil ? `<div style="font-size:11px;color:#c2410c;">Valid until ${validUntil}</div>` : ''}
-        </div>
-        <div style="text-align:center;margin:24px 0 8px;">
-          <a href="${claimUrl}" style="display:inline-block;background:#ea580c;color:#ffffff;text-decoration:none;font-weight:700;padding:13px 28px;border-radius:999px;font-size:14px;">Claim Offer &amp; Activate ${planId} &rarr;</a>
-        </div>
-      </div>
-      <div style="padding:14px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;text-align:center;">
-        FitLite.Pro &bull; Support: Smartadstech.digital@gmail.com &bull; +916287554686
-      </div>
-    </div>`;
+  // Convert canvas data URL into Gmail/Outlook-compatible inline CID attachment
+  const attachments = [];
+  let bannerCid = '';
+  if (bannerDataUrl) {
+    const base64Match = bannerDataUrl.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (base64Match) {
+      bannerCid = 'fitlite-offer-banner';
+      attachments.push({
+        filename: `fitlite-offer.${base64Match[1] === 'jpeg' ? 'jpg' : 'png'}`,
+        content: base64Match[2],
+        encoding: 'base64',
+        cid: bannerCid,
+        contentType: `image/${base64Match[1]}`
+      });
+    }
+  }
+
+  const formattedBody = bodyHtml
+    ? (/<[a-z][\s\S]*>/i.test(bodyHtml) ? bodyHtml : escapeHtmlEmail(bodyHtml))
+    : `Unlock <strong>${planId}</strong> (${billingCycle}) with exclusive festive code <strong>${offerCode}</strong>.`;
+
+  const emailHtml = buildFitLiteEmailHtml({
+    badge: String(occasion || 'FESTIVE OFFER').toUpperCase(),
+    accent: '#ea580c',
+    bannerCid,
+    title,
+    subtitle: `${discountType === 'flat' ? 'FLAT ₹' + discountValue : discountValue + '%'} OFF on FitLite.Pro ${planId} (${billingCycle})`,
+    bodyHtml: formattedBody,
+    codeLabel: 'USE OFFER CODE AT CHECKOUT',
+    codeBox: offerCode,
+    details: [
+      ['Target Plan', `${planId} (${billingCycle})`],
+      ['Discount', discountType === 'flat' ? `₹${discountValue} OFF` : `${discountValue}% OFF`],
+      ...(validUntil ? [['Valid Until', validUntil]] : [])
+    ],
+    ctaText: `Claim Offer & Activate ${planId}`,
+    ctaUrl: claimUrl
+  });
 
   let sentCount = 0;
-  let smtpStatus = getMailTransporter() ? 'Sent' : 'Queued (Configure SMTP in .env)';
+  const failedRecipients = [];
   for (const email of recipients) {
-    const r = await sendPlatformEmail({ channel: 'customer', to: email, subject, html: emailHtml, text: `${title} - Code: ${offerCode} - Claim: ${claimUrl}` });
+    const r = await sendPlatformEmail({
+      channel: 'customer',
+      to: email,
+      subject,
+      html: emailHtml,
+      text: `${title} - Code: ${offerCode} - Claim: ${claimUrl}`,
+      attachments
+    });
     if (r.sent) sentCount++;
+    else failedRecipients.push({ email, reason: r.reason || 'Failed' });
+    if (recipients.length > 1) await new Promise(w => setTimeout(w, 250));
   }
+  const smtpStatus = !getMailTransporter('customer')
+    ? 'Queued (Configure SMTP in .env)'
+    : recipients.length === 0
+      ? 'No Target Emails Found'
+      : sentCount === recipients.length
+        ? `Sent (${sentCount}/${recipients.length})`
+        : sentCount > 0
+          ? `Partial (${sentCount}/${recipients.length})`
+          : `Failed (${failedRecipients[0]?.reason || 'SMTP Error'})`;
 
   db.emailCampaigns = db.emailCampaigns || [];
   const campaign = {
@@ -2006,6 +2411,8 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
     audience,
     recipientsCount: recipients.length,
     sentCount,
+    failedCount: failedRecipients.length,
+    failedRecipients,
     status: smtpStatus,
     sentAt: new Date().toISOString()
   };
@@ -2151,7 +2558,19 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     to: email,
     channel: 'customer',
     subject: 'FitLite.Pro — Password / MPIN Reset OTP',
-    html: `<div style="font-family:Inter,Arial,sans-serif;padding:20px;"><h3>FitLite.Pro Security OTP</h3><p>Your 6-digit verification code is <strong style="font-size:20px;letter-spacing:2px;">${otp}</strong>. Valid for 10 minutes.</p></div>`,
+    html: buildFitLiteEmailHtml({
+      badge: 'SECURITY OTP',
+      accent: '#ea580c',
+      title: 'Reset Your Password / MPIN',
+      subtitle: 'Use the 6-digit security OTP below to verify your identity and set a new password.',
+      codeLabel: 'PASSWORD RESET OTP',
+      codeBox: otp,
+      details: [
+        ['Account Email', email],
+        ['Valid For', '10 minutes']
+      ],
+      footerNote: 'If you did not request a password reset, please ignore this email.'
+    }),
     text: `Your FitLite.Pro reset OTP is ${otp} (valid 10 minutes).`
   });
   if (!sent.sent) {
@@ -2318,17 +2737,23 @@ app.post('/api/superadmin/restaurants/:id/regenerate-password', authMiddleware, 
     const appUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
     const mailRes = await sendPlatformEmail({
       to: targetEmail,
+      channel: 'partner',
       subject: `FitLite.Pro — Temporary Login Password for ${rest.name}`,
-      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
-        <h2 style="margin:0 0 8px;color:#0f172a;">Password Regenerated</h2>
-        <p style="color:#475569;font-size:14px;">Your temporary login password for <strong>${rest.name}</strong> has been regenerated by Superadmin.</p>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:16px 0;font-size:13px;line-height:1.8;">
-          <div>Portal URL: <a href="${appUrl}">${appUrl}</a></div>
-          <div>Login Email: <strong>${targetEmail}</strong></div>
-          <div>New Temporary Password: <strong style="font-size:15px;letter-spacing:1px;">${tempPassword}</strong></div>
-        </div>
-        <p style="color:#b45309;font-size:12px;font-weight:600;">You will be asked to create a new permanent password immediately after logging in.</p>
-      </div>`,
+      html: buildFitLiteEmailHtml({
+        badge: 'PASSWORD REGENERATED',
+        accent: '#f59e0b',
+        title: `New Temporary Password for ${rest.name}`,
+        subtitle: 'Your outlet login password was regenerated by Superadmin.',
+        codeLabel: 'TEMPORARY LOGIN PASSWORD',
+        codeBox: tempPassword,
+        details: [
+          ['Restaurant', `${rest.name} (${rest.id})`],
+          ['Login Email', targetEmail]
+        ],
+        ctaText: 'Login Now',
+        ctaUrl: appUrl,
+        footerNote: 'You will be prompted to set a new permanent password right after login.'
+      }),
       text: `Temporary password for ${rest.name}: ${tempPassword} (Login at ${appUrl})`
     });
     emailSent = !!mailRes.sent;

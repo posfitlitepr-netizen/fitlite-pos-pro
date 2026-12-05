@@ -9297,6 +9297,11 @@
         };
         _fitliteSocket.on('new_version_available', handleVerPush);
         _fitliteSocket.on('release_published', handleVerPush);
+        _fitliteSocket.on('support_ticket_updated', () => {
+          if (!state.authenticated) return;
+          if (typeof syncSupportTicketsFromBackend === 'function') syncSupportTicketsFromBackend(true);
+          else if (typeof hydrateFromBackend === 'function') hydrateFromBackend();
+        });
       } catch (e) {}
     }
 
@@ -9318,6 +9323,7 @@
           state.allRestaurants = [...state.restaurants];
           if (Array.isArray(data.paymentRequests)) state.paymentRequests = data.paymentRequests;
           if (Array.isArray(data.auditLogs)) state.saAuditLogs = data.auditLogs;
+          if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
           if (data.companyPayment) state.companyPayment = Object.assign({}, state.companyPayment, data.companyPayment);
           joinRestaurantSocketRoom();
@@ -9348,6 +9354,7 @@
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
           if (Array.isArray(data.paymentRequests)) state.paymentRequests = data.paymentRequests;
           if (Array.isArray(data.receipts)) state.receipts = data.receipts;
+          if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
           if (Array.isArray(rest.billHistory) && rest.billHistory.length) state.billHistory = rest.billHistory;
           if (rest.tables && Object.keys(rest.tables).length) state.tables = rest.tables;
           if (state.user) {
@@ -10436,7 +10443,37 @@
 
   
     // === RESTAURANT SUPPORT & SUPERADMIN SUPPORT + TEAM PERMISSIONS ===
-    function renderSupportView() {
+    let _lastSupportSyncAt = 0;
+    let _supportSyncPromise = null;
+
+    async function syncSupportTicketsFromBackend(force = false) {
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (!tok || window.__FITLITE_PREVIEW__) return;
+      if (_supportSyncPromise && !force) return _supportSyncPromise;
+      _lastSupportSyncAt = Date.now();
+      _supportSyncPromise = (async () => {
+        try {
+          const r = await fetch('/api/support/tickets', { headers: { Authorization: 'Bearer ' + tok } });
+          if (r.ok) {
+            const d = await r.json();
+            if (Array.isArray(d.tickets)) {
+              state.supportTickets = d.tickets;
+              if (typeof saveTempTestState === 'function') saveTempTestState();
+            }
+          }
+        } catch (e) {} finally {
+          _supportSyncPromise = null;
+          if (state.activeView === 'support') renderSupportView(true);
+          if (state.activeView === 'sa_support') renderSaSupportView(true);
+        }
+      })();
+      return _supportSyncPromise;
+    }
+
+    function renderSupportView(skipSync = false) {
+      if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 8000) {
+        syncSupportTicketsFromBackend(false);
+      }
       const hasPrio = hasPlanFeature('prioritySupport');
       const pb = document.getElementById('sup-priority-badge');
       if (pb) {
@@ -10493,16 +10530,44 @@
       }
     }
 
-    document.getElementById('btn-sup-submit-tkt')?.addEventListener('click', () => {
+    document.getElementById('btn-sup-submit-tkt')?.addEventListener('click', async () => {
       const subject = document.getElementById('sup-tkt-subject').value.trim();
       const cat = document.getElementById('sup-tkt-cat').value;
       const prio = document.getElementById('sup-tkt-prio').value;
       const msg = document.getElementById('sup-tkt-msg').value.trim();
       if (!subject || !msg) { showToast('Enter subject and message.'); return; }
-      const id = 'TKT-' + Math.floor(100 + Math.random() * 900);
+      const btn = document.getElementById('btn-sup-submit-tkt');
+      if (btn) btn.disabled = true;
+      const tok = localStorage.getItem('fitlite_token') || '';
+      let created = null;
+      try {
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const res = await fetch('/api/support/tickets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({
+              restaurant: state.profile.restaurantName || 'Restaurant',
+              mobile: state.user.mobile || '',
+              subject,
+              category: cat,
+              priority: prio,
+              message: msg
+            })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok || !d.ok) throw new Error(d.error || 'Failed to submit ticket');
+          created = d.ticket;
+        }
+      } catch (err) {
+        if (btn) btn.disabled = false;
+        showToast(err.message || 'Could not submit support ticket.', 'error');
+        return;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
       const t = nowTime();
-      state.supportTickets.unshift({
-        id,
+      const ticketObj = created || {
+        id: 'TKT-' + Math.floor(100 + Math.random() * 900),
         restaurant: state.profile.restaurantName || 'Restaurant',
         mobile: state.user.mobile || '',
         subject,
@@ -10511,29 +10576,52 @@
         status: 'Open',
         time: t,
         messages: [{ sender: 'Restaurant', text: msg, time: t }]
-      });
-      state.selectedTicketId = id;
+      };
+      if (!Array.isArray(state.supportTickets)) state.supportTickets = [];
+      if (!state.supportTickets.some(x => x.id === ticketObj.id)) {
+        state.supportTickets.unshift(ticketObj);
+      }
+      state.selectedTicketId = ticketObj.id;
       document.getElementById('sup-tkt-subject').value = '';
       document.getElementById('sup-tkt-msg').value = '';
-      renderSupportView();
-      showToast(`Ticket #${id} submitted!`, 'success');
+      saveTempTestState();
+      renderSupportView(true);
+      showToast(`Ticket #${ticketObj.id} submitted to Superadmin!`, 'success');
     });
 
     document.getElementById('sup-my-tickets')?.addEventListener('click', (e) => {
       const row = e.target.closest('.sup-tkt-row');
       if (!row) return;
       state.selectedTicketId = row.dataset.tktId;
-      renderSupportView();
+      renderSupportView(true);
     });
 
-    document.getElementById('sup-ticket-thread')?.addEventListener('click', (e) => {
+    document.getElementById('sup-ticket-thread')?.addEventListener('click', async (e) => {
       if (e.target.id !== 'btn-sup-send-reply') return;
       const inp = document.getElementById('sup-reply-in');
       const txt = inp?.value.trim();
       const cur = state.supportTickets.find(t => t.id === state.selectedTicketId);
       if (!txt || !cur) return;
-      cur.messages.push({ sender: 'Restaurant', text: txt, time: nowTime() });
-      renderSupportView();
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/reply`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ text: txt })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || 'Reply failed');
+          if (d.ticket) Object.assign(cur, d.ticket);
+        } catch (err) {
+          showToast(err.message || 'Reply failed', 'error');
+          return;
+        }
+      } else {
+        cur.messages.push({ sender: 'Restaurant', text: txt, time: nowTime() });
+      }
+      saveTempTestState();
+      renderSupportView(true);
     });
 
     const SA_SERVICE_LABELS = {
@@ -10546,7 +10634,10 @@
       sa_logs: 'Audit Logs'
     };
 
-    function renderSaSupportView() {
+    function renderSaSupportView(skipSync = false) {
+      if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 8000) {
+        syncSupportTicketsFromBackend(false);
+      }
       const filtered = state.saTicketFilter === 'ALL' ? state.supportTickets : state.supportTickets.filter(t => t.status === state.saTicketFilter);
       const listEl = document.getElementById('sa-ticket-list');
       if (!filtered.length) {
@@ -10639,21 +10730,49 @@
       renderSaSupportView();
     });
 
-    document.getElementById('sa-ticket-chat')?.addEventListener('click', (e) => {
+    document.getElementById('sa-ticket-chat')?.addEventListener('click', async (e) => {
       const cur = state.supportTickets.find(t => t.id === state.selectedTicketId);
       if (!cur) return;
+      const tok = localStorage.getItem('fitlite_token') || '';
       if (e.target.id === 'btn-sa-toggle-tkt-status') {
-        cur.status = cur.status === 'Closed' ? 'Open' : 'Closed';
-        renderSaSupportView();
+        const nextStatus = cur.status === 'Closed' ? 'Open' : 'Closed';
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          try {
+            const res = await fetch(`/api/superadmin/tickets/${encodeURIComponent(cur.id)}/status`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+              body: JSON.stringify({ status: nextStatus })
+            });
+            if (!res.ok) throw new Error('Status update failed');
+          } catch (err) { showToast(err.message || 'Failed to update status', 'error'); return; }
+        }
+        cur.status = nextStatus;
+        saveTempTestState();
+        renderSaSupportView(true);
         showToast(`Ticket #${cur.id} ${cur.status}`, 'success');
       } else if (e.target.id === 'btn-sa-tkt-reply') {
         const inp = document.getElementById('sa-tkt-reply-in');
         const txt = inp?.value.trim();
         if (!txt) return;
-        cur.messages.push({ sender: 'Superadmin', text: txt, time: nowTime() });
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          try {
+            const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/reply`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+              body: JSON.stringify({ text: txt })
+            });
+            const d = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(d.error || 'Failed to send reply');
+            if (d.ticket) Object.assign(cur, d.ticket);
+            else cur.messages.push({ sender: 'Superadmin', text: txt, time: nowTime() });
+          } catch (err) { showToast(err.message || 'Reply failed', 'error'); return; }
+        } else {
+          cur.messages.push({ sender: 'Superadmin', text: txt, time: nowTime() });
+        }
         if (cur.status === 'Closed') cur.status = 'Open';
-        renderSaSupportView();
-        showToast('Reply sent to restaurant!', 'success');
+        saveTempTestState();
+        renderSaSupportView(true);
+        showToast('Reply sent to restaurant (live + email)!', 'success');
       }
     });
 
@@ -13819,18 +13938,29 @@
       const bannerDataUrl = canvas ? canvas.toDataURL('image/png') : '';
 
       const payload = { title, subject, occasion, planId: pr.planId, billingCycle: pr.cycle, discountType: pr.discType, discountValue: pr.discVal, offerCode, validUntil, audience, customEmails, bodyHtml, bannerDataUrl };
+      const btn = document.getElementById('btn-em-send-campaign');
+      const origBtnHtml = btn ? btn.innerHTML : 'Send Offer Campaign & Activate Code';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending Emails...'; }
       let serverCampaign = null;
       try {
         const tok = localStorage.getItem('fitlite_token') || '';
-        if (tok) {
+        if (tok && !window.__FITLITE_PREVIEW__) {
           const r = await fetch('/api/superadmin/email-campaigns/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
             body: JSON.stringify(payload)
           });
-          if (r.ok) { const d = await r.json(); serverCampaign = d.campaign; }
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || 'Campaign send failed');
+          serverCampaign = d.campaign;
         }
-      } catch (e) {}
+      } catch (e) {
+        if (btn) { btn.disabled = false; btn.innerHTML = origBtnHtml; }
+        if (typeof showToast === 'function') showToast(e.message || 'Email campaign failed', 'error');
+        return;
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = origBtnHtml; if (window.lucide) lucide.createIcons(); }
+      }
 
       if (!Array.isArray(state.offers)) state.offers = [];
       if (!Array.isArray(state.emailCampaigns)) state.emailCampaigns = [];
@@ -13850,6 +13980,8 @@
       state.onlineOrderNotifs.unshift({
         id: 'off_' + Date.now(),
         type: 'OFFER',
+        title: title || 'Festive Offer',
+        desc: `Use code ${offerCode} for ${pr.discType === 'flat' ? '₹' + pr.discVal : pr.discVal + '%'} OFF on ${pr.planName} Plan!`,
         orderId: offerCode,
         customer: title,
         summary: `Use code ${offerCode} for ${pr.discType === 'flat' ? '₹' + pr.discVal : pr.discVal + '%'} OFF on ${pr.planName} Plan!`,
@@ -13858,7 +13990,15 @@
       });
       if (typeof saveTempTestState === 'function') saveTempTestState();
       renderSaEmailMarketingView();
-      if (typeof showToast === 'function') showToast(`Offer campaign "${offerCode}" sent & activated!`, 'success');
+      if (typeof showToast === 'function') {
+        if (serverCampaign) {
+          const sc = Number(serverCampaign.sentCount || 0);
+          const rc = Number(serverCampaign.recipientsCount || 0);
+          showToast(rc === 0 ? `Offer "${offerCode}" published, 0 matching emails in "${audience}"` : (sc > 0 ? `Offer "${offerCode}" sent to ${sc}/${rc} emails!` : `Offer published, SMTP send issue (${serverCampaign.status})`), sc > 0 ? 'success' : 'error');
+        } else {
+          showToast(`Offer campaign "${offerCode}" sent & activated!`, 'success');
+        }
+      }
     });
 
     // === CLAIM OFFER FLOW (Direct from Email Link ?claimOffer=CODE&plan=GROWTH&cycle=monthly) ===

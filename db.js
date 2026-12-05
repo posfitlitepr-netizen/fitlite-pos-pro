@@ -88,6 +88,7 @@ function createInitialData() {
     paymentRequests: [],
     receipts: [],
     notifications: [],
+    supportTickets: [],
     legalSettings: {
       brandName: 'FitLite.Pro',
       poweredBy: 'Powered by GetFood.store',
@@ -242,6 +243,7 @@ function normalizeSchema(parsed) {
   if (!Array.isArray(parsed.releases) || !parsed.releases.length) parsed.releases = createInitialData().releases;
   if (!Array.isArray(parsed.maintenanceSchedules)) parsed.maintenanceSchedules = [];
   if (!Array.isArray(parsed.supportSubmissions)) parsed.supportSubmissions = [];
+  if (!Array.isArray(parsed.supportTickets)) parsed.supportTickets = [];
   if (!Array.isArray(parsed.grievances)) parsed.grievances = [];
   if (!Array.isArray(parsed.paymentRequests)) parsed.paymentRequests = [];
   if (!Array.isArray(parsed.emailCampaigns)) parsed.emailCampaigns = [];
