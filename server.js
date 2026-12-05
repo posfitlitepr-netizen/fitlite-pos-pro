@@ -134,24 +134,15 @@ app.post('/api/auth/send-code', async (req, res) => {
   }
   const code = String(crypto.randomInt(100000, 999999));
   emailOtpStore.set(email, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
-  if (process.env.SMTP_HOST && process.env.SMTP_PASS) {
-    try {
-      const nodemailer = require('nodemailer');
-      const transporter = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: Number(process.env.SMTP_PORT || 587) === 465,
-        auth: { user: process.env.SMTP_USER || 'patner@getfood.store', pass: process.env.SMTP_PASS }
-      });
-      const fromAddr = String(SMTP_FROM).includes('<') ? SMTP_FROM : `"FitLite.Pro" <${SMTP_FROM}>`;
-      await transporter.sendMail({
-        from: fromAddr,
-        to: email,
-        subject: 'Your FitLite.pro Login Verification Code',
-        text: `Your 6-digit FitLite.pro verification code is: ${code}. Valid for 10 minutes.`
-      });
-    } catch (err) {
-      return res.status(500).json({ error: 'Failed to send verification email' });
+  if (getMailTransporter('partner')) {
+    const sent = await sendPlatformEmail({
+      to: email,
+      channel: 'partner',
+      subject: 'Your FitLite.pro Login Verification Code',
+      text: `Your 6-digit FitLite.pro verification code is: ${code}. Valid for 10 minutes.`
+    });
+    if (!sent.sent) {
+      return res.status(500).json({ error: `Failed to send verification email: ${sent.reason}` });
     }
   } else {
     console.log(`[FitLite Email OTP from ${SMTP_FROM}] ${email} -> ${code}`);
@@ -1751,17 +1742,26 @@ app.patch('/api/superadmin/maintenance/:id', authMiddleware, requireSuperadmin, 
 let _nodemailer = null;
 try { _nodemailer = require('nodemailer'); } catch (e) {}
 
-function getMailTransporter(channel = 'partner') {
+function getMailTransporter(channel = 'partner', overridePort) {
   if (!_nodemailer) return null;
   const host = process.env.SMTP_HOST || 'smtp.hostinger.com';
-  const port = Number(process.env.SMTP_PORT || 465);
+  const port = Number(overridePort || process.env.SMTP_PORT || 465);
   const isCust = channel === 'customer';
   const user = (isCust && process.env.SMTP_CUSTOMER_USER) ? process.env.SMTP_CUSTOMER_USER : (process.env.SMTP_USER || 'patner@getfood.store');
   const pass = (isCust && process.env.SMTP_CUSTOMER_PASS) ? process.env.SMTP_CUSTOMER_PASS : (process.env.SMTP_PASS || '');
   if (!user || !pass) return null;
   return {
     user,
-    transporter: _nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } })
+    port,
+    transporter: _nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: { user, pass },
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 12000
+    })
   };
 }
 
@@ -1776,6 +1776,16 @@ async function sendPlatformEmail({ to, subject, html, text, channel = 'partner' 
     const info = await mt.transporter.sendMail({ from, replyTo, to, subject, html, text });
     return { sent: true, messageId: info.messageId };
   } catch (err) {
+    // Fallback to STARTTLS port 587 if port 465 is blocked or times out
+    if (mt.port === 465 && /timeout|ECONNREFUSED|ETIMEDOUT|ENETUNREACH/i.test(err.message || '')) {
+      try {
+        const mt587 = getMailTransporter(channel, 587);
+        const info = await mt587.transporter.sendMail({ from, replyTo, to, subject, html, text });
+        return { sent: true, messageId: info.messageId };
+      } catch (err587) {
+        return { sent: false, reason: err587.message };
+      }
+    }
     return { sent: false, reason: err.message };
   }
 }
@@ -2041,7 +2051,10 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     text: `Your FitLite.Pro reset OTP is ${otp} (valid 10 minutes).`
   });
   if (!sent.sent) {
-    return res.status(503).json({ error: 'Email SMTP is not configured on the server yet. Set SMTP_USER and SMTP_PASS in .env.' });
+    const msg = sent.reason === 'SMTP_NOT_CONFIGURED'
+      ? 'Email SMTP is not configured on the server yet. Set SMTP_USER and SMTP_PASS in .env.'
+      : `Email delivery failed (${sent.reason}). Note: Free cloud tiers may block outbound SMTP ports 465/587.`;
+    return res.status(503).json({ error: msg });
   }
   res.json({ ok: true, message: 'OTP sent to your registered email.' });
 });
