@@ -1742,15 +1742,26 @@ app.patch('/api/superadmin/maintenance/:id', authMiddleware, requireSuperadmin, 
 let _nodemailer = null;
 try { _nodemailer = require('nodemailer'); } catch (e) {}
 
+function isSmtpRelayConfigured() {
+  return Boolean((process.env.SMTP_RELAY_URL || '').trim() && (process.env.SMTP_RELAY_SECRET || '').trim());
+}
+
 function getMailTransporter(channel = 'partner', overridePort) {
+  const isCust = channel === 'customer';
+  if (isSmtpRelayConfigured()) {
+    const user = isCust
+      ? (process.env.SMTP_CUSTOMER_USER || 'customer@getfood.store')
+      : (process.env.SMTP_USER || 'patner@getfood.store');
+    return { relay: true, user, port: 443, transporter: null };
+  }
   if (!_nodemailer) return null;
   const host = process.env.SMTP_HOST || 'smtp.hostinger.com';
   const port = Number(overridePort || process.env.SMTP_PORT || 465);
-  const isCust = channel === 'customer';
   const user = (isCust && process.env.SMTP_CUSTOMER_USER) ? process.env.SMTP_CUSTOMER_USER : (process.env.SMTP_USER || 'patner@getfood.store');
   const pass = (isCust && process.env.SMTP_CUSTOMER_PASS) ? process.env.SMTP_CUSTOMER_PASS : (process.env.SMTP_PASS || '');
   if (!user || !pass) return null;
   return {
+    relay: false,
     user,
     port,
     transporter: _nodemailer.createTransport({
@@ -1769,9 +1780,30 @@ async function sendPlatformEmail({ to, subject, html, text, channel = 'partner' 
   const mt = getMailTransporter(channel);
   if (!mt) return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
   const replyTo = channel === 'customer' ? (process.env.CUSTOMER_EMAIL || 'customer@getfood.store') : (process.env.PARTNER_EMAIL || 'patner@getfood.store');
-  const from = channel === 'customer' && process.env.SMTP_CUSTOMER_USER
-    ? `"FitLite.Pro" <${process.env.SMTP_CUSTOMER_USER}>`
+  const from = channel === 'customer'
+    ? `"FitLite.Pro" <${process.env.SMTP_CUSTOMER_USER || 'customer@getfood.store'}>`
     : (process.env.SMTP_FROM || `"FitLite.Pro" <${mt.user}>`);
+
+  if (mt.relay) {
+    try {
+      const relayRes = await fetch(process.env.SMTP_RELAY_URL.trim(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-relay-secret': process.env.SMTP_RELAY_SECRET.trim()
+        },
+        body: JSON.stringify({ channel, to, subject, html, text, replyTo, from })
+      });
+      const relayData = await relayRes.json().catch(() => ({}));
+      if (!relayRes.ok || !relayData.ok) {
+        return { sent: false, reason: relayData.error || `Relay HTTP ${relayRes.status}` };
+      }
+      return { sent: true, messageId: relayData.messageId, via: 'vercel-relay' };
+    } catch (err) {
+      return { sent: false, reason: `Relay error: ${err.message}` };
+    }
+  }
+
   try {
     const info = await mt.transporter.sendMail({ from, replyTo, to, subject, html, text });
     return { sent: true, messageId: info.messageId };
