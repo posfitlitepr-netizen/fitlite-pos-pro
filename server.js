@@ -415,9 +415,11 @@ app.post('/api/superadmin/payments/:id/approve', authMiddleware, requireSuperadm
   const db = readDb();
   const result = ent.approvePaymentRequest(db, req.params.id, req.body.note);
   if (!result.ok) return res.status(400).json(result);
-  writeDb(db);
   const reqObj = result.request;
   const rest = reqObj ? (db.restaurants || []).find(r => r.id === reqObj.restId) : null;
+  if (rest && rest.subscription?.planId) rest.plan = rest.subscription.planId;
+  writeDb(db);
+  if (rest) io.emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', source: 'payment_approved' });
   if (rest && rest.email && rest.email.includes('@')) {
     sendPlatformEmail({
       to: rest.email,
@@ -565,6 +567,19 @@ app.put('/api/superadmin/global-features', authMiddleware, requireSuperadmin, (r
   db.auditLogs.unshift({ time: new Date().toISOString(), actor: 'Superadmin', action: `Updated global features: ${JSON.stringify(db.globalFeatures)}` });
   writeDb(db);
   res.json({ ok: true, globalFeatures: db.globalFeatures });
+});
+
+app.put('/api/superadmin/company-payment', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  const b = req.body || {};
+  db.companyPayment = {
+    name: String(b.name || db.companyPayment?.name || 'FitLite.Pro').trim(),
+    upiId: String(b.upiId ?? db.companyPayment?.upiId ?? '').trim()
+  };
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: new Date().toISOString(), actor: req.user?.email || 'Superadmin', action: `Updated Company UPI (${db.companyPayment.upiId || 'Cleared'})` });
+  writeDb(db);
+  res.json({ ok: true, companyPayment: db.companyPayment });
 });
 
 
@@ -2865,18 +2880,35 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, (r
     rest.subscription.graceUntil = null;
   }
   if (b.activeVersion) rest.activeVersion = String(b.activeVersion).trim();
-  if (b.customLimits && typeof b.customLimits === 'object') rest.customLimits = b.customLimits;
+  if (b.customPrice !== undefined) rest.customPrice = Number(b.customPrice || 0);
+  if (b.visits !== undefined) {
+    const monthKey = new Date().toISOString().slice(0, 7);
+    rest.usage = rest.usage || { monthKey, completedVisits: 0, reservedVisits: 0 };
+    rest.usage.completedVisits = Number(b.visits || 0);
+  }
+  if (b.ownerMpin && /^\d{4,6}$/.test(String(b.ownerMpin).trim())) {
+    rest.ownerMpin = String(b.ownerMpin).trim();
+  }
+  if (b.customLimits && typeof b.customLimits === 'object') {
+    const cleanLimits = {};
+    for (const [k, v] of Object.entries(b.customLimits)) {
+      if (v === 'Unlimited' || v === Infinity) cleanLimits[k] = Infinity;
+      else if (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))) cleanLimits[k] = Number(v);
+    }
+    rest.customLimits = cleanLimits;
+  }
   if (b.overrides && typeof b.overrides === 'object') rest.overrides = b.overrides;
   if (b.restrictions && typeof b.restrictions === 'object') rest.restrictions = b.restrictions;
   const ownerStaff = (db.staff || []).find(s => s.restId === rest.id && s.role === 'Restaurant Owner');
   if (ownerStaff) {
     if (b.email !== undefined) ownerStaff.email = String(b.email).trim().toLowerCase();
     if (b.mobile !== undefined) ownerStaff.mobile = String(b.mobile).trim();
+    if (b.ownerMpin && /^\d{4,6}$/.test(String(b.ownerMpin).trim())) ownerStaff.mpin = String(b.ownerMpin).trim();
   }
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: new Date().toISOString(), action: `Updated outlet ${rest.name} (${rest.id}) -> ${rest.subscription?.planId || rest.plan || 'FREE'}`, actor: req.user?.email || 'Superadmin' });
   writeDb(db);
-  io.emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE' });
+  io.emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', source: 'superadmin_update' });
   res.json({ ok: true, restaurant: rest });
 });
 

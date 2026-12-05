@@ -2752,8 +2752,10 @@
                     <label class="block font-semibold text-gray-700 mb-1">Plan Tier</label>
                     <select id="sad-plan" class="w-full rounded-md border border-gray-300 px-2 py-1.5 font-semibold bg-white">
                       <option value="FREE">Free (₹0)</option>
-                      <option value="GROWTH">Growth (₹999)</option>
-                      <option value="PRO">Pro (₹2,499)</option>
+                      <option value="STARTER">Starter (₹199)</option>
+                      <option value="GROWTH">Growth (₹499)</option>
+                      <option value="PRO">Pro (₹999)</option>
+                      <option value="ENTERPRISE">Enterprise (₹2,499)</option>
                       <option value="CUSTOM">Custom Plan</option>
                     </select>
                   </div>
@@ -4919,9 +4921,12 @@
         </div>
       </div>
 
-      <div class="flex gap-2 pt-2">
+      <div class="flex flex-wrap gap-2 pt-2">
         <button id="btn-save-sa-manage" type="button" class="flex-1 spring-btn bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-md text-xs">
           Save Profile &amp; Subscription Changes
+        </button>
+        <button id="btn-sam-open-detail" type="button" class="px-3 py-2.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs">
+          Full Profile &rarr;
         </button>
       </div>
     </div>
@@ -5963,7 +5968,12 @@
     };
 
     function getActivePlanObj() {
-      return state.plansCatalog.find(p => p.id === state.subscription.planId) || state.plansCatalog[0];
+      const pid = String(state.subscription?.planId || 'FREE').toUpperCase();
+      if (pid === 'CUSTOM') {
+        const entBase = state.plansCatalog.find(p => p.id === 'ENTERPRISE') || state.plansCatalog[state.plansCatalog.length - 1];
+        return { ...entBase, id: 'CUSTOM', name: 'Custom Plan' };
+      }
+      return state.plansCatalog.find(p => p.id === pid) || state.plansCatalog[0];
     }
 
     function getEffectiveLimit(resource) {
@@ -6963,158 +6973,6 @@
       `;
     }
 
-    function renderStaffView() {
-      applyViewFeatureLock("view-staff", "staffManagement", true);
-      const isEmployeeOnly = state.user.role === 'Staff' || state.user.role === 'Waiter';
-      if (isEmployeeOnly) state.staffTab = 'kiosk';
-      const isKiosk = isEmployeeOnly || state.staffTab === 'kiosk';
-      document.getElementById('staff-kiosk-panel')?.classList.toggle('hidden', !isKiosk);
-      document.getElementById('staff-admin-panel')?.classList.toggle('hidden', isKiosk);
-      const _tb = document.getElementById('btn-toggle-kiosk-drawer');
-      if (_tb) { _tb.classList.toggle('hidden', isEmployeeOnly); _tb.textContent = isKiosk ? '← Back to Team & Payroll' : 'Open Clock-In Kiosk'; }
-      const _mt = document.getElementById('staff-mode-title');
-      if (_mt) _mt.textContent = isKiosk ? 'Staff MPIN Attendance & Leave Kiosk' : 'Team, Attendance, Payroll & Permissions';
-
-      renderKioskPanel();
-      const total = state.staff.length;
-      const onDuty = state.staff.filter(x => x.onDuty).length;
-      let payrollSum = 0;
-      state.staff.forEach(x => { payrollSum += Math.round((x.salary / 30) * x.daysPresent); });
-
-      document.getElementById('staff-kpi-total').textContent = total;
-      document.getElementById('staff-kpi-onduty').textContent = onDuty;
-      document.getElementById('staff-kpi-payroll').textContent = `₹${payrollSum.toLocaleString('en-IN')}`;
-
-      if (state.selectedStaffIdx >= state.staff.length) state.selectedStaffIdx = 0;
-      const listEl = document.getElementById('staff-list');
-      if (!state.staff.length) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No staff added yet. Click + Add Staff above.</p>';
-      } else {
-        listEl.innerHTML = state.staff.map((st, idx) => {
-          const sel = idx === state.selectedStaffIdx;
-          const isHold = st.status === 'On Hold';
-          return `
-            <button type="button" data-sel-idx="${idx}" class="st-select-row w-full text-left p-2.5 rounded-lg border flex items-center justify-between gap-2 transition ${sel ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900'}">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-2 h-2 rounded-full shrink-0 ${isHold ? 'bg-rose-500' : st.onDuty ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
-                <div class="min-w-0">
-                  <p class="text-xs font-bold truncate">${st.name}</p>
-                  <p class="text-[10px] ${sel ? 'text-slate-300' : 'text-slate-500'} truncate">${st.role} • +91 ${st.mobile}</p>
-                </div>
-              </div>
-              <div class="text-right shrink-0">
-                <span class="text-[11px] font-bold">₹${(st.salary || 0).toLocaleString('en-IN')}</span>
-                <span class="block text-[10px] ${sel ? 'text-slate-300' : 'text-slate-400'}">${isHold ? 'On Hold' : st.onDuty ? 'On Duty' : 'Off Duty'}</span>
-              </div>
-            </button>
-          `;
-        }).join('');
-      }
-
-      const permLabels = {
-        counter: 'Counter POS',
-        menu: 'Menu & Pricing',
-        customer: 'Table QRs',
-        online_orders: 'Online Orders',
-        online_store: 'Online Store',
-        history: 'Bill History',
-        staff: 'Staff & Payroll',
-        plans: 'Plans & Billing',
-        auth: 'Settings & MPIN'
-      };
-
-      const detailEl = document.getElementById('staff-detail-panel');
-      const selSt = state.staff[state.selectedStaffIdx];
-      if (!selSt) {
-        detailEl.innerHTML = '<p class="text-xs text-slate-400 py-8 text-center">Select a staff member on the left to manage attendance, salary &amp; permissions.</p>';
-      } else {
-        const earned = Math.round((selSt.salary / 30) * selSt.daysPresent);
-        const isHold = selSt.status === 'On Hold';
-        const perms = selSt.customPerms || (selSt.customPerms = { ...(state.rolePermissions[selSt.role] || {}) });
-        const idx = state.selectedStaffIdx;
-        detailEl.innerHTML = `
-          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <h3 class="text-base font-bold text-slate-900">${selSt.name}</h3>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${selSt.role}</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded ${isHold ? 'bg-rose-100 text-rose-800' : 'bg-emerald-50 text-emerald-700'}">${selSt.status}</span>
-              </div>
-              <p class="text-xs text-slate-500 mt-1">+91 ${selSt.mobile} • In: <strong>${selSt.inTime}</strong> • Out: <strong>${selSt.outTime}</strong> • Present: <strong>${selSt.daysPresent}/30</strong></p>
-            </div>
-            <div class="text-right">
-              <p class="text-sm font-extrabold text-slate-900">₹${earned.toLocaleString('en-IN')}</p>
-              <p class="text-[10px] text-slate-500">Earned of ₹${selSt.salary.toLocaleString('en-IN')}/mo</p>
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">2. Quick Actions</p>
-            <div class="flex flex-wrap gap-2">
-              <button data-idx="${idx}" class="st-punch-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${selSt.onDuty ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-600 text-white'}">${selSt.onDuty ? 'Clock Out' : 'Clock In'}</button>
-              <button data-idx="${idx}" class="st-leave-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Mark Leave</button>
-              <button data-idx="${idx}" class="st-hold-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${isHold ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}">${isHold ? 'Activate Account' : 'Hold Account'}</button>
-              <button data-idx="${idx}" class="st-reset-mpin-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50">Reset MPIN</button>
-              <button data-idx="${idx}" class="st-del-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Remove</button>
-            </div>
-          </div>
-
-          <div class="space-y-2 pt-2 border-t border-slate-200">
-            <div class="flex items-center justify-between">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">3. Tool Permissions for ${selSt.name}</p>
-              <span class="text-[10px] text-slate-400">Click to allow or block</span>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              ${Object.entries(permLabels).map(([k, lbl]) => {
-                const on = !!perms[k];
-                return `
-                  <button type="button" data-idx="${idx}" data-perm="${k}" class="st-perm-toggle px-3 py-2 rounded-lg border text-xs font-semibold flex items-center justify-between transition ${on ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                    <span>${lbl}</span>
-                    <span class="text-[10px] ${on ? 'text-emerald-300' : 'text-slate-400'}">${on ? 'ON' : 'OFF'}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `;
-      }
-
-      const pendingLeaves = state.leaveRequests.filter(l => l.status === 'Pending').length;
-      document.getElementById('leave-req-badge').textContent = `${pendingLeaves} Pending`;
-      const lrEl = document.getElementById('leave-requests-list');
-      if (state.leaveRequests.length === 0) {
-        lrEl.innerHTML = `<p class="text-xs text-gray-400">No leave requests.</p>`;
-      } else {
-        lrEl.innerHTML = state.leaveRequests.map((lr, idx) => `
-          <div class="p-2.5 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
-            <div>
-              <p class="text-xs font-bold text-gray-900">${lr.name} <span class="font-normal text-gray-500">(${lr.role})</span></p>
-              <p class="text-[11px] text-gray-500">${lr.date} • ${lr.reason} • <strong class="${lr.status === 'Approved' ? 'text-emerald-700' : lr.status === 'Rejected' ? 'text-rose-700' : 'text-amber-700'}">${lr.status}</strong></p>
-            </div>
-            ${lr.status === 'Pending' ? `
-              <div class="flex gap-1">
-                <button data-idx="${idx}" data-act="Approved" class="lr-act-btn px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-semibold">Approve</button>
-                <button data-idx="${idx}" data-act="Rejected" class="lr-act-btn px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold">Reject</button>
-              </div>
-            ` : ''}
-          </div>
-        `).join('');
-      }
-
-      document.getElementById('role-permissions-list').innerHTML = Object.entries(state.rolePermissions).filter(([role]) => role !== 'Superadmin').map(([role, perms]) => `
-        <div class="p-3 rounded-xl bg-white/75 border border-slate-200/80 space-y-2">
-          <p class="text-xs font-bold text-slate-900">${role}</p>
-          <div class="flex flex-wrap gap-1.5">
-            ${Object.entries(permLabels).map(([k, lbl]) => `
-              <button data-role="${role}" data-perm="${k}" class="perm-toggle-btn px-2 py-1 rounded-md text-[11px] font-semibold border transition ${perms[k] ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-500 border-slate-200'}">
-                ${perms[k] ? '✓ ' : ''}${lbl}
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      `).join('');
-    }
-
     function applySidebarPermissions() {
       const perms = state.rolePermissions[state.user.role] || state.rolePermissions['Restaurant Owner'];
       const waGlobalOn = !!state.globalFeatures.whatsappAutomation;
@@ -7804,16 +7662,20 @@
 
     // Auth Gate Tabs & Login / Signup / QR Link
     function switchGateTab(tab) {
-      document.getElementById('gate-login-box').classList.toggle('hidden', tab !== 'login');
-      document.getElementById('gate-signup-box').classList.toggle('hidden', tab !== 'signup');
-      document.getElementById('gate-qr-box').classList.toggle('hidden', tab !== 'qr');
+      document.getElementById('gate-login-box')?.classList.toggle('hidden', tab !== 'login');
+      document.getElementById('gate-signup-box')?.classList.toggle('hidden', tab !== 'signup');
+      document.getElementById('gate-qr-box')?.classList.toggle('hidden', tab !== 'qr');
       ['login', 'signup', 'qr'].forEach(t => {
-        document.getElementById(`gate-tab-${t}`).className = t === tab
-          ? 'px-2.5 py-1 rounded bg-white text-gray-900 shadow-sm'
-          : 'px-2.5 py-1 rounded text-gray-500';
+        const el = document.getElementById(`gate-tab-${t}`);
+        if (el) {
+          el.className = t === tab
+            ? 'px-2.5 py-1 rounded bg-white text-gray-900 shadow-sm'
+            : 'px-2.5 py-1 rounded text-gray-500';
+        }
       });
       if (tab === 'qr') {
-        document.getElementById('gate-link-qr-svg').innerHTML = generateQrSvg('fitlite-pos-web-link-' + Date.now().toString().slice(-4));
+        const qrEl = document.getElementById('gate-link-qr-svg');
+        if (qrEl) qrEl.innerHTML = generateQrSvg('fitlite-pos-web-link-' + Date.now().toString().slice(-4));
       }
     }
     document.getElementById('gate-tab-login')?.addEventListener('click', () => switchGateTab('login'));
@@ -8147,7 +8009,7 @@
       document.getElementById('manual-pay-modal').classList.remove('flex');
     });
 
-    document.getElementById('btn-mp-submit')?.addEventListener('click', () => {
+    document.getElementById('btn-mp-submit')?.addEventListener('click', async () => {
       const utr = (document.getElementById('mp-utr-input').value || '').trim().toUpperCase();
       if (utr.length < 6) {
         showToast('Enter a valid UTR / Transaction Reference (min 6 chars).');
@@ -8157,21 +8019,47 @@
         showToast('Duplicate UTR! This transaction reference was already submitted.');
         return;
       }
-      const tgt = state.pendingPaymentTarget;
-      state.paymentRequests.unshift({
-        id: 'PAYREQ-' + (1001 + state.paymentRequests.length),
-        restId: 'FL-101',
-        restName: state.profile.restaurantName,
-        type: tgt.type,
-        targetId: tgt.targetId,
-        cycle: tgt.cycle,
-        amount: tgt.amount,
-        utr,
-        status: 'Pending Verification',
-        time: nowTime()
-      });
+      const tgt = state.pendingPaymentTarget || {};
+      const tok = localStorage.getItem('fitlite_token') || '';
+      const targetId = tgt.targetId || tgt.planId || state.selectedUpgradePlan || 'STARTER';
+      const payload = {
+        type: tgt.type || 'PLAN',
+        targetId,
+        cycle: tgt.cycle || state.billingCycleView || 'monthly',
+        billingCycle: tgt.cycle || state.billingCycleView || 'monthly',
+        amount: Number(tgt.amount || 0),
+        utr
+      };
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          const r = await fetch('/api/subscriptions/pay', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify(payload)
+          });
+          const d = await r.json();
+          if (!r.ok || !d.ok) {
+            showToast(d.error || 'Payment submission failed.', 'error');
+            return;
+          }
+          if (d.request) state.paymentRequests.unshift(d.request);
+        } catch (err) {
+          showToast('Network error submitting payment.', 'error');
+          return;
+        }
+      } else {
+        state.paymentRequests.unshift({
+          id: 'PAYREQ-' + (1001 + state.paymentRequests.length),
+          restId: state.user?.restId || state.user?.restaurantId || 'FL-101',
+          restName: state.profile.restaurantName,
+          ...payload,
+          status: 'Pending Verification',
+          time: nowTime()
+        });
+      }
       document.getElementById('manual-pay-modal').classList.add('hidden');
       document.getElementById('manual-pay-modal').classList.remove('flex');
+      if (typeof hydrateFromBackend === 'function') await hydrateFromBackend();
       renderPlansView();
       showToast('Payment submitted (Pending Verification)! Super Admin will approve after verifying UTR.', 'success');
     });
@@ -8659,19 +8547,37 @@
     function inspectRestaurantPos(restId) {
       const r = (state.restaurants || []).find(x => x.id === restId);
       if (!r) return;
+      state.saSelectedRestId = r.id;
       state.saInspecting = true;
-      state.profile.restaurantName = r.name;
+      state.profile.restaurantName = r.name || 'Restaurant';
       state.profile.gstin = r.gstin || '';
       state.profile.upiId = r.upiId || '';
       state.profile.address = r.address || r.city || '';
-      state.subscription.planId = r.plan || 'FREE';
-      state.user = { name: r.name + ' (Inspect)', mobile: r.mobile, role: 'Restaurant Owner' };
+      state.profile.mobile = r.mobile || '';
+      const nextPlan = String(r.subscription?.planId || r.plan || 'FREE').toUpperCase();
+      state.subscription = Object.assign({}, state.subscription || {}, {
+        planId: nextPlan,
+        status: r.subscription?.status || 'ACTIVE',
+        monthlyVisits: r.usage?.completedVisits ?? r.visits ?? 0
+      });
+      state.overrides = r.overrides && typeof r.overrides === 'object' ? { ...r.overrides } : {};
+      state.restrictions = r.restrictions && typeof r.restrictions === 'object' ? { ...r.restrictions } : {};
+      state.customLimits = r.customLimits && typeof r.customLimits === 'object' ? { ...r.customLimits } : {};
+      state.user = { name: r.name + ' (Inspect)', mobile: r.mobile, role: 'Restaurant Owner', restId: r.id, restaurantId: r.id };
       switchView('counter');
+      if (typeof showToast === 'function') showToast('Inspecting Live POS: ' + r.name + ' (' + nextPlan + ')', 'info');
     }
 
     document.getElementById('btn-sam-gen-mpin')?.addEventListener('click', () => {
       const inp = document.getElementById('sam-mpin');
       if (inp) inp.value = generateRandomMpin(6);
+    });
+
+    document.getElementById('btn-sam-open-detail')?.addEventListener('click', () => {
+      if (editingSaRestId) state.saSelectedRestId = editingSaRestId;
+      const modal = document.getElementById('sa-manage-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); modal.style.display = 'none'; }
+      switchView('sa_rest_detail');
     });
 
     document.getElementById('btn-close-sa-manage')?.addEventListener('click', () => {
@@ -8686,44 +8592,128 @@
       }
     });
 
-    document.getElementById('btn-save-sa-manage')?.addEventListener('click', () => {
+    document.getElementById('btn-save-sa-manage')?.addEventListener('click', async () => {
       const r = (state.restaurants || []).find(x => x.id === editingSaRestId);
       if (!r) return;
-      r.id = document.getElementById('sam-id')?.value.trim() || r.id;
-      r.name = document.getElementById('sam-name')?.value.trim() || r.name;
-      r.mobile = document.getElementById('sam-mobile')?.value.trim() || r.mobile;
-      r.email = document.getElementById('sam-email')?.value.trim() || '';
-      r.gstin = document.getElementById('sam-gstin')?.value.trim() || '';
-      r.upiId = document.getElementById('sam-upi')?.value.trim() || '';
-      r.address = document.getElementById('sam-address')?.value.trim() || '';
+      const nextName = document.getElementById('sam-name')?.value.trim() || r.name;
+      const nextMobile = document.getElementById('sam-mobile')?.value.trim() || r.mobile;
+      const nextEmail = document.getElementById('sam-email')?.value.trim() || '';
+      const nextGstin = document.getElementById('sam-gstin')?.value.trim() || '';
+      const nextUpi = document.getElementById('sam-upi')?.value.trim() || '';
+      const nextAddress = document.getElementById('sam-address')?.value.trim() || '';
       const newMpin = (document.getElementById('sam-mpin')?.value.trim() || '').replace(/\D/g, '');
-      if (/^\d{4,6}$/.test(newMpin)) {
-        r.ownerMpin = newMpin;
-        if (Array.isArray(r.staff) && r.staff[0]) r.staff[0].mpin = newMpin;
-        if (Array.isArray(state.staff)) {
-          const st = state.staff.find(s => s.restId === r.id || s.mobile === r.mobile);
-          if (st) st.mpin = newMpin;
+      const nextPlan = String(document.getElementById('sam-plan')?.value || r.plan || 'FREE').toUpperCase();
+      const nextCustomPrice = Number(getPlanFromCatalog(nextPlan).price || 0);
+      const nextStatus = document.getElementById('sam-status')?.value || 'Active';
+      const nextKyc = document.getElementById('sam-kyc')?.value || 'Pending';
+      const nextVisits = Number(document.getElementById('sam-visits')?.value || 0);
+
+      const payload = {
+        name: nextName,
+        mobile: nextMobile,
+        email: nextEmail,
+        gstin: nextGstin,
+        upiId: nextUpi,
+        address: nextAddress,
+        plan: nextPlan,
+        customPrice: nextCustomPrice,
+        status: nextStatus,
+        kyc: nextKyc,
+        visits: nextVisits,
+        ...(/^\d{4,6}$/.test(newMpin) ? { ownerMpin: newMpin } : {})
+      };
+
+      const btn = document.getElementById('btn-save-sa-manage');
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving to Server...'; }
+      try {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const res = await fetch('/api/superadmin/restaurants/' + encodeURIComponent(r.id), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify(payload)
+          });
+          const saved = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(saved.error || 'Failed to save outlet on server');
+          if (saved.restaurant) {
+            Object.assign(r, saved.restaurant, {
+              plan: saved.restaurant.subscription?.planId || saved.restaurant.plan || nextPlan,
+              kyc: saved.restaurant.kycStatus || nextKyc,
+              visits: saved.restaurant.usage?.completedVisits ?? nextVisits
+            });
+          }
         }
+        r.name = nextName;
+        r.mobile = nextMobile;
+        r.email = nextEmail;
+        r.gstin = nextGstin;
+        r.upiId = nextUpi;
+        r.address = nextAddress;
+        if (/^\d{4,6}$/.test(newMpin)) {
+          r.ownerMpin = newMpin;
+          if (Array.isArray(r.staff) && r.staff[0]) r.staff[0].mpin = newMpin;
+          if (Array.isArray(state.staff)) {
+            const st = state.staff.find(s => s.restId === r.id || s.mobile === r.mobile);
+            if (st) st.mpin = newMpin;
+          }
+        }
+        r.plan = nextPlan;
+        r.subscription = Object.assign({}, r.subscription || {}, {
+          planId: nextPlan,
+          status: 'ACTIVE',
+          expiresAt: nextPlan === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString()
+        });
+        r.customPrice = nextCustomPrice;
+        r.status = nextStatus;
+        r.kyc = nextKyc;
+        r.kycStatus = nextKyc;
+        r.visits = nextVisits;
+        state.saSelectedRestId = r.id;
+        if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: `Updated outlet ${r.name} (${r.id}) · Plan: ${r.plan}`, actor: 'Superadmin' });
+        saveTempTestState();
+        const modal = document.getElementById('sa-manage-modal');
+        if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); modal.style.display = 'none'; }
+        renderSaOutletsWireframe();
+        renderSuperadminView();
+        renderSaPlansWireframe();
+        if (typeof renderSaDetailView === 'function' && state.activeView === 'sa_rest_detail') renderSaDetailView();
+        if (typeof showToast === 'function') showToast(`Saved ${r.name} — Plan: ${r.plan} synced live!`, 'success');
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Failed to save changes', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save Profile & Subscription Changes'; }
       }
-      r.plan = document.getElementById('sam-plan')?.value || r.plan;
-      r.customPrice = Number(getPlanFromCatalog(r.plan).price || 0);
-      r.status = document.getElementById('sam-status')?.value || 'Active';
-      r.kyc = document.getElementById('sam-kyc')?.value || 'Pending';
-      r.kycStatus = r.kyc;
-      r.visits = Number(document.getElementById('sam-visits')?.value || 0);
-      state.saSelectedRestId = r.id;
-      if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: `Updated outlet ${r.name} (${r.id}) · Plan: ${r.plan}`, actor: 'Superadmin' });
-      saveTempTestState();
-      const modal = document.getElementById('sa-manage-modal');
-      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); modal.style.display = 'none'; }
-      renderSaOutletsWireframe();
-      renderSuperadminView();
-      renderSaPlansWireframe();
-      if (typeof showToast === 'function') showToast(`Updated ${r.name}`, 'success');
     });
 
     function renderSaRestaurantsView() {
       renderSaOutletsWireframe();
+    }
+
+    function renderSaDetailFeaturesGrid(planId, restObj) {
+      const grid = document.getElementById('sad-features-grid');
+      if (!grid) return;
+      const effectiveKey = String(planId || 'FREE').toUpperCase();
+      const planObj = effectiveKey === 'CUSTOM'
+        ? (typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog('ENTERPRISE') : { features: {} })
+        : (typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog(effectiveKey) : { features: {} });
+      const tools = [
+        { key: 'counterPos', label: 'Counter POS & Billing' },
+        { key: 'staticTableQr', label: 'Table QR Ordering' },
+        { key: 'onlineOrdering', label: 'Online Store & Orders' },
+        { key: 'billHistory', label: 'Bill History & Tax' },
+        { key: 'staffManagement', label: 'Staff & Payroll' },
+        { key: 'csvExport', label: 'CSV / Tally Export' }
+      ];
+      grid.innerHTML = tools.map(t => {
+        const planDef = !!(planObj.features && planObj.features[t.key]);
+        const enabled = restObj
+          ? (restObj.restrictions?.[t.key] ? false : (restObj.overrides?.[t.key] ? true : planDef))
+          : planDef;
+        return `<label class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-white text-xs cursor-pointer">
+          <span class="font-semibold text-slate-800">${t.label}</span>
+          <input type="checkbox" class="sad-feat-chk rounded border-slate-300" data-feat="${t.key}" data-plandef="${planDef ? '1' : '0'}" ${enabled ? 'checked' : ''} />
+        </label>`;
+      }).join('');
     }
 
     function renderSaDetailView() {
@@ -8735,6 +8725,7 @@
       state.saSelectedRestId = r.id;
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v ?? ''; };
+      const curPlan = String(r.subscription?.planId || r.plan || 'FREE').toUpperCase();
 
       setTxt('sad-hdr-id', r.id);
       setTxt('sad-hdr-name', r.name || 'Restaurant');
@@ -8745,41 +8736,38 @@
       setVal('sad-gstin', r.gstin || '');
       setVal('sad-upi', r.upiId || '');
       setVal('sad-address', r.address || r.city || '');
-      setVal('sad-kyc', r.kyc || 'Pending');
+      setVal('sad-kyc', r.kyc || r.kycStatus || 'Pending');
       setVal('sad-status', r.status || 'Active');
-      setVal('sad-plan', r.plan || 'FREE');
-      const planObj = typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog(r.plan || 'FREE') : { price: 0, limits: {}, features: {} };
+      setVal('sad-plan', curPlan);
+      const planObj = curPlan === 'CUSTOM'
+        ? getPlanFromCatalog('ENTERPRISE')
+        : (typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog(curPlan) : { price: 0, limits: {}, features: {} });
       setVal('sad-custom-price', r.customPrice ?? planObj.price ?? 0);
       setVal('sad-billing-type', r.billingType || 'Prepaid');
-      setVal('sad-pay-status', r.payStatus || (r.plan === 'FREE' ? 'Free' : 'Paid'));
-      setVal('sad-due-amt', r.dueAmt ?? 0);
-      setVal('sad-visits', r.visits ?? r.monthlyVisitsUsed ?? 0);
+      setVal('sad-pay-status', r.payStatus || (curPlan === 'FREE' ? 'Free' : 'Paid'));
+      setVal('sad-due-amt', r.dueAmt ?? r.dueAmount ?? 0);
+      setVal('sad-visits', r.usage?.completedVisits ?? r.visits ?? r.monthlyVisitsUsed ?? 0);
       const lim = Object.assign({}, planObj.limits || {}, r.customLimits || {});
-      setVal('sad-lim-visits', lim.monthlyVisits === Infinity ? 'Unlimited' : (lim.monthlyVisits ?? 100));
-      setVal('sad-lim-staff', lim.staffAccounts === Infinity ? 'Unlimited' : (lim.staffAccounts ?? 0));
-      setVal('sad-lim-ca', lim.caAccounts === Infinity ? 'Unlimited' : (lim.caAccounts ?? 0));
+      setVal('sad-lim-visits', (lim.monthlyVisits === Infinity || lim.monthlyVisits === null) ? '' : (lim.monthlyVisits ?? 100));
+      setVal('sad-lim-staff', (lim.staffAccounts === Infinity || lim.staffAccounts === null) ? '' : (lim.staffAccounts ?? 0));
+      setVal('sad-lim-ca', (lim.caAccounts === Infinity || lim.caAccounts === null) ? '' : (lim.caAccounts ?? 0));
       setVal('sad-lim-menu', 'Unlimited');
-
-      const grid = document.getElementById('sad-features-grid');
-      if (grid) {
-        const tools = [
-          { key: 'counterPos', label: 'Counter POS & Billing' },
-          { key: 'staticTableQr', label: 'Table QR Ordering' },
-          { key: 'onlineOrdering', label: 'Online Store & Orders' },
-          { key: 'billHistory', label: 'Bill History & Tax' },
-          { key: 'staffManagement', label: 'Staff & Payroll' },
-          { key: 'csvExport', label: 'CSV / Tally Export' }
-        ];
-        grid.innerHTML = tools.map(t => {
-          const planDef = !!(planObj.features && planObj.features[t.key]);
-          const enabled = r.restrictions?.[t.key] ? false : (r.overrides?.[t.key] ? true : planDef);
-          return `<label class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-slate-200 bg-white text-xs cursor-pointer">
-            <span class="font-semibold text-slate-800">${t.label}</span>
-            <input type="checkbox" class="sad-feat-chk rounded border-slate-300" data-feat="${t.key}" data-plandef="${planDef ? '1' : '0'}" ${enabled ? 'checked' : ''} />
-          </label>`;
-        }).join('');
-      }
+      renderSaDetailFeaturesGrid(curPlan, r);
     }
+
+    document.getElementById('sad-plan')?.addEventListener('change', (e) => {
+      const nextPlan = String(e.target.value || 'FREE').toUpperCase();
+      const baseKey = nextPlan === 'CUSTOM' ? 'ENTERPRISE' : nextPlan;
+      const planObj = typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog(baseKey) : { price: 0, limits: {}, features: {} };
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+      setVal('sad-custom-price', planObj.price ?? 0);
+      setVal('sad-pay-status', nextPlan === 'FREE' ? 'Pending' : 'Paid');
+      const lim = planObj.limits || {};
+      setVal('sad-lim-visits', lim.monthlyVisits === Infinity ? '' : (lim.monthlyVisits ?? 100));
+      setVal('sad-lim-staff', lim.staffAccounts === Infinity ? '' : (lim.staffAccounts ?? 0));
+      setVal('sad-lim-ca', lim.caAccounts === Infinity ? '' : (lim.caAccounts ?? 0));
+      renderSaDetailFeaturesGrid(nextPlan, null);
+    });
 
     function renderSaFeaturesView() {
       if (typeof renderSaVersionControls === 'function') renderSaVersionControls();
@@ -8887,9 +8875,11 @@
       }
       const gf = document.getElementById('sa-global-features-list');
       if (gf) {
+        const cfOn = !(state.globalFeatures && state.globalFeatures.cashfree === false);
+        const waOn = Boolean(state.globalFeatures && state.globalFeatures.whatsappAutomation);
         gf.innerHTML = `
-          <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-[11px] font-semibold border border-rose-200">Cashfree: Disabled</span>
-          <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-[11px] font-semibold border border-rose-200">WhatsApp Automation: Disabled</span>
+          <span class="px-2.5 py-1 rounded-full ${cfOn ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'} text-[11px] font-semibold border">Cashfree: ${cfOn ? 'Active (Production)' : 'Disabled'}</span>
+          <span class="px-2.5 py-1 rounded-full ${waOn ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'} text-[11px] font-semibold border">WhatsApp Automation: ${waOn ? 'Active' : 'Disabled'}</span>
           <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold border border-emerald-200">Cash &amp; Counter UPI: Active</span>
         `;
       }
@@ -9046,10 +9036,20 @@
       `).join('') : '<tr><td colspan="7" class="py-4 text-center text-slate-400">No matching subscriptions.</td></tr>';
     });
 
-    document.getElementById('btn-sa-save-comp-upi')?.addEventListener('click', () => {
+    document.getElementById('btn-sa-save-comp-upi')?.addEventListener('click', async () => {
       const cname = document.getElementById('sa-cfg-comp-name')?.value.trim() || 'fitlite.pro';
       const cupi = document.getElementById('sa-cfg-comp-upi')?.value.trim() || '';
       state.companyPayment = { name: cname, upiId: cupi };
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          await fetch('/api/superadmin/company-payment', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify(state.companyPayment)
+          });
+        } catch (e) {}
+      }
       saveTempTestState();
       renderSaTransactionsWireframe();
       if (typeof showToast === 'function') showToast('Company UPI & name saved!', 'success');
@@ -9186,16 +9186,8 @@
         return;
       }
       const inspBtn = e.target.closest('[data-sa-inspect]');
-      if (inspBtn) {
-        const r = (state.restaurants || []).find(x => x.id === inspBtn.dataset.saInspect);
-        if (r) {
-          state.saInspecting = true;
-          state.profile.restaurantName = r.name;
-          state.profile.gstin = r.gstin || '';
-          state.subscription.planId = r.plan || 'FREE';
-          state.user = { name: r.name + ' (Inspect)', mobile: r.mobile, role: 'Restaurant Owner' };
-          switchView('counter');
-        }
+      if (inspBtn && typeof inspectRestaurantPos === 'function') {
+        inspectRestaurantPos(inspBtn.dataset.saInspect);
       }
     });
 
@@ -10326,11 +10318,14 @@
       const isSa = state.user.role === 'Superadmin' && !state.saInspecting;
       card.classList.remove('hidden');
       if (isSa) { if (document.getElementById('sb-plan-name')) document.getElementById('sb-plan-name').textContent = 'Super Admin'; if (document.getElementById('sb-plan-sub')) document.getElementById('sb-plan-sub').textContent = 'Manage entire platform'; return; }
-      const plan = (state.plansCatalog || []).find(p => p.id === (state.subscription?.planId || 'FREE')) || { id: 'FREE', name: 'Free Forever' };
+      const curPid = String(state.subscription?.planId || 'FREE').toUpperCase();
+      const plan = curPid === 'CUSTOM'
+        ? { id: 'CUSTOM', name: 'Custom Plan' }
+        : ((state.plansCatalog || []).find(p => p.id === curPid) || { id: 'FREE', name: 'Free Forever' });
       const nameEl = document.getElementById('sb-plan-name');
       const subEl = document.getElementById('sb-plan-sub');
       if (nameEl) nameEl.textContent = plan.id === 'FREE' ? 'Free Plan' : plan.name;
-      if (subEl) subEl.textContent = plan.id === 'FREE' ? 'Upgrade for more features' : plan.id === 'ENTERPRISE' ? 'Unlimited Access' : 'Active • Manage Plan';
+      if (subEl) subEl.textContent = plan.id === 'FREE' ? 'Upgrade for more features' : (plan.id === 'ENTERPRISE' || plan.id === 'CUSTOM') ? 'Unlimited Access' : 'Active • Manage Plan';
     }
 
   
@@ -13428,90 +13423,125 @@
     });
 
     document.getElementById('btn-sad-open-pos')?.addEventListener('click', () => {
-      const r = (state.restaurants || []).find(x => x.id === state.saSelectedRestId);
-      if (!r) return;
-      state.saInspecting = true;
-      state.profile.restaurantName = r.name || state.profile.restaurantName;
-      if (r.gstin) state.profile.gstin = r.gstin;
-      if (r.upiId) state.profile.upiId = r.upiId;
-      if (r.address || r.city) state.profile.address = r.address || r.city;
-      if (state.subscription && r.plan) state.subscription.planId = r.plan;
-      switchView('counter');
-      if (typeof showToast === 'function') showToast('Inspecting Live POS: ' + r.name, 'info');
+      if (state.saSelectedRestId && typeof inspectRestaurantPos === 'function') {
+        inspectRestaurantPos(state.saSelectedRestId);
+      }
     });
 
     document.getElementById('btn-sad-save-all')?.addEventListener('click', async () => {
       const r = (state.restaurants || []).find(x => x.id === state.saSelectedRestId);
       if (!r) return;
       const getVal = (id) => (document.getElementById(id)?.value || '').trim();
-      r.name = getVal('sad-name') || r.name;
-      r.mobile = getVal('sad-mobile') || r.mobile;
-      r.ownerMobile = r.mobile;
-      r.email = getVal('sad-email');
-      r.gstin = getVal('sad-gstin');
-      r.upiId = getVal('sad-upi');
-      r.address = getVal('sad-address');
-      r.kyc = getVal('sad-kyc') || r.kyc;
-      r.status = getVal('sad-status') || r.status;
-      r.plan = (getVal('sad-plan') || r.plan || 'FREE').toUpperCase();
-      r.subscription = Object.assign({}, r.subscription || {}, {
-        planId: r.plan,
-        status: 'ACTIVE',
-        expiresAt: r.plan === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString()
-      });
-      r.customPrice = Number(getVal('sad-custom-price') || 0);
-      r.billingType = getVal('sad-billing-type') || 'Prepaid';
-      r.payStatus = getVal('sad-pay-status') || 'Paid';
-      r.dueAmt = Number(getVal('sad-due-amt') || 0);
-      r.visits = Number(getVal('sad-visits') || 0);
-      r.monthlyVisitsUsed = r.visits;
-      const parseLim = (v) => (/unlimited|∞/i.test(v) || v === '') ? Infinity : Number(v);
-      r.customLimits = {
-        monthlyVisits: parseLim(getVal('sad-lim-visits')),
-        staffAccounts: parseLim(getVal('sad-lim-staff')),
-        caAccounts: parseLim(getVal('sad-lim-ca')),
-        menuItems: Infinity
+      const nextPlan = (getVal('sad-plan') || r.plan || 'FREE').toUpperCase();
+      const basePlanKey = nextPlan === 'CUSTOM' ? 'ENTERPRISE' : nextPlan;
+      const basePlanObj = typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog(basePlanKey) : { limits: {} };
+      const baseLimits = basePlanObj.limits || {};
+
+      const parseLimVal = (v, defVal) => {
+        if (/unlimited|∞/i.test(v) || v === '' || v === '0') return (defVal === Infinity ? 'Unlimited' : (v === '' ? defVal : Number(v)));
+        const n = Number(v);
+        return Number.isFinite(n) ? n : defVal;
       };
-      r.overrides = {};
-      r.restrictions = {};
+
+      const nextCustomLimits = {};
+      const limVisits = parseLimVal(getVal('sad-lim-visits'), baseLimits.monthlyVisits);
+      const limStaff = parseLimVal(getVal('sad-lim-staff'), baseLimits.staffAccounts);
+      const limCa = parseLimVal(getVal('sad-lim-ca'), baseLimits.caAccounts);
+      if (limVisits !== undefined && limVisits !== baseLimits.monthlyVisits) nextCustomLimits.monthlyVisits = limVisits;
+      if (limStaff !== undefined && limStaff !== baseLimits.staffAccounts) nextCustomLimits.staffAccounts = limStaff;
+      if (limCa !== undefined && limCa !== baseLimits.caAccounts) nextCustomLimits.caAccounts = limCa;
+
+      const nextOverrides = {};
+      const nextRestrictions = {};
       document.querySelectorAll('.sad-feat-chk').forEach(chk => {
         const k = chk.dataset.feat;
         const def = chk.dataset.plandef === '1';
-        if (chk.checked && !def) r.overrides[k] = true;
-        if (!chk.checked && def) r.restrictions[k] = true;
+        if (chk.checked && !def) nextOverrides[k] = true;
+        if (!chk.checked && def) nextRestrictions[k] = true;
       });
-      if (Array.isArray(state.saAuditLogs)) {
-        state.saAuditLogs.unshift({ time: 'Just now', action: `Updated outlet profile & limits: ${r.name} (${r.id}) — ${r.plan} / ${r.status}`, actor: 'Super Admin' });
-      }
+
+      const payload = {
+        name: getVal('sad-name') || r.name,
+        mobile: getVal('sad-mobile') || r.mobile,
+        email: getVal('sad-email'),
+        gstin: getVal('sad-gstin'),
+        upiId: getVal('sad-upi'),
+        address: getVal('sad-address'),
+        kyc: getVal('sad-kyc') || r.kyc,
+        status: getVal('sad-status') || r.status,
+        plan: nextPlan,
+        customPrice: Number(getVal('sad-custom-price') || 0),
+        billingType: getVal('sad-billing-type') || 'Prepaid',
+        payStatus: getVal('sad-pay-status') || 'Paid',
+        dueAmt: Number(getVal('sad-due-amt') || 0),
+        visits: Number(getVal('sad-visits') || 0),
+        customLimits: nextCustomLimits,
+        overrides: nextOverrides,
+        restrictions: nextRestrictions
+      };
+
+      const btn = document.getElementById('btn-sad-save-all');
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       const tok = localStorage.getItem('fitlite_token');
-      if (tok && !window.__FITLITE_PREVIEW__) {
-        try {
+      try {
+        if (tok && !window.__FITLITE_PREVIEW__) {
           const res = await fetch('/api/superadmin/restaurants/' + encodeURIComponent(r.id), {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
-            body: JSON.stringify(r)
+            body: JSON.stringify(payload)
           });
+          const saved = await res.json().catch(() => ({}));
           if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            if (typeof showToast === 'function') showToast(errData.error || 'Failed to save changes on server', 'error');
+            if (typeof showToast === 'function') showToast(saved.error || 'Failed to save changes on server', 'error');
             return;
           }
-          const saved = await res.json().catch(() => ({}));
           if (saved.restaurant) {
             Object.assign(r, saved.restaurant, {
-              plan: saved.restaurant.subscription?.planId || saved.restaurant.plan || r.plan
+              plan: saved.restaurant.subscription?.planId || saved.restaurant.plan || nextPlan,
+              kyc: saved.restaurant.kycStatus || payload.kyc,
+              visits: saved.restaurant.usage?.completedVisits ?? payload.visits
             });
           }
-        } catch (e) {
-          if (typeof showToast === 'function') showToast('Network error saving outlet plan', 'error');
-          return;
         }
+        r.name = payload.name;
+        r.mobile = payload.mobile;
+        r.ownerMobile = payload.mobile;
+        r.email = payload.email;
+        r.gstin = payload.gstin;
+        r.upiId = payload.upiId;
+        r.address = payload.address;
+        r.kyc = payload.kyc;
+        r.kycStatus = payload.kyc;
+        r.status = payload.status;
+        r.plan = nextPlan;
+        r.subscription = Object.assign({}, r.subscription || {}, {
+          planId: nextPlan,
+          status: 'ACTIVE',
+          expiresAt: nextPlan === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString()
+        });
+        r.customPrice = payload.customPrice;
+        r.billingType = payload.billingType;
+        r.payStatus = payload.payStatus;
+        r.dueAmt = payload.dueAmt;
+        r.visits = payload.visits;
+        r.monthlyVisitsUsed = payload.visits;
+        r.customLimits = Object.keys(nextCustomLimits).length ? nextCustomLimits : {};
+        r.overrides = nextOverrides;
+        r.restrictions = nextRestrictions;
+        if (Array.isArray(state.saAuditLogs)) {
+          state.saAuditLogs.unshift({ time: 'Just now', action: `Updated outlet profile & limits: ${r.name} (${r.id}) — ${r.plan} / ${r.status}`, actor: 'Super Admin' });
+        }
+        saveTempTestState();
+        renderSaDetailView();
+        if (typeof renderSaOutletsWireframe === 'function') renderSaOutletsWireframe();
+        if (typeof renderSuperadminView === 'function') renderSuperadminView();
+        if (typeof renderSaPlansWireframe === 'function') renderSaPlansWireframe();
+        if (typeof showToast === 'function') showToast(`Saved all changes for ${r.name} (${r.plan})`, 'success');
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Network error saving outlet plan', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save All Changes'; }
       }
-      saveTempTestState();
-      renderSaDetailView();
-      if (typeof renderSaOutletsWireframe === 'function') renderSaOutletsWireframe();
-      if (typeof renderSuperadminView === 'function') renderSuperadminView();
-      if (typeof showToast === 'function') showToast(`Saved all changes for ${r.name} (${r.plan})`, 'success');
     });
 
     // Customer Storefront: Map Toggle, Saved Addresses, Save Profile, Send OTP

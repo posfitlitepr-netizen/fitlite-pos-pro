@@ -171,7 +171,7 @@ function hasFeature(db, rest, featureKey, nowIso) {
   }
   const sub = resolveActiveSubscription(rest, nowIso);
   const catalog = getPlanCatalog(db);
-  const plan = catalog[sub.planId] || catalog.FREE;
+  const plan = sub.planId === 'CUSTOM' ? (catalog.ENTERPRISE || catalog.PRO) : (catalog[sub.planId] || catalog.FREE);
   const val = plan.features[featureKey];
   if (val) return { allowed: val, reason: 'PLAN', globallyDisabled: false };
   return { allowed: false, reason: 'PLAN_LOCKED', minPlan: getMinimumPlanForFeature(db, featureKey), globallyDisabled: false };
@@ -188,11 +188,12 @@ function getMinimumPlanForFeature(db, featureKey) {
 function getEffectiveLimits(db, rest, nowIso) {
   const sub = resolveActiveSubscription(rest, nowIso);
   const catalog = getPlanCatalog(db);
-  const plan = catalog[sub.planId] || catalog.FREE;
+  const plan = sub.planId === 'CUSTOM' ? (catalog.ENTERPRISE || catalog.PRO) : (catalog[sub.planId] || catalog.FREE);
   const baseLimits = { ...plan.limits };
   const customLimits = rest.customLimits || {};
   for (const [k, v] of Object.entries(customLimits)) {
-    if (v !== undefined && v !== null) baseLimits[k] = v;
+    if (v === 'Unlimited') baseLimits[k] = Infinity;
+    else if (v !== undefined && v !== null && Number.isFinite(Number(v))) baseLimits[k] = Number(v);
   }
   // Apply active add-ons ONLY for paid subscriptions
   if (sub.planId !== 'FREE' && Array.isArray(rest.activeAddons)) {
