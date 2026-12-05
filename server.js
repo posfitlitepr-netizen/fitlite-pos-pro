@@ -8,7 +8,7 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Server } = require('socket.io');
-const { readDb, writeDb, makeFourSeats, initPersistence, flushPersistence, getPersistenceStatus } = require('./db');
+const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats } = require('./db');
 const ent = require('./entitlements');
 
 const app = express();
@@ -214,6 +214,23 @@ app.post('/api/auth/signup', (req, res) => {
   db.restaurants.unshift(newRest);
   db.staff.push(owner);
   writeDb(db);
+  const appUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  sendPlatformEmail({
+    to: email,
+    channel: 'customer',
+    subject: `Welcome to FitLite.Pro — ${name} is Live!`,
+    html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
+      <h2 style="margin:0 0 8px;color:#0f172a;">Welcome to FitLite.Pro!</h2>
+      <p style="color:#475569;font-size:14px;">Your restaurant <strong>${name}</strong> (${restId}) has been created on the <strong>Free Forever Plan (₹0, No Expiry)</strong>.</p>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:16px 0;font-size:13px;line-height:1.8;">
+        <div>POS Portal: <a href="${appUrl}">${appUrl}</a></div>
+        <div>Registered Email: <strong>${email}</strong></div>
+        <div>Outlet ID: <strong>${restId}</strong></div>
+      </div>
+      <p style="color:#64748b;font-size:12px;">Support: Smartadstech.digital@gmail.com | +916287554686</p>
+    </div>`,
+    text: `Welcome to FitLite.Pro! Your restaurant ${name} (${restId}) is ready on the Free Forever plan. Login at ${appUrl}`
+  }).catch(() => {});
   const token = jwt.sign({ id: owner.id, restId, email, role: owner.role, name: owner.name }, JWT_SECRET, { expiresIn: '7d' });
   res.json({ ok: true, token, user: { id: owner.id, restId, name: owner.name, email, role: owner.role } });
 });
@@ -239,6 +256,19 @@ app.post('/api/auth/login', (req, res) => {
   if (user.status === 'On Hold') return res.status(403).json({ error: 'Account is On Hold' });
   clearLoginFail(lockKey);
 
+  if (user.mustChangePassword) {
+    const tempToken = jwt.sign({ id: user.id, restId: user.restId, role: user.role, forceReset: true }, JWT_SECRET, { expiresIn: '15m' });
+    const restObj = (db.restaurants || []).find(r => r.id === user.restId);
+    return res.json({
+      ok: true,
+      mustChangePassword: true,
+      tempToken,
+      email: user.email || '',
+      name: user.name || '',
+      restaurantName: restObj?.name || ''
+    });
+  }
+
   let activePlanId = 'FREE';
   if (user.restId !== 'PLATFORM') {
     const rest = db.restaurants.find(r => r.id === user.restId);
@@ -258,12 +288,7 @@ app.post('/api/auth/login', (req, res) => {
     }
   }
   const token = jwt.sign({ id: user.id, restId: user.restId, email: user.email || '', mobile: user.mobile || '', role: user.role, name: user.name, plan: activePlanId }, JWT_SECRET, { expiresIn: '7d' });
-  const restObj = user.restId !== 'PLATFORM' ? (db.restaurants || []).find(r => r.id === user.restId) : null;
-  res.json({
-    token,
-    user: { id: user.id, restId: user.restId, name: user.name, email: user.email || '', mobile: user.mobile || '', role: user.role },
-    restaurant: restObj ? { id: restObj.id, name: restObj.name, email: restObj.email || '', mobile: restObj.mobile || '', plan: activePlanId } : null
-  });
+  res.json({ token, user: { id: user.id, restId: user.restId, name: user.name, mobile: user.mobile, role: user.role } });
 });
 
 // 2. Tenant State + Computed Entitlements
@@ -384,6 +409,20 @@ app.post('/api/superadmin/payments/:id/approve', authMiddleware, requireSuperadm
   const result = ent.approvePaymentRequest(db, req.params.id, req.body.note);
   if (!result.ok) return res.status(400).json(result);
   writeDb(db);
+  const reqObj = result.request;
+  const rest = reqObj ? (db.restaurants || []).find(r => r.id === reqObj.restId) : null;
+  if (rest && rest.email && rest.email.includes('@')) {
+    sendPlatformEmail({
+      to: rest.email,
+      subject: `FitLite.Pro — Payment Approved & ${reqObj.targetId} Plan Activated!`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
+        <h2 style="margin:0 0 8px;color:#059669;">Plan Activated!</h2>
+        <p style="color:#475569;font-size:14px;">Your payment of <strong>₹${reqObj.amount}</strong> (UTR: <strong>${reqObj.utr}</strong>) for <strong>${rest.name}</strong> has been approved.</p>
+        <p style="color:#0f172a;font-size:13px;">Active Plan: <strong>${reqObj.targetId}</strong> (${reqObj.billingCycle || 'monthly'})</p>
+      </div>`,
+      text: `Payment approved for ${rest.name}. Plan ${reqObj.targetId} is now active.`
+    }).catch(() => {});
+  }
   res.json(result);
 });
 
@@ -392,39 +431,34 @@ app.post('/api/superadmin/payments/:id/reject', authMiddleware, requireSuperadmi
   const result = ent.rejectPaymentRequest(db, req.params.id, req.body.reason);
   if (!result.ok) return res.status(400).json(result);
   writeDb(db);
+  const reqObj = result.request;
+  const rejRest = reqObj ? (db.restaurants || []).find(r => r.id === reqObj.restId) : null;
+  if (rejRest && rejRest.email && rejRest.email.includes('@')) {
+    sendPlatformEmail({
+      to: rejRest.email,
+      subject: `FitLite.Pro — Subscription Payment Verification Update`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
+        <h2 style="margin:0 0 8px;color:#dc2626;">Payment Verification Declined</h2>
+        <p style="color:#475569;font-size:14px;">Your subscription payment request (UTR: <strong>${reqObj.utr}</strong>, Amount: ₹${reqObj.amount}) could not be verified.</p>
+        <p style="color:#64748b;font-size:12px;">Please re-submit a valid UTR or contact Smartadstech.digital@gmail.com / +916287554686.</p>
+      </div>`,
+      text: `Payment verification declined for UTR ${reqObj.utr}. Contact Smartadstech.digital@gmail.com.`
+    }).catch(() => {});
+  }
   res.json(result);
 });
 
-function generateOutletPassword(len = 10) {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
-  let out = '';
-  for (let i = 0; i < len; i++) out += chars[crypto.randomInt(0, chars.length)];
-  return out;
-}
-
-app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, (req, res) => {
-  const { name, city, mobile, email, gstin, planId, password, mpin, overrides, restrictions } = req.body;
-  const cleanName = String(name || '').trim();
-  const cleanMobile = String(mobile || '').replace(/\D/g, '');
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  if (!cleanName || !/^\d{10}$/.test(cleanMobile)) {
+app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async (req, res) => {
+  const { name, city, mobile, email, gstin, planId, mpin, tempPassword, status, overrides, restrictions } = req.body;
+  if (!name || !/^\d{10}$/.test(String(mobile || '').trim())) {
     return res.status(400).json({ error: 'Restaurant name and 10-digit owner mobile are required.' });
   }
-  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    return res.status(400).json({ error: 'Please enter a valid owner email address.' });
-  }
-  let cleanSecret = String(password || mpin || '').trim();
-  if (!cleanSecret) cleanSecret = generateOutletPassword(10);
-  if (cleanSecret.length < 4 || cleanSecret.length > 64) {
-    return res.status(400).json({ error: 'Owner password / MPIN must be 4 to 64 characters.' });
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanMpin = String(tempPassword || mpin || ('Fit@' + Math.floor(100000 + Math.random() * 900000))).trim();
+  if (cleanMpin.length < 4) {
+    return res.status(400).json({ error: 'Temporary password / MPIN must be at least 4 characters.' });
   }
   const db = readDb();
-  if (cleanEmail && (db.staff || []).some(u => String(u.email || '').toLowerCase() === cleanEmail)) {
-    return res.status(409).json({ error: 'An account with this owner email already exists.' });
-  }
-  if ((db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === cleanMobile)) {
-    return res.status(409).json({ error: 'An account with this owner mobile already exists.' });
-  }
   const restId = 'FL-' + (101 + db.restaurants.length);
   const chosenPlan = ent.PLANS[planId] ? planId : 'FREE';
   const now = new Date();
@@ -432,11 +466,11 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, (req,
   exp.setMonth(exp.getMonth() + 1);
   const newRest = {
     id: restId,
-    name: cleanName,
+    name: String(name).trim(),
     city: String(city || 'Pune').trim(),
     address: '',
     mapsLink: '',
-    mobile: cleanMobile,
+    mobile: String(mobile).trim(),
     email: cleanEmail,
     gstin: String(gstin || 'KYC-PENDING').trim(),
     upiId: '',
@@ -477,9 +511,8 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, (req,
     id: 'u-' + Date.now(),
     restId,
     name: `${newRest.name} Owner`,
-    email: cleanEmail,
     mobile: newRest.mobile,
-    mpinHash: bcrypt.hashSync(cleanSecret, 10),
+    mpinHash: bcrypt.hashSync(cleanMpin, 10),
     role: 'Restaurant Owner',
     salary: 0,
     daysPresent: 0,
@@ -491,20 +524,7 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, (req,
   });
   db.auditLogs.unshift({ time: now.toISOString(), actor: 'Superadmin', action: `Created outlet ${newRest.name} (${restId}) on ${chosenPlan}` });
   writeDb(db);
-  if (cleanEmail && typeof sendPlatformEmail === 'function') {
-    const appBase = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
-    sendPlatformEmail({
-      to: cleanEmail,
-      subject: `Welcome to FitLite.Pro — ${newRest.name} Account Ready`,
-      text: `Your FitLite.Pro outlet ${newRest.name} (${restId}) has been created.\nLogin URL: ${appBase}\nEmail: ${cleanEmail}\nMobile: ${newRest.mobile}\nPassword: ${cleanSecret}`,
-      html: `<div style="font-family:Inter,Arial,sans-serif;padding:20px;"><h3>Welcome to FitLite.Pro</h3><p>Your outlet <strong>${newRest.name}</strong> (${restId}) is active on the <strong>${chosenPlan}</strong> plan.</p><p><strong>Login URL:</strong> ${appBase}<br/><strong>Email:</strong> ${cleanEmail}<br/><strong>Mobile:</strong> ${newRest.mobile}<br/><strong>Password:</strong> <code>${cleanSecret}</code></p></div>`
-    }).catch(() => {});
-  }
-  res.json({
-    ok: true,
-    restaurant: newRest,
-    credentials: { email: cleanEmail, mobile: newRest.mobile, password: cleanSecret }
-  });
+  res.json({ ok: true, restaurant: newRest });
 });
 
 app.put('/api/superadmin/global-features', authMiddleware, requireSuperadmin, (req, res) => {
@@ -548,6 +568,19 @@ app.post('/api/public/support', (req, res) => {
   if (isGrievance) db.grievances.unshift(entry);
   else db.supportSubmissions.unshift(entry);
   writeDb(db);
+  if (email && email.includes('@')) {
+    sendPlatformEmail({
+      to: email,
+      subject: `[FitLite.Pro Support] Ticket Received — ${record.refId}`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
+        <h2 style="margin:0 0 8px;color:#0f172a;">Support Request Received</h2>
+        <p style="color:#475569;font-size:14px;">Reference ID: <strong>${record.refId}</strong></p>
+        <p style="color:#475569;font-size:13px;">Subject: ${record.subject}</p>
+        <p style="color:#64748b;font-size:12px;">Our team will respond shortly. Support: Smartadstech.digital@gmail.com | +916287554686</p>
+      </div>`,
+      text: `Support ticket ${record.refId} received: ${record.subject}`
+    }).catch(() => {});
+  }
   res.json({ ok: true, refId, entry });
 });
 
@@ -1536,7 +1569,14 @@ app.get('/versions/:ver/*', (req, res) => {
 
 app.get('/api/versions', authMiddleware, (req, res) => {
   const db = readDb();
-  const releases = (db.releases || []).filter(r => !r.deprecated);
+  const isSa = req.user.role === 'Superadmin';
+  const releases = (db.releases || []).filter(r => {
+    if (r.deprecated) return false;
+    if (isSa) return true;
+    const mode = r.audienceMode || 'PUBLIC_ALL';
+    if (mode === 'PUBLIC_ALL') return true;
+    return Array.isArray(r.allowedRestIds) && r.allowedRestIds.includes(req.user.restId);
+  });
   const latestVersion = releases[0]?.version || 'v2.0.0';
   const rest = db.restaurants.find(r => r.id === req.user.restId);
   const currentVersion = rest?.activeVersion || latestVersion;
@@ -1556,7 +1596,9 @@ app.post('/api/restaurant/version/switch', authMiddleware, (req, res) => {
   }
   const targetVer = String(req.body?.version || '').trim();
   const db = readDb();
-  const rel = (db.releases || []).find(r => r.version === targetVer && !r.deprecated);
+  const rel = (db.releases || []).find(r => r.version === targetVer && !r.deprecated && (
+    req.user.role === 'Superadmin' || (r.audienceMode || 'PUBLIC_ALL') === 'PUBLIC_ALL' || (Array.isArray(r.allowedRestIds) && r.allowedRestIds.includes(req.user.restId))
+  ));
   if (!rel) return res.status(404).json({ error: 'Requested version is not available.' });
   const rest = db.restaurants.find(r => r.id === req.user.restId);
   if (rest) {
@@ -1573,7 +1615,7 @@ app.post('/api/restaurant/version/switch', authMiddleware, (req, res) => {
 });
 
 app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, (req, res) => {
-  const { version, title, notes, deprecated } = req.body || {};
+  const { version, title, notes, deprecated, audienceMode, allowedRestIds } = req.body || {};
   const cleanVer = String(version || '').trim();
   if (!cleanVer || !/^v?\d+\.\d+\.\d+/.test(cleanVer)) {
     return res.status(400).json({ error: 'Valid semantic version required (e.g., v2.1.0).' });
@@ -1581,22 +1623,29 @@ app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, (req, re
   const db = readDb();
   db.releases = db.releases || [];
   const normVer = cleanVer.startsWith('v') ? cleanVer : ('v' + cleanVer);
+  const mode = audienceMode === 'BETA_SELECTED' ? 'BETA_SELECTED' : 'PUBLIC_ALL';
+  const allowIds = Array.isArray(allowedRestIds) ? allowedRestIds.map(String) : [];
   const existingIdx = db.releases.findIndex(r => r.version === normVer);
   const entry = {
     version: normVer,
     title: String(title || `FitLite.Pro ${normVer}`).trim(),
     notes: String(notes || 'New Antigravity release deployed.').trim(),
     publishedAt: new Date().toISOString(),
-    channel: 'latest',
+    channel: mode === 'BETA_SELECTED' ? 'beta' : 'latest',
+    audienceMode: mode,
+    allowedRestIds: allowIds,
     deprecated: !!deprecated,
     bundlePath: `/versions/${normVer}/index.html`
   };
-  db.releases.forEach(r => { if (r.channel === 'latest') r.channel = 'previous'; });
+  if (mode === 'PUBLIC_ALL') {
+    db.releases.forEach(r => { if (r.channel === 'latest') r.channel = 'previous'; });
+  }
   if (existingIdx >= 0) db.releases[existingIdx] = entry;
   else db.releases.unshift(entry);
 
   const nowIso = new Date().toISOString();
   (db.restaurants || []).forEach(r => {
+    if (mode === 'BETA_SELECTED' && !allowIds.includes(r.id)) return;
     r.unseenReleaseVersion = normVer;
     db.notifications = db.notifications || [];
     db.notifications.unshift({
@@ -1702,27 +1751,29 @@ app.patch('/api/superadmin/maintenance/:id', authMiddleware, requireSuperadmin, 
 let _nodemailer = null;
 try { _nodemailer = require('nodemailer'); } catch (e) {}
 
-function getMailTransporter() {
+function getMailTransporter(channel = 'partner') {
   if (!_nodemailer) return null;
-  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
-  const port = Number(process.env.SMTP_PORT || 587);
-  const user = process.env.SMTP_USER || '';
-  const pass = process.env.SMTP_PASS || '';
+  const host = process.env.SMTP_HOST || 'smtp.hostinger.com';
+  const port = Number(process.env.SMTP_PORT || 465);
+  const isCust = channel === 'customer';
+  const user = (isCust && process.env.SMTP_CUSTOMER_USER) ? process.env.SMTP_CUSTOMER_USER : (process.env.SMTP_USER || 'patner@getfood.store');
+  const pass = (isCust && process.env.SMTP_CUSTOMER_PASS) ? process.env.SMTP_CUSTOMER_PASS : (process.env.SMTP_PASS || '');
   if (!user || !pass) return null;
-  return _nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465,
-    auth: { user, pass }
-  });
+  return {
+    user,
+    transporter: _nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } })
+  };
 }
 
-async function sendPlatformEmail({ to, subject, html, text }) {
-  const transporter = getMailTransporter();
-  if (!transporter) return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
-  const from = process.env.SMTP_FROM || `"FitLite.Pro" <${process.env.SMTP_USER}>`;
+async function sendPlatformEmail({ to, subject, html, text, channel = 'partner' }) {
+  const mt = getMailTransporter(channel);
+  if (!mt) return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
+  const replyTo = channel === 'customer' ? (process.env.CUSTOMER_EMAIL || 'customer@getfood.store') : (process.env.PARTNER_EMAIL || 'patner@getfood.store');
+  const from = channel === 'customer' && process.env.SMTP_CUSTOMER_USER
+    ? `"FitLite.Pro" <${process.env.SMTP_CUSTOMER_USER}>`
+    : (process.env.SMTP_FROM || `"FitLite.Pro" <${mt.user}>`);
   try {
-    const info = await transporter.sendMail({ from, to, subject, html, text });
+    const info = await mt.transporter.sendMail({ from, replyTo, to, subject, html, text });
     return { sent: true, messageId: info.messageId };
   } catch (err) {
     return { sent: false, reason: err.message };
@@ -1822,7 +1873,7 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
   let sentCount = 0;
   let smtpStatus = getMailTransporter() ? 'Sent' : 'Queued (Configure SMTP in .env)';
   for (const email of recipients) {
-    const r = await sendPlatformEmail({ to: email, subject, html: emailHtml, text: `${title} - Code: ${offerCode} - Claim: ${claimUrl}` });
+    const r = await sendPlatformEmail({ channel: 'customer', to: email, subject, html: emailHtml, text: `${title} - Code: ${offerCode} - Claim: ${claimUrl}` });
     if (r.sent) sentCount++;
   }
 
@@ -1984,6 +2035,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
   passwordResetOtps.set(email, { otp, expiresAt: Date.now() + 600000 }); // 10 mins
   const sent = await sendPlatformEmail({
     to: email,
+    channel: 'customer',
     subject: 'FitLite.Pro — Password / MPIN Reset OTP',
     html: `<div style="font-family:Inter,Arial,sans-serif;padding:20px;"><h3>FitLite.Pro Security OTP</h3><p>Your 6-digit verification code is <strong style="font-size:20px;letter-spacing:2px;">${otp}</strong>. Valid for 10 minutes.</p></div>`,
     text: `Your FitLite.Pro reset OTP is ${otp} (valid 10 minutes).`
@@ -2103,6 +2155,93 @@ app.post('/api/staff/leaves', authMiddleware, (req, res) => {
   res.status(201).json({ ok: true, item });
 });
 
+
+app.post('/api/auth/set-new-password', (req, res) => {
+  const tempToken = String(req.body?.tempToken || '').trim();
+  const newPassword = String(req.body?.newPassword || '').trim();
+  if (!tempToken || newPassword.length < 6) {
+    return res.status(400).json({ error: 'Valid token and new password (min 6 chars) are required.' });
+  }
+  let decoded;
+  try {
+    decoded = jwt.verify(tempToken, JWT_SECRET);
+  } catch (e) {
+    return res.status(401).json({ error: 'Session expired. Please log in again with your temporary password.' });
+  }
+  const db = readDb();
+  const user = (db.staff || []).find(u => u.id === decoded.id);
+  if (!user) return res.status(404).json({ error: 'User account not found.' });
+  user.mpinHash = bcrypt.hashSync(newPassword, 10);
+  user.mustChangePassword = false;
+  writeDb(db);
+  const rest = (db.restaurants || []).find(r => r.id === user.restId);
+  const fullToken = jwt.sign(
+    { id: user.id, restId: user.restId, role: user.role, mobile: user.mobile, email: user.email || '', name: user.name },
+    JWT_SECRET,
+    { expiresIn: '30d' }
+  );
+  res.json({ ok: true, token: fullToken, user: { id: user.id, name: user.name, email: user.email, mobile: user.mobile, role: user.role, restId: user.restId }, restaurantName: rest?.name || '' });
+});
+
+app.post('/api/superadmin/restaurants/:id/regenerate-password', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.params.id);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found.' });
+  const owner = (db.staff || []).find(u => u.restId === rest.id && u.role === 'Restaurant Owner');
+  if (!owner) return res.status(404).json({ error: 'Owner account not found for this outlet.' });
+  const tempPassword = 'Fit@' + Math.floor(100000 + Math.random() * 900000);
+  owner.mpinHash = bcrypt.hashSync(tempPassword, 10);
+  owner.mustChangePassword = true;
+  if (rest.email && !owner.email) owner.email = rest.email;
+  writeDb(db);
+
+  let emailSent = false;
+  const targetEmail = owner.email || rest.email;
+  if (targetEmail && targetEmail.includes('@')) {
+    const appUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+    const mailRes = await sendPlatformEmail({
+      to: targetEmail,
+      subject: `FitLite.Pro — Temporary Login Password for ${rest.name}`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:14px;">
+        <h2 style="margin:0 0 8px;color:#0f172a;">Password Regenerated</h2>
+        <p style="color:#475569;font-size:14px;">Your temporary login password for <strong>${rest.name}</strong> has been regenerated by Superadmin.</p>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:16px 0;font-size:13px;line-height:1.8;">
+          <div>Portal URL: <a href="${appUrl}">${appUrl}</a></div>
+          <div>Login Email: <strong>${targetEmail}</strong></div>
+          <div>New Temporary Password: <strong style="font-size:15px;letter-spacing:1px;">${tempPassword}</strong></div>
+        </div>
+        <p style="color:#b45309;font-size:12px;font-weight:600;">You will be asked to create a new permanent password immediately after logging in.</p>
+      </div>`,
+      text: `Temporary password for ${rest.name}: ${tempPassword} (Login at ${appUrl})`
+    });
+    emailSent = !!mailRes.sent;
+  }
+  res.json({ ok: true, tempPassword, emailSent, email: targetEmail || '' });
+});
+
+
+app.patch('/api/superadmin/releases/:version/promote', authMiddleware, requireSuperadmin, (req, res) => {
+  const targetVer = String(req.params.version || '').trim();
+  const db = readDb();
+  const rel = (db.releases || []).find(r => r.version === targetVer);
+  if (!rel) return res.status(404).json({ error: 'Release not found' });
+  const mode = req.body?.audienceMode === 'BETA_SELECTED' ? 'BETA_SELECTED' : 'PUBLIC_ALL';
+  rel.audienceMode = mode;
+  if (Array.isArray(req.body?.allowedRestIds)) rel.allowedRestIds = req.body.allowedRestIds.map(String);
+  if (mode === 'PUBLIC_ALL') {
+    db.releases.forEach(r => { if (r.channel === 'latest') r.channel = 'previous'; });
+    rel.channel = 'latest';
+    (db.restaurants || []).forEach(r => { r.unseenReleaseVersion = rel.version; });
+  } else {
+    rel.channel = 'beta';
+  }
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: new Date().toISOString(), actor: req.user?.email || 'Superadmin', action: `Updated release ${rel.version} rollout to ${mode}` });
+  writeDb(db);
+  io.emit('release_published', rel);
+  res.json({ ok: true, release: rel });
+});
+
 // === PRODUCTION HEALTH CHECK & SUPERADMIN OUTLET UPDATE ===
 app.get('/api/health', (req, res) => {
   try {
@@ -2143,14 +2282,6 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, (r
   if (b.customLimits && typeof b.customLimits === 'object') rest.customLimits = b.customLimits;
   if (b.overrides && typeof b.overrides === 'object') rest.overrides = b.overrides;
   if (b.restrictions && typeof b.restrictions === 'object') rest.restrictions = b.restrictions;
-  const ownerStaff = (db.staff || []).find(s => s.restId === rest.id && s.role === 'Restaurant Owner');
-  if (ownerStaff) {
-    if (b.email !== undefined) ownerStaff.email = String(b.email).trim().toLowerCase();
-    if (b.mobile !== undefined) ownerStaff.mobile = String(b.mobile).trim();
-    if (b.ownerPassword && String(b.ownerPassword).trim().length >= 4) {
-      ownerStaff.mpinHash = bcrypt.hashSync(String(b.ownerPassword).trim(), 10);
-    }
-  }
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: new Date().toISOString(), action: `Updated outlet ${rest.name} (${rest.id})`, actor: req.user?.email || 'Superadmin' });
   writeDb(db);
@@ -2181,7 +2312,7 @@ process.on('SIGTERM', () => shutdownGracefully('SIGTERM'));
 process.on('SIGINT', () => shutdownGracefully('SIGINT'));
 
 if (require.main === module) {
-  initPersistence()
+  initDbFromSupabase()
     .catch((err) => console.error('[FitLite.Pro] Persistence init warning:', err?.message || err))
     .finally(() => {
       server.listen(PORT, '0.0.0.0', () => console.log(`FitLite.Pro server running on http://localhost:${PORT} (Cashfree ${getCashfreeConfig().env.toUpperCase()})`));

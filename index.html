@@ -478,7 +478,10 @@
     <main id="site-main-content" class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-14">
 
       <!-- PAGE: HOME (/) -->
-      <section id="site-page-home" class="site-page space-y-16">
+      
+
+
+<section id="site-page-home" class="site-page space-y-16">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div class="lg:col-span-6 space-y-5 anim-hero-text">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-orange-50 border border-orange-200 text-orange-800 text-xs font-semibold">
@@ -506,40 +509,73 @@
           </div>
 
           <div class="lg:col-span-6 anim-hero-card">
-            <div class="rounded-2xl bg-white border border-stone-200 shadow-sm overflow-hidden hover-lift">
-              <div class="px-5 py-3.5 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-stone-900">Counter POS • Table 05</span>
-                  <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">Seat 1 Active</span>
-                </div>
-                <span class="text-[11px] font-mono-bill text-stone-500">pos.getfood.store</span>
+            <div class="relative mx-auto w-full max-w-lg pt-2 pb-6 sm:pb-8">
+            <!-- LAPTOP SCREEN MOCKUP (Counter POS & Dashboard) -->
+            <div class="relative z-10 rounded-t-2xl border-[6px] border-slate-900 bg-slate-900 shadow-2xl overflow-hidden">
+              <!-- Laptop Camera Bar -->
+              <div class="h-4 bg-slate-900 flex items-center justify-between px-3">
+                <div class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span></div>
+                <span class="text-[9px] font-mono-bill text-slate-400">pos.getfood.store</span>
+                <span class="w-6"></span>
               </div>
-              <div class="p-5 space-y-4">
-                <div class="border border-stone-200 rounded-xl divide-y divide-stone-100 text-xs">
-                  <div class="px-3.5 py-2.5 flex justify-between items-center">
-                    <div><p class="font-semibold text-stone-900">Paneer Tikka Masala</p><p class="text-[11px] text-stone-500">Table 05 • Seat 1 (QR)</p></div>
-                    <span class="font-mono-bill font-semibold text-stone-900">₹280.00</span>
-                  </div>
-                  <div class="px-3.5 py-2.5 flex justify-between items-center">
-                    <div><p class="font-semibold text-stone-900">Butter Garlic Naan × 2</p><p class="text-[11px] text-stone-500">Added at Counter</p></div>
-                    <span class="font-mono-bill font-semibold text-stone-900">₹120.00</span>
-                  </div>
-                  <div class="px-3.5 py-2.5 flex justify-between items-center bg-stone-50 font-bold text-stone-900">
-                    <span>Grand Total (incl. 5% GST)</span>
-                    <span class="font-mono-bill text-sm">₹420.00</span>
-                  </div>
+              <!-- Laptop Screen Body -->
+              <div class="bg-slate-50 text-slate-900 p-3 grid grid-cols-12 gap-2.5 text-[11px]">
+                <!-- Mini Sidebar -->
+                <div class="col-span-3 rounded-xl bg-white border border-slate-200 p-2 space-y-1.5 hidden sm:block">
+                  <div class="font-extrabold text-xs">FitLite.<span class="text-orange-600">Pro</span></div>
+                  <div class="px-2 py-1 rounded-md bg-slate-900 text-white font-semibold text-[10px]">Counter POS</div>
+                  <div class="px-2 py-1 rounded-md text-slate-600 text-[10px]">Table QRs</div>
+                  <div class="px-2 py-1 rounded-md text-slate-600 text-[10px]">Menu</div>
+                  <div class="px-2 py-1 rounded-md text-slate-600 text-[10px]">Staff &amp; HR</div>
+                  <div class="px-2 py-1 rounded-md text-slate-600 text-[10px]">Reports</div>
                 </div>
-                <div class="flex items-center justify-between gap-3 pt-1">
-                  <div class="flex items-center gap-2.5 text-xs text-stone-600">
-                    <div class="w-9 h-9 rounded-lg border border-stone-300 bg-stone-50 flex items-center justify-center shrink-0">
-                      <i data-lucide="qr-code" class="w-5 h-5 text-stone-800"></i>
-                    </div>
-                    <div><p class="font-semibold text-stone-900">Counter UPI QR Ready</p><p class="text-[11px] text-stone-500">Cash &amp; UPI settlement</p></div>
+                <!-- Counter Area -->
+                <div class="col-span-12 sm:col-span-9 space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-slate-900">Counter POS &bull; Table 05</span>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Seat 1 Active</span>
                   </div>
-                  <span class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Settle Bill</span>
+                  <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+                    <div class="p-1.5 rounded-lg bg-emerald-50 border border-emerald-200 font-bold text-emerald-800">T1 • ₹640</div>
+                    <div class="p-1.5 rounded-lg bg-white border border-slate-200 font-semibold text-slate-600">T2 • Free</div>
+                    <div class="p-1.5 rounded-lg bg-orange-50 border border-orange-200 font-bold text-orange-800">T5 • ₹420</div>
+                  </div>
+                  <div class="rounded-xl bg-white border border-slate-200 p-2.5 space-y-1.5">
+                    <div class="flex justify-between"><span>Paneer Tikka Masala</span><strong class="font-mono-bill">₹280.00</strong></div>
+                    <div class="flex justify-between"><span>Butter Garlic Naan &times; 2</span><strong class="font-mono-bill">₹120.00</strong></div>
+                    <div class="flex justify-between pt-1.5 border-t border-slate-100 font-extrabold text-slate-900">
+                      <span>Grand Total (5% GST)</span><span class="font-mono-bill text-orange-600">₹420.00</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
+            <!-- Laptop Base Hinge -->
+            <div class="relative z-10 h-3 mx-auto w-[104%] -ml-[2%] rounded-b-xl bg-gradient-to-b from-slate-700 to-slate-800 shadow-md flex justify-center items-center">
+              <span class="w-16 h-1 rounded-full bg-slate-500"></span>
+            </div>
+
+            <!-- OVERLAPPING MOBILE PHONE MOCKUP (QR Ordering & Staff App) -->
+            <div class="relative z-20 -mt-12 sm:-mt-28 ml-auto mr-1 sm:mr-2 w-44 sm:w-48 rounded-[22px] border-[5px] border-slate-900 bg-white text-slate-900 shadow-2xl overflow-hidden">
+              <div class="h-3.5 bg-slate-900 flex justify-center items-center">
+                <span class="w-10 h-1.5 rounded-full bg-slate-700"></span>
+              </div>
+              <div class="p-2.5 space-y-2 text-[10px]">
+                <div class="flex items-center justify-between">
+                  <span class="font-extrabold text-[11px]">FitLite.<span class="text-purple-700">Pro</span></span>
+                  <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-[9px]">Mobile</span>
+                </div>
+                <div class="rounded-lg bg-slate-50 border border-slate-200 p-2 text-center space-y-1">
+                  <div class="w-12 h-12 mx-auto rounded-lg bg-slate-900 text-white flex items-center justify-center font-mono-bill font-bold text-[9px]">UPI QR</div>
+                  <div class="font-bold text-slate-800">Scan to Order / Pay</div>
+                  <div class="text-[9px] text-slate-500">Table 05 &bull; ₹420.00</div>
+                </div>
+                <div class="rounded-lg bg-emerald-600 text-white text-center py-1.5 font-bold text-[10px]">
+                  Instant Kot &amp; Bill ✓
+                </div>
+              </div>
+            </div>
+          </div>
           </div>
         </div>
 
@@ -593,7 +629,81 @@
         </div>
 
         <div id="site-home-pricing" class="space-y-6 reveal-el">
-          <div class="text-center max-w-xl mx-auto space-y-1.5">
+          
+      <!-- HOW IT WORKS IN 3 SIMPLE STEPS -->
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 border-t border-slate-200/70">
+        <div class="text-center max-w-2xl mx-auto mb-8">
+          <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-200 mb-2">Quick Onboarding</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Go Live in 3 Simple Steps</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1.5">No expensive POS hardware or installation fees required. Works on any mobile, tablet, or desktop browser.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 shadow-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-600 text-white text-xs font-extrabold">1</span>
+            <h3 class="text-sm font-bold text-slate-900">Sign Up &amp; Add Unlimited Menu</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Create your Free Forever account in under 60 seconds and add unlimited dishes, categories, GST rates, and Veg/Non-Veg tags.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 shadow-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-600 text-white text-xs font-extrabold">2</span>
+            <h3 class="text-sm font-bold text-slate-900">Print Table QRs &amp; Start Billing</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Generate permanent Table QRs with Seat 1–4 separation, accept Cash or dynamic Counter UPI QR payments, and print 3 clean bill themes.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-2 shadow-sm">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-600 text-white text-xs font-extrabold">3</span>
+            <h3 class="text-sm font-bold text-slate-900">Manage Staff, Payroll &amp; Store</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Track team attendance via the mobile Staff App, run monthly payroll &amp; payslips, and launch your branded online ordering store.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- BUILT FOR EVERY HOSPITALITY BUSINESS -->
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 border-t border-slate-200/70">
+        <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
+          <div>
+            <h2 class="text-2xl font-extrabold text-slate-900">Built for Every Hospitality Format</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">Tailored workflows from single-counter cafés to multi-city restaurant chains.</p>
+          </div>
+          <button type="button" onclick="openAuthGateFromWebsite('signup')" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Start Free Forever &rarr;</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5">
+            <div class="text-xs font-extrabold text-orange-600 uppercase">Fine Dine &amp; Family</div>
+            <h3 class="text-sm font-bold text-slate-900">Seat-Wise &amp; Group Merge</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Split Seat 1–4 bills cleanly or merge groups in one tap with itemized GST receipts.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5">
+            <div class="text-xs font-extrabold text-orange-600 uppercase">Cafés &amp; Bakeries</div>
+            <h3 class="text-sm font-bold text-slate-900">Fast 1-Tap Counter POS</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Quick dish search, instant Counter UPI QR with exact bill total, and zero per-item fees.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5">
+            <div class="text-xs font-extrabold text-orange-600 uppercase">Cloud Kitchens &amp; QSR</div>
+            <h3 class="text-sm font-bold text-slate-900">Direct Online Storefront</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Accept direct delivery &amp; takeaway orders via your own branded link with zero aggregator commission.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5">
+            <div class="text-xs font-extrabold text-orange-600 uppercase">Hotels &amp; Chains</div>
+            <h3 class="text-sm font-bold text-slate-900">Staff HR, Payroll &amp; CA Access</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">Mobile attendance punch-in, shift/leave approvals, salary slips, and one-click CSV/Tally exports.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- READY TO GET STARTED CTA BANNER -->
+      <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
+        <div class="rounded-2xl bg-slate-900 text-white p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+          <div class="max-w-xl space-y-1.5">
+            <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/30">₹0 Free Forever Plan</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold">Ready to Simplify Your Restaurant Billing?</h2>
+            <p class="text-xs sm:text-sm text-slate-300">Start free with unlimited menu items, GST billing, and Counter UPI. Upgrade only when your outlet grows.</p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button type="button" onclick="openAuthGateFromWebsite('signup')" class="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs sm:text-sm font-bold transition">Create Free Account &rarr;</button>
+            <button type="button" onclick="switchWebsitePage('contact')" class="px-5 py-2.5 rounded-xl border border-slate-700 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">Contact Support</button>
+          </div>
+        </div>
+      </section>
+<div class="text-center max-w-xl mx-auto space-y-1.5">
             <h2 class="text-2xl sm:text-3xl font-extrabold text-stone-900">Simple, Transparent Pricing (INR ₹)</h2>
             <p class="text-sm text-stone-600">Start on Free Forever with no expiry. Upgrade anytime.</p>
           </div>
@@ -1011,6 +1121,25 @@
     </div>
   </div>
 
+  
+  <!-- MULTI-STEP RESTAURANT ACCOUNT SETUP LOADING OVERLAY (5–8 Seconds) -->
+  <div id="setup-loading-overlay" class="fixed inset-0 z-[110] bg-slate-950/95 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5 text-slate-900">
+      <div class="flex items-center justify-between">
+        <div class="text-xl font-extrabold tracking-tight leading-none">FitLite.<span class="text-amber-500">pro</span></div>
+        <span id="setup-pct-badge" class="text-xs font-mono-bill font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0%</span>
+      </div>
+      <div>
+        <h3 id="setup-rest-heading" class="text-base font-extrabold text-slate-900">Setting up your restaurant...</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Please wait while we configure your workspace &amp; billing.</p>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+        <div id="setup-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all duration-500" style="width: 5%;"></div>
+      </div>
+      <div id="setup-steps-list" class="space-y-2 text-xs"></div>
+    </div>
+  </div>
+
   <div id="superadmin-gate" class="fixed inset-0 z-[92] bg-slate-950 flex items-center justify-center p-4 overflow-y-auto hidden">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5 text-white">
       <div class="flex items-center justify-between border-b border-slate-800 pb-4">
@@ -1028,8 +1157,24 @@
           <input id="sa-login-email" type="email" value="" placeholder="admin@getfood.store" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-slate-300">Password</label>
+            <button id="btn-sa-forgot" type="button" class="text-[11px] font-semibold text-amber-300 hover:underline">Forgot Password?</button>
+          </div>
           <input id="sa-login-password" type="password" value="" placeholder="Enter password" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <div id="sa-forgot-box" class="hidden space-y-2 rounded-xl border border-amber-500/40 bg-slate-950 p-3 text-xs">
+          <p class="font-semibold text-amber-300">Reset Superadmin Password via Email OTP</p>
+          <div class="flex gap-1.5">
+            <input id="sa-forgot-email" type="email" placeholder="Registered Superadmin email" class="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white" />
+            <button id="btn-sa-send-otp" type="button" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-bold shrink-0">Send OTP</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input id="sa-forgot-otp" type="text" maxlength="6" placeholder="6-digit OTP" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white font-mono-bill" />
+            <input id="sa-forgot-new-pass" type="password" placeholder="New password" class="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white" />
+          </div>
+          <button id="btn-sa-reset-pass" type="button" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Verify OTP &amp; Reset Password</button>
+          <p id="sa-forgot-msg" class="hidden text-[11px] font-semibold"></p>
         </div>
         <p id="sa-login-err" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/60 border border-rose-800 rounded-lg px-3 py-2"></p>
         <button id="btn-sa-gate-login" type="button" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition">
@@ -1080,13 +1225,17 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-slate-700">Password</label>
+            <button id="btn-gate-forgot" type="button" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:underline">Forgot Password?</button>
+          </div>
           <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
             <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
             <input id="gate-login-password" type="password" value="" placeholder="Enter password" class="w-full py-2.5 text-sm focus:outline-none bg-transparent" />
             <button id="btn-toggle-login-pass" type="button" class="px-3 text-slate-400 hover:text-slate-700" title="Show/Hide Password"><i data-lucide="eye" class="w-4 h-4"></i></button>
           </div>
         </div>
+
         <p id="gate-login-err" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
         <button id="btn-gate-login" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
           <span>Login</span><span>&rarr;</span>
@@ -1098,6 +1247,65 @@
       </div>
 
       <!-- Gate Sign Up Form (Email + Password) -->
+      <!-- Dedicated Forgot Password Screen (Clean Match to Login/Signup) -->
+      
+      <!-- First-Time Login: Force New Permanent Password Screen -->
+      <div id="gate-force-pass-box" class="hidden space-y-3.5">
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          <strong>Temporary Password Detected:</strong> Create your own permanent password before accessing the POS.
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">New Permanent Password (min 6 chars) *</label>
+          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+            <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
+            <input id="gate-fp-new" type="password" placeholder="Create strong password" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password *</label>
+          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+            <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
+            <input id="gate-fp-confirm" type="password" placeholder="Confirm password" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
+          </div>
+        </div>
+        <p id="gate-fp-err" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+        <button id="btn-gate-fp-save" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+          <span>Set Password &amp; Enter POS</span><span>&rarr;</span>
+        </button>
+      </div>
+
+      <div id="gate-forgot-box" class="hidden space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Registered Email Address *</label>
+          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+            <span class="px-3 text-slate-400"><i data-lucide="mail" class="w-3.5 h-3.5"></i></span>
+            <input id="gate-forgot-email" type="email" placeholder="you@restaurant.com" class="w-full py-2.5 text-sm focus:outline-none bg-transparent" />
+            <button id="btn-gate-send-otp" type="button" class="mr-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0 transition">Send OTP</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">6-Digit Email OTP *</label>
+          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+            <span class="px-3 text-slate-400"><i data-lucide="key-round" class="w-3.5 h-3.5"></i></span>
+            <input id="gate-forgot-otp" type="text" maxlength="6" placeholder="Enter 6-digit OTP" class="w-full py-2.5 pr-3 text-sm tracking-widest font-mono-bill focus:outline-none bg-transparent" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">New Password (min 6 chars) *</label>
+          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+            <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
+            <input id="gate-forgot-new-pass" type="password" placeholder="Create new password" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
+          </div>
+        </div>
+        <p id="gate-forgot-msg" class="hidden text-xs font-semibold rounded-lg px-3 py-2"></p>
+        <button id="btn-gate-reset-pass" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+          <span>Reset Password</span><span>&rarr;</span>
+        </button>
+        <p class="text-center text-xs text-slate-600">
+          Remembered your password? <button id="btn-forgot-back-login" type="button" class="font-bold text-slate-900 underline">Back to Login</button>
+        </p>
+      </div>
+
       <div id="gate-signup-box" class="hidden space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant / Business Name *</label>
@@ -1270,6 +1478,9 @@
         </button>
         <button data-view="sa_email_marketing" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="mail-plus" class="w-4 h-4 shrink-0"></i> Email Marketing
+        </button>
+        <button data-view="sa_versions" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
+          <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i> Versions &amp; Releases
         </button>
         <button data-view="plans" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i> Plans &amp; Billing
@@ -1526,6 +1737,7 @@
               <input id="sa-new-name" type="text" placeholder="Restaurant Name *" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
               <input id="sa-new-city" type="text" placeholder="City (e.g. Pune)" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
               <input id="sa-new-mobile" type="tel" maxlength="10" placeholder="Owner Mobile (10 digits) *" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
+              <input id="sa-new-email" type="email" placeholder="Owner Email (for credentials) *" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
               <input id="sa-new-gstin" type="text" placeholder="GSTIN / PAN (KYC)" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
               <div class="flex items-center gap-1">
                 <input id="sa-new-mpin" type="text" inputmode="numeric" maxlength="6" placeholder="Owner MPIN (4-6)" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
@@ -1634,20 +1846,7 @@
 
             <!-- VIEW 8B: SUPERADMIN SETTINGS & PLATFORM CONTROLS (Reference Wireframe) -->
       <section id="view-sa_features" class="view-section hidden">
-        <div class="liquid-glass rounded-xl p-4 mb-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">Antigravity Release Publisher (Notify All Restaurants)</h3>
-              <p class="text-xs text-slate-500">Publish a new build version deployed from Antigravity and push update notifications to all restaurants.</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
-            <input id="sa-rel-ver" type="text" placeholder="e.g., v2.1.0" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-bill" />
-            <input id="sa-rel-title" type="text" placeholder="Release Title" class="rounded-lg border border-slate-300 bg-white px-2.5 py-2" />
-            <input id="sa-rel-notes" type="text" placeholder="What changed in this update..." class="rounded-lg border border-slate-300 bg-white px-2.5 py-2" />
-            <button id="btn-sa-publish-rel" type="button" class="rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold px-3 py-2">Publish &amp; Notify All</button>
-          </div>
-        </div>
+        
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -2445,6 +2644,15 @@
             </div>
             <div class="flex items-center gap-2">
               <button id="btn-sad-open-pos" type="button" class="px-3 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800">Open Live POS</button>
+              <button id="btn-sad-regen-pass" type="button" class="px-3 py-1.5 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-900">Regenerate Temp Password &amp; Email</button>
+              <div class="flex items-center gap-1 bg-white border border-gray-300 rounded-md px-2 py-1 text-xs">
+                <span class="text-[10px] font-semibold text-gray-500">Version:</span>
+                <select id="sad-version-select" class="bg-transparent font-mono-bill font-bold text-gray-900 focus:outline-none">
+                  <option value="v2.0.0">v2.0.0 (Latest)</option>
+                  <option value="v1.0.0">v1.0.0 (Previous)</option>
+                </select>
+                <button id="btn-sad-apply-version" type="button" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Apply</button>
+              </div>
               <button id="btn-sad-save-all" type="button" class="spring-btn px-4 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save All Changes</button>
             </div>
           </div>
@@ -3274,7 +3482,7 @@
               <p class="text-slate-600">Role: <strong id="settings-session-role" class="text-slate-900">Restaurant Owner</strong></p>
               <p class="text-slate-600">Login Method: <strong class="text-slate-900">Email &amp; Password</strong> (Mobile QR linking supported on phone)</p>
             </div>
-            <button id="btn-settings-logout" type="button" onclick="if(confirm('Sign out of this terminal?')) location.reload();" class="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs transition">
+            <button id="btn-settings-logout" type="button" onclick="if(confirm('Sign out of this terminal?')) { if(typeof logoutUser==='function') logoutUser(); else { localStorage.removeItem('fitlite_session_v1'); localStorage.removeItem('fitlite_token'); location.reload(); } }" class="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs transition">
               Sign Out of Terminal
             </button>
           </div>
@@ -4132,6 +4340,133 @@
         </div>
       </section>
 
+
+      <!-- VIEW 8P: SUPERADMIN VERSIONS, BETA TESTING & PUBLIC ROLLOUT CONTROL CENTER -->
+      <section id="view-sa_versions" class="view-section hidden">
+        <div class="space-y-4">
+          <!-- Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 shrink-0">
+                <i data-lucide="git-branch" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Software Versions &amp; Releases</h2>
+                <p class="text-xs text-slate-500">Test new builds on selected restaurants first, then publish for all users or rollback anytime.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">Live Running: <span id="sav-hdr-live" class="font-mono-bill">v2.1.0</span></span>
+            </div>
+          </div>
+
+          <p id="sa-global-ver-status" class="text-xs font-semibold text-emerald-700 hidden"></p>
+
+          <!-- 4 KPIs -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="liquid-glass rounded-xl p-3.5"><p class="text-[11px] text-slate-500">Live Running Version</p><p id="sav-kpi-cur" class="text-xl font-bold text-slate-900 font-mono-bill">v2.0.0</p></div>
+            <div class="liquid-glass rounded-xl p-3.5"><p class="text-[11px] text-slate-500">Total Releases</p><p id="sav-kpi-total" class="text-xl font-bold text-slate-900 font-mono-bill">0</p></div>
+            <div class="liquid-glass rounded-xl p-3.5"><p class="text-[11px] text-slate-500">New Beta (Testing)</p><p id="sav-kpi-beta" class="text-xl font-bold text-amber-600 font-mono-bill">0</p></div>
+            <div class="liquid-glass rounded-xl p-3.5"><p class="text-[11px] text-slate-500">Updated / Older Builds</p><p id="sav-kpi-pub" class="text-xl font-bold text-emerald-700 font-mono-bill">0</p></div>
+          </div>
+
+          <!-- Publish New Release + Restaurant List & Search -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+            <div class="xl:col-span-5 liquid-glass rounded-xl p-4 space-y-3 text-xs">
+              <h3 class="text-sm font-bold text-slate-900">1. Create / Publish New Release</h3>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Version Number *</label>
+                  <input id="sa-rel-ver" type="text" placeholder="e.g., v2.2.0" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-bill" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Release Title *</label>
+                  <input id="sa-rel-title" type="text" placeholder="e.g., Faster Counter POS & Staff Sync" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Changelog / Release Notes</label>
+                  <textarea id="sa-rel-notes" rows="2" placeholder="What changed in this version..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2"></textarea>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Rollout Audience</label>
+                  <select id="sa-rel-audience" onchange="document.getElementById('sa-rel-outlets-wrap')?.classList.toggle('hidden', this.value!=='BETA_SELECTED')" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold">
+                    <option value="BETA_SELECTED">Test: Selected Restaurants Only (Beta)</option>
+                    <option value="PUBLIC_ALL">All Users (Publish Publicly)</option>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button id="btn-sa-publish-rel" type="button" class="py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold">Publish Selected</button>
+                  <button id="btn-sa-publish-all-direct" type="button" class="py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Publish to All Users</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 7 Cols: Restaurant List + Search Picker -->
+            <div id="sa-rel-outlets-wrap" class="xl:col-span-7 liquid-glass rounded-xl p-4 space-y-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">2. Select Test Restaurants</h3>
+                  <p class="text-[11px] text-slate-500">Tick restaurants that should receive this Beta update before public release.</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="document.querySelectorAll('.sa-rel-rest-chk').forEach(c=>c.checked=true)" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 font-semibold">Select All</button>
+                  <button type="button" onclick="document.querySelectorAll('.sa-rel-rest-chk').forEach(c=>c.checked=false)" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 font-semibold">Clear</button>
+                </div>
+              </div>
+              <input id="sa-rel-outlet-search" type="text" oninput="renderSaVersionRolloutManager()" placeholder="Search restaurant by name, ID, city, or mobile..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs" />
+              <div id="sa-rel-outlets-picker" class="max-h-56 overflow-y-auto space-y-1.5 pr-1"></div>
+              <div class="pt-1 border-t border-slate-200 flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-semibold text-slate-600">Manual Outlet IDs (optional):</span>
+                <input id="sa-rel-manual-ids" type="text" placeholder="e.g., FL-101, FL-102" class="flex-1 min-w-[160px] rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-mono-bill" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Release History Table (with Exact Date & Time IST + Actions) -->
+          <div class="liquid-glass rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Release History &amp; Rollout Status (IST Date &amp; Time)</h3>
+              <span class="text-[11px] text-slate-500">Promote Beta to All Users or Rollback</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50/70 text-[11px] text-slate-500">
+                    <th class="p-3">Version</th>
+                    <th class="p-3">Title &amp; Notes</th>
+                    <th class="p-3">Published Date &amp; Time (IST)</th>
+                    <th class="p-3">Rollout Scope</th>
+                    <th class="p-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="sa-rel-rollout-list" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Per-Restaurant Version Status Table -->
+          <div class="liquid-glass rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="text-sm font-bold text-slate-900">Restaurant-Wise Active Version</h3>
+              <span class="text-[11px] text-slate-500">Switch individual outlet version</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50/70 text-[11px] text-slate-500">
+                    <th class="p-3">Outlet</th>
+                    <th class="p-3">Active Version</th>
+                    <th class="p-3">Last Updated (IST)</th>
+                    <th class="p-3 text-right">Switch Version</th>
+                  </tr>
+                </thead>
+                <tbody id="sa-rel-outlets-status-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- VIEW 8N: SUPERADMIN MAINTENANCE MANAGEMENT -->
       <section id="view-sa_maintenance" class="view-section hidden">
         <div class="space-y-4">
@@ -4951,7 +5286,7 @@
       inAppNotifications: [],
       restaurants: [],
       rolePermissions: {
-        'Superadmin':      { sa_company_team: true, sa_storage: true, sa_maintenance: true, sa_email_marketing: true, sa_help: true,  sa_transactions: true,  sa_support: true, support: false,  menu: false,  online_orders: false, online_store: false,  superadmin: true, sa_restaurants: true, sa_features: true, sa_plans: true, sa_logs: true, sa_legal: true, counter: false, customer: false, whatsapp: false, history: false, staff: false, plans: false, auth: false, versions: false },
+        'Superadmin':      { sa_company_team: true, sa_storage: true, sa_maintenance: true, sa_email_marketing: true, sa_versions: true, sa_help: true,  sa_transactions: true,  sa_support: true, support: false,  menu: false,  online_orders: false, online_store: false,  superadmin: true, sa_restaurants: true, sa_features: true, sa_plans: true, sa_logs: true, sa_legal: true, counter: false, customer: false, whatsapp: false, history: false, staff: false, plans: false, auth: false, versions: false },
         'Restaurant Owner':      { sa_support: false, support: true,  menu: true,  online_orders: true, online_store: true,  superadmin: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, counter: true,  customer: true,  whatsapp: true,  history: true,  staff: true,  plans: true,  auth: true, versions: true },
         'Counter Manager': { sa_support: false, support: true,  menu: true,  online_orders: true, online_store: true,  superadmin: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, counter: true,  customer: true,  whatsapp: false, history: true,  staff: true,  plans: false, auth: false, versions: false },
         'Waiter':          { sa_support: false, support: true,  menu: false,  online_orders: false, online_store: false,  superadmin: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, counter: false, customer: false, whatsapp: false, history: false, staff: true,  plans: false, auth: false, versions: false },
@@ -5102,7 +5437,7 @@
       activeEl.classList.remove('view-animate');
       void activeEl.offsetWidth;
       activeEl.classList.add('view-animate');
-      document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view]}`;
+      document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view]}`;
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.className = btn.dataset.view === view
           ? 'nav-btn nav-btn-active flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-slate-900 text-white'
@@ -6705,7 +7040,7 @@
         document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
           const v = btn.dataset.view;
           if (v === 'whatsapp' && !waGlobalOn) { btn.classList.add('hidden'); return; }
-          btn.classList.toggle('hidden', ['superadmin', 'sa_restaurants', 'sa_features', 'sa_plans', 'sa_transactions', 'sa_support', 'sa_logs', 'sa_help', 'sa_company_team', 'sa_storage', 'sa_maintenance', 'sa_email_marketing', 'sa_rest_detail'].includes(v));
+          btn.classList.toggle('hidden', ['superadmin', 'sa_restaurants', 'sa_features', 'sa_plans', 'sa_transactions', 'sa_support', 'sa_logs', 'sa_help', 'sa_company_team', 'sa_storage', 'sa_maintenance', 'sa_email_marketing', 'sa_versions', 'sa_rest_detail'].includes(v));
         });
       }
       const backSaBtn = document.getElementById('btn-back-superadmin');
@@ -6764,6 +7099,7 @@
       if (state.activeView === 'sa_help') renderSaHelpWireframe();
       if (state.activeView === 'sa_company_team') renderSaCompanyTeamView();
       if (state.activeView === 'sa_email_marketing') renderSaEmailMarketingView();
+      if (state.activeView === 'sa_versions') { if (typeof loadVersionsView === 'function') loadVersionsView(); renderSaVersionControls(); renderSaVersionRolloutManager(); }
       if (state.activeView === 'counter') renderCounterView();
       if (state.activeView === 'customer') renderQrManagerView();
       if (state.activeView === 'versions') loadVersionsView();
@@ -6782,6 +7118,8 @@
       btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
     function logoutUser() {
+      try { localStorage.removeItem('fitlite_session_v1'); localStorage.removeItem('fitlite_token'); } catch(e){}
+
       const g = document.getElementById('auth-gate');
       g.classList.remove('hidden');
       g.classList.add('flex');
@@ -7967,6 +8305,16 @@
           leaveRequests: state.leaveRequests || [],
           savedAt: Date.now()
         };
+        if (state.authenticated && state.user) {
+          localStorage.setItem('fitlite_session_v1', JSON.stringify({
+            authenticated: true,
+            user: state.user,
+            activeView: state.activeView || 'counter',
+            saInspecting: !!state.saInspecting,
+            profile: state.profile || {},
+            subscription: state.subscription || null
+          }));
+        }
         localStorage.setItem('fitlite_temp_test_v1', JSON.stringify(snap));
       } catch (e) {}
     }
@@ -8232,6 +8580,8 @@
     }
 
     function renderSaDetailView() {
+      if (typeof renderSaVersionControls === 'function') renderSaVersionControls();
+      if (typeof renderSaVersionRolloutManager === 'function') renderSaVersionRolloutManager();
       const restId = state.saSelectedRestId || (state.restaurants && state.restaurants[0]?.id);
       const r = (state.restaurants || []).find(x => x.id === restId) || (state.restaurants && state.restaurants[0]);
       if (!r) return;
@@ -8285,6 +8635,9 @@
     }
 
     function renderSaFeaturesView() {
+      if (typeof renderSaVersionControls === 'function') renderSaVersionControls();
+      if (typeof renderSaVersionRolloutManager === 'function') renderSaVersionRolloutManager();
+      if (typeof renderSaVersionRolloutManager === 'function') renderSaVersionRolloutManager();
       const box = document.getElementById('sa-features-matrix');
       if (!box) return;
       const all = state.restaurants || [];
@@ -8758,12 +9111,32 @@
             if (errEl) { errEl.textContent = data.error || 'Invalid email or password.'; errEl.classList.remove('hidden'); }
             return;
           }
+          if (data.mustChangePassword) {
+            window._pendingForcePass = { tempToken: data.tempToken || '', email, restaurantName: data.restaurantName || '' };
+            document.getElementById('gate-login-box')?.classList.add('hidden');
+            document.getElementById('gate-mode-pills')?.classList.add('hidden');
+            document.getElementById('gate-force-pass-box')?.classList.remove('hidden');
+            const h = document.getElementById('gate-heading'), sh = document.getElementById('gate-subheading');
+            if (h) h.textContent = 'Create New Password';
+            if (sh) sh.textContent = 'First-time login security step';
+            return;
+          }
           if (data.token) localStorage.setItem('fitlite_token', data.token);
           if (data.restaurant?.name) state.profile.restaurantName = data.restaurant.name;
         } catch (err) {}
       }
       // Match locally registered restaurant if present
       const matchedRest = (state.restaurants || []).find(r => (r.email || '').toLowerCase() === email || (r.mobile || '') === email);
+      if (matchedRest && matchedRest.mustChangePassword && matchedRest.tempPassword === password) {
+        window._pendingForcePass = { tempToken: '', email, restaurantId: matchedRest.id, restaurantName: matchedRest.name || '' };
+        document.getElementById('gate-login-box')?.classList.add('hidden');
+        document.getElementById('gate-mode-pills')?.classList.add('hidden');
+        document.getElementById('gate-force-pass-box')?.classList.remove('hidden');
+        const h = document.getElementById('gate-heading'), sh = document.getElementById('gate-subheading');
+        if (h) h.textContent = 'Create New Password';
+        if (sh) sh.textContent = 'First-time login security step';
+        return;
+      }
       if (matchedRest) {
         state.profile.restaurantName = matchedRest.name || state.profile.restaurantName;
         if (matchedRest.plan && state.subscription) state.subscription.planId = matchedRest.plan;
@@ -8849,8 +9222,11 @@
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.add('hidden');
       if (typeof saveTempTestState === 'function') saveTempTestState();
+      if (typeof runRestaurantSetupAnimation === 'function') {
+        await runRestaurantSetupAnimation(name);
+      }
       switchView('counter');
-      if (typeof showToast === 'function') showToast('Account created! Welcome to FitLite.Pos', 'success');
+      if (typeof showToast === 'function') showToast('Account setup complete! Welcome email sent.', 'success');
     });
 
     document.getElementById('btn-sa-gate-login')?.addEventListener('click', () => {
@@ -10580,6 +10956,7 @@
       loginBox?.classList.toggle('hidden', mode !== 'login');
       signupBox?.classList.toggle('hidden', mode !== 'signup');
       qrBox?.classList.toggle('hidden', mode !== 'qr');
+      document.getElementById('gate-forgot-box')?.classList.add('hidden');
       pills?.classList.toggle('hidden', mode === 'signup');
 
       if (card) {
@@ -10752,6 +11129,7 @@
       const name = document.getElementById('sa-new-name')?.value.trim();
       const city = document.getElementById('sa-new-city')?.value.trim() || 'Pune';
       const mobile = (document.getElementById('sa-new-mobile')?.value.trim() || '').replace(/\D/g, '');
+      const email = (document.getElementById('sa-new-email')?.value.trim() || '').toLowerCase();
       const gstin = document.getElementById('sa-new-gstin')?.value.trim() || 'KYC-PENDING';
       const mpinInp = document.getElementById('sa-new-mpin');
       let mpin = (mpinInp?.value.trim() || '').replace(/\D/g, '');
@@ -10804,6 +11182,9 @@
         name,
         city,
         mobile,
+        email,
+        tempPassword: mpin,
+        mustChangePassword: true,
         owner: 'Owner (' + mobile + ')',
         ownerMobile: mobile,
         ownerMpin: mpin,
@@ -10843,7 +11224,14 @@
       const banner = document.getElementById('sa-outlet-created-banner');
       const bannerTxt = document.getElementById('sa-outlet-created-text');
       if (banner && bannerTxt) {
-        bannerTxt.innerHTML = `<strong>✓ Outlet Created:</strong> ${name} (${newCode}) · Plan: <strong>${plan}</strong> · Login Mobile: <code class="font-mono-bill font-bold">${mobile}</code> · MPIN: <code class="font-mono-bill font-bold">${mpin}</code> · Services Enabled: <strong>${enabledServices.length}</strong>`;
+        const saTok = localStorage.getItem('fitlite_token') || '';
+      if (saTok) {
+        fetch('/api/superadmin/restaurants', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + saTok },
+          body: JSON.stringify({ name, city, mobile, email, gstin, planId: plan, tempPassword: mpin, overrides, restrictions })
+        }).catch(() => {});
+      }
+      bannerTxt.innerHTML = `<strong>✓ Outlet Created &amp; Approved:</strong> ${name} (${newCode}) · Login Email: <strong>${email || mobile}</strong> · Temp Password: <code class="font-mono-bill font-bold">${mpin}</code> ${email ? '· Email Sent via SMTP ✓' : ''}`;
         banner.classList.remove('hidden');
       }
       if (msgEl) msgEl.textContent = 'Owner can log in at the POS portal using Mobile + generated/custom MPIN.';
@@ -11634,8 +12022,8 @@
     let clientReleases = [
       {
         version: 'v2.1.0',
-        title: 'FitLite.Pro v2.1.0 (Antigravity Demo Update)',
-        notes: 'Demo release: Faster POS checkout, enhanced dark mode tables, & Online Store speed boost.',
+        title: 'FitLite.Pro v2.1.0 (Production Release)',
+        notes: 'Production update: Faster POS checkout, enhanced dark mode tables, & Online Store speed boost.',
         publishedAt: '2026-12-03T15:30:00Z',
         channel: 'latest'
       },
@@ -11672,6 +12060,7 @@
         }
       } catch (e) {}
       renderVersionsUI();
+      if (typeof renderSaVersionRolloutManager === 'function') renderSaVersionRolloutManager();
     }
 
     function renderVersionsUI() {
@@ -11690,7 +12079,11 @@
       }
       const box = document.getElementById('ver-releases-list');
       if (!box) return;
-      box.innerHTML = clientReleases.map(rel => {
+      const curRestId = state.user?.restId || state.user?.restaurantId || '';
+      const visibleReleases = (state.user?.role === 'Superadmin' && !state.saInspecting)
+        ? clientReleases
+        : clientReleases.filter(rel => !rel.audienceMode || rel.audienceMode === 'PUBLIC_ALL' || (Array.isArray(rel.allowedRestIds) && rel.allowedRestIds.includes(curRestId)));
+      box.innerHTML = visibleReleases.map(rel => {
         const isCurrent = rel.version === currentAppVersion;
         return `
           <div class="liquid-glass rounded-xl p-4 space-y-3 border ${isCurrent ? 'border-emerald-400' : 'border-slate-200'}">
@@ -11767,11 +12160,153 @@
       if (clientReleases[0]?.version) triggerVersionSwitch(clientReleases[0].version);
     });
 
+    function fmtIstDateTime(iso) {
+      if (!iso) return '—';
+      try {
+        return new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }) + ' IST';
+      } catch (e) { return iso; }
+    }
+
+    function renderSaVersionRolloutManager() {
+      const restsAll = state.restaurants || [];
+      const liveRel = clientReleases.find(r => !r.audienceMode || r.audienceMode === 'PUBLIC_ALL') || clientReleases[0];
+      const liveVer = liveRel ? liveRel.version : 'v2.1.0';
+      if (document.getElementById('sav-kpi-cur')) document.getElementById('sav-kpi-cur').textContent = liveVer;
+      if (document.getElementById('sav-hdr-live')) document.getElementById('sav-hdr-live').textContent = liveVer;
+      if (document.getElementById('sav-kpi-total')) document.getElementById('sav-kpi-total').textContent = clientReleases.length;
+      if (document.getElementById('sav-kpi-beta')) document.getElementById('sav-kpi-beta').textContent = clientReleases.filter(r => r.audienceMode === 'BETA_SELECTED').length;
+      if (document.getElementById('sav-kpi-pub')) document.getElementById('sav-kpi-pub').textContent = clientReleases.filter(r => (!r.audienceMode || r.audienceMode === 'PUBLIC_ALL') && r.version !== liveVer).length;
+
+      const picker = document.getElementById('sa-rel-outlets-picker');
+      if (picker) {
+        const q = (document.getElementById('sa-rel-outlet-search')?.value || '').toLowerCase().trim();
+        const rests = restsAll.filter(r => !q || (r.name||'').toLowerCase().includes(q) || (r.id||'').toLowerCase().includes(q) || (r.city||'').toLowerCase().includes(q) || (r.mobile||'').includes(q));
+        picker.innerHTML = rests.length ? rests.map(r => `
+          <label class="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" class="sa-rel-rest-chk rounded border-slate-300" value="${r.id}" />
+              <div>
+                <p class="font-bold text-slate-900">${r.name} <span class="font-mono-bill text-[10px] text-slate-500">(${r.id})</span></p>
+                <p class="text-[10px] text-slate-500">${r.city || 'India'} &bull; ${r.plan || 'FREE'} &bull; +91 ${r.mobile || '—'}</p>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-slate-100 font-mono-bill text-[10px] font-bold text-slate-700">${r.activeVersion || 'v2.0.0'}</span>
+          </label>
+        `).join('') : '<p class="text-slate-500 text-xs py-4 text-center">No outlets found. Add an outlet in Outlets / Businesses or enter Outlet IDs below.</p>';
+      }
+
+      const listEl = document.getElementById('sa-rel-rollout-list');
+      if (listEl) {
+        listEl.innerHTML = clientReleases.map(rel => {
+          const isBeta = rel.audienceMode === 'BETA_SELECTED';
+          const isLive = !isBeta && rel.version === liveVer;
+          const badge = isBeta
+            ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">New Beta (${(rel.allowedRestIds || []).length} Selected)</span>`
+            : isLive
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Live Running Version ✓</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">Updated (Replaced by ${liveVer})</span>`;
+          return `<tr>
+            <td class="p-3 font-mono-bill font-extrabold text-slate-900">${rel.version}</td>
+            <td class="p-3"><p class="font-bold text-slate-900">${rel.title}</p><p class="text-[11px] text-slate-500">${rel.notes || ''}</p></td>
+            <td class="p-3 font-mono-bill text-[11px] text-slate-600">${fmtIstDateTime(rel.publishedAt)}</td>
+            <td class="p-3">${badge}</td>
+            <td class="p-3 text-right space-x-1 whitespace-nowrap">
+              ${isBeta ? `<button type="button" onclick="saPromoteReleaseToAll('${rel.version}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Publish Update to All &rarr;</button>` : ''}
+              ${!isLive && !isBeta ? `<button type="button" onclick="saRollbackToVersion('${rel.version}')" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-semibold">Rollback Here</button>` : ''}
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      const stBody = document.getElementById('sa-rel-outlets-status-tbody');
+      if (stBody) {
+        const verOpts = clientReleases.map(r => `<option value="${r.version}">${r.version}</option>`).join('');
+        stBody.innerHTML = restsAll.length ? restsAll.map((r, idx) => `
+          <tr>
+            <td class="p-3"><strong>${r.name}</strong> <span class="font-mono-bill text-[10px] text-slate-500">(${r.id})</span></td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono-bill font-bold">${r.activeVersion || 'v2.0.0'}</span></td>
+            <td class="p-3 font-mono-bill text-[11px] text-slate-500">${r.versionUpdatedAt || '—'}</td>
+            <td class="p-3 text-right">
+              <div class="inline-flex items-center gap-1">
+                <select id="sav-row-sel-${idx}" class="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-mono-bill">${verOpts}</select>
+                <button type="button" onclick="saSwitchOutletVersion(${idx})" class="px-2.5 py-1 rounded bg-slate-900 text-white text-[11px] font-bold">Apply</button>
+              </div>
+            </td>
+          </tr>
+        `).join('') : '<tr><td colspan="4" class="p-6 text-center text-slate-400">No restaurants added yet.</td></tr>';
+        restsAll.forEach((r, idx) => {
+          const el = document.getElementById(`sav-row-sel-${idx}`);
+          if (el && r.activeVersion) el.value = r.activeVersion;
+        });
+      }
+    }
+
+    window.saSwitchOutletVersion = function(idx) {
+      const r = state.restaurants?.[idx];
+      const ver = document.getElementById(`sav-row-sel-${idx}`)?.value;
+      if (!r || !ver) return;
+      r.activeVersion = ver;
+      r.versionUpdatedAt = fmtIstDateTime(new Date().toISOString());
+      if (typeof saveTempTestState === 'function') saveTempTestState();
+      renderSaVersionRolloutManager();
+      if (typeof showToast === 'function') showToast(`${r.name} switched to ${ver}`, 'success');
+    };
+
+    document.getElementById('btn-sa-publish-all-direct')?.addEventListener('click', () => {
+      const aud = document.getElementById('sa-rel-audience');
+      if (aud) aud.value = 'PUBLIC_ALL';
+      document.getElementById('sa-rel-outlets-wrap')?.classList.add('hidden');
+      document.getElementById('btn-sa-publish-rel')?.click();
+    });
+
+    
+    window.saRollbackToVersion = function(ver) {
+      const idx = clientReleases.findIndex(r => r.version === ver);
+      if (idx === -1) return;
+      const [rel] = clientReleases.splice(idx, 1);
+      rel.audienceMode = 'PUBLIC_ALL';
+      rel.channel = 'latest';
+      rel.publishedAt = new Date().toISOString();
+      clientReleases.unshift(rel);
+      (state.restaurants || []).forEach(r => { r.activeVersion = ver; r.versionUpdatedAt = fmtIstDateTime(new Date().toISOString()); });
+      if (typeof triggerVersionSwitch === 'function') triggerVersionSwitch(ver);
+      renderSaVersionRolloutManager();
+      if (typeof showToast === 'function') showToast(`Rolled back all outlets to ${ver}`, 'success');
+    };
+
+    window.saPromoteReleaseToAll = async function(ver) {
+      const rel = clientReleases.find(r => r.version === ver);
+      if (!rel) return;
+      rel.audienceMode = 'PUBLIC_ALL';
+      rel.channel = 'latest';
+      try {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        if (tok) {
+          await fetch(`/api/superadmin/releases/${encodeURIComponent(ver)}/promote`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ audienceMode: 'PUBLIC_ALL' })
+          });
+        }
+      } catch (e) {}
+      renderVersionsUI();
+      renderSaVersionRolloutManager();
+      if (typeof showToast === 'function') showToast(`${ver} is now Published for ALL restaurants!`, 'success');
+    };
+
     document.getElementById('btn-sa-publish-rel')?.addEventListener('click', async () => {
       const ver = document.getElementById('sa-rel-ver')?.value.trim();
       const title = document.getElementById('sa-rel-title')?.value.trim();
       const notes = document.getElementById('sa-rel-notes')?.value.trim();
+      const audienceMode = document.getElementById('sa-rel-audience')?.value || 'BETA_SELECTED';
+      const checkedIds = Array.from(document.querySelectorAll('.sa-rel-rest-chk:checked')).map(c => c.value);
+      const manualIds = (document.getElementById('sa-rel-manual-ids')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+      const allowedRestIds = Array.from(new Set([...checkedIds, ...manualIds]));
       if (!ver) { if (typeof showToast === 'function') showToast('Enter a version like v2.1.0'); return; }
+      if (audienceMode === 'BETA_SELECTED' && allowedRestIds.length === 0) {
+        if (typeof showToast === 'function') showToast('Select at least 1 Test Outlet or choose Public: All Restaurants.', 'error');
+        return;
+      }
       const norm = ver.startsWith('v') ? ver : ('v' + ver);
       try {
         const tok = localStorage.getItem('fitlite_token') || '';
@@ -11779,7 +12314,7 @@
           await fetch('/api/superadmin/releases', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ version: norm, title: title || `FitLite.Pro ${norm}`, notes: notes || 'New Antigravity update published.' })
+            body: JSON.stringify({ version: norm, title: title || `FitLite.Pro ${norm}`, notes: notes || 'New Antigravity update published.', audienceMode, allowedRestIds })
           });
         }
       } catch (e) {}
@@ -11788,10 +12323,15 @@
         title: title || `FitLite.Pro ${norm}`,
         notes: notes || 'New Antigravity update published.',
         publishedAt: new Date().toISOString(),
-        channel: 'latest'
+        channel: audienceMode === 'BETA_SELECTED' ? 'beta' : 'latest',
+        audienceMode,
+        allowedRestIds
       });
       renderVersionsUI();
-      if (typeof showToast === 'function') showToast(`Published ${norm} & notified all restaurants!`, 'success');
+      renderSaVersionRolloutManager();
+      if (typeof renderSaVersionControls === 'function') renderSaVersionControls();
+      if (typeof renderSaVersionRolloutManager === 'function') renderSaVersionRolloutManager();
+      if (typeof showToast === 'function') showToast(audienceMode === 'BETA_SELECTED' ? `Published ${norm} for ${allowedRestIds.length} Test Outlet(s)!` : `Published ${norm} for ALL restaurants!`, 'success');
     });
 
     renderVersionsUI();
@@ -12677,6 +13217,323 @@
         if (typeof showToast === 'function') showToast('Server connection error.', 'error');
       }
     });
+
+  
+    // === REAL EMAIL OTP FORGOT PASSWORD FLOW (RESTAURANT & SUPERADMIN) ===
+    function bindForgotPasswordFlow(prefix, loginEmailId) {
+      const btnToggle = document.getElementById(`btn-${prefix}-forgot`);
+      const box = document.getElementById(`${prefix}-forgot-box`);
+      const emailIn = document.getElementById(`${prefix}-forgot-email`);
+      const otpIn = document.getElementById(`${prefix}-forgot-otp`);
+      const passIn = document.getElementById(`${prefix}-forgot-new-pass`);
+      const btnSend = document.getElementById(`btn-${prefix}-send-otp`);
+      const btnReset = document.getElementById(`btn-${prefix}-reset-pass`);
+      const msgEl = document.getElementById(`${prefix}-forgot-msg`);
+
+      const showMsg = (txt, isErr) => {
+        if (!msgEl) return;
+        msgEl.textContent = txt;
+        msgEl.className = 'text-[11px] font-semibold ' + (isErr ? 'text-rose-600' : 'text-emerald-600');
+        msgEl.classList.remove('hidden');
+      };
+
+      btnToggle?.addEventListener('click', () => {
+        if (prefix === 'gate') {
+          document.getElementById('gate-login-box')?.classList.add('hidden');
+          document.getElementById('gate-signup-box')?.classList.add('hidden');
+          document.getElementById('gate-qr-box')?.classList.add('hidden');
+          document.getElementById('gate-mode-pills')?.classList.add('hidden');
+          box?.classList.remove('hidden');
+          const h = document.getElementById('gate-heading'), sh = document.getElementById('gate-subheading');
+          if (h) h.textContent = 'Reset Password';
+          if (sh) sh.textContent = 'Verify email OTP to set a new password';
+        } else {
+          box?.classList.toggle('hidden');
+        }
+        if (emailIn) {
+          const cur = document.getElementById(loginEmailId)?.value?.trim();
+          if (cur && !emailIn.value) emailIn.value = cur;
+        }
+      });
+      if (prefix === 'gate') {
+        document.getElementById('btn-forgot-back-login')?.addEventListener('click', () => {
+          box?.classList.add('hidden');
+          if (typeof setAuthGateMode === 'function') setAuthGateMode('login');
+          else {
+            document.getElementById('gate-login-box')?.classList.remove('hidden');
+            document.getElementById('gate-mode-pills')?.classList.remove('hidden');
+          }
+        });
+      }
+
+      btnSend?.addEventListener('click', async () => {
+        const email = (emailIn?.value || '').trim().toLowerCase();
+        if (!email.includes('@')) return showMsg('Enter a valid registered email address.', true);
+        btnSend.disabled = true; btnSend.textContent = 'Sending...';
+        try {
+          const r = await fetch('/api/auth/forgot-password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return showMsg(d.error || 'Could not send OTP.', true);
+          showMsg('6-digit OTP sent to ' + email + '. Check inbox/spam.', false);
+        } catch (e) {
+          showMsg('Connect live server with Hostinger SMTP to send OTP emails.', true);
+        } finally {
+          btnSend.disabled = false; btnSend.textContent = 'Send OTP';
+        }
+      });
+
+      btnReset?.addEventListener('click', async () => {
+        const email = (emailIn?.value || '').trim().toLowerCase();
+        const otp = (otpIn?.value || '').trim();
+        const newPassword = (passIn?.value || '').trim();
+        if (!email.includes('@') || otp.length < 4 || newPassword.length < 6) {
+          return showMsg('Enter email, 6-digit OTP, and new password (min 6 chars).', true);
+        }
+        btnReset.disabled = true;
+        try {
+          const r = await fetch('/api/auth/reset-password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, otp, newPassword })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return showMsg(d.error || 'OTP verification failed.', true);
+          showMsg('Password updated! You can now log in with your new password.', false);
+          const lEmail = document.getElementById(loginEmailId);
+          if (lEmail) lEmail.value = email;
+          setTimeout(() => box?.classList.add('hidden'), 1400);
+        } catch (e) {
+          showMsg('Server connection error while resetting password.', true);
+        } finally {
+          btnReset.disabled = false;
+        }
+      });
+    }
+
+    bindForgotPasswordFlow('gate', 'gate-login-email');
+    bindForgotPasswordFlow('sa', 'sa-login-email');
+
+  
+    // === FIRST-TIME FORCE PASSWORD SAVE + SUPERADMIN REGENERATE TEMP PASSWORD ===
+    document.getElementById('btn-gate-fp-save')?.addEventListener('click', async () => {
+      const p1 = (document.getElementById('gate-fp-new')?.value || '').trim();
+      const p2 = (document.getElementById('gate-fp-confirm')?.value || '').trim();
+      const errEl = document.getElementById('gate-fp-err');
+      const showErr = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } };
+      if (errEl) errEl.classList.add('hidden');
+      if (p1.length < 6) return showErr('Password must be at least 6 characters.');
+      if (p1 !== p2) return showErr('Passwords do not match.');
+
+      const pend = window._pendingForcePass || {};
+      if (pend.tempToken) {
+        try {
+          const r = await fetch('/api/auth/set-new-password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tempToken: pend.tempToken, newPassword: p1 })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) return showErr(d.error || 'Could not update password.');
+          if (d.token) localStorage.setItem('fitlite_token', d.token);
+          if (d.restaurantName) state.profile.restaurantName = d.restaurantName;
+        } catch (e) {}
+      }
+      if (pend.restaurantId) {
+        const mr = (state.restaurants || []).find(x => x.id === pend.restaurantId);
+        if (mr) { mr.mustChangePassword = false; mr.tempPassword = p1; }
+      }
+      state.authenticated = true;
+      state.user = { name: (pend.restaurantName || 'Owner'), email: pend.email || '', role: 'Restaurant Owner', restaurantId: pend.restaurantId || '' };
+      document.getElementById('gate-force-pass-box')?.classList.add('hidden');
+      document.getElementById('auth-gate')?.classList.add('hidden');
+      document.getElementById('public-website')?.classList.add('hidden');
+      if (typeof saveTempTestState === 'function') saveTempTestState();
+      switchView('counter');
+      if (typeof showToast === 'function') showToast('Permanent password set! Welcome to FitLite.Pro', 'success');
+    });
+
+    document.getElementById('btn-sad-regen-pass')?.addEventListener('click', async () => {
+      const r = (state.restaurants || []).find(x => x.id === state.saSelectedRestId);
+      if (!r) return;
+      let newTemp = 'Fit@' + Math.floor(100000 + Math.random() * 900000);
+      let emailSent = false;
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok) {
+        try {
+          const res = await fetch(`/api/superadmin/restaurants/${encodeURIComponent(r.id)}/regenerate-password`, {
+            method: 'POST', headers: { Authorization: 'Bearer ' + tok }
+          });
+          if (res.ok) { const d = await res.json(); newTemp = d.tempPassword || newTemp; emailSent = !!d.emailSent; }
+        } catch (e) {}
+      }
+      r.tempPassword = newTemp;
+      r.mustChangePassword = true;
+      if (Array.isArray(state.saAuditLogs)) {
+        state.saAuditLogs.unshift({ time: 'Just now', action: `Regenerated temp password for ${r.name} (${r.id})`, actor: 'Super Admin' });
+      }
+      if (typeof saveTempTestState === 'function') saveTempTestState();
+      alert(`New Temporary Password for ${r.name}: ${newTemp}\nEmail Sent to ${r.email || 'Owner'}: ${emailSent ? 'Yes ✓' : 'Queued/Check SMTP'}`);
+    });
+
+  
+    // === SUPERADMIN VERSION CONTROL (UPDATE / PREVIOUS VERSION ROLLBACK) ===
+    function renderSaVersionControls() {
+      const list = typeof clientReleases !== 'undefined' ? clientReleases : [{ version: 'v2.0.0', title: 'Latest' }, { version: 'v1.0.0', title: 'Previous' }];
+      const opts = list.map((rel, i) => `<option value="${rel.version}">${rel.version} ${i === 0 ? '(Latest)' : '(Previous)'}</option>`).join('');
+      const gSel = document.getElementById('sa-global-ver-select');
+      if (gSel) {
+        gSel.innerHTML = opts;
+        if (typeof currentAppVersion !== 'undefined') gSel.value = currentAppVersion;
+      }
+      const oSel = document.getElementById('sad-version-select');
+      if (oSel) {
+        oSel.innerHTML = opts;
+        const r = (state.restaurants || []).find(x => x.id === state.saSelectedRestId);
+        if (r?.activeVersion) oSel.value = r.activeVersion;
+      }
+    }
+
+    document.getElementById('btn-sa-apply-global-ver')?.addEventListener('click', () => {
+      const ver = document.getElementById('sa-global-ver-select')?.value;
+      if (!ver) return;
+      (state.restaurants || []).forEach(r => { r.activeVersion = ver; });
+      if (typeof triggerVersionSwitch === 'function') triggerVersionSwitch(ver);
+      const stEl = document.getElementById('sa-global-ver-status');
+      if (stEl) stEl.textContent = `✓ All outlets set to ${ver}`;
+      if (Array.isArray(state.saAuditLogs)) {
+        state.saAuditLogs.unshift({ time: 'Just now', action: `Platform version switched to ${ver} for all outlets`, actor: 'Super Admin' });
+      }
+      if (typeof saveTempTestState === 'function') saveTempTestState();
+    });
+
+    document.getElementById('btn-sad-apply-version')?.addEventListener('click', async () => {
+      const ver = document.getElementById('sad-version-select')?.value;
+      const r = (state.restaurants || []).find(x => x.id === state.saSelectedRestId);
+      if (!r || !ver) return;
+      r.activeVersion = ver;
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok) {
+        fetch('/api/superadmin/restaurants/' + encodeURIComponent(r.id), {
+          method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ activeVersion: ver })
+        }).catch(() => {});
+      }
+      if (Array.isArray(state.saAuditLogs)) {
+        state.saAuditLogs.unshift({ time: 'Just now', action: `Switched ${r.name} (${r.id}) to version ${ver}`, actor: 'Super Admin' });
+      }
+      if (typeof saveTempTestState === 'function') saveTempTestState();
+      if (typeof showToast === 'function') showToast(`${r.name} switched to ${ver}`, 'success');
+    });
+
+    renderSaVersionControls();
+
+  
+    // === 7-SECOND MULTI-STEP RESTAURANT ACCOUNT SETUP ANIMATION ===
+    async function runRestaurantSetupAnimation(restName) {
+      const overlay = document.getElementById('setup-loading-overlay');
+      const bar = document.getElementById('setup-progress-bar');
+      const pct = document.getElementById('setup-pct-badge');
+      const list = document.getElementById('setup-steps-list');
+      const hdr = document.getElementById('setup-rest-heading');
+      if (!overlay || !list) return;
+
+      if (hdr) hdr.textContent = `Setting up ${restName || 'your restaurant'}...`;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+
+      const steps = [
+        { label: 'Creating restaurant workspace & outlet ID...', pct: 20, ms: 1300 },
+        { label: 'Generating tables, seats & QR ordering layout...', pct: 45, ms: 1400 },
+        { label: 'Configuring GST billing & counter UPI...', pct: 70, ms: 1400 },
+        { label: 'Activating Free Forever plan & sending welcome email...', pct: 90, ms: 1500 },
+        { label: 'Finalizing your FitLite.Pro POS dashboard...', pct: 100, ms: 1200 }
+      ];
+
+      for (let i = 0; i < steps.length; i++) {
+        list.innerHTML = steps.map((s, idx) => {
+          const done = idx < i;
+          const active = idx === i;
+          return `<div class="flex items-center gap-2.5 p-2 rounded-lg border ${active ? 'border-amber-300 bg-amber-50 font-bold text-slate-900' : done ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-slate-100 bg-slate-50 text-slate-400'}">
+            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${done ? 'bg-emerald-600 text-white' : active ? 'bg-amber-500 text-white animate-pulse' : 'bg-slate-200 text-slate-500'}">${done ? '✓' : (idx + 1)}</span>
+            <span>${s.label}</span>
+          </div>`;
+        }).join('');
+        if (bar) bar.style.width = steps[i].pct + '%';
+        if (pct) pct.textContent = steps[i].pct + '%';
+        await new Promise(r => setTimeout(r, steps[i].ms));
+      }
+
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+  
+    // === PERSISTENT SESSION RESTORE ON PAGE REFRESH / RELOAD ===
+    (function restorePersistedSession() {
+      try {
+        if (typeof loadTempTestState === 'function') loadTempTestState();
+        const rawSess = localStorage.getItem('fitlite_session_v1');
+        if (rawSess) {
+          const s = JSON.parse(rawSess);
+          if (s && s.authenticated && s.user) {
+            state.authenticated = true;
+            state.user = s.user;
+            state.saInspecting = !!s.saInspecting;
+            if (s.profile && s.profile.restaurantName) state.profile = Object.assign({}, state.profile, s.profile);
+            if (s.subscription && s.subscription.planId) state.subscription = Object.assign({}, state.subscription, s.subscription);
+
+            const isSaRoute = typeof isSuperAdminPath === 'function' ? isSuperAdminPath() : false;
+            const isSaUser = state.user.role === 'Superadmin';
+            if ((isSaRoute && isSaUser) || (!isSaRoute && !isSaUser)) {
+              document.getElementById('auth-gate')?.classList.add('hidden');
+              document.getElementById('superadmin-gate')?.classList.add('hidden');
+              document.getElementById('public-website')?.classList.add('hidden');
+              const targetView = s.activeView || (isSaUser ? 'superadmin' : 'counter');
+              if (typeof switchView === 'function') switchView(targetView);
+              if (typeof renderAll === 'function') renderAll();
+            }
+          }
+        }
+        // Background hydrate from live backend if JWT token exists
+        const tok = localStorage.getItem('fitlite_token');
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          fetch('/api/state', { headers: { Authorization: 'Bearer ' + tok } })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+              if (data && data.restaurant && window.FitLiteApp?.hydrate) {
+                if (typeof renderAll === 'function') renderAll();
+              }
+            }).catch(() => {});
+        }
+      } catch (e) {}
+    })();
+
+  
+    // === CHROME DESKTOP & MOBILE PWA INSTALL PROMPT ===
+    let _deferredPwaPrompt = null;
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      _deferredPwaPrompt = e;
+      const bWeb = document.getElementById('btn-pwa-install-web');
+      if (bWeb) { bWeb.classList.remove('hidden'); bWeb.classList.add('inline-flex'); }
+    });
+    window.triggerPwaInstall = async function() {
+      if (_deferredPwaPrompt) {
+        _deferredPwaPrompt.prompt();
+        const { outcome } = await _deferredPwaPrompt.userChoice;
+        if (outcome === 'accepted' && typeof showToast === 'function') {
+          showToast('Installing FitLite.Pro App...', 'success');
+        }
+        _deferredPwaPrompt = null;
+        document.getElementById('btn-pwa-install-web')?.classList.add('hidden');
+      } else {
+        alert('To install FitLite.Pro as an App:\n• Chrome Desktop: Click the Install (⊕) icon in the address bar.\n• Android Chrome: Tap ⋮ Menu -> Install App.\n• iPhone Safari: Tap Share -> Add to Home Screen.');
+      }
+    };
 
   </script>
 

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#6d28d9" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/staff-manifest.json" />
+  <link rel="apple-touch-icon" href="/staff-icon-192.png" />
   <title>FitLite.Pro — Staff App</title>
   <style>
     :root {
@@ -239,6 +241,7 @@
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="1.8"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
         <div class="brand-word">FitLite.<span>Pro</span></div>
         <div style="font-size:13px;font-weight:700;color:var(--text-muted);">Staff Login</div>
+        <button id="btn-staff-install" type="button" onclick="installStaffApp()" class="hidden" style="margin-top:6px;border:1px solid var(--primary-border);background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer;">&#8681; Install Staff App</button>
       </div>
 
       <div class="card">
@@ -945,6 +948,26 @@
       if (d) d.textContent = now.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
       if (c) c.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
     }, 1000);
+
+
+    let _staffDeferredPrompt = null;
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      _staffDeferredPrompt = e;
+      document.getElementById('btn-staff-install')?.classList.remove('hidden');
+    });
+    window.installStaffApp = async function() {
+      if (_staffDeferredPrompt) {
+        _staffDeferredPrompt.prompt();
+        await _staffDeferredPrompt.userChoice;
+        _staffDeferredPrompt = null;
+      } else {
+        showToast('Chrome Menu (⋮) -> Install App');
+      }
+    };
 
     loadLocal();
     if (st.user) document.getElementById('staff-login-gate')?.classList.add('hidden');
