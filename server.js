@@ -8,7 +8,7 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Server } = require('socket.io');
-const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, getIstDateStr, acquireDistributedLock, releaseDistributedLock, claimEmailDedupeKey, releaseEmailDedupeKey } = require('./db');
+const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, defaultStoreConfig, getIstDateStr, acquireDistributedLock, releaseDistributedLock, claimEmailDedupeKey, releaseEmailDedupeKey } = require('./db');
 const ent = require('./entitlements');
 const emailTpl = require('./email_templates');
 
@@ -152,22 +152,120 @@ function requireFeature(featureKey) {
 const emailOtpStore = new Map();
 const SMTP_FROM = process.env.SMTP_FROM || 'patner@getfood.store';
 
+function generateUniqueRestaurantId(db) {
+  const usedIds = new Set();
+  let maxNum = 100;
+  const scanId = (val) => {
+    const s = String(val || '').trim();
+    if (!s) return;
+    usedIds.add(s.toUpperCase());
+    const m = /^FL-(\d+)$/i.exec(s);
+    if (m) {
+      const n = Number(m[1]);
+      if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    }
+  };
+  (db.restaurants || []).forEach(r => scanId(r?.id));
+  (db.paymentRequests || []).forEach(p => scanId(p?.restId));
+  (db.supportTickets || []).forEach(t => scanId(t?.restId));
+  (db.auditLogs || []).forEach(a => {
+    const matches = String(a?.action || '').match(/FL-\d+/gi);
+    if (matches) matches.forEach(scanId);
+  });
+  let candidate = `FL-${maxNum + 1}`;
+  let offset = 1;
+  while (usedIds.has(candidate.toUpperCase())) {
+    offset += 1;
+    candidate = `FL-${maxNum + offset}`;
+  }
+  return candidate;
+}
+
+function getSafeRestaurantPayload(r, db) {
+  if (!r) return null;
+  const owner = (db?.staff || []).find(s => s.restId === r.id && s.role === 'Restaurant Owner');
+  const { ownerMpin, ...restSafe } = r;
+  return {
+    ...restSafe,
+    ownerName: r.ownerName || owner?.name || `${r.name} Owner`,
+    verificationStatus: r.verificationStatus || (r.email ? 'Verified' : 'Pending Verification'),
+    setupStatus: r.setupStatus || 'Setup Completed'
+  };
+}
+
+function buildDefaultTables() {
+  return {
+    T1: { label: 'Table 1', seats: makeFourSeats() },
+    T2: { label: 'Table 2', seats: makeFourSeats() },
+    T3: { label: 'Table 3', seats: makeFourSeats() }
+  };
+}
+
 app.post('/api/auth/send-code', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
-  if (!email || !email.includes('@')) {
+  const purpose = ['signup', 'profile_email_change', 'login'].includes(String(req.body?.purpose || '').trim())
+    ? String(req.body.purpose).trim()
+    : 'login';
+  const nameHint = String(req.body?.name || '').trim().slice(0, 120);
+  const mobileHint = String(req.body?.mobile || '').replace(/\D/g, '');
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Valid email address is required' });
   }
-  const code = String(crypto.randomInt(100000, 999999));
-  emailOtpStore.set(email, { code, expiresAt: Date.now() + 10 * 60 * 1000 });
   const db = readDb();
+  if (purpose === 'signup') {
+    if ((db.staff || []).some(u => String(u.email || '').toLowerCase() === email)) {
+      return res.status(409).json({ error: 'An account with this email is already registered. Please log in.' });
+    }
+    if (mobileHint) {
+      if (!/^\d{10}$/.test(mobileHint)) {
+        return res.status(400).json({ error: 'Enter a valid 10-digit mobile number or leave it blank.' });
+      }
+      if ((db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === mobileHint && u.restId !== 'PLATFORM')) {
+        return res.status(409).json({ error: 'This mobile number is already registered with another outlet.' });
+      }
+    }
+  } else if (purpose === 'profile_email_change') {
+    const authHeader = String(req.headers.authorization || '');
+    const rawTok = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+    if (!rawTok) return res.status(401).json({ error: 'Authentication required to change registered email.' });
+    try {
+      const dec = jwt.verify(rawTok, JWT_SECRET);
+      if (!dec || dec.tokenScope === 'CUSTOMER' || dec.role === 'Superadmin') {
+        return res.status(403).json({ error: 'Invalid session for restaurant profile email change.' });
+      }
+      if ((db.staff || []).some(u => String(u.email || '').toLowerCase() === email && u.restId !== dec.restId)) {
+        return res.status(409).json({ error: 'This email address is already in use by another account.' });
+      }
+    } catch {
+      return res.status(401).json({ error: 'Session expired. Please login again.' });
+    }
+  }
+
+  const otpKey = `${purpose}:${email}`;
+  const existing = emailOtpStore.get(otpKey);
+  const now = Date.now();
+  if (existing && existing.sentAt && (now - existing.sentAt) < 30000) {
+    const retryAfterSec = Math.ceil((30000 - (now - existing.sentAt)) / 1000);
+    return res.status(429).json({
+      error: `Please wait ${retryAfterSec}s before requesting another verification code.`,
+      retryAfterSec
+    });
+  }
+
+  const code = String(crypto.randomInt(100000, 999999));
+  emailOtpStore.set(otpKey, { code, sentAt: now, expiresAt: now + 10 * 60 * 1000, purpose });
+  if (purpose === 'login') {
+    emailOtpStore.set(email, { code, sentAt: now, expiresAt: now + 10 * 60 * 1000, purpose: 'login' });
+  }
+  const slot = Math.floor(now / 30000);
   if (getMailTransporter('partner')) {
     const sent = await sendOfficialTemplateEmail(db, 'acc_email_verify', {
       to: email,
       channel: 'partner',
-      dedupeKey: `otp:${email}:${code}`,
-      dedupeTtlMs: 600000,
+      dedupeKey: `otp:${purpose}:${email}:${slot}`,
+      dedupeTtlMs: 30000,
       essentialFallback: true,
-      vars: { otp_code: code, user_name: 'Partner', restaurant_name: 'FitLite.Pro' },
+      vars: { otp_code: code, user_name: nameHint || 'Partner', restaurant_name: 'FitLite.Pro' },
       extra: {
         codeLabel: 'ONE-TIME VERIFICATION CODE',
         codeBox: code,
@@ -175,31 +273,64 @@ app.post('/api/auth/send-code', async (req, res) => {
         footerNote: 'Do not share this code with anyone.'
       }
     });
-    if (!sent.sent) {
+    if (!sent.sent && sent.reason !== 'DEDUPLICATED') {
+      emailOtpStore.delete(otpKey);
       return res.status(500).json({ error: `Failed to send verification email: ${sent.reason}` });
     }
   } else if (process.env.NODE_ENV !== 'production') {
-    console.log(`[FitLite Dev OTP] Code generated for ${email}`);
+    console.log(`[FitLite Dev OTP] Code generated for ${email} (${purpose})`);
   }
-  res.json({ ok: true, from: SMTP_FROM });
+  res.json({
+    ok: true,
+    from: SMTP_FROM,
+    purpose,
+    expiresInSec: 600,
+    cooldownSec: 30,
+    ...(process.env.NODE_ENV === 'test' && process.env.FITLITE_TEST_RETURN_OTP === '1' ? { testOtp: code } : {})
+  });
 });
 
 app.post('/api/auth/verify-code', (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const code = String(req.body?.code || '').trim();
-  const lockKey = `${req.ip}:${email}`;
+  const purpose = ['signup', 'profile_email_change', 'login'].includes(String(req.body?.purpose || '').trim())
+    ? String(req.body.purpose).trim()
+    : 'login';
+  if (!email || !/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: 'Valid email and 6-digit verification code are required.' });
+  }
+  const lockKey = `${req.ip}:${purpose}:${email}`;
   const lock = checkLoginLock(lockKey);
   if (lock.locked) {
     return res.status(429).json({ error: `Too many failed attempts. Try again in ${Math.ceil(lock.retryAfterSec / 60)} min.` });
   }
-  const rec = emailOtpStore.get(email);
+  const otpKey = `${purpose}:${email}`;
+  const rec = emailOtpStore.get(otpKey) || (purpose === 'login' ? emailOtpStore.get(email) : null);
   if (!rec || Date.now() > rec.expiresAt || rec.code !== code) {
     recordLoginFail(lockKey);
     return res.status(401).json({ error: 'Invalid or expired verification code' });
   }
-  emailOtpStore.delete(email);
+  emailOtpStore.delete(otpKey);
+  if (purpose === 'login') emailOtpStore.delete(email);
   clearLoginFail(lockKey);
+
   const db = readDb();
+  if (purpose === 'signup' || purpose === 'profile_email_change') {
+    const verifiedAt = new Date().toISOString();
+    const verificationToken = jwt.sign(
+      { purpose: `${purpose}_verified`, email, jti: crypto.randomUUID(), verifiedAt },
+      JWT_SECRET,
+      { expiresIn: '30m' }
+    );
+    sendOfficialTemplateEmail(db, 'acc_email_verified', {
+      to: email,
+      dedupeKey: `email_verified:${purpose}:${email}:${getIstDateStr()}`,
+      dedupeTtlMs: 86400000,
+      vars: { user_name: 'Partner', restaurant_name: 'FitLite.Pro' }
+    }).catch(() => {});
+    return res.json({ ok: true, verified: true, purpose, email, verifiedAt, verificationToken });
+  }
+
   const user = db.staff.find(u => String(u.email || '').toLowerCase() === email) || {
     id: 'u-' + Date.now(), restId: db.restaurants[0]?.id || 'FL-101', name: email.split('@')[0], email, mobile: '', role: 'Restaurant Owner', status: 'Active'
   };
@@ -216,53 +347,229 @@ app.post('/api/auth/verify-code', (req, res) => {
 });
 
 
-app.post('/api/auth/signup', (req, res) => {
-  const name = String(req.body?.name || '').trim();
-  const email = String(req.body?.email || '').trim().toLowerCase();
-  const password = String(req.body?.password || '').trim();
-  const mobile = String(req.body?.mobile || '').trim();
-  if (!name || !email.includes('@') || password.length < 6) {
-    return res.status(400).json({ error: 'Restaurant name, valid email, and password (min 6 chars) required.' });
+app.post('/api/auth/signup', async (req, res) => {
+  const b = req.body || {};
+  const name = String(b.name || '').trim().slice(0, 140);
+  const email = String(b.email || '').trim().toLowerCase().slice(0, 140);
+  const password = String(b.password || '').trim();
+  const cleanMobile = String(b.mobile || '').replace(/\D/g, '');
+  const city = String(b.city || 'Pune').trim().slice(0, 80) || 'Pune';
+  const address = String(b.address || '').trim().slice(0, 300);
+  const gstin = String(b.gstin || '').trim().slice(0, 40);
+  const upiId = String(b.upiId || '').trim().slice(0, 120);
+  const taxMode = SAFE_TAX_MODES.has(String(b.taxMode || '')) ? String(b.taxMode) : 'GST_5';
+  const customGstRate = Number.isFinite(Number(b.customGstRate)) ? Math.min(40, Math.max(0, Number(b.customGstRate))) : 5;
+  const clientRequestId = String(b.clientRequestId || '').trim().slice(0, 100);
+  const verificationToken = String(b.verificationToken || '').trim();
+  const termsAccepted = b.termsAccepted !== false;
+
+  if (!termsAccepted) {
+    return res.status(400).json({ error: 'Please agree to the Terms & Conditions and Privacy Policy.' });
   }
-  const db = readDb();
-  if (db.staff.find(u => String(u.email || '').toLowerCase() === email)) {
-    return res.status(409).json({ error: 'Email already registered.' });
+  if (!name || name.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6 || password.length > 128) {
+    return res.status(400).json({ error: 'Restaurant name (min 2 chars), valid email, and password (min 6 chars) are required.' });
   }
-  const restId = 'FL-' + (101 + db.restaurants.length);
-  const now = new Date().toISOString();
-  const istToday = getIstDateStr();
-  const newRest = {
-    id: restId, name, city: 'Pune', address: '', mapsLink: '', mobile, email, gstin: '', upiId: '', logoDataUrl: '',
-    kycStatus: 'Pending', status: 'Active', billingType: 'Prepaid', payStatus: 'Paid', dueAmount: 0, syncVersion: 1,
-    subscription: { planId: 'FREE', status: 'ACTIVE', billingCycle: 'monthly', activatedAt: now, expiresAt: null, graceUntil: null },
-    usage: { completedVisits: 0, reservedVisits: 0, cycleStart: istToday, monthKey: istToday.slice(0, 7) },
-    customLimits: {}, restrictions: {}, overrides: {}, activeAddons: [], taxMode: 'GST_5', customGstRate: 5, billTheme: 'minimal',
-    menu: [], tables: { T1: { label: 'Table 1', seats: makeFourSeats() }, T2: { label: 'Table 2', seats: makeFourSeats() }, T3: { label: 'Table 3', seats: makeFourSeats() } },
-    waitlist: [], billHistory: []
-  };
-  const owner = {
-    id: 'u-' + Date.now(), restId, name: name + ' Owner', email, mobile,
-    mpinHash: bcrypt.hashSync(password, 10), role: 'Restaurant Owner', salary: 0, daysPresent: 0, leaves: 0, inTime: '—', outTime: '—', onDuty: false, status: 'Active'
-  };
-  db.restaurants.unshift(newRest);
-  db.staff.push(owner);
-  writeDb(db);
-  sendOfficialTemplateEmail(db, 'acc_welcome', {
-    to: email,
-    channel: 'customer',
-    dedupeKey: `welcome:${restId}:${email}`,
-    vars: { user_name: owner.name, restaurant_name: name, restaurant_id: restId },
-    extra: {
-      details: [
-        ['Restaurant', name],
-        ['Outlet ID', restId],
-        ['Registered Email', email],
-        ['Current Plan', 'Free Forever (₹0, No Expiry)']
-      ]
+  if (cleanMobile && !/^\d{10}$/.test(cleanMobile)) {
+    return res.status(400).json({ error: 'Contact mobile must be 10 digits or left blank.' });
+  }
+  if (upiId && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+$/.test(upiId)) {
+    return res.status(400).json({ error: 'Enter a valid UPI ID (e.g., outlet@okaxis) or leave it blank.' });
+  }
+
+  let verifiedAt = null;
+  if (!verificationToken) {
+    return res.status(403).json({ error: 'Email verification is required before creating your restaurant account.' });
+  }
+  try {
+    const vDec = jwt.verify(verificationToken, JWT_SECRET);
+    if (!vDec || vDec.purpose !== 'signup_verified' || String(vDec.email || '').toLowerCase() !== email) {
+      return res.status(403).json({ error: 'Email verification token does not match this registration email.' });
     }
-  }).catch(() => {});
-  const token = jwt.sign({ id: owner.id, restId, email, role: owner.role, name: owner.name }, JWT_SECRET, { expiresIn: '7d' });
-  res.json({ ok: true, token, user: { id: owner.id, restId, name: owner.name, email, role: owner.role } });
+    verifiedAt = vDec.verifiedAt || new Date().toISOString();
+  } catch {
+    return res.status(403).json({ error: 'Email verification expired or invalid. Please verify your email code again.' });
+  }
+
+  const lockKey = 'signup_provision';
+  let lock = await acquireDistributedLock(lockKey, 20000, { email, clientRequestId });
+  if (!lock?.acquired) {
+    await new Promise(r => setTimeout(r, 350));
+    lock = await acquireDistributedLock(lockKey, 20000, { email, clientRequestId });
+  }
+  if (!lock?.acquired) {
+    return res.status(409).json({ error: 'Another registration is finishing right now. Please click Retry.', retryable: true });
+  }
+
+  const steps = [
+    { key: 'account_verification', label: 'Account verification', status: 'Pending' },
+    { key: 'restaurant_id', label: 'Restaurant ID generation', status: 'Pending' },
+    { key: 'profile_creation', label: 'Restaurant profile creation', status: 'Pending' },
+    { key: 'workspace_init', label: 'Workspace initialization', status: 'Pending' },
+    { key: 'subscription_config', label: 'Existing subscription configuration', status: 'Pending' },
+    { key: 'dashboard_prep', label: 'Dashboard preparation', status: 'Pending' }
+  ];
+  const markStep = (key, status, detail = '') => {
+    const s = steps.find(x => x.key === key);
+    if (s) { s.status = status; if (detail) s.detail = detail; }
+  };
+
+  try {
+    const db = readDb();
+
+    // Idempotent resume if user retried/refreshed with same clientRequestId & email
+    if (clientRequestId) {
+      const existingRest = (db.restaurants || []).find(r => r.signupRequestId === clientRequestId && String(r.email || '').toLowerCase() === email);
+      if (existingRest) {
+        const existingOwner = (db.staff || []).find(u => u.restId === existingRest.id && u.role === 'Restaurant Owner');
+        if (existingOwner) {
+          steps.forEach(s => { s.status = 'Completed'; });
+          const token = jwt.sign(
+            { id: existingOwner.id, restId: existingRest.id, email, mobile: existingOwner.mobile || '', role: existingOwner.role, name: existingOwner.name, plan: existingRest.subscription?.planId || 'FREE' },
+            JWT_SECRET,
+            { expiresIn: '7d' }
+          );
+          return res.json({
+            ok: true,
+            idempotent: true,
+            token,
+            user: { id: existingOwner.id, restId: existingRest.id, name: existingOwner.name, email, mobile: existingOwner.mobile || '', role: existingOwner.role },
+            restaurant: getSafeRestaurantPayload(existingRest, db),
+            steps
+          });
+        }
+      }
+    }
+
+    if ((db.staff || []).some(u => String(u.email || '').toLowerCase() === email)) {
+      markStep('account_verification', 'Failed', 'Email already registered');
+      return res.status(409).json({ error: 'Email already registered.', steps });
+    }
+    if (cleanMobile && (db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === cleanMobile && u.restId !== 'PLATFORM')) {
+      markStep('account_verification', 'Failed', 'Mobile already registered');
+      return res.status(409).json({ error: 'This mobile number is already registered with another outlet.', steps });
+    }
+    markStep('account_verification', 'Completed', 'Email OTP verified');
+
+    const restId = generateUniqueRestaurantId(db);
+    markStep('restaurant_id', 'Completed', restId);
+
+    const now = new Date().toISOString();
+    const istToday = getIstDateStr();
+    const newRest = {
+      id: restId,
+      name,
+      city,
+      address,
+      mapsLink: '',
+      mobile: cleanMobile,
+      email,
+      gstin,
+      upiId,
+      logoDataUrl: '',
+      kycStatus: gstin ? 'Pending' : 'Pending',
+      verificationStatus: 'Verified',
+      emailVerifiedAt: verifiedAt,
+      setupStatus: 'Setup Completed',
+      signupRequestId: clientRequestId || undefined,
+      status: 'Active',
+      billingType: 'Prepaid',
+      payStatus: 'Free',
+      dueAmount: 0,
+      plan: 'FREE',
+      syncVersion: 1,
+      createdAt: now,
+      updatedAt: now,
+      subscription: { planId: 'FREE', status: 'ACTIVE', billingCycle: 'monthly', activatedAt: now, expiresAt: null, graceUntil: null },
+      usage: { completedVisits: 0, reservedVisits: 0, cycleStart: istToday, monthKey: istToday.slice(0, 7) },
+      customLimits: {},
+      restrictions: {},
+      overrides: {},
+      activeAddons: [],
+      taxMode,
+      customGstRate,
+      billTheme: 'minimal',
+      menu: [],
+      tables: buildDefaultTables(),
+      waitlist: [],
+      billHistory: [],
+      onlineOrders: [],
+      inventory: []
+    };
+    newRest.storeConfig = defaultStoreConfig(newRest);
+    const owner = {
+      id: 'u-' + Date.now() + '-' + crypto.randomInt(100, 999),
+      restId,
+      name: `${name} Owner`,
+      email,
+      mobile: cleanMobile,
+      mpinHash: bcrypt.hashSync(password, 10),
+      role: 'Restaurant Owner',
+      salary: 0,
+      daysPresent: 0,
+      leaves: 0,
+      inTime: '—',
+      outTime: '—',
+      onDuty: false,
+      status: 'Active',
+      createdAt: now
+    };
+    markStep('profile_creation', 'Completed', name);
+    markStep('workspace_init', 'Completed', 'Tables & POS initialized');
+    markStep('subscription_config', 'Completed', 'Free Forever (₹0)');
+
+    db.restaurants.unshift(newRest);
+    db.staff.push(owner);
+    db.auditLogs = db.auditLogs || [];
+    db.auditLogs.unshift({
+      time: now,
+      actor: email,
+      action: `Self-registered outlet ${name} (${restId}) · Verified & Setup Completed`
+    });
+    writeDb(db);
+    await flushPersistence();
+    markStep('dashboard_prep', 'Completed', 'Workspace persisted & ready');
+
+    io.to('superadmin').emit('restaurant_updated', {
+      restId,
+      action: 'registered',
+      name,
+      planId: 'FREE',
+      setupStatus: 'Setup Completed',
+      verificationStatus: 'Verified',
+      updatedAt: now,
+      source: 'self_signup'
+    });
+
+    sendOfficialTemplateEmail(db, 'acc_welcome', {
+      to: email,
+      channel: 'customer',
+      dedupeKey: `welcome:${restId}:${email}`,
+      vars: { user_name: owner.name, restaurant_name: name, restaurant_id: restId },
+      extra: {
+        details: [
+          ['Restaurant', name],
+          ['Outlet ID', restId],
+          ['Registered Email', email],
+          ['Current Plan', 'Free Forever (₹0, No Expiry)']
+        ]
+      }
+    }).catch(() => {});
+
+    const token = jwt.sign(
+      { id: owner.id, restId, email, mobile: cleanMobile, role: owner.role, name: owner.name, plan: 'FREE' },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    res.json({
+      ok: true,
+      token,
+      user: { id: owner.id, restId, name: owner.name, email, mobile: cleanMobile, role: owner.role },
+      restaurant: getSafeRestaurantPayload(newRest, db),
+      steps
+    });
+  } finally {
+    await releaseDistributedLock(lockKey, lock.lockToken);
+  }
 });
 
 app.post('/api/auth/login', (req, res) => {
@@ -343,7 +650,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
   if (req.user.role === 'Superadmin') {
     const mergedTkt = getCombinedSupportTickets(db);
     return res.json({
-      restaurants: db.restaurants,
+      restaurants: (db.restaurants || []).map(r => getSafeRestaurantPayload(r, db)),
       globalFeatures: db.globalFeatures,
       companyPayment: db.companyPayment,
       paymentRequests: db.paymentRequests,
@@ -368,7 +675,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
     return true;
   });
   res.json({
-    restaurant: rest,
+    restaurant: getSafeRestaurantPayload(rest, db),
     syncVersion: Number(rest.syncVersion || 1),
     staff: (db.staff || []).filter(s => s.restId === rest.id).map(s => {
       const { mpinHash, passwordHash, mpin, ...safe } = s;
@@ -471,12 +778,17 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
 
     if (b.profile && typeof b.profile === 'object' && !Array.isArray(b.profile)) {
       if (b.profile.restaurantName) rest.name = String(b.profile.restaurantName).trim().slice(0, 140);
+      if (b.profile.city !== undefined) rest.city = String(b.profile.city || '').trim().slice(0, 80);
       if (b.profile.gstin !== undefined) rest.gstin = String(b.profile.gstin || '').trim().slice(0, 40);
       if (b.profile.address !== undefined) rest.address = String(b.profile.address || '').trim().slice(0, 300);
       if (b.profile.mapsLink !== undefined) rest.mapsLink = String(b.profile.mapsLink || '').trim().slice(0, 500);
       if (b.profile.upiId !== undefined) rest.upiId = String(b.profile.upiId || '').trim().slice(0, 120);
       if (b.profile.logoDataUrl !== undefined) rest.logoDataUrl = String(b.profile.logoDataUrl || '').slice(0, 350000);
-      if (b.profile.mobile !== undefined && String(b.profile.mobile).trim()) rest.mobile = String(b.profile.mobile).trim().slice(0, 20);
+      if (rest.storeConfig && typeof rest.storeConfig === 'object') {
+        rest.storeConfig.storeName = rest.name;
+        if (b.profile.address !== undefined) rest.storeConfig.address = rest.address;
+        if (b.profile.logoDataUrl !== undefined) rest.storeConfig.logoUrl = rest.logoDataUrl;
+      }
     }
     if (b.taxMode !== undefined && SAFE_TAX_MODES.has(String(b.taxMode))) rest.taxMode = String(b.taxMode);
     if (b.customGstRate !== undefined && Number.isFinite(Number(b.customGstRate))) {
@@ -531,6 +843,173 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
     writeDb(db);
     io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, updatedAt: rest.updatedAt, syncVersion: rest.syncVersion });
     res.json({ ok: true, updatedAt: rest.updatedAt, syncVersion: rest.syncVersion });
+  } finally {
+    if (lock?.acquired) await releaseDistributedLock(restLockKey, lock.lockToken);
+  }
+});
+
+// Dedicated Authorized Restaurant Profile Edit & Verified Contact Change
+app.put('/api/restaurant/profile', authMiddleware, async (req, res) => {
+  if (req.user.role === 'Superadmin' || req.user.tokenScope === 'CUSTOMER') {
+    return res.status(403).json({ error: 'Use appropriate restaurant session' });
+  }
+  if (!['Restaurant Owner', 'Co-Founder', 'Admin', 'Manager'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only authorized restaurant administrators can edit the restaurant profile.' });
+  }
+  const restLockKey = `rest_sync:${req.user.restId}`;
+  const lock = await acquireDistributedLock(restLockKey, 15000, { op: 'profile_edit' });
+  if (!lock?.acquired) {
+    return res.status(409).json({ error: 'Another profile save is in progress. Please retry.' });
+  }
+  try {
+    const db = readDb();
+    const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+    if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+    if (rest.status === 'Banned' || rest.status === 'Suspended') {
+      return res.status(403).json({ error: 'Restaurant account is suspended' });
+    }
+    const b = req.body || {};
+    const nextName = String(b.restaurantName ?? b.name ?? '').trim().slice(0, 140);
+    if (!nextName || nextName.length < 2) {
+      return res.status(400).json({ error: 'Restaurant Name (minimum 2 characters) is required.' });
+    }
+    const nextCity = String(b.city ?? rest.city ?? 'Pune').trim().slice(0, 80) || 'Pune';
+    const nextAddress = String(b.address ?? rest.address ?? '').trim().slice(0, 300);
+    const nextGstin = String(b.gstin ?? rest.gstin ?? '').trim().toUpperCase().slice(0, 40);
+    const nextMaps = String(b.mapsLink ?? rest.mapsLink ?? '').trim().slice(0, 500);
+    const nextUpi = String(b.upiId ?? rest.upiId ?? '').trim().slice(0, 120);
+    const nextMobileRaw = b.mobile !== undefined ? String(b.mobile).replace(/\D/g, '') : null;
+
+    if (nextMaps && !/^https?:\/\/.+/i.test(nextMaps)) {
+      return res.status(400).json({ error: 'Google Maps Link must start with http:// or https://.' });
+    }
+    if (nextUpi && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+$/.test(nextUpi)) {
+      return res.status(400).json({ error: 'Enter a valid UPI ID (e.g., outlet@okaxis) or leave blank.' });
+    }
+    if (nextMobileRaw !== null && nextMobileRaw !== '') {
+      if (!/^\d{10}$/.test(nextMobileRaw)) {
+        return res.status(400).json({ error: 'Contact mobile must be a valid 10-digit number.' });
+      }
+      if ((db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === nextMobileRaw && u.restId !== rest.id && u.restId !== 'PLATFORM')) {
+        return res.status(409).json({ error: 'This mobile number is already registered with another restaurant.' });
+      }
+      rest.mobile = nextMobileRaw;
+      const ownerStaff = (db.staff || []).find(s => s.restId === rest.id && s.role === 'Restaurant Owner');
+      if (ownerStaff) ownerStaff.mobile = nextMobileRaw;
+    }
+
+    rest.name = nextName;
+    rest.city = nextCity;
+    rest.address = nextAddress;
+    rest.gstin = nextGstin;
+    rest.mapsLink = nextMaps;
+    rest.upiId = nextUpi;
+    if (b.logoDataUrl !== undefined) {
+      rest.logoDataUrl = String(b.logoDataUrl || '').slice(0, 350000);
+    }
+    if (b.taxMode !== undefined && SAFE_TAX_MODES.has(String(b.taxMode))) {
+      rest.taxMode = String(b.taxMode);
+    }
+    if (b.customGstRate !== undefined && Number.isFinite(Number(b.customGstRate))) {
+      rest.customGstRate = Math.min(40, Math.max(0, Number(b.customGstRate)));
+    }
+    if (rest.storeConfig && typeof rest.storeConfig === 'object') {
+      rest.storeConfig.storeName = rest.name;
+      rest.storeConfig.address = rest.address;
+      rest.storeConfig.logoUrl = rest.logoDataUrl;
+      if (rest.mobile) rest.storeConfig.contactPhone = rest.mobile;
+    }
+
+    rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+    rest.updatedAt = new Date().toISOString();
+    db.auditLogs = db.auditLogs || [];
+    db.auditLogs.unshift({
+      time: rest.updatedAt,
+      actor: req.user?.email || req.user?.name || rest.id,
+      action: `Updated restaurant profile: ${rest.name} (${rest.id})`
+    });
+    writeDb(db);
+    await flushPersistence();
+    io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', {
+      restId: rest.id,
+      action: 'profile_updated',
+      name: rest.name,
+      updatedAt: rest.updatedAt,
+      syncVersion: rest.syncVersion,
+      source: 'owner_profile'
+    });
+    res.json({
+      ok: true,
+      restaurant: getSafeRestaurantPayload(rest, db),
+      syncVersion: rest.syncVersion,
+      updatedAt: rest.updatedAt
+    });
+  } finally {
+    if (lock?.acquired) await releaseDistributedLock(restLockKey, lock.lockToken);
+  }
+});
+
+app.post('/api/restaurant/profile/change-email', authMiddleware, async (req, res) => {
+  if (req.user.role === 'Superadmin' || req.user.tokenScope === 'CUSTOMER') {
+    return res.status(403).json({ error: 'Use appropriate restaurant session' });
+  }
+  if (!['Restaurant Owner', 'Co-Founder', 'Admin'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only the Restaurant Owner or Admin can update the verified login email.' });
+  }
+  const newEmail = String(req.body?.newEmail || '').trim().toLowerCase();
+  const verificationToken = String(req.body?.verificationToken || '').trim();
+  if (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) || !verificationToken) {
+    return res.status(400).json({ error: 'Valid new email and OTP verification token are required.' });
+  }
+  try {
+    const vDec = jwt.verify(verificationToken, JWT_SECRET);
+    if (!vDec || vDec.purpose !== 'profile_email_change_verified' || String(vDec.email || '').toLowerCase() !== newEmail) {
+      return res.status(403).json({ error: 'Verification token does not match the requested email address.' });
+    }
+  } catch {
+    return res.status(403).json({ error: 'Verification token expired or invalid. Please request a fresh OTP.' });
+  }
+
+  const restLockKey = `rest_sync:${req.user.restId}`;
+  const lock = await acquireDistributedLock(restLockKey, 15000, { op: 'profile_email_change' });
+  if (!lock?.acquired) {
+    return res.status(409).json({ error: 'Please retry email update shortly.' });
+  }
+  try {
+    const db = readDb();
+    const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+    if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+    if ((db.staff || []).some(u => String(u.email || '').toLowerCase() === newEmail && u.restId !== rest.id)) {
+      return res.status(409).json({ error: 'Email address is already in use by another account.' });
+    }
+    const prevEmail = rest.email || '';
+    const now = new Date().toISOString();
+    rest.email = newEmail;
+    rest.verificationStatus = 'Verified';
+    rest.emailVerifiedAt = now;
+    if (rest.storeConfig && typeof rest.storeConfig === 'object') rest.storeConfig.contactEmail = newEmail;
+    const ownerStaff = (db.staff || []).find(s => s.restId === rest.id && s.role === 'Restaurant Owner');
+    if (ownerStaff) ownerStaff.email = newEmail;
+    rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+    rest.updatedAt = now;
+    db.auditLogs = db.auditLogs || [];
+    db.auditLogs.unshift({ time: now, actor: req.user?.email || rest.id, action: `Verified & updated email for ${rest.id} (${prevEmail || 'none'} -> ${newEmail})` });
+    writeDb(db);
+    await flushPersistence();
+    const refreshedToken = jwt.sign(
+      { id: req.user.id, restId: rest.id, email: newEmail, mobile: rest.mobile || '', role: req.user.role, name: req.user.name, plan: rest.subscription?.planId || rest.plan || 'FREE' },
+      JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+    io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', {
+      restId: rest.id,
+      action: 'profile_updated',
+      email: newEmail,
+      verificationStatus: 'Verified',
+      updatedAt: now,
+      source: 'owner_email_change'
+    });
+    res.json({ ok: true, token: refreshedToken, email: newEmail, restaurant: getSafeRestaurantPayload(rest, db) });
   } finally {
     if (lock?.acquired) await releaseDistributedLock(restLockKey, lock.lockToken);
   }
@@ -728,101 +1207,127 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
   if (cleanMpin.length < 4 || cleanMpin.length > 64) {
     return res.status(400).json({ error: 'Password / MPIN must be 4 to 64 characters.' });
   }
-  const db = readDb();
-  if (cleanEmail && (db.staff || []).some(u => String(u.email || '').toLowerCase() === cleanEmail)) {
-    return res.status(409).json({ error: 'An account with this owner email already exists.' });
+  const lockKey = 'signup_provision';
+  const lock = await acquireDistributedLock(lockKey, 15000, { op: 'sa_create', cleanName });
+  if (!lock?.acquired) {
+    return res.status(409).json({ error: 'Another outlet creation is in progress. Please retry.' });
   }
-  if ((db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === cleanMobile)) {
-    return res.status(409).json({ error: 'An account with this owner mobile already exists.' });
-  }
-  const restId = 'FL-' + (101 + db.restaurants.length);
-  const reqPlan = String(planId || plan || 'FREE').toUpperCase();
-  const chosenPlan = ent.PLANS[reqPlan] ? reqPlan : 'FREE';
-  const now = new Date();
-  const exp = new Date(now);
-  exp.setMonth(exp.getMonth() + 1);
-  const newRest = {
-    id: restId,
-    name: cleanName,
-    city: String(city || 'Pune').trim(),
-    address: '',
-    mapsLink: '',
-    mobile: cleanMobile,
-    email: cleanEmail,
-    gstin: String(gstin || 'KYC-PENDING').trim(),
-    upiId: '',
-    logoDataUrl: '',
-    kycStatus: gstin && gstin !== 'KYC-PENDING' ? 'Verified' : 'Pending',
-    status: status || 'Active',
-    billingType: 'Prepaid',
-    payStatus: chosenPlan === 'FREE' ? 'Free' : 'Paid',
-    dueAmount: 0,
-    plan: chosenPlan,
-    subscription: {
+  try {
+    const db = readDb();
+    if (cleanEmail && (db.staff || []).some(u => String(u.email || '').toLowerCase() === cleanEmail)) {
+      return res.status(409).json({ error: 'An account with this owner email already exists.' });
+    }
+    if ((db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === cleanMobile)) {
+      return res.status(409).json({ error: 'An account with this owner mobile already exists.' });
+    }
+    const restId = generateUniqueRestaurantId(db);
+    const reqPlan = String(planId || plan || 'FREE').toUpperCase();
+    const chosenPlan = ent.PLANS[reqPlan] ? reqPlan : 'FREE';
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const exp = new Date(now);
+    exp.setMonth(exp.getMonth() + 1);
+    const newRest = {
+      id: restId,
+      name: cleanName,
+      city: String(city || 'Pune').trim(),
+      address: '',
+      mapsLink: '',
+      mobile: cleanMobile,
+      email: cleanEmail,
+      gstin: String(gstin || '').trim(),
+      upiId: '',
+      logoDataUrl: '',
+      kycStatus: gstin && gstin !== 'KYC-PENDING' ? 'Verified' : 'Pending',
+      verificationStatus: cleanEmail ? 'Pending Verification' : 'Verified',
+      setupStatus: 'Setup Completed',
+      status: status || 'Active',
+      billingType: 'Prepaid',
+      payStatus: chosenPlan === 'FREE' ? 'Free' : 'Paid',
+      dueAmount: 0,
+      plan: chosenPlan,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      subscription: {
+        planId: chosenPlan,
+        status: 'ACTIVE',
+        billingCycle: 'monthly',
+        activatedAt: nowIso,
+        expiresAt: chosenPlan === 'FREE' ? null : exp.toISOString(),
+        graceUntil: null
+      },
+      usage: { completedVisits: 0, reservedVisits: 0, cycleStart: getIstDateStr(now), monthKey: getIstDateStr(now).slice(0, 7) },
+      customLimits: {},
+      restrictions: restrictions && typeof restrictions === 'object' ? restrictions : {},
+      overrides: overrides && typeof overrides === 'object' ? overrides : {},
+      activeAddons: [],
+      taxMode: 'GST_5',
+      customGstRate: 5,
+      billTheme: 'minimal',
+      menu: [],
+      tables: {
+        ...buildDefaultTables(),
+        ONLINE: { label: 'Online Orders', seats: [{ seatNo: 1, guest: 'Order #101', items: [], discount: 0, visitReserved: false, visitCompleted: false }] }
+      },
+      waitlist: [],
+      billHistory: [],
+      onlineOrders: [],
+      inventory: []
+    };
+    newRest.storeConfig = defaultStoreConfig(newRest);
+    newRest.syncVersion = 1;
+    db.restaurants.unshift(newRest);
+    db.staff.push({
+      id: 'u-' + Date.now() + '-' + crypto.randomInt(100, 999),
+      restId,
+      name: `${newRest.name} Owner`,
+      email: cleanEmail,
+      mobile: newRest.mobile,
+      mpinHash: bcrypt.hashSync(cleanMpin, 10),
+      mustChangePassword: Boolean(req.body?.mustChangePassword),
+      role: 'Restaurant Owner',
+      salary: 0,
+      daysPresent: 0,
+      leaves: 0,
+      inTime: '—',
+      outTime: '—',
+      onDuty: false,
+      status: 'Active',
+      createdAt: nowIso
+    });
+    db.auditLogs.unshift({ time: nowIso, actor: req.user?.email || 'Superadmin', action: `Created outlet ${newRest.name} (${restId}) on ${chosenPlan}` });
+    writeDb(db);
+    await flushPersistence();
+    io.to('superadmin').emit('restaurant_updated', {
+      restId,
+      action: 'registered',
+      name: newRest.name,
       planId: chosenPlan,
-      status: 'ACTIVE',
-      billingCycle: 'monthly',
-      activatedAt: now.toISOString(),
-      expiresAt: chosenPlan === 'FREE' ? null : exp.toISOString(),
-      graceUntil: null
-    },
-    usage: { completedVisits: 0, reservedVisits: 0, cycleStart: getIstDateStr(now), monthKey: getIstDateStr(now).slice(0, 7) },
-    customLimits: {},
-    restrictions: restrictions && typeof restrictions === 'object' ? restrictions : {},
-    overrides: overrides && typeof overrides === 'object' ? overrides : {},
-    activeAddons: [],
-    taxMode: 'GST_5',
-    customGstRate: 5,
-    billTheme: 'minimal',
-    menu: [],
-    tables: {
-      T1: { label: 'Table 1', seats: makeFourSeats() },
-      T2: { label: 'Table 2', seats: makeFourSeats() },
-      T3: { label: 'Table 3', seats: makeFourSeats() },
-      ONLINE: { label: 'Online Orders', seats: [{ seatNo: 1, guest: 'Order #101', items: [], discount: 0, visitReserved: false, visitCompleted: false }] }
-    },
-    waitlist: [],
-    billHistory: []
-  };
-  newRest.syncVersion = 1;
-  db.restaurants.unshift(newRest);
-  db.staff.push({
-    id: 'u-' + Date.now(),
-    restId,
-    name: `${newRest.name} Owner`,
-    email: cleanEmail,
-    mobile: newRest.mobile,
-    mpinHash: bcrypt.hashSync(cleanMpin, 10),
-    mustChangePassword: Boolean(req.body?.mustChangePassword),
-    role: 'Restaurant Owner',
-    salary: 0,
-    daysPresent: 0,
-    leaves: 0,
-    inTime: '—',
-    outTime: '—',
-    onDuty: false,
-    status: 'Active'
-  });
-  db.auditLogs.unshift({ time: now.toISOString(), actor: 'Superadmin', action: `Created outlet ${newRest.name} (${restId}) on ${chosenPlan}` });
-  writeDb(db);
-  if (cleanEmail) {
-    sendOfficialTemplateEmail(db, 'rest_new_outlet', {
-      to: cleanEmail,
-      channel: 'partner',
-      dedupeKey: `outlet_created:${restId}:${cleanEmail}`,
-      vars: { user_name: newRest.name + ' Owner', restaurant_name: newRest.name, restaurant_id: restId, plan_name: chosenPlan },
-      extra: {
-        details: [
-          ['Outlet Name', `${newRest.name} (${restId})`],
-          ['Active Plan', chosenPlan],
-          ['Login Email', cleanEmail],
-          ['Registered Mobile', `+91 ${newRest.mobile}`]
-        ],
-        footerNote: 'For security, passwords are never emailed. Sign in using OTP verification or credentials provided securely by your onboarding administrator.'
-      }
-    }).catch(() => {});
+      setupStatus: 'Setup Completed',
+      updatedAt: nowIso,
+      source: 'superadmin_create'
+    });
+    if (cleanEmail) {
+      sendOfficialTemplateEmail(db, 'rest_new_outlet', {
+        to: cleanEmail,
+        channel: 'partner',
+        dedupeKey: `outlet_created:${restId}:${cleanEmail}`,
+        vars: { user_name: newRest.name + ' Owner', restaurant_name: newRest.name, restaurant_id: restId, plan_name: chosenPlan },
+        extra: {
+          details: [
+            ['Outlet Name', `${newRest.name} (${restId})`],
+            ['Active Plan', chosenPlan],
+            ['Login Email', cleanEmail],
+            ['Registered Mobile', `+91 ${newRest.mobile}`]
+          ],
+          footerNote: 'For security, passwords are never emailed. Sign in using OTP verification or credentials provided securely by your onboarding administrator.'
+        }
+      }).catch(() => {});
+    }
+    res.json({ ok: true, restaurant: getSafeRestaurantPayload(newRest, db), credentials: { email: cleanEmail, mobile: newRest.mobile, password: cleanMpin } });
+  } finally {
+    await releaseDistributedLock(lockKey, lock.lockToken);
   }
-  res.json({ ok: true, restaurant: newRest, credentials: { email: cleanEmail, mobile: newRest.mobile, password: cleanMpin } });
 });
 
 app.put('/api/superadmin/global-features', authMiddleware, requireSuperadmin, (req, res) => {
@@ -4210,24 +4715,54 @@ app.get('/api/health', (req, res) => {
   }
 });
 
-app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, (req, res) => {
+app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, async (req, res) => {
   const db = readDb();
   const rest = (db.restaurants || []).find(r => r.id === req.params.id);
   if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
   const b = req.body || {};
+  // Permanent rest.id and rest.createdAt are strictly immutable
   const prevStatus = rest.status;
   const prevPlan = String(rest.subscription?.planId || rest.plan || 'FREE').toUpperCase();
-  if (b.name) rest.name = String(b.name).trim();
-  if (b.mobile !== undefined) rest.mobile = String(b.mobile).trim();
-  if (b.email !== undefined) rest.email = String(b.email).trim();
-  if (b.gstin !== undefined) rest.gstin = String(b.gstin).trim();
-  if (b.upiId !== undefined) rest.upiId = String(b.upiId).trim();
-  if (b.address !== undefined) rest.address = String(b.address).trim();
+  const nextEmail = b.email !== undefined ? String(b.email || '').trim().toLowerCase() : undefined;
+  const nextMobile = b.mobile !== undefined ? String(b.mobile || '').replace(/\D/g, '') : undefined;
+  if (nextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+    return res.status(400).json({ error: 'Invalid email address format.' });
+  }
+  if (nextEmail && (db.staff || []).some(u => String(u.email || '').toLowerCase() === nextEmail && u.restId !== rest.id)) {
+    return res.status(409).json({ error: 'This email address is already registered to another account.' });
+  }
+  if (nextMobile && !/^\d{10}$/.test(nextMobile)) {
+    return res.status(400).json({ error: 'Owner mobile must be a valid 10-digit number.' });
+  }
+  if (nextMobile && (db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === nextMobile && u.restId !== rest.id && u.restId !== 'PLATFORM')) {
+    return res.status(409).json({ error: 'This mobile number is already registered to another outlet.' });
+  }
+
+  if (b.name && String(b.name).trim().length >= 2) rest.name = String(b.name).trim().slice(0, 140);
+  if (b.city !== undefined && String(b.city).trim()) rest.city = String(b.city).trim().slice(0, 80);
+  if (nextMobile !== undefined && nextMobile) rest.mobile = nextMobile;
+  if (nextEmail !== undefined) rest.email = nextEmail;
+  if (b.gstin !== undefined) rest.gstin = String(b.gstin || '').trim().toUpperCase().slice(0, 40);
+  if (b.upiId !== undefined) rest.upiId = String(b.upiId || '').trim().slice(0, 120);
+  if (b.address !== undefined) rest.address = String(b.address || '').trim().slice(0, 300);
+  if (b.mapsLink !== undefined) rest.mapsLink = String(b.mapsLink || '').trim().slice(0, 500);
   if (b.kyc !== undefined) rest.kycStatus = String(b.kyc).trim();
+  if (b.verificationStatus !== undefined && ['Verified', 'Pending Verification', 'Rejected'].includes(String(b.verificationStatus).trim())) {
+    rest.verificationStatus = String(b.verificationStatus).trim();
+  }
+  if (b.setupStatus !== undefined && ['Setup Completed', 'Setup in Progress', 'Pending Verification', 'Setup Failed'].includes(String(b.setupStatus).trim())) {
+    rest.setupStatus = String(b.setupStatus).trim();
+  }
   if (b.status !== undefined) rest.status = String(b.status).trim();
   if (b.billingType !== undefined) rest.billingType = String(b.billingType).trim();
   if (b.payStatus !== undefined) rest.payStatus = String(b.payStatus).trim();
   if (b.dueAmt !== undefined) rest.dueAmount = Number(b.dueAmt || 0);
+  if (rest.storeConfig && typeof rest.storeConfig === 'object') {
+    rest.storeConfig.storeName = rest.name;
+    rest.storeConfig.address = rest.address;
+    if (rest.mobile) rest.storeConfig.contactPhone = rest.mobile;
+    if (rest.email) rest.storeConfig.contactEmail = rest.email;
+  }
   const reqPlan = b.plan || b.subscription?.planId;
   let nextPlan = prevPlan;
   if (reqPlan) {
@@ -4259,8 +4794,9 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, (r
   if (b.restrictions && typeof b.restrictions === 'object') rest.restrictions = b.restrictions;
   const ownerStaff = (db.staff || []).find(s => s.restId === rest.id && s.role === 'Restaurant Owner');
   if (ownerStaff) {
-    if (b.email !== undefined) ownerStaff.email = String(b.email).trim().toLowerCase();
-    if (b.mobile !== undefined) ownerStaff.mobile = String(b.mobile).trim();
+    if (b.ownerName && String(b.ownerName).trim()) ownerStaff.name = String(b.ownerName).trim().slice(0, 120);
+    if (nextEmail !== undefined) ownerStaff.email = nextEmail;
+    if (nextMobile !== undefined && nextMobile) ownerStaff.mobile = nextMobile;
     if (b.ownerMpin && /^\d{4,6}$/.test(String(b.ownerMpin).trim())) {
       ownerStaff.mpinHash = bcrypt.hashSync(String(b.ownerMpin).trim(), 10);
     }
@@ -4270,7 +4806,8 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, (r
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: rest.updatedAt, action: `Updated outlet ${rest.name} (${rest.id}) -> ${rest.subscription?.planId || rest.plan || 'FREE'}`, actor: req.user?.email || 'Superadmin' });
   writeDb(db);
-  io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', source: 'superadmin_update' });
+  await flushPersistence();
+  io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', updatedAt: rest.updatedAt, source: 'superadmin_update' });
 
   if (rest.email && rest.email.includes('@')) {
     if ((rest.status === 'Suspended' || rest.status === 'Banned') && prevStatus !== rest.status) {
@@ -4299,7 +4836,30 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, (r
       }).catch(() => {});
     }
   }
-  res.json({ ok: true, restaurant: rest });
+  res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db) });
+});
+
+app.post('/api/superadmin/restaurants/:id/retry-setup', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.params.id);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+  if (!rest.tables || !Object.keys(rest.tables).length) rest.tables = buildDefaultTables();
+  if (!rest.storeConfig) rest.storeConfig = defaultStoreConfig(rest);
+  if (!Array.isArray(rest.billHistory)) rest.billHistory = [];
+  if (!Array.isArray(rest.onlineOrders)) rest.onlineOrders = [];
+  if (!Array.isArray(rest.inventory)) rest.inventory = [];
+  if (!rest.subscription) {
+    rest.subscription = { planId: rest.plan || 'FREE', status: 'ACTIVE', billingCycle: 'monthly', activatedAt: rest.createdAt || new Date().toISOString(), expiresAt: null, graceUntil: null };
+  }
+  rest.setupStatus = 'Setup Completed';
+  rest.updatedAt = new Date().toISOString();
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: rest.updatedAt, actor: req.user?.email || 'Superadmin', action: `Retried/verified workspace setup for ${rest.name} (${rest.id})` });
+  writeDb(db);
+  await flushPersistence();
+  io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', { restId: rest.id, action: 'setup_retried', setupStatus: 'Setup Completed', updatedAt: rest.updatedAt, source: 'superadmin_retry' });
+  res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db) });
 });
 
 // Global Express error handler so malformed JSON or unhandled route errors never crash the server

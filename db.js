@@ -601,6 +601,8 @@ function normalizeSchema(parsed) {
     if (!Array.isArray(r.billHistory)) r.billHistory = [];
     if (!Array.isArray(r.inventory)) r.inventory = [];
     if (!Number.isFinite(Number(r.syncVersion))) r.syncVersion = 1;
+    if (!r.setupStatus) r.setupStatus = 'Setup Completed';
+    if (!r.verificationStatus) r.verificationStatus = r.email ? 'Verified' : 'Pending Verification';
     (r.menu || []).forEach(m => {
       if (m.available === undefined) m.available = true;
       if (m.imageUrl === undefined) m.imageUrl = '';

@@ -1156,21 +1156,58 @@
   </div>
 
   
-  <!-- MULTI-STEP RESTAURANT ACCOUNT SETUP LOADING OVERLAY (5–8 Seconds) -->
-  <div id="setup-loading-overlay" class="fixed inset-0 z-[110] bg-slate-950/95 backdrop-blur-md hidden items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-5 text-slate-900">
-      <div class="flex items-center justify-between">
+  <!-- REAL-TIME BACKEND ACCOUNT PROVISIONING & SUCCESS OVERLAY -->
+  <div id="setup-loading-overlay" class="fixed inset-0 z-[110] bg-slate-950/95 backdrop-blur-md hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full p-5 sm:p-6 space-y-4 text-slate-900 my-auto">
+      <div class="flex items-center justify-between gap-2">
         <div class="text-xl font-extrabold tracking-tight leading-none">FitLite.<span class="text-amber-500">pro</span></div>
-        <span id="setup-pct-badge" class="text-xs font-mono-bill font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0%</span>
+        <span id="setup-pct-badge" class="text-[11px] font-mono-bill font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Initializing</span>
       </div>
-      <div>
-        <h3 id="setup-rest-heading" class="text-base font-extrabold text-slate-900">Setting up your restaurant...</h3>
-        <p class="text-xs text-slate-500 mt-0.5">Please wait while we configure your workspace &amp; billing.</p>
+
+      <div id="setup-progress-panel" class="space-y-4">
+        <div>
+          <h3 id="setup-rest-heading" class="text-base font-extrabold text-slate-900">Setting up your account</h3>
+          <p id="setup-rest-subtitle" class="text-xs text-slate-500 mt-0.5">Preparing your restaurant workspace.</p>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+          <div id="setup-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <div id="setup-steps-list" class="space-y-2 text-xs"></div>
+        <div id="setup-error-box" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2 text-xs text-rose-800">
+          <p id="setup-error-text" class="font-semibold"></p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-setup-retry" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">Retry Setup</button>
+            <button id="btn-setup-back" type="button" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold">Back to Review</button>
+          </div>
+        </div>
       </div>
-      <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
-        <div id="setup-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all duration-500" style="width: 5%;"></div>
+
+      <div id="setup-success-panel" class="hidden text-center space-y-4 py-2 view-animate">
+        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shadow-sm">
+          <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+        </div>
+        <div class="space-y-1">
+          <h3 class="text-lg font-extrabold text-slate-900">Account Created Successfully</h3>
+          <p class="text-xs text-slate-500">Your FitLite.Pro workspace and POS are active.</p>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-left space-y-2 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Restaurant Name</span>
+            <strong id="setup-success-name" class="text-slate-900 text-right">—</strong>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Unique Restaurant ID</span>
+            <span id="setup-success-id" class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono-bill font-bold text-[11px]">FL-101</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Subscription</span>
+            <strong class="text-emerald-700">Free Forever (Active)</strong>
+          </div>
+        </div>
+        <button id="btn-setup-open-dashboard" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+          <span>Open Dashboard</span><span>&rarr;</span>
+        </button>
       </div>
-      <div id="setup-steps-list" class="space-y-2 text-xs"></div>
     </div>
   </div>
 
@@ -1340,50 +1377,163 @@
         </p>
       </div>
 
-      <div id="gate-signup-box" class="hidden space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant / Business Name *</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
-            <span class="px-3 text-slate-400"><i data-lucide="store" class="w-3.5 h-3.5"></i></span>
-            <input id="gate-signup-name" type="text" placeholder="e.g., Spice Garden Bistro" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
+      <div id="gate-signup-box" class="hidden space-y-3.5">
+        <!-- 3-Step Registration Indicator & Animated Progress -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-semibold">
+            <span id="gs-step-indicator" class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white">Step 1 of 3</span>
+            <span id="gs-step-title" class="text-slate-600">Account Details</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+            <div id="gs-progress-bar" class="h-full bg-slate-900 transition-all duration-300" style="width: 33.33%;"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[10px] font-semibold">
+            <div id="gs-pill-1" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-slate-900 text-white transition"><span>1.</span><span class="truncate">Account</span></div>
+            <div id="gs-pill-2" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-slate-100 text-slate-500 transition"><span>2.</span><span class="truncate">Restaurant</span></div>
+            <div id="gs-pill-3" class="flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg bg-slate-100 text-slate-500 transition"><span>3.</span><span class="truncate">Review</span></div>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Owner Email Address *</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
-            <span class="px-3 text-slate-400"><i data-lucide="mail" class="w-3.5 h-3.5"></i></span>
-            <input id="gate-signup-email" type="email" placeholder="owner@restaurant.com" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
+
+        <!-- STEP 1: Account Details & Email Verification -->
+        <div id="gs-step-1" class="space-y-3 view-animate">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-semibold text-slate-700">Owner Email Address *</label>
+              <span id="gs-email-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Verification Required</span>
+            </div>
+            <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+              <span class="px-3 text-slate-400 shrink-0"><i data-lucide="mail" class="w-3.5 h-3.5"></i></span>
+              <input id="gate-signup-email" type="email" autocomplete="email" placeholder="owner@restaurant.com" class="w-full min-w-0 py-2.5 text-sm focus:outline-none bg-transparent" />
+              <button id="btn-gs-send-otp" type="button" class="mr-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0 transition">Send OTP</button>
+            </div>
+          </div>
+
+          <div id="gs-otp-row" class="hidden space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-slate-700">6-Digit Email Verification Code *</span>
+              <span id="gs-otp-hint" class="text-slate-500">Valid for 10 min</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input id="gate-signup-otp" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tracking-widest font-mono-bill focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <button id="btn-gs-verify-otp" type="button" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shrink-0 transition">Verify</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Create Password *</label>
+              <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+                <span class="px-2.5 text-slate-400 shrink-0"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
+                <input id="gate-signup-password" type="password" autocomplete="new-password" placeholder="Min 6 chars" class="w-full min-w-0 py-2.5 text-sm focus:outline-none bg-transparent" />
+                <button id="btn-toggle-signup-pass" type="button" class="px-2.5 text-slate-400 hover:text-slate-700" title="Show/Hide Password"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password *</label>
+              <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+                <span class="px-2.5 text-slate-400 shrink-0"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
+                <input id="gate-signup-password-confirm" type="password" autocomplete="new-password" placeholder="Re-enter" class="w-full min-w-0 py-2.5 text-sm focus:outline-none bg-transparent" />
+                <button id="btn-toggle-signup-confirm" type="button" class="px-2.5 text-slate-400 hover:text-slate-700" title="Show/Hide Password"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Mobile (Optional)</label>
+            <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+              <span class="inline-flex items-center gap-1 px-3 py-2.5 border-r border-slate-200 bg-slate-50 text-slate-600 text-xs font-semibold shrink-0"><i data-lucide="phone" class="w-3.5 h-3.5"></i> +91</span>
+              <input id="gate-signup-mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit Mobile Number" class="w-full min-w-0 px-3 py-2.5 text-sm font-mono-bill focus:outline-none bg-transparent" />
+            </div>
+          </div>
+
+          <button id="btn-gs-next-1" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+            <span>Continue</span><span>&rarr;</span>
+          </button>
+        </div>
+
+        <!-- STEP 2: Restaurant Details -->
+        <div id="gs-step-2" class="hidden space-y-3 view-animate">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant / Business Name *</label>
+              <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+                <span class="px-3 text-slate-400 shrink-0"><i data-lucide="store" class="w-3.5 h-3.5"></i></span>
+                <input id="gate-signup-name" type="text" placeholder="e.g., Spice Garden Bistro" class="w-full min-w-0 py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
+              <input id="gate-signup-city" type="text" value="Pune" placeholder="e.g., Pune" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Default Billing Tax / GST</label>
+              <select id="gate-signup-tax" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900">
+                <option value="NON_GST">Non-GST (0%)</option>
+                <option value="GST_5" selected>GST 5% (2.5% + 2.5%)</option>
+                <option value="GST_12">GST 12% (6% + 6%)</option>
+                <option value="GST_18">GST 18% (9% + 9%)</option>
+                <option value="CUSTOM">Custom %</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Address (Optional)</label>
+              <input id="gate-signup-address" type="text" placeholder="Shop/Building, Street, Area" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">GSTIN (Optional)</label>
+              <input id="gate-signup-gstin" type="text" placeholder="Leave blank if unregistered" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-mono-bill uppercase focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Merchant UPI ID (Optional)</label>
+              <input id="gate-signup-upi" type="text" placeholder="e.g., outlet@okaxis" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-mono-bill focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-0.5">
+            <button id="btn-gs-back-2" type="button" class="flex-1 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">&larr; Back</button>
+            <button id="btn-gs-next-2" type="button" class="flex-[1.5] bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+              <span>Continue</span><span>&rarr;</span>
+            </button>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Create Password *</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
-            <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
-            <input id="gate-signup-password" type="password" placeholder="Minimum 6 characters" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
+
+        <!-- STEP 3: Review & Confirm -->
+        <div id="gs-step-3" class="hidden space-y-3 view-animate">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <span class="font-bold text-slate-900">Account Information</span>
+              <button id="btn-gs-edit-1" type="button" class="text-[11px] font-semibold text-amber-700 hover:underline">Edit Account Details</button>
+            </div>
+            <div id="gs-rev-account" class="space-y-1 text-slate-600"></div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <span class="font-bold text-slate-900">Restaurant Information</span>
+              <button id="btn-gs-edit-2" type="button" class="text-[11px] font-semibold text-amber-700 hover:underline">Edit Restaurant Details</button>
+            </div>
+            <div id="gs-rev-restaurant" class="space-y-1 text-slate-600"></div>
+          </div>
+
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] text-emerald-900 flex items-center justify-between gap-2">
+            <span><strong>Assigned Plan:</strong> Free Forever (₹0)</span>
+            <span class="font-semibold">100 visits/mo · 3 Tables</span>
+          </div>
+
+          <label class="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer pt-0.5">
+            <input id="gate-signup-terms" type="checkbox" class="mt-0.5 rounded border-slate-300" />
+            <span>I agree to the <button type="button" data-open-policy="terms-and-conditions" class="font-semibold text-slate-900 underline">Terms &amp; Conditions</button> and acknowledge the <button type="button" data-open-policy="privacy-policy" class="font-semibold text-slate-900 underline">Privacy Policy</button>.</span>
+          </label>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-gs-back-3" type="button" class="flex-1 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">&larr; Back</button>
+            <button id="btn-gate-signup" type="button" class="flex-[1.6] bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+              <span>Create Account</span><span>&rarr;</span>
+            </button>
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password *</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
-            <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
-            <input id="gate-signup-password-confirm" type="password" placeholder="Re-enter password" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Mobile (Optional)</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
-            <span class="inline-flex items-center gap-1 px-3 py-2.5 border-r border-slate-200 bg-slate-50 text-slate-600 text-xs font-semibold"><i data-lucide="phone" class="w-3.5 h-3.5"></i> +91</span>
-            <input id="gate-signup-mobile" type="tel" maxlength="10" placeholder="10-digit Mobile Number" class="w-full px-3 py-2.5 text-sm font-mono-bill focus:outline-none bg-transparent" />
-          </div>
-        </div>
-        <label class="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer pt-0.5">
-          <input id="gate-signup-terms" type="checkbox" class="mt-0.5 rounded border-slate-300" />
-          <span>I agree to the <button type="button" data-open-policy="terms-and-conditions" class="font-semibold text-slate-900 underline">Terms &amp; Conditions</button> and acknowledge the <button type="button" data-open-policy="privacy-policy" class="font-semibold text-slate-900 underline">Privacy Policy</button>.</span>
-        </label>
+
         <p id="gate-signup-err" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
-        <button id="btn-gate-signup" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
-          <span>Create Account</span><span>&rarr;</span>
-        </button>
         <p class="text-center text-xs text-slate-600">
           Already have an account? <button id="btn-go-login" type="button" class="font-bold text-slate-900 underline">Login</button>
         </p>
@@ -1844,7 +1994,7 @@
 
               <div class="liquid-glass rounded-lg p-3 space-y-2.5">
                 <div class="flex flex-wrap items-center gap-2">
-                  <input id="sao-filter-q" type="text" placeholder="Search outlet (name, code, phone...)" class="flex-1 min-w-[180px] rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="sao-filter-q" type="text" placeholder="Search outlet (Restaurant ID, name, owner, email, phone...)" class="flex-1 min-w-[180px] rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
                   <select id="sao-filter-plan" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold">
                     <option value="ALL">All Plans</option>
                     <option value="FREE">Free</option>
@@ -1857,6 +2007,13 @@
                     <option value="ALL">All Status</option>
                     <option value="Active">Active</option>
                     <option value="Banned">Inactive / Banned</option>
+                  </select>
+                  <select id="sao-filter-setup" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold">
+                    <option value="ALL">All Setup Status</option>
+                    <option value="Setup Completed">Setup Completed</option>
+                    <option value="Pending Verification">Pending Verification</option>
+                    <option value="Setup in Progress">Setup in Progress</option>
+                    <option value="Setup Failed">Setup Failed</option>
                   </select>
                   <button id="btn-sao-reset" type="button" class="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600">Reset</button>
                 </div>
@@ -2699,17 +2856,27 @@
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <!-- Left: Profile, Manual ID & KYC -->
+            <!-- Left: Profile, Permanent ID, Registration & KYC -->
             <div class="lg:col-span-6 liquid-glass rounded-lg p-4 space-y-3">
-              <h3 class="text-sm font-bold text-gray-900 border-b border-gray-100 pb-2">1. Restaurant Profile &amp; Manual ID</h3>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+                <h3 class="text-sm font-bold text-gray-900">1. Restaurant Profile &amp; Registration</h3>
+                <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                  <span id="sad-badge-verify" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Verified</span>
+                  <span id="sad-badge-setup" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">Setup Completed</span>
+                </div>
+              </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label class="block font-semibold text-gray-700 mb-1">Manual Restaurant ID</label>
-                  <input id="sad-id" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill font-semibold" />
+                  <label class="block font-semibold text-gray-700 mb-1">Permanent Restaurant ID</label>
+                  <input id="sad-id" type="text" readonly class="w-full rounded-md border border-gray-200 bg-slate-100 text-slate-700 px-2.5 py-1.5 font-mono-bill font-semibold cursor-not-allowed" />
                 </div>
                 <div>
                   <label class="block font-semibold text-gray-700 mb-1">Restaurant Name</label>
                   <input id="sad-name" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-semibold" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-gray-700 mb-1">Owner Name</label>
+                  <input id="sad-owner-name" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5" />
                 </div>
                 <div>
                   <label class="block font-semibold text-gray-700 mb-1">Owner Mobile</label>
@@ -2720,8 +2887,12 @@
                   <input id="sad-email" type="email" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5" />
                 </div>
                 <div>
+                  <label class="block font-semibold text-gray-700 mb-1">City</label>
+                  <input id="sad-city" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5" />
+                </div>
+                <div>
                   <label class="block font-semibold text-gray-700 mb-1">GSTIN</label>
-                  <input id="sad-gstin" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill" />
+                  <input id="sad-gstin" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill uppercase" />
                 </div>
                 <div>
                   <label class="block font-semibold text-gray-700 mb-1">UPI ID</label>
@@ -2747,6 +2918,28 @@
                     <option value="Banned">Banned</option>
                   </select>
                 </div>
+                <div>
+                  <label class="block font-semibold text-gray-700 mb-1">Verification Status</label>
+                  <select id="sad-verification" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-semibold bg-white">
+                    <option value="Verified">Verified</option>
+                    <option value="Pending Verification">Pending Verification</option>
+                    <option value="Rejected">Rejected</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-semibold text-gray-700 mb-1">Account Setup Status</label>
+                  <select id="sad-setup" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-semibold bg-white">
+                    <option value="Setup Completed">Setup Completed</option>
+                    <option value="Pending Verification">Pending Verification</option>
+                    <option value="Setup in Progress">Setup in Progress</option>
+                    <option value="Setup Failed">Setup Failed</option>
+                  </select>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500">
+                <span>Registered: <strong id="sad-created-at" class="text-gray-800">—</strong></span>
+                <span>Last Profile Update: <strong id="sad-updated-at" class="text-gray-800">—</strong></span>
+                <button id="btn-sad-retry-setup" type="button" class="hidden px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-[10px]">Retry Provisioning</button>
               </div>
             </div>
 
@@ -3531,58 +3724,160 @@
           </div>
 
           <div class="lg:col-span-7 liquid-glass rounded-lg p-5 space-y-4">
-            <div>
-              <h3 class="text-base font-bold text-slate-900">Restaurant Profile &amp; Bill UPI QR</h3>
-              <p class="text-xs text-slate-500">Enter your UPI ID here to automatically print a small Scan &amp; Pay QR on every customer bill.</p>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="sm:col-span-2 flex flex-wrap items-center gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50">
-                <div id="prof-logo-preview" class="w-12 h-12 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-xs font-bold text-gray-400 overflow-hidden shrink-0">
-                  LOGO
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base font-bold text-slate-900">Restaurant Profile &amp; Bill UPI QR</h3>
+                  <span id="prof-rest-id-badge" class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono-bill font-bold text-[11px]">FL-101</span>
+                  <span id="prof-verify-badge" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Verified</span>
                 </div>
-                <div class="flex-1 min-w-[180px]">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Logo (shown on Bills)</label>
-                  <input id="prof-logo-input" type="file" accept="image/*" class="block w-full text-xs text-gray-600 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border file:border-gray-300 file:text-xs file:font-semibold file:bg-white file:text-gray-700 hover:file:bg-gray-100" />
-                </div>
-                <button id="btn-clear-logo" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-1">Remove</button>
+                <p class="text-xs text-slate-500 mt-1">Manage your verified restaurant details, bill branding, address, and UPI QR.</p>
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Name</label>
-                <input id="prof-name" type="text" value="" placeholder="Enter Restaurant Name" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">GSTIN (for GST Bills)</label>
-                <input id="prof-gstin" type="text" value="" placeholder="Enter GSTIN or leave blank" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-mono-bill" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Address (printed on Bills)</label>
-                <input id="prof-address" type="text" value="" placeholder="Enter Restaurant Address" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Google Maps Link</label>
-                <input id="prof-maps" type="url" value="" placeholder="https://maps.google.com/..." class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-xs" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Merchant UPI ID (VPA) for Bill QR</label>
-                <input id="prof-upi" type="text" value="" placeholder="e.g., yourhotel@okaxis" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-mono-bill" />
-              </div>
-              <div id="topbar-tax-control" class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Default Billing Tax / GST Mode</label>
-                <div class="flex items-center gap-2">
-                  <select id="topbar-gst-select" class="flex-1 rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer">
-                    <option value="NON_GST">Non-GST (0%)</option>
-                    <option value="GST_5" selected>GST 5% (2.5% CGST + 2.5% SGST)</option>
-                    <option value="GST_12">GST 12% (6% CGST + 6% SGST)</option>
-                    <option value="GST_18">GST 18% (9% CGST + 9% SGST)</option>
-                    <option value="CUSTOM">Custom %</option>
-                  </select>
-                  <input id="topbar-custom-gst" type="number" min="0" max="40" step="0.5" value="5" class="hidden w-24 text-sm font-semibold text-slate-900 bg-white border border-slate-300 rounded-lg px-3 py-2" placeholder="%" />
-                </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-edit-profile" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Edit Profile</button>
               </div>
             </div>
-            <button id="btn-save-profile" class="spring-btn bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-5 rounded-xl text-xs transition">
-              Save Restaurant Profile &amp; Update Bill QR
-            </button>
+
+            <!-- Read-Only Profile & Protected Registration Summary -->
+            <div id="prof-readonly-summary" class="space-y-3 text-xs">
+              <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
+                <div id="prof-ro-logo" class="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-400 overflow-hidden shrink-0">LOGO</div>
+                <div class="min-w-0 flex-1">
+                  <p id="prof-ro-name" class="text-sm font-extrabold text-slate-900 truncate">—</p>
+                  <p id="prof-ro-owner" class="text-[11px] text-slate-600 truncate">Owner: —</p>
+                </div>
+                <span id="prof-ro-plan" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-800 shrink-0">Free Forever</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold">Permanent Restaurant ID</p>
+                  <p id="prof-ro-id" class="font-mono-bill font-bold text-slate-900 mt-0.5">—</p>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                  <div class="flex items-center justify-between gap-1">
+                    <p class="text-[10px] text-slate-500 uppercase font-semibold">Registered Email</p>
+                    <button id="btn-prof-change-email-toggle" type="button" class="text-[10px] font-bold text-amber-700 hover:underline">Change (OTP)</button>
+                  </div>
+                  <p id="prof-ro-email" class="font-semibold text-slate-900 mt-0.5 break-all">—</p>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold">Registered Mobile</p>
+                  <p id="prof-ro-mobile" class="font-mono-bill font-semibold text-slate-900 mt-0.5">—</p>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold">City &amp; Tax Mode</p>
+                  <p id="prof-ro-city-tax" class="font-semibold text-slate-900 mt-0.5">—</p>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold">GSTIN</p>
+                  <p id="prof-ro-gstin" class="font-mono-bill font-semibold text-slate-900 mt-0.5">—</p>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold">Merchant UPI ID</p>
+                  <p id="prof-ro-upi" class="font-mono-bill font-semibold text-slate-900 mt-0.5 break-all">—</p>
+                </div>
+                <div class="sm:col-span-2 p-2.5 rounded-lg border border-slate-200 bg-white">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold">Business Address</p>
+                  <p id="prof-ro-address" class="text-slate-800 mt-0.5 break-words">—</p>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold">Registration Date</p>
+                  <p id="prof-ro-regdate" class="font-semibold text-slate-900 mt-0.5">—</p>
+                </div>
+                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                  <p class="text-[10px] text-slate-500 uppercase font-semibold">Verification &amp; Last Updated</p>
+                  <p id="prof-ro-status-time" class="font-semibold text-slate-900 mt-0.5">—</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Verified OTP Email Change Mini-Drawer -->
+            <div id="prof-email-change-box" class="hidden rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between">
+                <strong class="text-slate-900">Change Registered Email (OTP Verification Required)</strong>
+                <button id="btn-prof-email-cancel" type="button" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900">Close</button>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <input id="prof-new-email" type="email" placeholder="New owner email address" class="flex-1 min-w-[180px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs" />
+                <button id="btn-prof-send-email-otp" type="button" class="px-3 py-2 rounded-lg bg-slate-900 text-white font-semibold shrink-0">Send OTP</button>
+              </div>
+              <div id="prof-email-otp-row" class="hidden flex flex-wrap gap-2">
+                <input id="prof-new-email-otp" type="text" maxlength="6" placeholder="6-digit OTP" class="flex-1 min-w-[140px] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono-bill tracking-widest" />
+                <button id="btn-prof-confirm-email-otp" type="button" class="px-3 py-2 rounded-lg bg-emerald-700 text-white font-semibold shrink-0">Verify &amp; Update Email</button>
+              </div>
+              <p id="prof-email-change-msg" class="hidden text-[11px] font-semibold"></p>
+            </div>
+
+            <!-- Edit Profile Form (Hidden until Edit Profile clicked) -->
+            <div id="prof-edit-form" class="hidden space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2 flex flex-wrap items-center gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50">
+                  <div id="prof-logo-preview" class="w-12 h-12 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-xs font-bold text-gray-400 overflow-hidden shrink-0">
+                    LOGO
+                  </div>
+                  <div class="flex-1 min-w-[180px]">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Logo (shown on Bills)</label>
+                    <input id="prof-logo-input" type="file" accept="image/*" class="block w-full text-xs text-gray-600 file:mr-2.5 file:py-1 file:px-2.5 file:rounded-md file:border file:border-gray-300 file:text-xs file:font-semibold file:bg-white file:text-gray-700 hover:file:bg-gray-100" />
+                  </div>
+                  <button id="btn-clear-logo" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-1">Remove</button>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Permanent Restaurant ID (Locked)</label>
+                  <input id="prof-id-locked" type="text" readonly class="w-full rounded-lg border border-slate-200 bg-slate-100 text-slate-600 px-3 py-2 text-sm font-mono-bill cursor-not-allowed" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Name *</label>
+                  <input id="prof-name" type="text" value="" placeholder="Enter Restaurant Name" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                  <input id="prof-city" type="text" value="" placeholder="e.g., Pune" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Mobile (10 digits)</label>
+                  <input id="prof-mobile" type="tel" maxlength="10" value="" placeholder="10-digit mobile" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-mono-bill" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">GSTIN (for GST Bills)</label>
+                  <input id="prof-gstin" type="text" value="" placeholder="Enter GSTIN or leave blank" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-mono-bill uppercase" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Merchant UPI ID (VPA) for Bill QR</label>
+                  <input id="prof-upi" type="text" value="" placeholder="e.g., yourhotel@okaxis" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-mono-bill" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Address (printed on Bills)</label>
+                  <input id="prof-address" type="text" value="" placeholder="Enter Restaurant Address" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Google Maps Link</label>
+                  <input id="prof-maps" type="url" value="" placeholder="https://maps.google.com/..." class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-xs" />
+                </div>
+                <div id="topbar-tax-control" class="sm:col-span-2">
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Default Billing Tax / GST Mode</label>
+                  <div class="flex items-center gap-2">
+                    <select id="topbar-gst-select" class="flex-1 rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer">
+                      <option value="NON_GST">Non-GST (0%)</option>
+                      <option value="GST_5" selected>GST 5% (2.5% CGST + 2.5% SGST)</option>
+                      <option value="GST_12">GST 12% (6% CGST + 6% SGST)</option>
+                      <option value="GST_18">GST 18% (9% CGST + 9% SGST)</option>
+                      <option value="CUSTOM">Custom %</option>
+                    </select>
+                    <input id="topbar-custom-gst" type="number" min="0" max="40" step="0.5" value="5" class="hidden w-24 text-sm font-semibold text-slate-900 bg-white border border-slate-300 rounded-lg px-3 py-2" placeholder="%" />
+                  </div>
+                </div>
+              </div>
+              <p id="prof-edit-err" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-save-profile" type="button" class="spring-btn bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-5 rounded-xl text-xs transition">
+                  Save Changes
+                </button>
+                <button id="btn-cancel-profile" type="button" class="py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition">
+                  Cancel
+                </button>
+              </div>
+            </div>
 
             <!-- Linked Desktop Devices (Remote Logout like WhatsApp Web) -->
             <div class="pt-4 border-t border-gray-200 space-y-3">
@@ -4982,8 +5277,8 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         <div>
-          <label class="block font-semibold text-gray-700 mb-1">Restaurant ID</label>
-          <input id="sam-id" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill font-semibold" />
+          <label class="block font-semibold text-gray-700 mb-1">Permanent Restaurant ID</label>
+          <input id="sam-id" type="text" readonly class="w-full rounded-md border border-gray-200 bg-slate-100 text-slate-700 px-2.5 py-1.5 font-mono-bill font-semibold cursor-not-allowed" />
         </div>
         <div>
           <label class="block font-semibold text-gray-700 mb-1">Restaurant Name</label>
@@ -4999,22 +5294,26 @@
         </div>
         <div>
           <label class="block font-semibold text-gray-700 mb-1">GSTIN</label>
-          <input id="sam-gstin" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill" />
+          <input id="sam-gstin" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill uppercase" />
         </div>
         <div>
           <label class="block font-semibold text-gray-700 mb-1">UPI ID</label>
           <input id="sam-upi" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill" />
         </div>
         <div>
-          <label class="block font-semibold text-gray-700 mb-1">Address / City</label>
-          <input id="sam-address" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5" />
+          <label class="block font-semibold text-gray-700 mb-1">City</label>
+          <input id="sam-city" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5" />
         </div>
         <div>
-          <label class="block font-semibold text-gray-700 mb-1">Owner MPIN (4–6 digits)</label>
+          <label class="block font-semibold text-gray-700 mb-1">Reset Owner MPIN (Optional)</label>
           <div class="flex items-center gap-1">
-            <input id="sam-mpin" type="text" inputmode="numeric" maxlength="6" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill" placeholder="562000" />
+            <input id="sam-mpin" type="text" inputmode="numeric" maxlength="6" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill" placeholder="Leave blank to keep existing" />
             <button id="btn-sam-gen-mpin" type="button" class="px-2 py-1.5 rounded-md border border-gray-300 bg-gray-100 hover:bg-gray-200 text-[10px] font-semibold shrink-0">Gen</button>
           </div>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-gray-700 mb-1">Address</label>
+          <input id="sam-address" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5" />
         </div>
       </div>
 
@@ -7266,7 +7565,10 @@
       if (state.activeView === 'history') renderHistoryView();
       if (state.activeView === 'staff') renderStaffView();
       if (state.activeView === 'plans') renderPlansView();
-      if (state.activeView === 'auth') renderLinkedDevices();
+      if (state.activeView === 'auth') {
+        renderLinkedDevices();
+        if (typeof renderRestaurantProfilePanel === 'function') renderRestaurantProfilePanel();
+      }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -7713,22 +8015,280 @@
       };
       reader.readAsDataURL(file);
     });
+    let _profEditActive = false;
+    let _profEmailVerifiedTok = null;
+    let _profEmailTarget = '';
+    let _profOtpCooldownUntil = 0;
+
+    function formatProfileTimestamp(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' IST';
+    }
+
+    function escapeHtmlSafe(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function setProfileEditMode(isEdit) {
+      _profEditActive = Boolean(isEdit);
+      document.getElementById('prof-readonly-summary')?.classList.toggle('hidden', _profEditActive);
+      document.getElementById('prof-edit-form')?.classList.toggle('hidden', !_profEditActive);
+      document.getElementById('btn-edit-profile')?.classList.toggle('hidden', _profEditActive);
+      document.getElementById('prof-edit-err')?.classList.add('hidden');
+      if (_profEditActive) syncProfileEditInputs();
+    }
+
+    function syncProfileEditInputs() {
+      const p = state.profile || {};
+      const rid = p.restId || state.user?.restaurantId || state.user?.restId || '—';
+      const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+      setV('prof-id-locked', rid);
+      setV('prof-name', p.restaurantName || '');
+      setV('prof-city', p.city || 'Pune');
+      setV('prof-mobile', p.mobile || state.user?.mobile || '');
+      setV('prof-gstin', p.gstin || '');
+      setV('prof-upi', p.upiId || '');
+      setV('prof-address', p.address || '');
+      setV('prof-maps', p.mapsLink || '');
+      const sel = document.getElementById('topbar-gst-select');
+      if (sel && state.taxMode) sel.value = state.taxMode;
+      const cg = document.getElementById('topbar-custom-gst');
+      if (cg) {
+        cg.value = state.customGstRate ?? 5;
+        cg.classList.toggle('hidden', (sel?.value || state.taxMode) !== 'CUSTOM');
+      }
+      const lp = document.getElementById('prof-logo-preview');
+      if (lp) {
+        lp.innerHTML = p.logoDataUrl
+          ? `<img src="${escapeHtmlSafe(p.logoDataUrl)}" alt="Logo" class="w-full h-full object-contain" />`
+          : 'LOGO';
+      }
+    }
+
+    function renderRestaurantProfilePanel() {
+      const p = state.profile || {};
+      const rid = p.restId || state.user?.restaurantId || state.user?.restId || '—';
+      const email = p.email || state.user?.email || '—';
+      const mobile = p.mobile || state.user?.mobile || '';
+      const vStatus = p.verificationStatus || (email && email !== '—' ? 'Verified' : 'Pending Verification');
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v ?? '—'; };
+
+      setT('prof-rest-id-badge', rid);
+      setT('prof-ro-id', rid);
+      setT('prof-ro-name', p.restaurantName || 'My Restaurant');
+      setT('prof-ro-owner', `Owner: ${p.ownerName || state.user?.name || 'Restaurant Owner'} (${state.user?.role || 'Restaurant Owner'})`);
+      setT('prof-ro-email', email);
+      setT('prof-ro-mobile', mobile ? `+91 ${mobile}` : 'Not added');
+      const taxLbl = state.taxMode === 'NON_GST' ? 'Non-GST (0%)' : state.taxMode === 'CUSTOM' ? `Custom ${state.customGstRate ?? 5}%` : String(state.taxMode || 'GST_5').replace('_', ' ') + '%';
+      setT('prof-ro-city-tax', `${p.city || 'Pune'} · ${taxLbl}`);
+      setT('prof-ro-gstin', p.gstin || 'Not provided (Blank)');
+      setT('prof-ro-upi', p.upiId || 'Not configured');
+      setT('prof-ro-address', p.address || 'Not provided');
+      setT('prof-ro-regdate', formatProfileTimestamp(p.createdAt));
+      setT('prof-ro-status-time', `${vStatus}${p.updatedAt ? ' · Updated ' + formatProfileTimestamp(p.updatedAt) : ''}`);
+      setT('prof-ro-plan', `${(state.subscription?.planId || 'FREE')} (${state.subscription?.status || 'ACTIVE'})`);
+      setT('settings-session-role', state.user?.role || 'Restaurant Owner');
+
+      const vb = document.getElementById('prof-verify-badge');
+      if (vb) {
+        const isV = vStatus === 'Verified';
+        vb.textContent = vStatus;
+        vb.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold border ' + (isV ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200');
+      }
+      const roLogo = document.getElementById('prof-ro-logo');
+      if (roLogo) {
+        roLogo.innerHTML = p.logoDataUrl
+          ? `<img src="${escapeHtmlSafe(p.logoDataUrl)}" alt="Logo" class="w-full h-full object-contain" />`
+          : 'LOGO';
+      }
+      if (!_profEditActive) syncProfileEditInputs();
+    }
+    window.renderRestaurantProfilePanel = renderRestaurantProfilePanel;
+
+    document.getElementById('btn-edit-profile')?.addEventListener('click', () => setProfileEditMode(true));
+    document.getElementById('btn-cancel-profile')?.addEventListener('click', () => {
+      syncProfileEditInputs();
+      setProfileEditMode(false);
+    });
+
     document.getElementById('btn-clear-logo')?.addEventListener('click', () => {
       state.profile.logoDataUrl = '';
-      document.getElementById('prof-logo-input').value = '';
-      document.getElementById('prof-logo-preview').textContent = 'LOGO';
-      showToast('Logo removed.');
-      renderAll();
+      if (document.getElementById('prof-logo-input')) document.getElementById('prof-logo-input').value = '';
+      if (document.getElementById('prof-logo-preview')) document.getElementById('prof-logo-preview').textContent = 'LOGO';
+      showToast('Logo cleared. Click Save Changes to persist.', 'info');
     });
-    document.getElementById('btn-save-profile')?.addEventListener('click', () => {
-      state.profile.restaurantName = document.getElementById('prof-name').value.trim() || 'My Restaurant';
-      state.profile.gstin = document.getElementById('prof-gstin').value.trim();
-      state.profile.address = document.getElementById('prof-address').value.trim() || 'Nande, Pune';
-      state.profile.mapsLink = document.getElementById('prof-maps').value.trim();
-      state.profile.upiId = document.getElementById('prof-upi').value.trim();
-      if (typeof saveTempTestState === 'function') saveTempTestState();
-      showToast('Restaurant profile, address, Google Maps & UPI saved!', 'success');
-      renderAll();
+
+    document.getElementById('btn-save-profile')?.addEventListener('click', async () => {
+      const errEl = document.getElementById('prof-edit-err');
+      if (errEl) errEl.classList.add('hidden');
+      const showProfErr = (msg) => {
+        if (errEl) { errEl.textContent = msg; errEl.classList.remove('hidden'); }
+        else showToast(msg, 'error');
+      };
+
+      const nextName = (document.getElementById('prof-name')?.value || '').trim();
+      const nextCity = (document.getElementById('prof-city')?.value || '').trim() || 'Pune';
+      const nextMobileRaw = (document.getElementById('prof-mobile')?.value || '').trim();
+      const nextMobileDigits = nextMobileRaw.replace(/\D/g, '');
+      const nextGstin = (document.getElementById('prof-gstin')?.value || '').trim().toUpperCase();
+      const nextAddress = (document.getElementById('prof-address')?.value || '').trim();
+      const nextMaps = (document.getElementById('prof-maps')?.value || '').trim();
+      const nextUpi = (document.getElementById('prof-upi')?.value || '').trim();
+      const nextTaxMode = document.getElementById('topbar-gst-select')?.value || state.taxMode || 'GST_5';
+      const nextCustomGst = Number(document.getElementById('topbar-custom-gst')?.value ?? state.customGstRate ?? 5);
+
+      if (!nextName || nextName.length < 2) return showProfErr('Restaurant Name (minimum 2 characters) is required.');
+      if (nextMobileRaw && !/^\d{10}$/.test(nextMobileDigits)) return showProfErr('Contact mobile must be a valid 10-digit number.');
+      if (nextMaps && !/^https?:\/\/.+/i.test(nextMaps)) return showProfErr('Google Maps Link must start with http:// or https://.');
+      if (nextUpi && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+$/.test(nextUpi)) return showProfErr('Enter a valid UPI ID (e.g., outlet@okaxis) or leave blank.');
+
+      const btn = document.getElementById('btn-save-profile');
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      try {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        const payload = {
+          restaurantName: nextName,
+          city: nextCity,
+          mobile: nextMobileDigits,
+          gstin: nextGstin,
+          address: nextAddress,
+          mapsLink: nextMaps,
+          upiId: nextUpi,
+          logoDataUrl: state.profile.logoDataUrl || '',
+          taxMode: nextTaxMode,
+          customGstRate: nextCustomGst
+        };
+
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const r = await fetch('/api/restaurant/profile', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify(payload)
+          });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            return showProfErr(data.error || 'Could not save profile changes to server.');
+          }
+          if (data.syncVersion) state.syncVersion = data.syncVersion;
+          if (data.updatedAt) state.lastSyncedUpdatedAt = data.updatedAt;
+          if (data.restaurant) {
+            state.profile.restId = data.restaurant.id || state.profile.restId;
+            state.profile.updatedAt = data.restaurant.updatedAt || data.updatedAt;
+            state.profile.createdAt = data.restaurant.createdAt || state.profile.createdAt;
+          }
+        }
+
+        state.profile.restaurantName = nextName;
+        state.profile.city = nextCity;
+        if (nextMobileDigits) state.profile.mobile = nextMobileDigits;
+        state.profile.gstin = nextGstin;
+        state.profile.address = nextAddress;
+        state.profile.mapsLink = nextMaps;
+        state.profile.upiId = nextUpi;
+        state.taxMode = nextTaxMode;
+        state.customGstRate = nextCustomGst;
+        if (state.user && nextMobileDigits) state.user.mobile = nextMobileDigits;
+
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        setProfileEditMode(false);
+        renderRestaurantProfilePanel();
+        renderAll();
+        showToast('Restaurant profile saved & synchronized!', 'success');
+      } catch (err) {
+        showProfErr('Network error while saving profile. Please retry.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save Changes'; }
+      }
+    });
+
+    // Verified OTP Email Change inside Restaurant Profile
+    const profEmailMsg = (msg, isErr) => {
+      const el = document.getElementById('prof-email-change-msg');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'text-[11px] font-semibold ' + (isErr ? 'text-rose-700' : 'text-emerald-700');
+      el.classList.remove('hidden');
+    };
+    document.getElementById('btn-prof-change-email-toggle')?.addEventListener('click', () => {
+      document.getElementById('prof-email-change-box')?.classList.toggle('hidden');
+      document.getElementById('prof-email-change-msg')?.classList.add('hidden');
+    });
+    document.getElementById('btn-prof-email-cancel')?.addEventListener('click', () => {
+      document.getElementById('prof-email-change-box')?.classList.add('hidden');
+      document.getElementById('prof-email-otp-row')?.classList.add('hidden');
+      _profEmailVerifiedTok = null;
+    });
+    document.getElementById('btn-prof-send-email-otp')?.addEventListener('click', async () => {
+      const tok = localStorage.getItem('fitlite_token') || '';
+      const newEmail = (document.getElementById('prof-new-email')?.value || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return profEmailMsg('Enter a valid email address.', true);
+      if (Date.now() < _profOtpCooldownUntil) {
+        return profEmailMsg(`Wait ${Math.ceil((_profOtpCooldownUntil - Date.now()) / 1000)}s before resending OTP.`, true);
+      }
+      const btn = document.getElementById('btn-prof-send-email-otp');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        const r = await fetch('/api/auth/send-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
+          body: JSON.stringify({ email: newEmail, purpose: 'profile_email_change', name: state.profile?.restaurantName || 'Partner' })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return profEmailMsg(d.error || 'Could not send OTP.', true);
+        _profEmailTarget = newEmail;
+        _profOtpCooldownUntil = Date.now() + 30000;
+        document.getElementById('prof-email-otp-row')?.classList.remove('hidden');
+        profEmailMsg(`Verification OTP sent to ${newEmail}.`, false);
+      } catch {
+        profEmailMsg('Network error sending verification code.', true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Send OTP'; }
+      }
+    });
+    document.getElementById('btn-prof-confirm-email-otp')?.addEventListener('click', async () => {
+      const tok = localStorage.getItem('fitlite_token') || '';
+      const newEmail = (document.getElementById('prof-new-email')?.value || '').trim().toLowerCase();
+      const code = (document.getElementById('prof-new-email-otp')?.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) || !/^\d{6}$/.test(code)) {
+        return profEmailMsg('Enter the 6-digit OTP sent to your new email.', true);
+      }
+      const btn = document.getElementById('btn-prof-confirm-email-otp');
+      if (btn) { btn.disabled = true; btn.textContent = 'Verifying...'; }
+      try {
+        const vr = await fetch('/api/auth/verify-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: newEmail, code, purpose: 'profile_email_change' })
+        });
+        const vd = await vr.json().catch(() => ({}));
+        if (!vr.ok || !vd.verificationToken) return profEmailMsg(vd.error || 'Invalid or expired OTP.', true);
+        _profEmailVerifiedTok = vd.verificationToken;
+
+        const cr = await fetch('/api/restaurant/profile/change-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ newEmail, verificationToken: _profEmailVerifiedTok })
+        });
+        const cd = await cr.json().catch(() => ({}));
+        if (!cr.ok) return profEmailMsg(cd.error || 'Failed to update email.', true);
+        if (cd.token) localStorage.setItem('fitlite_token', cd.token);
+        state.profile.email = newEmail;
+        state.profile.verificationStatus = 'Verified';
+        if (state.user) state.user.email = newEmail;
+        document.getElementById('prof-email-change-box')?.classList.add('hidden');
+        document.getElementById('prof-email-otp-row')?.classList.add('hidden');
+        if (document.getElementById('prof-new-email')) document.getElementById('prof-new-email').value = '';
+        if (document.getElementById('prof-new-email-otp')) document.getElementById('prof-new-email-otp').value = '';
+        if (typeof hydrateFromBackend === 'function') await hydrateFromBackend(true);
+        renderRestaurantProfilePanel();
+        showToast('Registered email verified & updated!', 'success');
+      } catch {
+        profEmailMsg('Network error updating registered email.', true);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Verify & Update Email'; }
+      }
     });
     document.getElementById('btn-forgot-mpin')?.addEventListener('click', () => {
       const box = document.getElementById('forgot-mpin-box');
@@ -8425,14 +8985,13 @@
       const gateEl = document.getElementById('auth-gate');
       if (siteEl) siteEl.classList.add('hidden');
       if (gateEl) gateEl.classList.remove('hidden');
-      if (tab === 'signup') {
-        const sTab = document.getElementById('gate-tab-signup');
-        if (sTab) sTab.click();
-      } else {
-        const lTab = document.getElementById('gate-tab-login');
-        if (lTab) lTab.click();
+      document.documentElement.classList.remove('boot-hide-gates');
+      if (typeof setAuthGateMode === 'function') {
+        setAuthGateMode(tab === 'signup' ? 'signup' : (tab === 'qr' ? 'qr' : 'login'));
       }
     }
+    window.openAuthGateFromSite = openAuthGateFromSite;
+    window.openAuthGateFromWebsite = openAuthGateFromSite;
 
     document.querySelectorAll('[data-site-page]').forEach(el => {
       el.addEventListener('click', () => switchSitePage(el.dataset.sitePage));
@@ -8719,12 +9278,15 @@
       const q = (document.getElementById('sao-filter-q')?.value || '').trim().toLowerCase();
       const fp = document.getElementById('sao-filter-plan')?.value || 'ALL';
       const fs = document.getElementById('sao-filter-status')?.value || 'ALL';
+      const fset = document.getElementById('sao-filter-setup')?.value || 'ALL';
 
       const filtered = all.filter(r => {
         if (fp !== 'ALL' && r.plan !== fp) return false;
         if (fs !== 'ALL' && r.status !== fs) return false;
+        const rSetup = r.setupStatus || 'Setup Completed';
+        if (fset !== 'ALL' && rSetup !== fset) return false;
         if (q) {
-          const hay = `${r.id} ${r.name} ${r.city || ''} ${r.mobile || ''}`.toLowerCase();
+          const hay = `${r.id} ${r.name} ${r.ownerName || ''} ${r.email || ''} ${r.city || ''} ${r.mobile || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -8735,22 +9297,30 @@
         if (!filtered.length) {
           tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">No outlets found. Click "+ Add New Outlet" above to create one.</td></tr>';
         } else {
-          tbody.innerHTML = filtered.map((r, i) => `
+          tbody.innerHTML = filtered.map((r, i) => {
+            const vStat = r.verificationStatus || (r.email ? 'Verified' : 'Pending Verification');
+            const sStat = r.setupStatus || 'Setup Completed';
+            return `
             <tr class="hover:bg-slate-50/70 cursor-pointer sa-outlet-row" data-rest-id="${r.id}">
               <td class="py-2 pr-2 font-mono-bill text-slate-500">${i + 1}</td>
               <td class="py-2 pr-2">
-                <p class="font-bold text-slate-900">${r.name}</p>
-                <p class="text-[10px] text-slate-500 font-mono-bill">${r.id} · +91 ${r.mobile}</p>
+                <p class="font-bold text-slate-900">${escapeHtmlSafe(r.name)}</p>
+                <p class="text-[10px] text-slate-500 font-mono-bill">${escapeHtmlSafe(r.id)} · ${escapeHtmlSafe(r.ownerName || (r.name + ' Owner'))}${r.mobile ? ' · +91 ' + escapeHtmlSafe(r.mobile) : ''}</p>
+                <div class="flex flex-wrap gap-1 mt-0.5">
+                  <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${vStat === 'Verified' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${escapeHtmlSafe(vStat)}</span>
+                  <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${sStat === 'Setup Completed' ? 'bg-slate-100 text-slate-700' : 'bg-rose-50 text-rose-700'}">${escapeHtmlSafe(sStat)}</span>
+                </div>
               </td>
-              <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold">${r.plan}</span></td>
-              <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${r.status}</span></td>
-              <td class="py-2 pr-2 text-slate-600">${r.city || 'Pune'}</td>
+              <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold">${escapeHtmlSafe(r.plan)}</span></td>
+              <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtmlSafe(r.status)}</span></td>
+              <td class="py-2 pr-2 text-slate-600">${escapeHtmlSafe(r.city || 'Pune')}</td>
               <td class="py-2 text-right space-x-1">
                 <button type="button" data-sa-select="${r.id}" onclick="event.stopPropagation(); window.openRestaurantProfileScreen('${r.id}');" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Details</button>
                 <button type="button" data-sa-toggle="${r.id}" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">${r.status === 'Active' ? 'Ban' : 'Activate'}</button>
               </td>
             </tr>
-          `).join('');
+          `;
+          }).join('');
         }
       }
 
@@ -8759,28 +9329,37 @@
       const card = document.getElementById('sa-outlet-detail-card');
       if (card) {
         if (!sel) {
-          card.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Select an outlet to view details, MPIN &amp; service permissions.</p>';
+          card.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Select an outlet to view details, registration status &amp; permissions.</p>';
         } else {
           const ovKeys = Object.keys(sel.overrides || {}).filter(k => sel.overrides[k]);
+          const selVerify = sel.verificationStatus || (sel.email ? 'Verified' : 'Pending Verification');
+          const selSetup = sel.setupStatus || 'Setup Completed';
           card.innerHTML = `
             <div class="flex items-start justify-between gap-2">
               <div>
-                <p class="text-[10px] font-mono-bill text-slate-400">${sel.id}</p>
-                <h3 class="text-sm font-extrabold text-slate-900">${sel.name}</h3>
-                <p class="text-[11px] text-slate-500">${sel.city || 'Pune'} · KYC: <strong>${sel.kyc || sel.kycStatus || 'Pending'}</strong></p>
+                <p class="text-[10px] font-mono-bill text-slate-500 font-bold">${escapeHtmlSafe(sel.id)}</p>
+                <h3 class="text-sm font-extrabold text-slate-900">${escapeHtmlSafe(sel.name)}</h3>
+                <p class="text-[11px] text-slate-500">${escapeHtmlSafe(sel.city || 'Pune')} · KYC: <strong>${escapeHtmlSafe(sel.kyc || sel.kycStatus || 'Pending')}</strong></p>
               </div>
-              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${sel.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${sel.status}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${sel.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtmlSafe(sel.status)}</span>
             </div>
             <div class="rounded-lg bg-slate-50 border border-slate-200 p-2.5 space-y-1 text-[11px]">
-              <div class="flex justify-between"><span class="text-slate-500">Owner Mobile</span><strong class="font-mono-bill">+91 ${sel.mobile}</strong></div>
-              <div class="flex justify-between"><span class="text-slate-500">Owner MPIN</span><strong class="font-mono-bill">${sel.ownerMpin || (sel.staff && sel.staff[0]?.mpin) || '562000'}</strong></div>
-              <div class="flex justify-between"><span class="text-slate-500">GSTIN</span><strong class="font-mono-bill">${sel.gstin || '—'}</strong></div>
-              <div class="flex justify-between"><span class="text-slate-500">Plan</span><strong>${sel.plan}</strong></div>
-              <div class="flex justify-between"><span class="text-slate-500">Extra Overrides</span><strong>${ovKeys.length ? ovKeys.join(', ') : 'None'}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">Owner</span><strong class="text-right truncate">${escapeHtmlSafe(sel.ownerName || (sel.name + ' Owner'))}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">Email</span><strong class="text-right break-all">${escapeHtmlSafe(sel.email || '—')}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">Owner Mobile</span><strong class="font-mono-bill">${sel.mobile ? '+91 ' + escapeHtmlSafe(sel.mobile) : '—'}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">Verification</span><strong class="${selVerify === 'Verified' ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtmlSafe(selVerify)}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">Setup Status</span><strong>${escapeHtmlSafe(selSetup)}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">GSTIN</span><strong class="font-mono-bill">${escapeHtmlSafe(sel.gstin || '—')}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">Plan</span><strong>${escapeHtmlSafe(sel.plan)}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">Registered</span><strong>${formatProfileTimestamp(sel.createdAt)}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">Last Updated</span><strong>${formatProfileTimestamp(sel.updatedAt)}</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-500">Extra Overrides</span><strong>${ovKeys.length ? escapeHtmlSafe(ovKeys.join(', ')) : 'None'}</strong></div>
             </div>
             <div class="flex flex-wrap gap-1.5 pt-1">
               <button type="button" data-sa-inspect="${sel.id}" class="flex-1 px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Inspect POS</button>
+              <button type="button" onclick="window.openRestaurantProfileScreen('${sel.id}')" class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold">Edit Profile</button>
               <button type="button" data-sa-toggle="${sel.id}" class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold">${sel.status === 'Active' ? 'Suspend' : 'Activate'}</button>
+              ${selSetup !== 'Setup Completed' ? `<button type="button" data-sa-retry-setup="${sel.id}" class="w-full px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold">Retry Provisioning</button>` : ''}
             </div>
           `;
         }
@@ -8800,8 +9379,9 @@
       if (document.getElementById('sam-email')) document.getElementById('sam-email').value = r.email || '';
       if (document.getElementById('sam-gstin')) document.getElementById('sam-gstin').value = r.gstin || '';
       if (document.getElementById('sam-upi')) document.getElementById('sam-upi').value = r.upiId || '';
-      if (document.getElementById('sam-address')) document.getElementById('sam-address').value = r.address || r.city || '';
-      if (document.getElementById('sam-mpin')) document.getElementById('sam-mpin').value = r.ownerMpin || (r.staff && r.staff[0]?.mpin) || '562000';
+      if (document.getElementById('sam-city')) document.getElementById('sam-city').value = r.city || 'Pune';
+      if (document.getElementById('sam-address')) document.getElementById('sam-address').value = r.address || '';
+      if (document.getElementById('sam-mpin')) document.getElementById('sam-mpin').value = '';
       if (document.getElementById('sam-plan')) document.getElementById('sam-plan').value = r.plan || 'FREE';
       if (document.getElementById('sam-status')) document.getElementById('sam-status').value = r.status || 'Active';
       if (document.getElementById('sam-kyc')) document.getElementById('sam-kyc').value = r.kyc || r.kycStatus || 'Pending';
@@ -8868,10 +9448,11 @@
       const r = (state.restaurants || []).find(x => x.id === editingSaRestId);
       if (!r) return;
       const nextName = document.getElementById('sam-name')?.value.trim() || r.name;
-      const nextMobile = document.getElementById('sam-mobile')?.value.trim() || r.mobile;
-      const nextEmail = document.getElementById('sam-email')?.value.trim() || '';
-      const nextGstin = document.getElementById('sam-gstin')?.value.trim() || '';
+      const nextMobile = (document.getElementById('sam-mobile')?.value.trim() || '').replace(/\D/g, '');
+      const nextEmail = document.getElementById('sam-email')?.value.trim().toLowerCase() || '';
+      const nextGstin = document.getElementById('sam-gstin')?.value.trim().toUpperCase() || '';
       const nextUpi = document.getElementById('sam-upi')?.value.trim() || '';
+      const nextCity = document.getElementById('sam-city')?.value.trim() || r.city || 'Pune';
       const nextAddress = document.getElementById('sam-address')?.value.trim() || '';
       const newMpin = (document.getElementById('sam-mpin')?.value.trim() || '').replace(/\D/g, '');
       const nextPlan = String(document.getElementById('sam-plan')?.value || r.plan || 'FREE').toUpperCase();
@@ -8882,6 +9463,7 @@
 
       const payload = {
         name: nextName,
+        city: nextCity,
         mobile: nextMobile,
         email: nextEmail,
         gstin: nextGstin,
@@ -8916,19 +9498,13 @@
           }
         }
         r.name = nextName;
-        r.mobile = nextMobile;
+        r.city = nextCity;
+        if (nextMobile) r.mobile = nextMobile;
         r.email = nextEmail;
         r.gstin = nextGstin;
         r.upiId = nextUpi;
         r.address = nextAddress;
-        if (/^\d{4,6}$/.test(newMpin)) {
-          r.ownerMpin = newMpin;
-          if (Array.isArray(r.staff) && r.staff[0]) r.staff[0].mpin = newMpin;
-          if (Array.isArray(state.staff)) {
-            const st = state.staff.find(s => s.restId === r.id || s.mobile === r.mobile);
-            if (st) st.mpin = newMpin;
-          }
-        }
+        r.updatedAt = r.updatedAt || new Date().toISOString();
         r.plan = nextPlan;
         r.subscription = Object.assign({}, r.subscription || {}, {
           planId: nextPlan,
@@ -9003,13 +9579,24 @@
       setTxt('sad-hdr-name', r.name || 'Restaurant');
       setVal('sad-id', r.id);
       setVal('sad-name', r.name || '');
+      setVal('sad-owner-name', r.ownerName || (r.name + ' Owner'));
       setVal('sad-mobile', r.mobile || r.ownerMobile || '');
       setVal('sad-email', r.email || '');
+      setVal('sad-city', r.city || 'Pune');
       setVal('sad-gstin', r.gstin || '');
       setVal('sad-upi', r.upiId || '');
-      setVal('sad-address', r.address || r.city || '');
+      setVal('sad-address', r.address || '');
       setVal('sad-kyc', r.kyc || r.kycStatus || 'Pending');
       setVal('sad-status', r.status || 'Active');
+      const vStat = r.verificationStatus || (r.email ? 'Verified' : 'Pending Verification');
+      const sStat = r.setupStatus || 'Setup Completed';
+      setVal('sad-verification', vStat);
+      setVal('sad-setup', sStat);
+      setTxt('sad-badge-verify', vStat);
+      setTxt('sad-badge-setup', sStat);
+      setTxt('sad-created-at', formatProfileTimestamp(r.createdAt));
+      setTxt('sad-updated-at', formatProfileTimestamp(r.updatedAt));
+      document.getElementById('btn-sad-retry-setup')?.classList.toggle('hidden', sStat === 'Setup Completed');
       setVal('sad-plan', curPlan);
       const planObj = curPlan === 'CUSTOM'
         ? getPlanFromCatalog('ENTERPRISE')
@@ -9460,10 +10047,26 @@
       const inspBtn = e.target.closest('[data-sa-inspect]');
       if (inspBtn && typeof inspectRestaurantPos === 'function') {
         inspectRestaurantPos(inspBtn.dataset.saInspect);
+        return;
+      }
+      const retryBtn = e.target.closest('[data-sa-retry-setup]');
+      if (retryBtn) {
+        const rid = retryBtn.dataset.saRetrySetup;
+        const tok = localStorage.getItem('fitlite_token') || '';
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          fetch(`/api/superadmin/restaurants/${encodeURIComponent(rid)}/retry-setup`, {
+            method: 'POST', headers: { Authorization: 'Bearer ' + tok }
+          }).then(async res => {
+            const d = await res.json().catch(() => ({}));
+            if (!res.ok) return showToast(d.error || 'Provisioning retry failed', 'error');
+            await hydrateFromBackend(true);
+            showToast(`Provisioning verified for ${rid}!`, 'success');
+          }).catch(() => showToast('Network error retrying provisioning', 'error'));
+        }
       }
     });
 
-    ['sao-filter-q', 'sao-filter-plan', 'sao-filter-status'].forEach(id => {
+    ['sao-filter-q', 'sao-filter-plan', 'sao-filter-status', 'sao-filter-setup'].forEach(id => {
       document.getElementById(id)?.addEventListener('input', () => renderSaOutletsWireframe());
       document.getElementById(id)?.addEventListener('change', () => renderSaOutletsWireframe());
     });
@@ -9471,6 +10074,7 @@
       if (document.getElementById('sao-filter-q')) document.getElementById('sao-filter-q').value = '';
       if (document.getElementById('sao-filter-plan')) document.getElementById('sao-filter-plan').value = 'ALL';
       if (document.getElementById('sao-filter-status')) document.getElementById('sao-filter-status').value = 'ALL';
+      if (document.getElementById('sao-filter-setup')) document.getElementById('sao-filter-setup').value = 'ALL';
       renderSaOutletsWireframe();
     });
 
@@ -9557,7 +10161,10 @@
           if (!state.authenticated) return;
           if (!payload?.restId || payload.restId === 'ALL' || payload.restId === myId || isSuper) {
             await hydrateFromBackend(true);
-            if (!isSuper && payload?.restId === myId && payload?.planId && typeof showToast === 'function') {
+            if (isSuper && typeof showToast === 'function') {
+              if (payload?.action === 'registered') showToast(`New restaurant registered: ${payload.name || ''} (${payload.restId})`, 'success');
+              else if (payload?.action === 'profile_updated') showToast(`Restaurant profile updated: ${payload.name || payload.restId}`, 'info');
+            } else if (!isSuper && payload?.restId === myId && payload?.planId && typeof showToast === 'function') {
               showToast(`Your plan is now updated to ${payload.planId}!`, 'success');
             }
           }
@@ -9662,13 +10269,21 @@
           state.restrictions = rest.restrictions && typeof rest.restrictions === 'object' ? rest.restrictions : {};
           state.customLimits = rest.customLimits && typeof rest.customLimits === 'object' ? rest.customLimits : {};
           state.profile = Object.assign({}, state.profile || {}, {
+            restId: rest.id || state.user?.restId || state.user?.restaurantId || '',
             restaurantName: rest.name || state.profile?.restaurantName || 'My Restaurant',
+            ownerName: rest.ownerName || state.user?.name || state.profile?.ownerName || 'Restaurant Owner',
+            email: rest.email || state.user?.email || state.profile?.email || '',
+            city: rest.city || state.profile?.city || 'Pune',
             gstin: rest.gstin !== undefined ? rest.gstin : (state.profile?.gstin || ''),
-            address: rest.address || rest.city || state.profile?.address || '',
+            address: rest.address || state.profile?.address || '',
             mapsLink: rest.mapsLink !== undefined ? rest.mapsLink : (state.profile?.mapsLink || ''),
             upiId: rest.upiId !== undefined ? rest.upiId : (state.profile?.upiId || ''),
             logoDataUrl: rest.logoDataUrl !== undefined ? rest.logoDataUrl : (state.profile?.logoDataUrl || ''),
-            mobile: rest.mobile || state.profile?.mobile || ''
+            mobile: rest.mobile || state.profile?.mobile || '',
+            verificationStatus: rest.verificationStatus || state.profile?.verificationStatus || 'Verified',
+            setupStatus: rest.setupStatus || state.profile?.setupStatus || 'Setup Completed',
+            createdAt: rest.createdAt || state.profile?.createdAt || null,
+            updatedAt: rest.updatedAt || state.profile?.updatedAt || null
           });
           if (rest.taxMode) state.taxMode = rest.taxMode;
           if (rest.customGstRate !== undefined) state.customGstRate = Number(rest.customGstRate);
@@ -9804,83 +10419,270 @@
       if (typeof showToast === 'function') showToast('Logged in to ' + (state.profile.restaurantName || 'FitLite.Pos'), 'success');
     });
 
-    document.getElementById('btn-gate-signup')?.addEventListener('click', async () => {
+    // === UNIFIED 3-STEP REGISTRATION + EMAIL VERIFICATION + REAL BACKEND SETUP ===
+    let _gsStep = 1;
+    let _gsVerifiedEmail = '';
+    let _gsVerificationToken = '';
+    let _gsOtpCooldownTimer = null;
+    let _gsClientRequestId = '';
+    let _gsSubmitting = false;
+
+    function getSignupRequestId(forceNew = false) {
+      if (!forceNew && _gsClientRequestId) return _gsClientRequestId;
+      _gsClientRequestId = (window.crypto && crypto.randomUUID)
+        ? 'reg_' + crypto.randomUUID()
+        : ('reg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10));
+      return _gsClientRequestId;
+    }
+
+    function showSignupError(msg) {
       const errEl = document.getElementById('gate-signup-err');
-      if (errEl) errEl.classList.add('hidden');
+      if (!errEl) return;
+      if (!msg) { errEl.classList.add('hidden'); errEl.textContent = ''; return; }
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+
+    function updateSignupEmailBadge(verified) {
+      const b = document.getElementById('gs-email-badge');
+      if (!b) return;
+      if (verified) {
+        b.textContent = 'Verified ✓';
+        b.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else {
+        b.textContent = 'Verification Required';
+        b.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200';
+      }
+    }
+
+    function goSignupStep(step) {
+      _gsStep = Math.max(1, Math.min(3, Number(step) || 1));
+      showSignupError('');
+      [1, 2, 3].forEach(n => {
+        document.getElementById(`gs-step-${n}`)?.classList.toggle('hidden', n !== _gsStep);
+        const pill = document.getElementById(`gs-pill-${n}`);
+        if (pill) {
+          const isDone = n < _gsStep;
+          const isAct = n === _gsStep;
+          pill.className = 'flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg transition text-[10px] font-semibold ' + (
+            isAct ? 'bg-slate-900 text-white shadow-sm'
+              : isDone ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+              : 'bg-slate-100 text-slate-500'
+          );
+          const numSpan = pill.querySelector('span');
+          if (numSpan) numSpan.textContent = isDone ? '✓' : `${n}.`;
+        }
+      });
+      const titles = { 1: 'Account Details', 2: 'Restaurant Details', 3: 'Review & Confirm' };
+      const indEl = document.getElementById('gs-step-indicator');
+      const titEl = document.getElementById('gs-step-title');
+      const barEl = document.getElementById('gs-progress-bar');
+      if (indEl) indEl.textContent = `Step ${_gsStep} of 3`;
+      if (titEl) titEl.textContent = titles[_gsStep] || 'Account Details';
+      if (barEl) barEl.style.width = `${Math.round((_gsStep / 3) * 100)}%`;
+
+      if (_gsStep === 3) populateSignupReview();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function populateSignupReview() {
+      const email = (document.getElementById('gate-signup-email')?.value || '').trim().toLowerCase();
+      const mobile = (document.getElementById('gate-signup-mobile')?.value || '').replace(/\D/g, '');
+      const name = (document.getElementById('gate-signup-name')?.value || '').trim();
+      const city = (document.getElementById('gate-signup-city')?.value || '').trim() || 'Pune';
+      const address = (document.getElementById('gate-signup-address')?.value || '').trim();
+      const gstin = (document.getElementById('gate-signup-gstin')?.value || '').trim().toUpperCase();
+      const upiId = (document.getElementById('gate-signup-upi')?.value || '').trim();
+      const taxMode = document.getElementById('gate-signup-tax')?.value || 'GST_5';
+      const taxLabels = { NON_GST: 'Non-GST (0%)', GST_5: 'GST 5%', GST_12: 'GST 12%', GST_18: 'GST 18%', CUSTOM: 'Custom %' };
+
+      const accEl = document.getElementById('gs-rev-account');
+      if (accEl) {
+        accEl.innerHTML = `
+          <div class="flex justify-between gap-2"><span>Owner Email</span><strong class="text-slate-900 text-right break-all">${escapeHtmlSafe(email)} <span class="text-emerald-700">(Verified ✓)</span></strong></div>
+          <div class="flex justify-between gap-2"><span>Password</span><strong class="text-slate-900 font-mono-bill">••••••••</strong></div>
+          <div class="flex justify-between gap-2"><span>Contact Mobile</span><strong class="text-slate-900 font-mono-bill">${mobile ? '+91 ' + escapeHtmlSafe(mobile) : 'Not provided'}</strong></div>
+        `;
+      }
+      const restEl = document.getElementById('gs-rev-restaurant');
+      if (restEl) {
+        restEl.innerHTML = `
+          <div class="flex justify-between gap-2"><span>Restaurant Name</span><strong class="text-slate-900 text-right">${escapeHtmlSafe(name)}</strong></div>
+          <div class="flex justify-between gap-2"><span>City &amp; Tax Mode</span><strong class="text-slate-900 text-right">${escapeHtmlSafe(city)} · ${escapeHtmlSafe(taxLabels[taxMode] || taxMode)}</strong></div>
+          <div class="flex justify-between gap-2"><span>Address</span><strong class="text-slate-900 text-right break-words">${escapeHtmlSafe(address || 'Not provided')}</strong></div>
+          <div class="flex justify-between gap-2"><span>GSTIN</span><strong class="text-slate-900 font-mono-bill">${escapeHtmlSafe(gstin || 'Blank')}</strong></div>
+          <div class="flex justify-between gap-2"><span>Merchant UPI</span><strong class="text-slate-900 font-mono-bill break-all">${escapeHtmlSafe(upiId || 'Not configured')}</strong></div>
+        `;
+      }
+    }
+
+    document.getElementById('btn-toggle-signup-pass')?.addEventListener('click', () => {
+      const inp = document.getElementById('gate-signup-password');
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+    document.getElementById('btn-toggle-signup-confirm')?.addEventListener('click', () => {
+      const inp = document.getElementById('gate-signup-password-confirm');
+      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
+
+    document.getElementById('gate-signup-email')?.addEventListener('input', () => {
+      const cur = (document.getElementById('gate-signup-email')?.value || '').trim().toLowerCase();
+      if (_gsVerifiedEmail && cur !== _gsVerifiedEmail) {
+        _gsVerifiedEmail = '';
+        _gsVerificationToken = '';
+        updateSignupEmailBadge(false);
+      }
+    });
+
+    document.getElementById('btn-gs-send-otp')?.addEventListener('click', async () => {
+      showSignupError('');
+      const email = (document.getElementById('gate-signup-email')?.value || '').trim().toLowerCase();
+      const mobile = (document.getElementById('gate-signup-mobile')?.value || '').replace(/\D/g, '');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return showSignupError('Enter a valid email address before requesting verification.');
+      }
+      if (mobile && !/^\d{10}$/.test(mobile)) {
+        return showSignupError('Enter a valid 10-digit mobile number or leave it blank.');
+      }
+      const btn = document.getElementById('btn-gs-send-otp');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        if (!window.__FITLITE_PREVIEW__) {
+          const r = await fetch('/api/auth/send-code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, mobile, purpose: 'signup' })
+          });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            return showSignupError(data.error || 'Could not send verification email.');
+          }
+          document.getElementById('gs-otp-row')?.classList.remove('hidden');
+          const hint = document.getElementById('gs-otp-hint');
+          if (hint) hint.textContent = 'Code sent to email (valid 10m)';
+          if (typeof showToast === 'function') showToast('Verification OTP sent to your email!', 'success');
+          let sec = Number(data.cooldownSec || 30);
+          clearInterval(_gsOtpCooldownTimer);
+          _gsOtpCooldownTimer = setInterval(() => {
+            sec -= 1;
+            if (!btn) { clearInterval(_gsOtpCooldownTimer); return; }
+            if (sec <= 0) {
+              clearInterval(_gsOtpCooldownTimer);
+              btn.disabled = false;
+              btn.textContent = 'Resend OTP';
+            } else {
+              btn.disabled = true;
+              btn.textContent = `Resend (${sec}s)`;
+            }
+          }, 1000);
+          return;
+        }
+      } catch {
+        showSignupError('Network error sending verification code. Please check your connection.');
+      } finally {
+        if (!_gsOtpCooldownTimer && btn) { btn.disabled = false; btn.textContent = 'Send OTP'; }
+      }
+    });
+
+    document.getElementById('btn-gs-verify-otp')?.addEventListener('click', async () => {
+      showSignupError('');
+      const email = (document.getElementById('gate-signup-email')?.value || '').trim().toLowerCase();
+      const code = (document.getElementById('gate-signup-otp')?.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showSignupError('Enter a valid email address.');
+      if (!/^\d{6}$/.test(code)) return showSignupError('Enter the 6-digit verification code from your email.');
+      const btn = document.getElementById('btn-gs-verify-otp');
+      if (btn) { btn.disabled = true; btn.textContent = 'Verifying...'; }
+      try {
+        const r = await fetch('/api/auth/verify-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, code, purpose: 'signup' })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.verificationToken) {
+          return showSignupError(data.error || 'Invalid or expired verification code.');
+        }
+        _gsVerifiedEmail = email;
+        _gsVerificationToken = data.verificationToken;
+        updateSignupEmailBadge(true);
+        document.getElementById('gs-otp-row')?.classList.add('hidden');
+        if (typeof showToast === 'function') showToast('Email verified successfully!', 'success');
+      } catch {
+        showSignupError('Network error verifying email code. Please try again.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Verify'; }
+      }
+    });
+
+    document.getElementById('btn-gs-next-1')?.addEventListener('click', () => {
+      const email = (document.getElementById('gate-signup-email')?.value || '').trim().toLowerCase();
+      const password = (document.getElementById('gate-signup-password')?.value || '').trim();
+      const confirm = (document.getElementById('gate-signup-password-confirm')?.value || '').trim();
+      const mobileRaw = (document.getElementById('gate-signup-mobile')?.value || '').trim();
+      const mobileDigits = mobileRaw.replace(/\D/g, '');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showSignupError('Enter a valid owner email address.');
+      if (!window.__FITLITE_PREVIEW__ && (!_gsVerificationToken || _gsVerifiedEmail !== email)) {
+        return showSignupError('Please click Send OTP and verify your email address before continuing.');
+      }
+      if (password.length < 6) return showSignupError('Create a password with at least 6 characters.');
+      if (password !== confirm) return showSignupError('Passwords do not match.');
+      if (mobileRaw && !/^\d{10}$/.test(mobileDigits)) return showSignupError('Contact mobile must be 10 digits or left blank.');
+      _gsClientRequestId = getSignupRequestId(false);
+      goSignupStep(2);
+    });
+
+    document.getElementById('btn-gs-back-2')?.addEventListener('click', () => goSignupStep(1));
+    document.getElementById('btn-gs-next-2')?.addEventListener('click', () => {
+      const name = (document.getElementById('gate-signup-name')?.value || '').trim();
+      const upiId = (document.getElementById('gate-signup-upi')?.value || '').trim();
+      if (!name || name.length < 2) return showSignupError('Restaurant / Business Name (minimum 2 characters) is required.');
+      if (upiId && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+$/.test(upiId)) {
+        return showSignupError('Enter a valid Merchant UPI ID (e.g., outlet@okaxis) or leave it blank.');
+      }
+      goSignupStep(3);
+    });
+    document.getElementById('btn-gs-back-3')?.addEventListener('click', () => goSignupStep(2));
+    document.getElementById('btn-gs-edit-1')?.addEventListener('click', () => goSignupStep(1));
+    document.getElementById('btn-gs-edit-2')?.addEventListener('click', () => goSignupStep(2));
+
+    document.getElementById('btn-gate-signup')?.addEventListener('click', async () => {
+      if (_gsSubmitting) return;
+      showSignupError('');
       const name = (document.getElementById('gate-signup-name')?.value || '').trim();
       const email = (document.getElementById('gate-signup-email')?.value || '').trim().toLowerCase();
       const password = (document.getElementById('gate-signup-password')?.value || '').trim();
       const confirm = (document.getElementById('gate-signup-password-confirm')?.value || '').trim();
-      const mobile = (document.getElementById('gate-signup-mobile')?.value || '').trim();
+      const mobile = (document.getElementById('gate-signup-mobile')?.value || '').replace(/\D/g, '');
+      const city = (document.getElementById('gate-signup-city')?.value || '').trim() || 'Pune';
+      const address = (document.getElementById('gate-signup-address')?.value || '').trim();
+      const gstin = (document.getElementById('gate-signup-gstin')?.value || '').trim().toUpperCase();
+      const upiId = (document.getElementById('gate-signup-upi')?.value || '').trim();
+      const taxMode = document.getElementById('gate-signup-tax')?.value || 'GST_5';
+
       if (!document.getElementById('gate-signup-terms')?.checked) {
-        if (errEl) { errEl.textContent = 'Please agree to the Terms & Conditions and Privacy Policy.'; errEl.classList.remove('hidden'); }
-        return;
+        return showSignupError('Please agree to the Terms & Conditions and Privacy Policy.');
       }
-      if (!name || !email.includes('@') || password.length < 6) {
-        if (errEl) { errEl.textContent = 'Enter restaurant name, valid email, and password (min 6 chars).'; errEl.classList.remove('hidden'); }
-        return;
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6 || password !== confirm) {
+        return showSignupError('Please verify your Account and Restaurant details first.');
       }
-      if (password !== confirm) {
-        if (errEl) { errEl.textContent = 'Passwords do not match.'; errEl.classList.remove('hidden'); }
-        return;
+      if (!window.__FITLITE_PREVIEW__ && (!_gsVerificationToken || _gsVerifiedEmail !== email)) {
+        goSignupStep(1);
+        return showSignupError('Email verification required before creating your account.');
       }
-      if (window.FitLiteSupabase?.signupWithPassword) {
-        const res = await window.FitLiteSupabase.signupWithPassword({ name, email, password, mobile });
-        if (!res.ok) {
-          if (errEl) { errEl.textContent = res.error || 'Signup failed.'; errEl.classList.remove('hidden'); }
-          return;
-        }
-      } else if (!window.__FITLITE_PREVIEW__) {
-        try {
-          const r = await fetch('/api/auth/signup', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email, password, mobile })
-          });
-          const data = await r.json();
-          if (!r.ok) {
-            if (errEl) { errEl.textContent = data.error || 'Signup failed.'; errEl.classList.remove('hidden'); }
-            return;
-          }
-          if (data.token) localStorage.setItem('fitlite_token', data.token);
-        } catch (err) {}
+
+      const btn = document.getElementById('btn-gate-signup');
+      _gsSubmitting = true;
+      if (btn) { btn.disabled = true; btn.innerHTML = '<span>Creating Account...</span>'; }
+      try {
+        await runRealAccountProvisioning({
+          clientRequestId: getSignupRequestId(false),
+          verificationToken: _gsVerificationToken,
+          name, email, password, mobile, city, address, gstin, upiId, taxMode, termsAccepted: true
+        });
+      } finally {
+        _gsSubmitting = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = '<span>Create Account</span><span>&rarr;</span>'; }
       }
-      if (!Array.isArray(state.restaurants)) state.restaurants = [];
-      const newRestId = 'FL-' + String(101 + state.restaurants.length);
-      const createdRest = {
-        id: newRestId,
-        name,
-        email,
-        mobile: mobile || '',
-        city: 'India',
-        plan: 'FREE',
-        status: 'Active',
-        kyc: 'Pending',
-        createdAt: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-        expiresOn: 'Free Forever',
-        visits: 0,
-        monthlyVisitsUsed: 0,
-        revenueMtd: 0,
-        overrides: {},
-        restrictions: {},
-        customLimits: {}
-      };
-      state.restaurants.unshift(createdRest);
-      state.authenticated = true;
-      state.profile.restaurantName = name;
-      if (mobile) state.profile.mobile = mobile;
-      state.user = { name: name + ' Owner', email, mobile, role: 'Restaurant Owner', restaurantId: newRestId };
-      if (!state.tables || !Object.keys(state.tables).length) {
-        state.tables = { T1: { label: 'Table 1', seats: makeFourSeats() }, T2: { label: 'Table 2', seats: makeFourSeats() }, T3: { label: 'Table 3', seats: makeFourSeats() } };
-      }
-      document.getElementById('auth-gate')?.classList.add('hidden');
-      document.getElementById('public-website')?.classList.add('hidden');
-      if (typeof saveTempTestState === 'function') saveTempTestState();
-      if (typeof runRestaurantSetupAnimation === 'function') {
-        await runRestaurantSetupAnimation(name);
-      }
-      switchView('counter');
-      if (typeof showToast === 'function') showToast('Account setup complete! Welcome email sent.', 'success');
     });
 
     document.getElementById('btn-sa-gate-login')?.addEventListener('click', async () => {
@@ -11743,12 +12545,14 @@
 
       if (card) {
         card.classList.toggle('max-w-2xl', mode === 'qr');
-        card.classList.toggle('max-w-md', mode !== 'qr');
+        card.classList.toggle('max-w-lg', mode === 'signup');
+        card.classList.toggle('max-w-md', mode !== 'qr' && mode !== 'signup');
       }
       if (heading && subheading) {
         if (mode === 'signup') {
           heading.textContent = 'Create Your Account';
-          subheading.textContent = 'Get started with FitLite.pro in less than a minute';
+          subheading.textContent = 'Complete 3 quick steps to launch your restaurant workspace';
+          if (typeof goSignupStep === 'function') goSignupStep(_gsStep || 1);
         } else if (mode === 'qr') {
           heading.textContent = 'Link a Device';
           subheading.textContent = 'Instant desktop login via mobile QR';
@@ -13900,6 +14704,28 @@
       switchView('sa_restaurants');
     });
 
+    document.getElementById('btn-sad-retry-setup')?.addEventListener('click', async () => {
+      if (!state.saSelectedRestId) return;
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (!tok || window.__FITLITE_PREVIEW__) return;
+      const btn = document.getElementById('btn-sad-retry-setup');
+      if (btn) { btn.disabled = true; btn.textContent = 'Retrying...'; }
+      try {
+        const res = await fetch(`/api/superadmin/restaurants/${encodeURIComponent(state.saSelectedRestId)}/retry-setup`, {
+          method: 'POST', headers: { Authorization: 'Bearer ' + tok }
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) return showToast(d.error || 'Failed to retry setup', 'error');
+        await hydrateFromBackend(true);
+        renderSaDetailView();
+        showToast('Workspace provisioning completed!', 'success');
+      } catch {
+        showToast('Network error retrying provisioning', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Retry Provisioning'; }
+      }
+    });
+
     document.getElementById('btn-sad-open-pos')?.addEventListener('click', () => {
       if (state.saSelectedRestId && typeof inspectRestaurantPos === 'function') {
         inspectRestaurantPos(state.saSelectedRestId);
@@ -13940,13 +14766,17 @@
 
       const payload = {
         name: getVal('sad-name') || r.name,
+        ownerName: getVal('sad-owner-name') || r.ownerName || (r.name + ' Owner'),
         mobile: getVal('sad-mobile') || r.mobile,
         email: getVal('sad-email'),
+        city: getVal('sad-city') || r.city || 'Pune',
         gstin: getVal('sad-gstin'),
         upiId: getVal('sad-upi'),
         address: getVal('sad-address'),
         kyc: getVal('sad-kyc') || r.kyc,
         status: getVal('sad-status') || r.status,
+        verificationStatus: getVal('sad-verification') || r.verificationStatus || 'Verified',
+        setupStatus: getVal('sad-setup') || r.setupStatus || 'Setup Completed',
         plan: nextPlan,
         customPrice: Number(getVal('sad-custom-price') || 0),
         billingType: getVal('sad-billing-type') || 'Prepaid',
@@ -13982,6 +14812,8 @@
           }
         }
         r.name = payload.name;
+        r.ownerName = payload.ownerName;
+        r.city = payload.city;
         r.mobile = payload.mobile;
         r.ownerMobile = payload.mobile;
         r.email = payload.email;
@@ -13990,6 +14822,8 @@
         r.address = payload.address;
         r.kyc = payload.kyc;
         r.kycStatus = payload.kyc;
+        r.verificationStatus = payload.verificationStatus;
+        r.setupStatus = payload.setupStatus;
         r.status = payload.status;
         r.plan = nextPlan;
         r.subscription = Object.assign({}, r.subscription || {}, {
@@ -14772,44 +15606,193 @@
     renderSaVersionControls();
 
   
-    // === 7-SECOND MULTI-STEP RESTAURANT ACCOUNT SETUP ANIMATION ===
-    async function runRestaurantSetupAnimation(restName) {
+    // === REAL BACKEND PROVISIONING & ACCOUNT CREATED SUCCESS SCREEN ===
+    let _lastProvisionPayload = null;
+
+    async function runRealAccountProvisioning(payload) {
+      _lastProvisionPayload = payload;
       const overlay = document.getElementById('setup-loading-overlay');
+      const progPanel = document.getElementById('setup-progress-panel');
+      const succPanel = document.getElementById('setup-success-panel');
+      const errBox = document.getElementById('setup-error-box');
+      const errTxt = document.getElementById('setup-error-text');
       const bar = document.getElementById('setup-progress-bar');
       const pct = document.getElementById('setup-pct-badge');
       const list = document.getElementById('setup-steps-list');
       const hdr = document.getElementById('setup-rest-heading');
       if (!overlay || !list) return;
 
-      if (hdr) hdr.textContent = `Setting up ${restName || 'your restaurant'}...`;
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-
-      const steps = [
-        { label: 'Creating restaurant workspace & outlet ID...', pct: 20, ms: 1300 },
-        { label: 'Generating tables, seats & QR ordering layout...', pct: 45, ms: 1400 },
-        { label: 'Configuring GST billing & counter UPI...', pct: 70, ms: 1400 },
-        { label: 'Activating Free Forever plan & sending welcome email...', pct: 90, ms: 1500 },
-        { label: 'Finalizing your FitLite.Pro POS dashboard...', pct: 100, ms: 1200 }
+      const stepModel = [
+        { key: 'account_verification', label: 'Account verification', status: 'Completed' },
+        { key: 'restaurant_id', label: 'Restaurant ID generation', status: 'Processing' },
+        { key: 'profile_creation', label: 'Restaurant profile creation', status: 'Pending' },
+        { key: 'workspace_init', label: 'Workspace initialization', status: 'Pending' },
+        { key: 'subscription_config', label: 'Existing subscription configuration', status: 'Pending' },
+        { key: 'dashboard_prep', label: 'Dashboard preparation', status: 'Pending' }
       ];
 
-      for (let i = 0; i < steps.length; i++) {
-        list.innerHTML = steps.map((s, idx) => {
-          const done = idx < i;
-          const active = idx === i;
-          return `<div class="flex items-center gap-2.5 p-2 rounded-lg border ${active ? 'border-amber-300 bg-amber-50 font-bold text-slate-900' : done ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-slate-100 bg-slate-50 text-slate-400'}">
-            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${done ? 'bg-emerald-600 text-white' : active ? 'bg-amber-500 text-white animate-pulse' : 'bg-slate-200 text-slate-500'}">${done ? '✓' : (idx + 1)}</span>
-            <span>${s.label}</span>
+      const renderSetupSteps = () => {
+        const doneCount = stepModel.filter(s => s.status === 'Completed').length;
+        const pctVal = Math.round((doneCount / stepModel.length) * 100);
+        if (bar) bar.style.width = `${Math.max(8, pctVal)}%`;
+        if (pct) {
+          const hasFail = stepModel.some(s => s.status === 'Failed');
+          pct.textContent = hasFail ? 'Action Needed' : `${doneCount} / ${stepModel.length}`;
+          pct.className = 'text-[11px] font-mono-bill font-bold px-2.5 py-0.5 rounded-full ' + (hasFail ? 'bg-rose-100 text-rose-800' : doneCount === stepModel.length ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800');
+        }
+        list.innerHTML = stepModel.map((s) => {
+          const badgeCls = s.status === 'Completed'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : s.status === 'Processing'
+              ? 'bg-amber-50 text-amber-800 border-amber-200'
+              : s.status === 'Failed'
+                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                : 'bg-slate-100 text-slate-500 border-slate-200';
+          const icon = s.status === 'Completed' ? '✓' : s.status === 'Failed' ? '!' : s.status === 'Processing' ? '••' : '○';
+          return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ${s.status === 'Processing' ? 'border-amber-300 bg-amber-50/40' : s.status === 'Failed' ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200 bg-white'}">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${s.status === 'Completed' ? 'bg-emerald-600 text-white' : s.status === 'Processing' ? 'bg-amber-500 text-white animate-pulse' : s.status === 'Failed' ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-500'}">${icon}</span>
+              <span class="font-semibold text-slate-800 truncate">${escapeHtmlSafe(s.label)}</span>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeCls}">${escapeHtmlSafe(s.status)}</span>
           </div>`;
         }).join('');
-        if (bar) bar.style.width = steps[i].pct + '%';
-        if (pct) pct.textContent = steps[i].pct + '%';
-        await new Promise(r => setTimeout(r, steps[i].ms));
-      }
+      };
 
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
+      if (hdr) hdr.textContent = 'Setting up your account';
+      progPanel?.classList.remove('hidden');
+      succPanel?.classList.add('hidden');
+      errBox?.classList.add('hidden');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      renderSetupSteps();
+
+      try {
+        // Real backend provisioning call (returns server-assigned unique ID & idempotent result)
+        let signupData = null;
+        if (window.FitLiteSupabase?.signupWithPassword) {
+          const res = await window.FitLiteSupabase.signupWithPassword(payload);
+          if (!res.ok) throw new Error(res.error || 'Signup failed.');
+          signupData = res;
+        } else if (!window.__FITLITE_PREVIEW__) {
+          const r = await fetch('/api/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const data = await r.json().catch(() => ({}));
+          if (Array.isArray(data.steps)) {
+            data.steps.forEach(bs => {
+              const target = stepModel.find(x => x.key === bs.key);
+              if (target) target.status = bs.status;
+            });
+          }
+          if (!r.ok) {
+            throw new Error(data.error || 'Account setup failed.');
+          }
+          signupData = data;
+          if (data.token) localStorage.setItem('fitlite_token', data.token);
+        }
+
+        if (Array.isArray(signupData?.steps)) {
+          signupData.steps.forEach(bs => {
+            const target = stepModel.find(x => x.key === bs.key);
+            if (target && bs.key !== 'dashboard_prep') target.status = bs.status;
+          });
+        } else {
+          ['restaurant_id', 'profile_creation', 'workspace_init', 'subscription_config'].forEach(k => {
+            const t = stepModel.find(x => x.key === k);
+            if (t) t.status = 'Completed';
+          });
+        }
+        const prepStep = stepModel.find(x => x.key === 'dashboard_prep');
+        if (prepStep) prepStep.status = 'Processing';
+        renderSetupSteps();
+
+        const serverRest = signupData?.restaurant || null;
+        const serverUser = signupData?.user || null;
+        const finalRestId = serverRest?.id || serverUser?.restId || 'FL-101';
+
+        state.authenticated = true;
+        state.user = {
+          name: serverUser?.name || `${payload.name} Owner`,
+          email: payload.email,
+          mobile: payload.mobile || '',
+          role: serverUser?.role || 'Restaurant Owner',
+          restaurantId: finalRestId,
+          restId: finalRestId
+        };
+        state.profile = Object.assign({}, state.profile || {}, {
+          restId: finalRestId,
+          restaurantName: serverRest?.name || payload.name,
+          ownerName: state.user.name,
+          email: payload.email,
+          mobile: payload.mobile || '',
+          city: serverRest?.city || payload.city || 'Pune',
+          address: serverRest?.address || payload.address || '',
+          gstin: serverRest?.gstin || payload.gstin || '',
+          upiId: serverRest?.upiId || payload.upiId || '',
+          verificationStatus: 'Verified',
+          setupStatus: 'Setup Completed',
+          createdAt: serverRest?.createdAt || new Date().toISOString(),
+          updatedAt: serverRest?.updatedAt || new Date().toISOString()
+        });
+        state.taxMode = payload.taxMode || 'GST_5';
+        if (!state.tables || !Object.keys(state.tables).length) {
+          state.tables = { T1: { label: 'Table 1', seats: makeFourSeats() }, T2: { label: 'Table 2', seats: makeFourSeats() }, T3: { label: 'Table 3', seats: makeFourSeats() } };
+        }
+
+        if (!window.__FITLITE_PREVIEW__ && typeof hydrateFromBackend === 'function') {
+          const okHydrate = await hydrateFromBackend(true);
+          if (!okHydrate) throw new Error('Workspace hydration failed. Click Retry Setup to finish connecting.');
+        }
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+
+        if (prepStep) prepStep.status = 'Completed';
+        renderSetupSteps();
+
+        // Clear sensitive password inputs & signup state cleanly after persistence succeeds
+        if (document.getElementById('gate-signup-password')) document.getElementById('gate-signup-password').value = '';
+        if (document.getElementById('gate-signup-password-confirm')) document.getElementById('gate-signup-password-confirm').value = '';
+        _lastProvisionPayload = null;
+        _gsVerificationToken = '';
+        _gsVerifiedEmail = '';
+        _gsClientRequestId = '';
+
+        // Show Clean Account Created Success Screen with Restaurant Name & Permanent Unique ID
+        const succNameEl = document.getElementById('setup-success-name');
+        const succIdEl = document.getElementById('setup-success-id');
+        if (succNameEl) succNameEl.textContent = serverRest?.name || payload.name;
+        if (succIdEl) succIdEl.textContent = finalRestId;
+        progPanel?.classList.add('hidden');
+        succPanel?.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      } catch (err) {
+        const activeStep = stepModel.find(s => s.status === 'Processing') || stepModel.find(s => s.status === 'Pending') || stepModel[0];
+        if (activeStep) activeStep.status = 'Failed';
+        renderSetupSteps();
+        if (errTxt) errTxt.textContent = err?.message || 'Setup encountered a network error. Your progress is safe — click Retry Setup.';
+        errBox?.classList.remove('hidden');
+      }
     }
+
+    document.getElementById('btn-setup-retry')?.addEventListener('click', () => {
+      if (_lastProvisionPayload) runRealAccountProvisioning(_lastProvisionPayload);
+    });
+    document.getElementById('btn-setup-back')?.addEventListener('click', () => {
+      const overlay = document.getElementById('setup-loading-overlay');
+      if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }
+    });
+    document.getElementById('btn-setup-open-dashboard')?.addEventListener('click', () => {
+      const overlay = document.getElementById('setup-loading-overlay');
+      if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }
+      document.getElementById('auth-gate')?.classList.add('hidden');
+      document.getElementById('public-website')?.classList.add('hidden');
+      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+      switchView('counter');
+      if (typeof renderAll === 'function') renderAll();
+      if (typeof showToast === 'function') showToast('Welcome to FitLite.Pro!', 'success');
+    });
 
   
     // === PERSISTENT SESSION RESTORE ON PAGE REFRESH / RELOAD ===
