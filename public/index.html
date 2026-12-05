@@ -1032,10 +1032,28 @@
           <input id="sa-login-password" type="password" value="" placeholder="Enter password" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
         <p id="sa-login-err" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/60 border border-rose-800 rounded-lg px-3 py-2"></p>
+        <div class="flex items-center justify-end">
+          <button id="btn-sa-forgot-open" type="button" class="text-xs font-semibold text-amber-300 hover:text-amber-200 underline">Forgot Password?</button>
+        </div>
         <button id="btn-sa-gate-login" type="button" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition">
           Sign In to Control Center
         </button>
-        
+      </div>
+      <div id="sa-forgot-box" class="hidden space-y-3 pt-2 border-t border-slate-800">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-bold text-amber-300">Reset Superadmin Password via Email OTP</p>
+          <button id="btn-sa-forgot-back" type="button" class="text-[11px] text-slate-400 hover:text-white underline">Back to Login</button>
+        </div>
+        <div class="flex gap-2">
+          <input id="sa-forgot-email" type="email" placeholder="Registered Superadmin Email" class="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <button id="btn-sa-forgot-send" type="button" class="shrink-0 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold border border-slate-700">Send OTP</button>
+        </div>
+        <input id="sa-forgot-otp" type="text" maxlength="6" placeholder="6-digit Email OTP" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white font-mono-bill focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        <input id="sa-forgot-newpass" type="password" placeholder="New Password (min 4 chars)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        <p id="sa-forgot-msg" class="hidden text-xs font-semibold rounded-lg px-3 py-2"></p>
+        <button id="btn-sa-forgot-reset" type="button" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2 rounded-xl text-xs transition">
+          Verify OTP &amp; Update Password
+        </button>
       </div>
     </div>
   </div>
@@ -1080,7 +1098,10 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-slate-700">Password</label>
+            <button id="btn-gate-forgot-open" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline">Forgot Password?</button>
+          </div>
           <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
             <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
             <input id="gate-login-password" type="password" value="" placeholder="Enter password" class="w-full py-2.5 text-sm focus:outline-none bg-transparent" />
@@ -1095,6 +1116,26 @@
           Don't have an account? <button id="btn-go-signup" type="button" class="font-bold text-slate-900 underline">Sign Up</button>
         </p>
         
+      </div>
+
+      <!-- Gate Forgot Password via Email OTP -->
+      <div id="gate-forgot-box" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">Reset Password via Email</h3>
+          <button id="btn-gate-forgot-back" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 underline">&larr; Back to Login</button>
+        </div>
+        <p class="text-xs text-slate-500">Enter your registered outlet email to receive a 6-digit password reset OTP.</p>
+        <div class="flex items-center gap-2">
+          <input id="gate-forgot-email" type="email" placeholder="owner@restaurant.com" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <button id="btn-gate-forgot-send" type="button" class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Send OTP</button>
+        </div>
+        <input id="gate-forgot-otp" type="text" maxlength="6" placeholder="Enter 6-digit Email OTP" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-mono-bill focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        <input id="gate-forgot-newpass" type="password" placeholder="New Password (min 4 chars)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        <input id="gate-forgot-confirmpass" type="password" placeholder="Confirm New Password" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        <p id="gate-forgot-msg" class="hidden text-xs font-semibold rounded-lg px-3 py-2"></p>
+        <button id="btn-gate-forgot-reset" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition">
+          Verify OTP &amp; Reset Password
+        </button>
       </div>
 
       <!-- Gate Sign Up Form (Email + Password) -->
@@ -1517,20 +1558,20 @@
           <div id="sa-add-outlet-drawer" class="hidden liquid-glass rounded-lg p-3.5 space-y-3 border-l-4 border-l-slate-900">
             <div class="flex items-center justify-between">
               <div>
-                <h3 class="text-xs font-bold text-slate-900">Onboard New Outlet, Owner MPIN &amp; Service Permissions</h3>
+                <h3 class="text-xs font-bold text-slate-900">Onboard New Outlet, Owner Email/Password &amp; Service Permissions</h3>
                 <p class="text-[11px] text-slate-500">Plan services stay ticked automatically; tick any extra services below if your team wants to grant them.</p>
               </div>
               <button id="btn-sa-close-add-outlet" type="button" class="text-xs font-semibold text-slate-500 hover:text-slate-900">✕ Close</button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2">
               <input id="sa-new-name" type="text" placeholder="Restaurant Name *" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
-              <input id="sa-new-city" type="text" placeholder="City (e.g. Pune)" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
-              <input id="sa-new-mobile" type="tel" maxlength="10" placeholder="Owner Mobile (10 digits) *" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
-              <input id="sa-new-gstin" type="text" placeholder="GSTIN / PAN (KYC)" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
-              <div class="flex items-center gap-1">
-                <input id="sa-new-mpin" type="text" inputmode="numeric" maxlength="6" placeholder="Owner MPIN (4-6)" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
-                <button id="btn-sa-gen-mpin" type="button" title="Auto-generate 6-digit MPIN" class="shrink-0 px-2 py-1.5 rounded-md border border-slate-300 bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-800">Generate</button>
+              <input id="sa-new-email" type="email" placeholder="Owner Email *" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+              <div class="flex items-center gap-1 lg:col-span-2">
+                <input id="sa-new-mpin" type="text" maxlength="64" placeholder="Owner Password (custom or auto) *" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
+                <button id="btn-sa-gen-mpin" type="button" title="Auto-generate strong password" class="shrink-0 px-2.5 py-1.5 rounded-md border border-slate-300 bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-800">Generate</button>
               </div>
+              <input id="sa-new-mobile" type="tel" maxlength="10" placeholder="Owner Mobile (10 digits) *" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
+              <input id="sa-new-city" type="text" placeholder="City (e.g. Pune)" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
               <select id="sa-new-plan" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold">
                 <option value="FREE">Free Forever (₹0)</option>
                 <option value="STARTER">Starter (₹199/mo)</option>
@@ -1538,6 +1579,7 @@
                 <option value="PRO">Pro Hotel (₹999/mo)</option>
                 <option value="ENTERPRISE">Enterprise (₹2,499/mo)</option>
               </select>
+              <input id="sa-new-gstin" type="text" placeholder="GSTIN / PAN (Optional KYC)" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill lg:col-span-2" />
             </div>
 
             <!-- Plan-Based Services & Permissions Selector -->
@@ -1557,7 +1599,7 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <p id="sa-new-outlet-msg" class="text-[11px] text-slate-500">Owner can log in at the POS portal using Mobile + generated/custom MPIN.</p>
+              <p id="sa-new-outlet-msg" class="text-[11px] text-slate-500">Owner can log in at the POS portal using Email (or Mobile) + generated/custom password.</p>
               <button id="btn-sa-add-rest" type="button" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-1.5 px-4 rounded-md text-xs">Save Outlet &amp; Create Credentials</button>
             </div>
           </div>
@@ -8760,7 +8802,10 @@
           }
           if (data.token) localStorage.setItem('fitlite_token', data.token);
           if (data.restaurant?.name) state.profile.restaurantName = data.restaurant.name;
-        } catch (err) {}
+        } catch (err) {
+          if (errEl) { errEl.textContent = 'Unable to reach server. Please try again.'; errEl.classList.remove('hidden'); }
+          return;
+        }
       }
       // Match locally registered restaurant if present
       const matchedRest = (state.restaurants || []).find(r => (r.email || '').toLowerCase() === email || (r.mobile || '') === email);
@@ -8853,7 +8898,150 @@
       if (typeof showToast === 'function') showToast('Account created! Welcome to FitLite.Pos', 'success');
     });
 
-    document.getElementById('btn-sa-gate-login')?.addEventListener('click', () => {
+    function showForgotMsg(el, text, isOk) {
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'text-xs font-semibold rounded-lg px-3 py-2 ' + (isOk ? 'text-emerald-700 bg-emerald-50 border border-emerald-200' : 'text-rose-700 bg-rose-50 border border-rose-200');
+      el.classList.remove('hidden');
+    }
+
+    document.getElementById('btn-gate-forgot-open')?.addEventListener('click', () => {
+      document.getElementById('gate-login-box')?.classList.add('hidden');
+      document.getElementById('gate-signup-box')?.classList.add('hidden');
+      document.getElementById('gate-forgot-box')?.classList.remove('hidden');
+      const loginEmail = (document.getElementById('gate-login-email')?.value || '').trim();
+      const fgEmail = document.getElementById('gate-forgot-email');
+      if (fgEmail && loginEmail && !fgEmail.value) fgEmail.value = loginEmail;
+      document.getElementById('gate-forgot-msg')?.classList.add('hidden');
+    });
+
+    document.getElementById('btn-gate-forgot-back')?.addEventListener('click', () => {
+      document.getElementById('gate-forgot-box')?.classList.add('hidden');
+      document.getElementById('gate-login-box')?.classList.remove('hidden');
+    });
+
+    document.getElementById('btn-gate-forgot-send')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const msgEl = document.getElementById('gate-forgot-msg');
+      const email = (document.getElementById('gate-forgot-email')?.value || '').trim().toLowerCase();
+      if (!email.includes('@')) { showForgotMsg(msgEl, 'Enter your registered email address.', false); return; }
+      const orig = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Sending...';
+      try {
+        const r = await fetch('/api/auth/forgot-password', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
+        });
+        const data = await r.json();
+        if (!r.ok) showForgotMsg(msgEl, data.error || 'Could not send reset OTP.', false);
+        else showForgotMsg(msgEl, data.message || 'OTP sent to your email. Check inbox/spam.', true);
+      } catch (err) {
+        showForgotMsg(msgEl, 'Network error while sending OTP.', false);
+      } finally {
+        btn.disabled = false; btn.textContent = orig;
+      }
+    });
+
+    document.getElementById('btn-gate-forgot-reset')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const msgEl = document.getElementById('gate-forgot-msg');
+      const email = (document.getElementById('gate-forgot-email')?.value || '').trim().toLowerCase();
+      const otp = (document.getElementById('gate-forgot-otp')?.value || '').trim();
+      const newPassword = (document.getElementById('gate-forgot-newpass')?.value || '').trim();
+      const confirmPass = (document.getElementById('gate-forgot-confirmpass')?.value || '').trim();
+      if (!email.includes('@') || !otp) { showForgotMsg(msgEl, 'Enter email and 6-digit OTP.', false); return; }
+      if (newPassword.length < 4) { showForgotMsg(msgEl, 'New password must be at least 4 characters.', false); return; }
+      if (newPassword !== confirmPass) { showForgotMsg(msgEl, 'Passwords do not match.', false); return; }
+      const orig = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Updating...';
+      try {
+        const r = await fetch('/api/auth/reset-password', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, otp, newPassword })
+        });
+        const data = await r.json();
+        if (!r.ok) { showForgotMsg(msgEl, data.error || 'Failed to reset password.', false); return; }
+        showForgotMsg(msgEl, 'Password updated! You can now log in.', true);
+        const loginEmailEl = document.getElementById('gate-login-email');
+        if (loginEmailEl) loginEmailEl.value = email;
+        setTimeout(() => {
+          document.getElementById('gate-forgot-box')?.classList.add('hidden');
+          document.getElementById('gate-login-box')?.classList.remove('hidden');
+        }, 1000);
+      } catch (err) {
+        showForgotMsg(msgEl, 'Network error while resetting password.', false);
+      } finally {
+        btn.disabled = false; btn.textContent = orig;
+      }
+    });
+
+    document.getElementById('btn-sa-forgot-open')?.addEventListener('click', () => {
+      document.getElementById('sa-forgot-box')?.classList.toggle('hidden');
+      const saEmail = (document.getElementById('sa-login-email')?.value || '').trim();
+      const fgEmail = document.getElementById('sa-forgot-email');
+      if (fgEmail && saEmail && !fgEmail.value) fgEmail.value = saEmail;
+    });
+    document.getElementById('btn-sa-forgot-back')?.addEventListener('click', () => {
+      document.getElementById('sa-forgot-box')?.classList.add('hidden');
+    });
+    document.getElementById('btn-sa-forgot-send')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const msgEl = document.getElementById('sa-forgot-msg');
+      const email = (document.getElementById('sa-forgot-email')?.value || '').trim().toLowerCase();
+      if (!email.includes('@')) { showForgotMsg(msgEl, 'Enter registered Superadmin email.', false); return; }
+      btn.disabled = true; btn.textContent = 'Sending...';
+      try {
+        const r = await fetch('/api/auth/forgot-password', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
+        });
+        const data = await r.json();
+        showForgotMsg(msgEl, r.ok ? (data.message || 'OTP sent to email.') : (data.error || 'Could not send OTP.'), r.ok);
+      } catch (err) { showForgotMsg(msgEl, 'Network error.', false); }
+      finally { btn.disabled = false; btn.textContent = 'Send OTP'; }
+    });
+    document.getElementById('btn-sa-forgot-reset')?.addEventListener('click', async () => {
+      const msgEl = document.getElementById('sa-forgot-msg');
+      const email = (document.getElementById('sa-forgot-email')?.value || '').trim().toLowerCase();
+      const otp = (document.getElementById('sa-forgot-otp')?.value || '').trim();
+      const newPassword = (document.getElementById('sa-forgot-newpass')?.value || '').trim();
+      if (!email.includes('@') || !otp || newPassword.length < 4) { showForgotMsg(msgEl, 'Enter email, OTP, and password (min 4 chars).', false); return; }
+      try {
+        const r = await fetch('/api/auth/reset-password', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, otp, newPassword })
+        });
+        const data = await r.json();
+        showForgotMsg(msgEl, r.ok ? 'Password updated! Sign in above.' : (data.error || 'Reset failed.'), r.ok);
+        if (r.ok) {
+          const saEmailEl = document.getElementById('sa-login-email');
+          if (saEmailEl) saEmailEl.value = email;
+          setTimeout(() => document.getElementById('sa-forgot-box')?.classList.add('hidden'), 1000);
+        }
+      } catch (err) { showForgotMsg(msgEl, 'Network error.', false); }
+    });
+
+    async function hydrateSuperadminFromServer() {
+      const tok = localStorage.getItem('fitlite_token');
+      if (!tok || window.__FITLITE_PREVIEW__) return;
+      try {
+        const r = await fetch('/api/state', { headers: { 'Authorization': 'Bearer ' + tok } });
+        if (!r.ok) return;
+        const data = await r.json();
+        if (Array.isArray(data.restaurants)) {
+          state.restaurants = data.restaurants.map(rest => ({
+            ...rest,
+            plan: rest.subscription?.planId || rest.plan || 'FREE',
+            kyc: rest.kycStatus || rest.kyc || 'Pending',
+            visits: rest.usage?.completedVisits ?? rest.visits ?? 0
+          }));
+          state.allRestaurants = [...state.restaurants];
+        }
+        if (Array.isArray(data.auditLogs)) state.saAuditLogs = data.auditLogs;
+        if (Array.isArray(data.paymentRequests)) state.paymentRequests = data.paymentRequests;
+        if (typeof renderSuperadminView === 'function') renderSuperadminView();
+        if (typeof renderSaRestaurantsView === 'function') renderSaRestaurantsView();
+        if (typeof renderSaOutletsWireframe === 'function') renderSaOutletsWireframe();
+      } catch (e) {}
+    }
+
+    document.getElementById('btn-sa-gate-login')?.addEventListener('click', async () => {
       const errEl = document.getElementById('sa-login-err');
       errEl.classList.add('hidden');
       const email = (document.getElementById('sa-login-email')?.value || '').trim().toLowerCase();
@@ -8863,10 +9051,36 @@
         errEl.classList.remove('hidden');
         return;
       }
+      if (!window.__FITLITE_PREVIEW__) {
+        try {
+          const r = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password: pass })
+          });
+          const data = await r.json();
+          if (!r.ok) {
+            errEl.textContent = data.error || 'Invalid Superadmin email or password.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (data.user?.role !== 'Superadmin') {
+            errEl.textContent = 'Access denied. Superadmin account required.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (data.token) localStorage.setItem('fitlite_token', data.token);
+        } catch (err) {
+          errEl.textContent = 'Unable to connect to authentication server.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
       state.authenticated = true;
       state.user = { name: 'Superadmin', email, mobile: '', role: 'Superadmin' };
       state.saInspecting = false;
       document.getElementById('superadmin-gate')?.classList.add('hidden');
+      await hydrateSuperadminFromServer();
       switchView('superadmin');
     });
 
@@ -10727,9 +10941,16 @@
       return pin;
     }
 
+    function generateRandomPassword(len = 10) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
     document.getElementById('btn-sa-gen-mpin')?.addEventListener('click', () => {
       const inp = document.getElementById('sa-new-mpin');
-      if (inp) inp.value = generateRandomMpin(6);
+      if (inp) inp.value = generateRandomPassword(10);
     });
     document.getElementById('sa-new-plan')?.addEventListener('change', (e) => {
       renderSaNewOutletPerms(e.target.value, false);
@@ -10748,24 +10969,26 @@
     });
     renderSaNewOutletPerms(document.getElementById('sa-new-plan')?.value || 'FREE', false);
 
-    document.getElementById('btn-sa-add-rest')?.addEventListener('click', () => {
+    document.getElementById('btn-sa-add-rest')?.addEventListener('click', async () => {
       const name = document.getElementById('sa-new-name')?.value.trim();
+      const email = (document.getElementById('sa-new-email')?.value.trim() || '').toLowerCase();
       const city = document.getElementById('sa-new-city')?.value.trim() || 'Pune';
       const mobile = (document.getElementById('sa-new-mobile')?.value.trim() || '').replace(/\D/g, '');
       const gstin = document.getElementById('sa-new-gstin')?.value.trim() || 'KYC-PENDING';
       const mpinInp = document.getElementById('sa-new-mpin');
-      let mpin = (mpinInp?.value.trim() || '').replace(/\D/g, '');
+      let password = (mpinInp?.value.trim() || '');
       const plan = document.getElementById('sa-new-plan')?.value || 'FREE';
       const msgEl = document.getElementById('sa-new-outlet-msg');
 
       if (!name) { alert('Please enter Restaurant Name.'); return; }
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Please enter a valid Owner Email address.'); return; }
       if (!/^\d{10}$/.test(mobile)) { alert('Please enter a valid 10-digit Owner Mobile number.'); return; }
-      if (!mpin) {
-        mpin = generateRandomMpin(6);
-        if (mpinInp) mpinInp.value = mpin;
+      if (!password) {
+        password = generateRandomPassword(10);
+        if (mpinInp) mpinInp.value = password;
       }
-      if (!/^\d{4,6}$/.test(mpin)) {
-        alert('Owner MPIN must be 4 to 6 digits.');
+      if (password.length < 4) {
+        alert('Owner Password / MPIN must be at least 4 characters.');
         return;
       }
 
@@ -10793,20 +11016,48 @@
         restrictions.mpinAttendance = true;
       }
 
+      const tok = localStorage.getItem('fitlite_token');
+      let serverRest = null;
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          const r = await fetch('/api/superadmin/restaurants', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+            body: JSON.stringify({ name, city, mobile, email, gstin, planId: plan, password, overrides, restrictions })
+          });
+          const data = await r.json();
+          if (!r.ok) {
+            alert(data.error || 'Failed to create outlet.');
+            return;
+          }
+          serverRest = data.restaurant;
+        } catch (err) {
+          alert('Network error while creating outlet.');
+          return;
+        }
+      }
+
       if (!state.restaurants) state.restaurants = [];
       if (!state.allRestaurants) state.allRestaurants = [];
-      const newCode = 'FL-' + String(101 + state.restaurants.length);
+      const newCode = serverRest?.id || ('FL-' + String(101 + state.restaurants.length));
       const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
       const expIso = plan === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString();
 
-      const newObj = {
+      const newObj = serverRest ? {
+        ...serverRest,
+        plan: serverRest.subscription?.planId || plan,
+        kyc: serverRest.kycStatus || (gstin && gstin !== 'KYC-PENDING' ? 'Verified' : 'Pending'),
+        visits: serverRest.usage?.completedVisits ?? 0,
+        owner: 'Owner (' + email + ')'
+      } : {
         id: newCode,
         name,
+        email,
         city,
         mobile,
-        owner: 'Owner (' + mobile + ')',
+        owner: 'Owner (' + email + ')',
         ownerMobile: mobile,
-        ownerMpin: mpin,
+        ownerMpin: password,
         gstin,
         plan,
         status: 'Active',
@@ -10822,20 +11073,20 @@
         overrides,
         restrictions,
         customLimits: {},
-        staff: [{ id: 'u-' + Date.now(), restId: newCode, name: name + ' Owner', role: 'Restaurant Owner', mobile, mpin, status: 'Active' }]
+        staff: [{ id: 'u-' + Date.now(), restId: newCode, name: name + ' Owner', role: 'Restaurant Owner', email, mobile, mpin: password, status: 'Active' }]
       };
 
       state.restaurants.unshift(newObj);
       state.allRestaurants.unshift(newObj);
       if (Array.isArray(state.staff)) {
-        state.staff.push({ id: 'u-' + Date.now(), restId: newCode, name: name + ' Owner', mobile, mpin, role: 'Restaurant Owner', salary: 0, daysPresent: 0, leaves: 0, inTime: '—', outTime: '—', onDuty: false, status: 'Active' });
+        state.staff.push({ id: 'u-' + Date.now(), restId: newCode, name: name + ' Owner', email, mobile, mpin: password, role: 'Restaurant Owner', salary: 0, daysPresent: 0, leaves: 0, inTime: '—', outTime: '—', onDuty: false, status: 'Active' });
       }
       if (state.saAuditLogs) {
         const ovCount = Object.keys(overrides).length;
         const rsCount = Object.keys(restrictions).length;
         state.saAuditLogs.unshift({
           time: 'Just now',
-          action: `Added outlet ${name} (${newCode}) on ${plan} | MPIN set | +${ovCount} overrides, -${rsCount} restrictions`,
+          action: `Added outlet ${name} (${newCode}) on ${plan} | ${email} | +${ovCount} overrides, -${rsCount} restrictions`,
           actor: 'Super Admin'
         });
       }
@@ -10843,12 +11094,12 @@
       const banner = document.getElementById('sa-outlet-created-banner');
       const bannerTxt = document.getElementById('sa-outlet-created-text');
       if (banner && bannerTxt) {
-        bannerTxt.innerHTML = `<strong>✓ Outlet Created:</strong> ${name} (${newCode}) · Plan: <strong>${plan}</strong> · Login Mobile: <code class="font-mono-bill font-bold">${mobile}</code> · MPIN: <code class="font-mono-bill font-bold">${mpin}</code> · Services Enabled: <strong>${enabledServices.length}</strong>`;
+        bannerTxt.innerHTML = `<strong>✓ Outlet Created:</strong> ${name} (${newCode}) · Plan: <strong>${plan}</strong> · Email: <code class="font-mono-bill font-bold">${email}</code> · Password: <code class="font-mono-bill font-bold">${password}</code> · Mobile: <code class="font-mono-bill">${mobile}</code> <button type="button" onclick="navigator.clipboard?.writeText('URL: https://pos.getfood.store\\nEmail: ${email}\\nPassword: ${password}\\nMobile: ${mobile}')" class="ml-2 px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold hover:bg-emerald-700">Copy Credentials</button>`;
         banner.classList.remove('hidden');
       }
-      if (msgEl) msgEl.textContent = 'Owner can log in at the POS portal using Mobile + generated/custom MPIN.';
+      if (msgEl) msgEl.textContent = 'Owner can log in at the POS portal using Email (or Mobile) + generated/custom password.';
 
-      ['sa-new-name', 'sa-new-city', 'sa-new-mobile', 'sa-new-gstin', 'sa-new-mpin'].forEach(id => {
+      ['sa-new-name', 'sa-new-email', 'sa-new-city', 'sa-new-mobile', 'sa-new-gstin', 'sa-new-mpin'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
       });
       document.getElementById('sa-add-outlet-drawer')?.classList.add('hidden');

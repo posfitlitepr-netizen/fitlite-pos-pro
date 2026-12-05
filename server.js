@@ -258,7 +258,12 @@ app.post('/api/auth/login', (req, res) => {
     }
   }
   const token = jwt.sign({ id: user.id, restId: user.restId, email: user.email || '', mobile: user.mobile || '', role: user.role, name: user.name, plan: activePlanId }, JWT_SECRET, { expiresIn: '7d' });
-  res.json({ token, user: { id: user.id, restId: user.restId, name: user.name, mobile: user.mobile, role: user.role } });
+  const restObj = user.restId !== 'PLATFORM' ? (db.restaurants || []).find(r => r.id === user.restId) : null;
+  res.json({
+    token,
+    user: { id: user.id, restId: user.restId, name: user.name, email: user.email || '', mobile: user.mobile || '', role: user.role },
+    restaurant: restObj ? { id: restObj.id, name: restObj.name, email: restObj.email || '', mobile: restObj.mobile || '', plan: activePlanId } : null
+  });
 });
 
 // 2. Tenant State + Computed Entitlements
@@ -390,16 +395,36 @@ app.post('/api/superadmin/payments/:id/reject', authMiddleware, requireSuperadmi
   res.json(result);
 });
 
+function generateOutletPassword(len = 10) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#';
+  let out = '';
+  for (let i = 0; i < len; i++) out += chars[crypto.randomInt(0, chars.length)];
+  return out;
+}
+
 app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, (req, res) => {
-  const { name, city, mobile, gstin, planId, mpin, overrides, restrictions } = req.body;
-  if (!name || !/^\d{10}$/.test(String(mobile || '').trim())) {
+  const { name, city, mobile, email, gstin, planId, password, mpin, overrides, restrictions } = req.body;
+  const cleanName = String(name || '').trim();
+  const cleanMobile = String(mobile || '').replace(/\D/g, '');
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanName || !/^\d{10}$/.test(cleanMobile)) {
     return res.status(400).json({ error: 'Restaurant name and 10-digit owner mobile are required.' });
   }
-  const cleanMpin = String(mpin || '').trim();
-  if (!/^\d{4,6}$/.test(cleanMpin)) {
-    return res.status(400).json({ error: 'Owner MPIN must be 4 to 6 digits.' });
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return res.status(400).json({ error: 'Please enter a valid owner email address.' });
+  }
+  let cleanSecret = String(password || mpin || '').trim();
+  if (!cleanSecret) cleanSecret = generateOutletPassword(10);
+  if (cleanSecret.length < 4 || cleanSecret.length > 64) {
+    return res.status(400).json({ error: 'Owner password / MPIN must be 4 to 64 characters.' });
   }
   const db = readDb();
+  if (cleanEmail && (db.staff || []).some(u => String(u.email || '').toLowerCase() === cleanEmail)) {
+    return res.status(409).json({ error: 'An account with this owner email already exists.' });
+  }
+  if ((db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === cleanMobile)) {
+    return res.status(409).json({ error: 'An account with this owner mobile already exists.' });
+  }
   const restId = 'FL-' + (101 + db.restaurants.length);
   const chosenPlan = ent.PLANS[planId] ? planId : 'FREE';
   const now = new Date();
@@ -407,12 +432,12 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, (req,
   exp.setMonth(exp.getMonth() + 1);
   const newRest = {
     id: restId,
-    name: String(name).trim(),
+    name: cleanName,
     city: String(city || 'Pune').trim(),
     address: '',
     mapsLink: '',
-    mobile: String(mobile).trim(),
-    email: '',
+    mobile: cleanMobile,
+    email: cleanEmail,
     gstin: String(gstin || 'KYC-PENDING').trim(),
     upiId: '',
     logoDataUrl: '',
@@ -452,8 +477,9 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, (req,
     id: 'u-' + Date.now(),
     restId,
     name: `${newRest.name} Owner`,
+    email: cleanEmail,
     mobile: newRest.mobile,
-    mpinHash: bcrypt.hashSync(cleanMpin, 10),
+    mpinHash: bcrypt.hashSync(cleanSecret, 10),
     role: 'Restaurant Owner',
     salary: 0,
     daysPresent: 0,
@@ -465,7 +491,20 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, (req,
   });
   db.auditLogs.unshift({ time: now.toISOString(), actor: 'Superadmin', action: `Created outlet ${newRest.name} (${restId}) on ${chosenPlan}` });
   writeDb(db);
-  res.json({ ok: true, restaurant: newRest });
+  if (cleanEmail && typeof sendPlatformEmail === 'function') {
+    const appBase = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+    sendPlatformEmail({
+      to: cleanEmail,
+      subject: `Welcome to FitLite.Pro — ${newRest.name} Account Ready`,
+      text: `Your FitLite.Pro outlet ${newRest.name} (${restId}) has been created.\nLogin URL: ${appBase}\nEmail: ${cleanEmail}\nMobile: ${newRest.mobile}\nPassword: ${cleanSecret}`,
+      html: `<div style="font-family:Inter,Arial,sans-serif;padding:20px;"><h3>Welcome to FitLite.Pro</h3><p>Your outlet <strong>${newRest.name}</strong> (${restId}) is active on the <strong>${chosenPlan}</strong> plan.</p><p><strong>Login URL:</strong> ${appBase}<br/><strong>Email:</strong> ${cleanEmail}<br/><strong>Mobile:</strong> ${newRest.mobile}<br/><strong>Password:</strong> <code>${cleanSecret}</code></p></div>`
+    }).catch(() => {});
+  }
+  res.json({
+    ok: true,
+    restaurant: newRest,
+    credentials: { email: cleanEmail, mobile: newRest.mobile, password: cleanSecret }
+  });
 });
 
 app.put('/api/superadmin/global-features', authMiddleware, requireSuperadmin, (req, res) => {
@@ -2104,6 +2143,14 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, (r
   if (b.customLimits && typeof b.customLimits === 'object') rest.customLimits = b.customLimits;
   if (b.overrides && typeof b.overrides === 'object') rest.overrides = b.overrides;
   if (b.restrictions && typeof b.restrictions === 'object') rest.restrictions = b.restrictions;
+  const ownerStaff = (db.staff || []).find(s => s.restId === rest.id && s.role === 'Restaurant Owner');
+  if (ownerStaff) {
+    if (b.email !== undefined) ownerStaff.email = String(b.email).trim().toLowerCase();
+    if (b.mobile !== undefined) ownerStaff.mobile = String(b.mobile).trim();
+    if (b.ownerPassword && String(b.ownerPassword).trim().length >= 4) {
+      ownerStaff.mpinHash = bcrypt.hashSync(String(b.ownerPassword).trim(), 10);
+    }
+  }
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: new Date().toISOString(), action: `Updated outlet ${rest.name} (${rest.id})`, actor: req.user?.email || 'Superadmin' });
   writeDb(db);
