@@ -661,8 +661,11 @@ app.get('/api/state', authMiddleware, (req, res) => {
   }
   const rest = db.restaurants.find(r => r.id === req.user.restId);
   if (!rest) return res.status(404).json({ error: 'Restaurant not found for this account' });
+  const prevSubSnap = JSON.stringify({ p: rest.plan || null, s: rest.subscription || null });
   ent.resolveActiveSubscription(rest);
-  writeDb(db);
+  if (JSON.stringify({ p: rest.plan || null, s: rest.subscription || null }) !== prevSubSnap) {
+    writeDb(db);
+  }
   const limits = ent.getEffectiveLimits(db, rest);
   const catalog = ent.getPlanCatalog(db);
   const todayIst = getIstDateStr();
@@ -720,16 +723,17 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
     }
     const b = req.body || {};
     const curVer = Number(rest.syncVersion || 1);
-    if (b.baseSyncVersion !== undefined && Number.isFinite(Number(b.baseSyncVersion)) && Number(b.baseSyncVersion) < curVer) {
-      return res.status(409).json({
-        error: 'STALE_SYNC_CONFLICT',
-        message: 'Newer server state exists. Hydrating latest changes before syncing.',
-        syncVersion: curVer,
-        updatedAt: rest.updatedAt || null,
-        restaurant: rest
-      });
-    }
-    if (b.baseUpdatedAt && rest.updatedAt) {
+    if (b.baseSyncVersion !== undefined && Number.isFinite(Number(b.baseSyncVersion))) {
+      if (Number(b.baseSyncVersion) < curVer) {
+        return res.status(409).json({
+          error: 'STALE_SYNC_CONFLICT',
+          message: 'Newer server state exists. Merging latest changes before syncing.',
+          syncVersion: curVer,
+          updatedAt: rest.updatedAt || null,
+          restaurant: rest
+        });
+      }
+    } else if (b.baseUpdatedAt && rest.updatedAt) {
       const baseTs = Date.parse(String(b.baseUpdatedAt));
       const curTs = Date.parse(String(rest.updatedAt));
       if (Number.isFinite(baseTs) && Number.isFinite(curTs) && baseTs < curTs) {
@@ -826,6 +830,8 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
           outTime: prev ? prev.outTime : '—',
           onDuty: prev ? !!prev.onDuty : false,
           attendanceLogs: prev?.attendanceLogs || {},
+          customPerms: (s?.customPerms && typeof s.customPerms === 'object') ? s.customPerms : prev?.customPerms,
+          shift: s?.shift ? String(s.shift).slice(0, 120) : prev?.shift,
           mpinHash: safePin || prev?.mpinHash || bcrypt.hashSync('1234', 10)
         };
       });
@@ -841,7 +847,12 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
     rest.syncVersion = curVer + 1;
     rest.updatedAt = new Date().toISOString();
     writeDb(db);
-    io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, updatedAt: rest.updatedAt, syncVersion: rest.syncVersion });
+    io.to(`rest_${rest.id}`).emit('state:updated', {
+      restId: rest.id,
+      updatedAt: rest.updatedAt,
+      syncVersion: rest.syncVersion,
+      sourceClientId: b.clientId ? String(b.clientId).slice(0, 80) : null
+    });
     res.json({ ok: true, updatedAt: rest.updatedAt, syncVersion: rest.syncVersion });
   } finally {
     if (lock?.acquired) await releaseDistributedLock(restLockKey, lock.lockToken);
@@ -1035,9 +1046,11 @@ app.post('/api/orders/add', authMiddleware, requireFeature('counterPos'), (req, 
   if (existing) existing.qty += (item.qty || 1);
   else seat.items.push({ ...item, qty: item.qty || 1, source });
 
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey, seatIdx });
-  res.json({ ok: true, seat, warningLevel: visitCheck.warningLevel });
+  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey, seatIdx, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  res.json({ ok: true, seat, warningLevel: visitCheck.warningLevel, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
 // 4. Settle Bill (Cash & Counter UPI only; never interrupts active sessions)
@@ -1068,10 +1081,14 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
   rest.billHistory.unshift(bill);
   seat.items = [];
   seat.discount = 0;
+  seat.booked = false;
+  delete seat.bookedAt;
   if (tableKey !== 'ONLINE') seat.guest = `Seat ${seat.seatNo}`;
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey, seatIdx });
-  res.json({ ok: true, bill });
+  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey, seatIdx, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  res.json({ ok: true, bill, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
 // 5. CSV Export (Growth+ Feature)
@@ -2369,9 +2386,13 @@ app.post('/api/public/qr-order', (req, res) => {
   });
   if (!added.length) return res.status(400).json({ error: 'No valid available menu items selected' });
   if (guestName) seat.guest = String(guestName).slice(0, 40);
+  seat.booked = true;
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to(`rest_${rest.id}`).emit('dinein_qr_order', { restId: rest.id, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), added });
-  res.json({ ok: true, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), added });
+  io.to(`rest_${rest.id}`).emit('dinein_qr_order', { restId: rest.id, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), added, guest: seat.guest, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  res.json({ ok: true, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), added, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
 // Restaurant Store Builder Endpoints (Strictly scoped to req.user.restId)
@@ -2445,10 +2466,13 @@ app.put('/api/store/menu', authMiddleware, (req, res) => {
     cat: String(m.cat || 'Main Course').trim().slice(0, 60),
     veg: m.veg !== false,
     available: m.available !== false,
-    imageUrl: String(m.imageUrl || '').trim().slice(0, 500)
+    imageUrl: String(m.imageUrl || '').trim().slice(0, 200000)
   }));
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  res.json({ ok: true, menu: rest.menu });
+  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  res.json({ ok: true, menu: rest.menu, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
 app.get('/api/store/orders', authMiddleware, (req, res) => {
@@ -2517,9 +2541,12 @@ app.patch('/api/store/orders/:orderId/status', authMiddleware, (req, res) => {
     order.syncedToHistory = true;
   }
 
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to(`rest_${rest.id}`).emit('online_order_updated', { restId: rest.id, orderId: order.id, status: order.status });
-  res.json({ ok: true, order });
+  io.to(`rest_${rest.id}`).emit('online_order_updated', { restId: rest.id, orderId: order.id, status: order.status, syncVersion: rest.syncVersion });
+  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  res.json({ ok: true, order, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
 // Separate Customer Auth System (Mobile +91 + 6-digit MPIN)
@@ -2892,9 +2919,12 @@ app.post('/api/customer/orders', customerAuthMiddleware, (req, res) => {
   // Count each qualifying online order once within monthly usage allowance
   rest.usage = rest.usage || { completedVisits: 0, reservedVisits: 0, cycleStart: nowIso.slice(0, 10) };
   rest.usage.completedVisits = Number(rest.usage.completedVisits || 0) + 1;
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = nowIso;
 
   writeDb(db);
-  io.to(`rest_${rest.id}`).emit('new_online_order', { restId: rest.id, order: newOrder });
+  io.to(`rest_${rest.id}`).emit('new_online_order', { restId: rest.id, order: newOrder, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
   res.status(201).json({ ok: true, order: newOrder });
 });
 
@@ -4056,17 +4086,33 @@ app.post('/api/staff/login', (req, res) => {
   const db = readDb();
   const member = (db.staff || []).find(s => (String(s.id || '').toLowerCase() === rawIdent.toLowerCase() || (mobile && String(s.mobile || '').replace(/\D/g, '') === mobile)) && s.restId !== 'PLATFORM');
   if (!member) return res.status(404).json({ error: 'Staff mobile number not registered. Ask your manager to add you.' });
+  if (['On Hold', 'Inactive', 'Suspended', 'Banned', 'Removed'].includes(member.status || member.accountStatus)) {
+    return res.status(403).json({ error: `Account is currently ${member.status || member.accountStatus}. Contact your restaurant manager.` });
+  }
   const okPin = member.mpinHash ? bcrypt.compareSync(mpin, member.mpinHash) : String(member.mpin || '') === mpin;
   if (!okPin) return res.status(401).json({ error: 'Invalid Staff MPIN.' });
   const rest = (db.restaurants || []).find(r => r.id === member.restId);
+  const perms = member.customPerms || member.permissions || {};
   const token = jwt.sign({ id: member.id, restId: member.restId, role: member.role, mobile: member.mobile, name: member.name }, JWT_SECRET, { expiresIn: '30d' });
   res.json({
     ok: true,
     token,
     restaurantName: rest?.name || 'FitLite.Pro Outlet',
-    user: { id: member.id, name: member.name, mobile: member.mobile, role: member.role, salary: Number(member.salary || 0) },
+    user: {
+      id: member.id,
+      empId: member.empId || member.id,
+      name: member.name,
+      mobile: member.mobile,
+      email: member.email || '',
+      role: member.role,
+      salary: Number(member.salary || 0),
+      shift: member.shift || 'Morning Shift (09:00 AM – 05:00 PM)',
+      permissions: perms
+    },
+    allowedMethods: { selfie: perms.att_selfie !== false, qr: perms.att_qr !== false, gps: perms.att_gps !== false },
     logs: member.attendanceLogs || {},
-    leaves: (db.leaveRequests || []).filter(l => l.staffId === member.id)
+    leaves: (db.leaveRequests || []).filter(l => l.staffId === member.id),
+    notifications: (db.notifications || []).filter(n => n.restId === member.restId).slice(0, 20)
   });
 });
 

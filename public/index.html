@@ -3185,11 +3185,16 @@
 
               <!-- Step 2: 4 Seats on Selected Table -->
               <div id="counter-seats-panel" class="pt-3 border-t border-slate-200/70 space-y-2.5">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs font-bold text-slate-800">2. Select Seat (<span id="counter-table-name">Table 1</span>)</span>
-                  <button id="btn-merge-table-seats" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1">
-                    <i data-lucide="layers" class="w-3.5 h-3.5"></i> Merge Group Bill
-                  </button>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <input id="seat-guest-input" type="text" maxlength="32" placeholder="Guest name..." class="w-28 sm:w-32 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px]" />
+                    <button id="btn-book-seat" type="button" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold">Book Seat</button>
+                    <button id="btn-free-seat" type="button" class="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold">Free</button>
+                    <button id="btn-merge-table-seats" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1 ml-1">
+                      <i data-lucide="layers" class="w-3.5 h-3.5"></i> Merge Group Bill
+                    </button>
+                  </div>
                 </div>
                 <div id="counter-seat-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
               </div>
@@ -3254,7 +3259,12 @@
             </div>
 
             <div class="space-y-2">
-              <p class="text-[11px] font-semibold text-slate-500">Settle Payment (Prints bill &amp; frees seat):</p>
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[11px] font-semibold text-slate-500">Settle Payment (Prints bill &amp; frees seat):</p>
+                <button id="btn-counter-print-bill" type="button" class="spring-btn px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-bold flex items-center gap-1 shrink-0">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Bill
+                </button>
+              </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <button id="btn-settle-cash" class="spring-btn bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5">
                   <i data-lucide="banknote" class="w-4 h-4"></i> Cash
@@ -6059,8 +6069,130 @@
       return { subtotal, discount, taxable, tax, grandTotal: taxable + tax };
     }
 
+    function isSeatOccupied(st) {
+      if (!st) return false;
+      if (Array.isArray(st.items) && st.items.length > 0) return true;
+      if (st.booked === true) return true;
+      const g = String(st.guest || '').trim();
+      return Boolean(g && !/^Seat\s*\d+$/i.test(g) && g !== 'Walk-in / Counter');
+    }
+
+    function fitlitePrintHtml(title, bodyHtml, widthCss = '82mm') {
+      const fullHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escHtml(title || 'FitLite.Pos Print')}</title>
+  <style>
+    @page { margin: 6mm; size: auto; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      padding: 10px 12px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      max-width: ${widthCss};
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hdr { text-align: center; border-bottom: 1px dashed #94a3b8; padding-bottom: 8px; margin-bottom: 8px; }
+    .hdr h2 { margin: 0 0 2px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.02em; }
+    .hdr p { margin: 1px 0; font-size: 10.5px; color: #334155; }
+    .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 3px 0; }
+    .items { border-top: 1px dashed #94a3b8; border-bottom: 1px dashed #94a3b8; padding: 6px 0; margin: 6px 0; }
+    .tot { font-size: 14px; font-weight: 800; border-top: 1px solid #0f172a; padding-top: 6px; margin-top: 6px; }
+    .qr-box { text-align: center; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #94a3b8; }
+    .qr-box svg { width: 92px; height: 92px; display: inline-block; }
+    .foot { text-align: center; font-size: 10px; color: #475569; margin-top: 10px; }
+    .qr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .qr-card { border: 1.5px dashed #64748b; border-radius: 10px; padding: 14px; text-align: center; page-break-inside: avoid; }
+    .qr-card svg { width: 132px; height: 132px; margin: 8px auto; display: block; }
+  </style>
+</head>
+<body>${bodyHtml}</body>
+</html>`;
+      window.__FITLITE_LAST_PRINTED_HTML__ = fullHtml;
+      window.__FITLITE_PRINT_COUNT__ = (window.__FITLITE_PRINT_COUNT__ || 0) + 1;
+      try {
+        let frame = document.getElementById('fitlite-print-frame');
+        if (!frame) {
+          frame = document.createElement('iframe');
+          frame.id = 'fitlite-print-frame';
+          frame.setAttribute('aria-hidden', 'true');
+          frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
+          document.body.appendChild(frame);
+        }
+        const doc = frame.contentDocument || frame.contentWindow?.document;
+        if (doc) {
+          doc.open();
+          doc.write(fullHtml);
+          doc.close();
+          setTimeout(() => {
+            try {
+              frame.contentWindow?.focus();
+              frame.contentWindow?.print();
+            } catch (err) {
+              const w = window.open('', '_blank', 'width=420,height=640');
+              if (w) { w.document.write(fullHtml); w.document.close(); w.focus(); w.print(); }
+            }
+          }, 80);
+          return true;
+        }
+      } catch (e) {}
+      try {
+        const w = window.open('', '_blank', 'width=420,height=640');
+        if (w) { w.document.write(fullHtml); w.document.close(); w.focus(); w.print(); return true; }
+      } catch (e2) {}
+      return false;
+    }
+
+    function buildBillReceiptHtml(bill, opts = {}) {
+      if (!bill) return '';
+      const isFreePlan = (state.subscription?.planId || 'FREE') === 'FREE';
+      const rName = isFreePlan ? 'FitLite.Pos' : (state.profile?.restaurantName || 'My Restaurant');
+      const rAddr = state.profile?.address || '';
+      const rGstin = state.profile?.gstin || '';
+      const rUpi = (state.profile?.upiId || '').trim();
+      const items = Array.isArray(bill.items) ? bill.items : [];
+      const subtotal = Number(bill.subtotal ?? items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0));
+      const discount = Number(bill.discount || 0);
+      const total = Number(bill.total ?? bill.grandTotal ?? Math.max(0, subtotal - discount));
+      const isNonGst = String(bill.taxLabel || '').toLowerCase().includes('non-gst') || state.taxMode === 'NON_GST';
+      const taxAmt = Number(bill.tax ?? Math.max(0, total - Math.max(0, subtotal - discount)));
+      const upiUri = rUpi && total > 0 ? `upi://pay?pa=${rUpi}&pn=${encodeURIComponent(rName)}&am=${total.toFixed(2)}&cu=INR` : '';
+      const footerTxt = isFreePlan
+        ? 'Powered by FitLite.Pos • Free Plan'
+        : (!hasPlanFeature('removeBranding') ? 'Powered by FitLite.Pos' : 'Thank you for dining with us!');
+      return `
+        <div class="hdr${state.billTheme === 'thermal' ? ' mono' : ''}">
+          <h2>${escHtml(rName)}</h2>
+          ${rAddr ? `<p>${escHtml(rAddr)}</p>` : ''}
+          <p>${isNonGst ? 'Bill of Supply (Non-GST)' : (rGstin ? 'GSTIN: ' + escHtml(rGstin) : 'Tax Invoice')}</p>
+          <p style="font-weight:700;margin-top:4px;">${escHtml(bill.id || 'LIVE-BILL')} • ${escHtml(opts.statusLabel || bill.method || 'Open Bill')}</p>
+        </div>
+        <div class="row"><span>${escHtml(bill.table || 'Counter')}</span><span class="mono">${escHtml(bill.date || getIstDateStr())} ${escHtml(bill.time || nowTime())}</span></div>
+        ${bill.duration ? `<div class="row"><span>Stay / Type</span><span>${escHtml(bill.duration)}</span></div>` : ''}
+        <div class="items${state.billTheme === 'thermal' ? ' mono' : ''}">
+          ${items.length === 0 ? '<p style="text-align:center;color:#64748b;">No items</p>' : items.map(it => `
+            <div class="row">
+              <span>${Number(it.qty || 1)}x ${escHtml(it.name)}</span>
+              <span class="mono">₹${(Number(it.price || 0) * Number(it.qty || 1)).toFixed(2)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="row"><span>Subtotal</span><span class="mono">₹${subtotal.toFixed(2)}</span></div>
+        ${discount > 0 ? `<div class="row"><span>Discount</span><span class="mono">-₹${discount.toFixed(2)}</span></div>` : ''}
+        <div class="row"><span>${escHtml(bill.taxLabel || 'GST')}</span><span class="mono">${isNonGst ? '₹0.00' : '₹' + taxAmt.toFixed(2)}</span></div>
+        <div class="row tot"><span>Grand Total</span><span class="mono">₹${total.toFixed(2)}</span></div>
+        ${upiUri ? `<div class="qr-box">${generateQrSvg(upiUri)}<p style="margin:4px 0 0;font-weight:700;">Scan &amp; Pay ₹${total.toFixed(2)}</p><p class="mono" style="margin:2px 0 0;font-size:10px;">${escHtml(rUpi)}</p></div>` : ''}
+        <div class="foot">${escHtml(footerTxt)}</div>
+      `;
+    }
+
     function getTableSeatStats(tbl) {
-      const occupiedSeats = tbl.seats.filter(st => st.items.length > 0).length;
+      const occupiedSeats = tbl.seats.filter(st => isSeatOccupied(st)).length;
       const freeSeats = tbl.seats.length - occupiedSeats;
       let total = 0;
       tbl.seats.forEach(st => { total += calcTotals(st).grandTotal; });
@@ -6151,7 +6283,7 @@
         state.lastUnlockedView = view;
       }
       state.activeView = view;
-      if (typeof saveTempTestState === 'function') saveTempTestState();
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
       document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
       const activeEl = document.getElementById(`view-${view}`);
       activeEl.classList.remove('hidden');
@@ -6201,7 +6333,7 @@
           const isSelected = state.counterTable === key;
           const { occupiedSeats, total } = getTableSeatStats(tbl);
           const dots = key === 'ONLINE' ? '' : tbl.seats.map(st =>
-            `<span class="w-2 h-2 rounded-full ${st.items.length > 0 ? 'bg-amber-500' : 'bg-emerald-400'}"></span>`
+            `<span class="w-2 h-2 rounded-full ${isSeatOccupied(st) ? 'bg-amber-500' : 'bg-emerald-400'}"></span>`
           ).join('');
           return `
             <div data-tbl="${key}" role="button" tabindex="0" class="counter-tbl-btn relative cursor-pointer liquid-tile text-center flex flex-col items-center justify-center p-3 rounded-lg min-h-[92px] ${isSelected ? 'ring-2 ring-slate-900 bg-slate-50' : occupiedSeats > 0 ? 'border-amber-300 bg-amber-50/40' : ''}">
@@ -6262,15 +6394,18 @@
         document.getElementById('counter-seat-grid').innerHTML = tbl.seats.map((st, idx) => {
           const active = idx === state.counterSeatIdx;
           const t = calcTotals(st).grandTotal;
-          const has = st.items.length > 0;
+          const hasItems = st.items.length > 0;
+          const has = isSeatOccupied(st);
+          const subText = has ? (st.guest || `Booked (Seat ${st.seatNo})`) : 'Free';
+          const badgeHtml = (has && !hasItems) ? '<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-100 text-amber-800">Booked</span>' : '';
           return `
             <button data-idx="${idx}" class="counter-seat-card liquid-tile text-center flex flex-col items-center justify-center p-2.5 rounded-lg min-h-[78px] ${active ? 'ring-2 ring-slate-900 bg-white' : has ? 'bg-amber-50/60 border-amber-300' : 'bg-white'}">
               <div class="flex items-center justify-center gap-1.5">
                 <span class="w-2 h-2 rounded-full ${has ? 'bg-amber-500' : 'bg-emerald-400'}"></span>
                 <span class="text-xs font-bold text-slate-900 whitespace-nowrap">Seat ${st.seatNo}</span>
               </div>
-              <p class="text-[11px] text-slate-500 truncate max-w-full mt-0.5">${has ? st.guest : 'Free'}</p>
-              <p class="text-xs font-bold text-slate-900 mt-0.5">₹${t.toFixed(0)}</p>
+              <p class="text-[11px] ${has ? 'text-amber-900 font-semibold' : 'text-slate-500'} truncate max-w-full mt-0.5">${escHtml(subText)}</p>
+              ${badgeHtml || `<p class="text-xs font-bold text-slate-900 mt-0.5">₹${t.toFixed(0)}</p>`}
             </button>
           `;
         }).join('');
@@ -6279,6 +6414,10 @@
       const activeSeat = tbl.seats[state.counterSeatIdx];
       document.getElementById('counter-selected-label').textContent = `${tbl.label} • ${activeSeat.guest}`;
       document.getElementById('counter-discount').value = activeSeat.discount || 0;
+      const gInp = document.getElementById('seat-guest-input');
+      if (gInp && document.activeElement !== gInp) {
+        gInp.value = /^Seat\s*\d+$/i.test(String(activeSeat.guest || '')) ? '' : (activeSeat.guest || '');
+      }
 
       renderCounterQuickAdd();
 
@@ -7794,6 +7933,7 @@
       const remKeys = Object.keys(state.tables);
       state.counterTable = remKeys[0] || '';
       state.counterSeatIdx = 0;
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderCounterView();
       if (state.activeView === 'customer') renderQrManagerView();
       if (state.activeView === 'versions') loadVersionsView();
@@ -7823,6 +7963,7 @@
     document.getElementById('btn-pos-add-table')?.addEventListener('click', () => {
       const n = addNewTableWithLimit();
       if (n !== null) {
+        if (typeof saveTempTestState === 'function') saveTempTestState();
         renderCounterView();
         showToast(`Added Table ${n} (4 Seats)!`, 'success');
       }
@@ -7868,6 +8009,7 @@
           msg: `Hi ${w.name}, your seat(s) for ${w.pax} are ready at Smart Ads Tech!`
         });
         renderCounterView();
+        if (typeof saveTempTestState === 'function') saveTempTestState();
         showToast(`WhatsApp alert sent to ${w.name}!`, 'success');
         return;
       }
@@ -7886,17 +8028,54 @@
         let assigned = 0;
         let firstIdx = -1;
         tbl.seats.forEach((st, sIdx) => {
-          if (assigned < w.pax && st.items.length === 0) {
+          if (assigned < w.pax && !isSeatOccupied(st)) {
             if (firstIdx === -1) firstIdx = sIdx;
+            st.booked = true;
+            st.bookedAt = Date.now();
             st.guest = `${w.name} (Seat ${st.seatNo})`;
             assigned++;
           }
         });
         state.counterTable = matchKey;
         state.counterSeatIdx = firstIdx >= 0 ? firstIdx : 0;
+        if (typeof saveTempTestState === 'function') saveTempTestState();
         renderCounterView();
         showToast(`Seated ${w.name} at ${tbl.label}!`, 'success');
       }
+    });
+
+    document.getElementById('btn-book-seat')?.addEventListener('click', () => {
+      const tbl = state.tables[state.counterTable];
+      if (!tbl || state.counterTable === 'ONLINE') return;
+      const seat = tbl.seats[state.counterSeatIdx];
+      if (!seat) return;
+      const gInp = document.getElementById('seat-guest-input');
+      const rawName = (gInp?.value || '').trim();
+      seat.booked = true;
+      seat.bookedAt = seat.bookedAt || Date.now();
+      seat.guest = rawName || (/^Seat\s*\d+$/i.test(String(seat.guest || '')) ? `Booked (Seat ${seat.seatNo})` : seat.guest);
+      if (typeof saveTempTestState === 'function') saveTempTestState();
+      renderCounterView();
+      showToast(`${tbl.label} • ${seat.guest} booked!`, 'success');
+    });
+
+    document.getElementById('btn-free-seat')?.addEventListener('click', () => {
+      const tbl = state.tables[state.counterTable];
+      if (!tbl || state.counterTable === 'ONLINE') return;
+      const seat = tbl.seats[state.counterSeatIdx];
+      if (!seat) return;
+      if (seat.items && seat.items.length > 0) {
+        showToast('Settle or remove bill items before freeing this seat.');
+        return;
+      }
+      seat.booked = false;
+      delete seat.bookedAt;
+      seat.guest = `Seat ${seat.seatNo}`;
+      const gInp = document.getElementById('seat-guest-input');
+      if (gInp) gInp.value = '';
+      if (typeof saveTempTestState === 'function') saveTempTestState();
+      renderCounterView();
+      showToast(`${tbl.label} • Seat ${seat.seatNo} is now Free.`);
     });
 
     document.getElementById('counter-table-grid')?.addEventListener('click', (e) => {
@@ -7930,11 +8109,14 @@
         if (idx > 0) {
           st.items = [];
           st.discount = 0;
+          st.booked = false;
+          delete st.bookedAt;
           st.guest = `Seat ${st.seatNo}`;
         }
       });
       tbl.seats[0].items = mergedItems;
       tbl.seats[0].discount = mergedDiscount;
+      tbl.seats[0].booked = true;
       tbl.seats[0].guest = 'Group Bill (All Seats)';
       state.counterSeatIdx = 0;
       renderCounterView();
@@ -7953,6 +8135,7 @@
       const existing = seat.items.find(it => it.id === m.id && it.source === 'Counter');
       if (existing) existing.qty += 1;
       else seat.items.push({ id: m.id, name: m.name, price: m.price, qty: 1, source: 'Counter' });
+      seat.booked = true;
       showToast(`Added ${m.name} to ${tbl.label} • ${seat.guest}`, 'success');
       if (typeof saveTempTestState === 'function') saveTempTestState();
       renderCounterView();
@@ -8013,7 +8196,8 @@
         showToast('No items to bill!');
         return;
       }
-      const { grandTotal } = calcTotals(seat);
+      const totals = calcTotals(seat);
+      const { grandTotal } = totals;
       const taxLabel = state.taxMode === 'NON_GST' ? 'Non-GST Bill of Supply' : 'GST Tax Invoice';
       const label = `${tbl.label} • ${seat.guest}`;
       state.whatsappLogs.unshift({
@@ -8025,7 +8209,7 @@
       const billMethod = (method === 'Cash' || method === 'Counter UPI') ? method : 'Cashfree';
       const durMins = 18 + (seat.items.length * 9);
       const durStr = tableKey === 'ONLINE' ? 'Takeaway' : `${durMins} min`;
-      state.billHistory.unshift({
+      const settledBill = {
         id: 'INV-' + (1049 + state.billHistory.length),
         date: getIstDateStr(),
         time: nowTime(),
@@ -8033,9 +8217,13 @@
         duration: durStr,
         method: billMethod,
         taxLabel: state.taxMode === 'NON_GST' ? 'Non-GST' : `${state.taxMode === 'GST_18' ? 18 : state.taxMode === 'GST_12' ? 12 : state.taxMode === 'CUSTOM' ? state.customGstRate : 5}% GST`,
+        subtotal: totals.subtotal,
+        discount: totals.discount,
+        tax: totals.tax,
         total: grandTotal,
         items: seat.items.map(it => ({ name: it.name, qty: it.qty, price: it.price }))
-      });
+      };
+      state.billHistory.unshift(settledBill);
       if (method !== 'Cash' && method !== 'Counter UPI') {
         state.cashfreeLogs.unshift({
           id: 'pay_' + Math.random().toString(36).slice(2, 10),
@@ -8047,12 +8235,46 @@
       }
       seat.items = [];
       seat.discount = 0;
+      seat.booked = false;
+      delete seat.bookedAt;
+      seat.visitReserved = false;
+      seat.visitCompleted = false;
       if (tableKey !== 'ONLINE') seat.guest = `Seat ${seat.seatNo}`;
       if (typeof saveTempTestState === 'function') saveTempTestState();
-      showToast(`${label} settled (₹${grandTotal.toFixed(2)}) — Seat is now Free!`, 'success');
+      if (typeof fitlitePrintHtml === 'function') {
+        fitlitePrintHtml(`Receipt ${settledBill.id}`, buildBillReceiptHtml(settledBill, { statusLabel: `Paid • ${billMethod}` }));
+      }
+      showToast(`${label} settled (₹${grandTotal.toFixed(2)}) — Printing bill & freeing seat!`, 'success');
       renderAll();
     }
 
+    document.getElementById('btn-counter-print-bill')?.addEventListener('click', () => {
+      const tbl = state.tables[state.counterTable];
+      const seat = tbl?.seats?.[state.counterSeatIdx];
+      if (!seat || seat.items.length === 0) {
+        showToast('Add at least 1 dish before printing the bill.');
+        return;
+      }
+      const totals = calcTotals(seat);
+      const taxLabel = state.taxMode === 'NON_GST'
+        ? 'Non-GST'
+        : `${state.taxMode === 'GST_18' ? 18 : state.taxMode === 'GST_12' ? 12 : state.taxMode === 'CUSTOM' ? state.customGstRate : 5}% GST`;
+      const previewBill = {
+        id: 'PROFORMA',
+        date: getIstDateStr(),
+        time: nowTime(),
+        table: `${tbl.label} • ${seat.guest}`,
+        method: 'Unpaid / Pre-Bill',
+        taxLabel,
+        subtotal: totals.subtotal,
+        discount: totals.discount,
+        tax: totals.tax,
+        total: totals.grandTotal,
+        items: seat.items.map(it => ({ name: it.name, qty: it.qty, price: it.price }))
+      };
+      fitlitePrintHtml(`Bill ${tbl.label}`, buildBillReceiptHtml(previewBill, { statusLabel: 'Counter Bill' }));
+      showToast(`Printing bill for ${tbl.label} • ${seat.guest}`, 'success');
+    });
     document.getElementById('btn-settle-cash')?.addEventListener('click', () => {
       state.cfTarget = { tableKey: state.counterTable, seatIdx: state.counterSeatIdx };
       settleSeat('Cash');
@@ -8095,7 +8317,18 @@
         showToast(`Table ${n} QR generated!`, 'success');
       }
     });
-    document.getElementById('btn-print-all-qrs')?.addEventListener('click', () => showToast('Prepared printable PDF for all Table QRs!', 'success'));
+    document.getElementById('btn-print-all-qrs')?.addEventListener('click', () => {
+      const tableKeys = Object.keys(state.tables || {}).filter(k => k !== 'ONLINE');
+      if (!tableKeys.length) { showToast('No tables to print.'); return; }
+      const rName = state.profile?.restaurantName || 'FitLite.Pos';
+      const cardsHtml = `<div class="qr-grid">${tableKeys.map(key => {
+        const tbl = state.tables[key];
+        const url = `pos.getfood.store/qr/${key}`;
+        return `<div class="qr-card"><p style="margin:0;font-size:10px;font-weight:700;text-transform:uppercase;color:#4338ca;">${escHtml(rName)}</p><h3 style="margin:4px 0;font-size:16px;">${escHtml(tbl.label)}</h3>${generateQrSvg(url)}<p style="margin:4px 0 0;font-size:11px;font-weight:600;">Scan to Order &amp; Pay</p><p class="mono" style="margin:2px 0 0;font-size:10px;color:#64748b;">${escHtml(url)}</p></div>`;
+      }).join('')}</div>`;
+      fitlitePrintHtml('All Table QR Stickers', cardsHtml, '190mm');
+      showToast('Printing all Table QRs...', 'success');
+    });
     document.getElementById('btn-copy-online')?.addEventListener('click', () => showToast('Copied: https://pos.getfood.store/qr/online', 'success'));
     document.getElementById('btn-sim-online')?.addEventListener('click', () => {
       state.simTable = 'ONLINE';
@@ -8111,8 +8344,13 @@
       document.getElementById('qr-print-modal').classList.remove('flex');
     });
     document.getElementById('btn-confirm-print-qr')?.addEventListener('click', () => {
+      const title = document.getElementById('print-qr-title')?.textContent || 'Table QR';
+      const sub = document.getElementById('print-qr-sub')?.textContent || '';
+      const svg = document.getElementById('print-qr-svg')?.innerHTML || '';
+      const rName = state.profile?.restaurantName || 'FitLite.Pos';
       document.getElementById('qr-print-modal').classList.add('hidden');
       document.getElementById('qr-print-modal').classList.remove('flex');
+      fitlitePrintHtml(`${title} QR Standee`, `<div class="qr-card"><p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;color:#4338ca;">${escHtml(rName)}</p><h3 style="margin:6px 0;font-size:20px;">${escHtml(title)}</h3>${svg}<p style="margin:6px 0 0;font-size:12px;font-weight:700;">Scan to Order &amp; Pay</p><p class="mono" style="margin:3px 0 0;font-size:10px;color:#64748b;">${escHtml(sub)}</p></div>`, '100mm');
       showToast('Table QR sticker sent to printer!', 'success');
     });
     document.getElementById('btn-close-sim')?.addEventListener('click', () => {
@@ -8146,6 +8384,7 @@
         if (existing) existing.qty += q;
         else seat.items.push({ id: m.id, name: m.name, price: m.price, qty: q, source });
       });
+      seat.booked = true;
       state.pendingQrCart = {};
       state.whatsappLogs.unshift({
         time: nowTime(),
@@ -8153,6 +8392,7 @@
         type: 'Utility (Order Alert)',
         msg: `Order sent for ${tbl.label} • ${seat.guest} (${source}). Visible live on Counter POS.`
       });
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       showToast(`Order sent to Counter POS for ${tbl.label} • ${seat.guest}!`, 'success');
       renderScanSimModal();
       if (state.activeView === 'counter') renderCounterView();
@@ -8857,6 +9097,7 @@
       if (!btn) return;
       const bill = state.billHistory.find(x => x.id === btn.dataset.id);
       if (!bill) return;
+      state._activeDetailBill = bill;
       document.getElementById('bd-inv-id').textContent = `#${bill.id}`;
       document.getElementById('bd-receipt-body').innerHTML = `
         <div class="text-center border-b border-gray-200 pb-2">
@@ -8880,9 +9121,13 @@
       document.getElementById('bill-detail-modal').classList.remove('flex');
     });
     document.getElementById('btn-bd-print')?.addEventListener('click', () => {
+      const bill = state._activeDetailBill;
       document.getElementById('bill-detail-modal').classList.add('hidden');
       document.getElementById('bill-detail-modal').classList.remove('flex');
-      showToast('Bill copy sent to printer & WhatsApp!', 'success');
+      if (bill && typeof fitlitePrintHtml === 'function') {
+        fitlitePrintHtml(`Receipt ${bill.id}`, buildBillReceiptHtml(bill, { statusLabel: `Paid • ${bill.method || 'Cash'}` }));
+      }
+      showToast('Bill receipt sent to printer!', 'success');
     });
     document.getElementById('btn-download-history-csv')?.addEventListener('click', () => {
       if (!hasPlanFeature('csvExport') && state.user.role !== 'Superadmin') { showUpgradePopup('csvExport'); return; }
@@ -9242,9 +9487,52 @@
 
     // === COMPLETE SUPERADMIN & DEVICE RENDERERS (Full Live Testing) ===
     let _restSyncTimer = null;
+    const _fitliteClientId = 'tab_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
     let _restSyncInFlight = false;
     let _restSyncQueued = false;
     let _lastRestMutationAt = 0;
+    let _localMutationSeq = 0;
+    let _restSyncConflictRetries = 0;
+
+    function mergeRemoteConflictPreserveLocal(remoteRest) {
+      if (!remoteRest || typeof remoteRest !== 'object') return;
+      if (remoteRest.tables && typeof remoteRest.tables === 'object') {
+        const mergedTables = { ...(state.tables || {}) };
+        for (const [k, rTbl] of Object.entries(remoteRest.tables)) {
+          if (!mergedTables[k]) {
+            mergedTables[k] = rTbl;
+            continue;
+          }
+          const lTbl = mergedTables[k];
+          const rSeats = Array.isArray(rTbl.seats) ? rTbl.seats : [];
+          const lSeats = Array.isArray(lTbl.seats) ? lTbl.seats : [];
+          rSeats.forEach((rSt, idx) => {
+            const lSt = lSeats[idx];
+            if (!lSt) return;
+            const rItems = Array.isArray(rSt.items) ? rSt.items : [];
+            const lItems = Array.isArray(lSt.items) ? lSt.items : [];
+            // Merge any server-origin QR/ONLINE items into local seat without dropping local items or booking
+            rItems.forEach(rit => {
+              if (rit && (rit.source === 'QR' || rit.source === 'ONLINE' || rit.source === 'Online')) {
+                const exists = lItems.some(lit => lit.id === rit.id && lit.source === rit.source && (lit.orderId || '') === (rit.orderId || ''));
+                if (!exists) lItems.push({ ...rit });
+              }
+            });
+            if (!isSeatOccupied(lSt) && isSeatOccupied(rSt)) {
+              lSt.guest = rSt.guest;
+              lSt.booked = Boolean(rSt.booked);
+              if (rSt.bookedAt) lSt.bookedAt = rSt.bookedAt;
+            }
+          });
+        }
+        state.tables = mergedTables;
+      }
+      if (Array.isArray(remoteRest.billHistory)) {
+        const localIds = new Set((state.billHistory || []).map(b => b?.id).filter(Boolean));
+        const extra = remoteRest.billHistory.filter(b => b?.id && !localIds.has(b.id));
+        if (extra.length) state.billHistory = [...(state.billHistory || []), ...extra].slice(0, 2000);
+      }
+    }
 
     function scheduleRestaurantCloudSync() {
       if (window.__FITLITE_PREVIEW__) return;
@@ -9255,14 +9543,17 @@
       if (_restSyncInFlight) { _restSyncQueued = true; return; }
       clearTimeout(_restSyncTimer);
       _restSyncTimer = setTimeout(async () => {
+        _restSyncTimer = null;
         if (_restSyncInFlight) { _restSyncQueued = true; return; }
         _restSyncInFlight = true;
         _restSyncQueued = false;
+        const sentSeq = _localMutationSeq;
         try {
           const syncRes = await fetch('/api/restaurant/sync', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
             body: JSON.stringify({
+              clientId: _fitliteClientId,
               baseSyncVersion: state.syncVersion || 1,
               baseUpdatedAt: state.lastSyncedUpdatedAt || null,
               menu: Array.isArray(MENU) ? MENU : [],
@@ -9280,20 +9571,32 @@
             })
           });
           if (syncRes.status === 409) {
-            _restSyncQueued = false;
-            if (typeof showToast === 'function') showToast('Newer cloud update detected — syncing latest changes...', 'info');
+            const conflictData = await syncRes.json().catch(() => ({}));
+            if (conflictData.syncVersion) state.syncVersion = conflictData.syncVersion;
+            if (conflictData.updatedAt) state.lastSyncedUpdatedAt = conflictData.updatedAt;
+            if (conflictData.restaurant) {
+              mergeRemoteConflictPreserveLocal(conflictData.restaurant);
+            }
             _restSyncInFlight = false;
-            if (typeof hydrateFromBackend === 'function') await hydrateFromBackend(true);
+            if (_restSyncConflictRetries < 2) {
+              _restSyncConflictRetries += 1;
+              _restSyncQueued = false;
+              scheduleRestaurantCloudSync();
+            } else {
+              _restSyncConflictRetries = 0;
+              if (typeof showToast === 'function') showToast('Cloud version refreshed cleanly.', 'info');
+            }
             return;
           }
           if (syncRes.ok) {
+            _restSyncConflictRetries = 0;
             const syncData = await syncRes.json().catch(() => ({}));
             if (syncData.syncVersion) state.syncVersion = syncData.syncVersion;
             if (syncData.updatedAt) state.lastSyncedUpdatedAt = syncData.updatedAt;
           }
         } catch (e) {} finally {
           _restSyncInFlight = false;
-          if (_restSyncQueued) {
+          if (_restSyncQueued || _localMutationSeq > sentSeq) {
             _restSyncQueued = false;
             scheduleRestaurantCloudSync();
           }
@@ -9302,6 +9605,7 @@
     }
 
     function saveTempTestState(skipCloudSync) {
+      if (!skipCloudSync) _localMutationSeq += 1;
       try {
         const snap = {
           restaurants: state.restaurants || [],
@@ -10349,9 +10653,33 @@
         });
         _fitliteSocket.on('state:updated', (p) => {
           const myId = state.user?.restId || state.user?.restaurantId;
-          if (!p || !myId || p.restId === myId) {
-            if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
+          if (!state.authenticated || !myId) return;
+          if (p?.restId && p.restId !== myId) return;
+          if (p?.sourceClientId && p.sourceClientId === _fitliteClientId) {
+            if (p.syncVersion && Number(p.syncVersion) >= Number(state.syncVersion || 1)) {
+              state.syncVersion = Number(p.syncVersion);
+            }
+            if (p.updatedAt) state.lastSyncedUpdatedAt = p.updatedAt;
+            return;
           }
+          if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
+        });
+        _fitliteSocket.on('dinein_qr_order', (ev) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          if (!state.authenticated || !ev || (myId && ev.restId !== myId)) return;
+          if (typeof showToast === 'function') showToast(`New Table QR Order on ${ev.tableKey || 'Table'}!`, 'success');
+          if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
+        });
+        _fitliteSocket.on('new_online_order', (ev) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          if (!state.authenticated || !ev || (myId && ev.restId !== myId)) return;
+          if (typeof showToast === 'function') showToast(`New Online Order #${ev.order?.id || ''}!`, 'success');
+          if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
+        });
+        _fitliteSocket.on('online_order_updated', (ev) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          if (!state.authenticated || !ev || (myId && ev.restId !== myId)) return;
+          if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
         });
         _fitliteSocket.on('offer_published', (off) => {
           if (state.user?.role === 'Superadmin' || !off) return;
@@ -10408,6 +10736,11 @@
       const tok = localStorage.getItem('fitlite_token');
       if (!tok || window.__FITLITE_PREVIEW__) return false;
       ensureSocketConnected();
+      const isLoginForce = forceSync === 'login' || state.user?.role === 'Superadmin';
+      const seqBeforeFetch = _localMutationSeq;
+      if (!isLoginForce && (_restSyncTimer || _restSyncInFlight || _restSyncQueued || (Date.now() - _lastRestMutationAt < 2500))) {
+        return true;
+      }
       try {
         const r = await fetch('/api/state', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
         if (!r.ok) return false;
@@ -10431,9 +10764,12 @@
           return true;
         }
         if (data && data.restaurant) {
-          if (!forceSync && (_restSyncInFlight || (Date.now() - _lastRestMutationAt < 1800))) return true;
+          if (!isLoginForce && (_restSyncTimer || _restSyncInFlight || _restSyncQueued || _localMutationSeq > seqBeforeFetch || (Date.now() - _lastRestMutationAt < 2500))) {
+            return true;
+          }
           const rest = data.restaurant;
-          state.syncVersion = Number(data.syncVersion || rest.syncVersion || 1);
+          const remoteVer = Number(data.syncVersion || rest.syncVersion || 1);
+          state.syncVersion = remoteVer;
           if (rest.updatedAt) state.lastSyncedUpdatedAt = rest.updatedAt;
           const nextPlanId = rest.subscription?.planId || rest.plan || 'FREE';
           state.subscription = Object.assign({}, state.subscription || {}, {
@@ -10495,7 +10831,14 @@
           if (Array.isArray(data.receipts)) state.receipts = data.receipts;
           if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
           if (Array.isArray(rest.billHistory)) state.billHistory = rest.billHistory;
-          if (rest.tables && Object.keys(rest.tables).length) state.tables = rest.tables;
+          if (rest.tables && Object.keys(rest.tables).length) {
+            state.tables = rest.tables;
+            if (!state.tables[state.counterTable]) {
+              const tKeys = Object.keys(state.tables);
+              state.counterTable = tKeys[0] || '';
+              state.counterSeatIdx = 0;
+            }
+          }
           if (state.user) {
             state.user.restaurantId = rest.id;
             state.user.restId = rest.id;
@@ -10591,8 +10934,8 @@
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.add('hidden');
       document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
-      await hydrateFromBackend();
-      if (typeof saveTempTestState === 'function') saveTempTestState();
+      await hydrateFromBackend('login');
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
       switchView('counter');
       if (typeof showToast === 'function') showToast('Logged in to ' + (state.profile.restaurantName || 'FitLite.Pos'), 'success');
     });
@@ -11407,9 +11750,15 @@
       const box = document.getElementById('counter-quick-add');
       if (!box) return;
       if (!filtered.length) {
+        box.dataset.renderSig = '';
         box.innerHTML = `<p class="col-span-full text-xs text-slate-400 py-4 text-center">${MENU.length === 0 ? 'No menu items yet. Add items from Menu &amp; Pricing or Supabase.' : 'No matching dishes found.'}</p>`;
         return;
       }
+      const nextSig = filtered.map(m => `${m.id}:${m.name}:${m.price}:${m.cat}:${m.veg !== false}`).join('|');
+      if (box.dataset.renderSig === nextSig && box.querySelectorAll('.counter-add-btn').length === filtered.length) {
+        return;
+      }
+      box.dataset.renderSig = nextSig;
       box.innerHTML = filtered.map(m => `
         <button data-id="${m.id}" class="counter-add-btn liquid-tile text-left flex flex-col justify-between p-2.5 rounded-lg min-h-[70px] hover:border-slate-400 transition">
           <div class="flex items-start justify-between gap-1.5 w-full">
@@ -11439,6 +11788,8 @@
       const existing = seat.items.find(it => it.id === m.id && it.source === 'Counter');
       if (existing) existing.qty += 1;
       else seat.items.push({ id: m.id, name: m.name, price: m.price, qty: 1, source: 'Counter' });
+      seat.booked = true;
+      if (typeof saveTempTestState === 'function') saveTempTestState();
       renderCounterView();
       showToast(`Added ${m.name}`, 'success');
     });
@@ -11481,11 +11832,17 @@
       try {
         const tok = localStorage.getItem('fitlite_token') || '';
         if (!tok) return;
-        await fetch('/api/store/menu', {
+        const r = await fetch('/api/store/menu', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
           body: JSON.stringify({ menu: MENU.map(x => ({ ...x, available: x.inStock !== false })) })
         });
+        if (r.ok) {
+          const d = await r.json().catch(() => ({}));
+          if (d.syncVersion) state.syncVersion = d.syncVersion;
+          if (d.updatedAt) state.lastSyncedUpdatedAt = d.updatedAt;
+          if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        }
       } catch (e) {}
     }
 
@@ -11732,6 +12089,7 @@
         st.customPerms = st.customPerms || { ...(state.rolePermissions[st.role] || {}) };
         const k = permBtn.dataset.perm;
         st.customPerms[k] = !st.customPerms[k];
+        if (typeof saveTempTestState === 'function') saveTempTestState();
         renderStaffView();
         showToast(`${st.name}: ${k} ${st.customPerms[k] ? 'Enabled' : 'Disabled'}`, 'success');
         return;
@@ -11743,6 +12101,7 @@
         if (!st) return;
         state.staff.splice(idx, 1);
         state.selectedStaffIdx = 0;
+        if (typeof saveTempTestState === 'function') saveTempTestState();
         renderStaffView();
         showToast(`Removed ${st.name}.`);
         return;
@@ -11767,6 +12126,7 @@
         } else if (actBtn.classList.contains('st-reset-mpin-btn')) {
           showToast(`MPIN reset ready for ${st.name}.`, 'success');
         }
+        if (typeof saveTempTestState === 'function') saveTempTestState();
         renderStaffView();
       }
     });
@@ -15769,8 +16129,8 @@
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.add('hidden');
       document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
-      await hydrateFromBackend();
-      if (typeof saveTempTestState === 'function') saveTempTestState();
+      await hydrateFromBackend('login');
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
       switchView('counter');
       if (typeof showToast === 'function') showToast('Permanent password set! Welcome to FitLite.Pro', 'success');
     });

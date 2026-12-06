@@ -771,10 +771,16 @@
       }
       saveLocal(); goBackStaff();
       if (st.token) {
-        fetch('/api/staff/punch', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token },
-          body: JSON.stringify({ action, method: st.attMethod, gps: st.gpsLabel, hasSelfie: !!st.selfieDataUrl, timestamp: now.toISOString() })
-        }).catch(() => {});
+        try {
+          const r = await fetch('/api/staff/punch', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token },
+            body: JSON.stringify({ action, method: st.attMethod, gps: st.gpsLabel, hasSelfie: !!st.selfieDataUrl, timestamp: now.toISOString() })
+          });
+          if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            if (d.error) showToast(d.error);
+          }
+        } catch (e) {}
       }
     }
     document.getElementById('btn-ma-punch-in')?.addEventListener('click', () => doPunch('PUNCH_IN'));
@@ -796,10 +802,16 @@
       document.getElementById('lv-reason').value = '';
       saveLocal(); goBackStaff(); showToast('Leave request submitted!');
       if (st.token) {
-        fetch('/api/staff/leaves', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token },
-          body: JSON.stringify(item)
-        }).catch(() => {});
+        try {
+          const r = await fetch('/api/staff/leaves', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token },
+            body: JSON.stringify(item)
+          });
+          if (!r.ok) {
+            const d = await r.json().catch(() => ({}));
+            if (d.error) showToast(d.error);
+          }
+        } catch (e) {}
       }
     });
 
