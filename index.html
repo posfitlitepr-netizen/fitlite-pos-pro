@@ -675,6 +675,7 @@
         </div>
       </section>
 
+
       <!-- BUILT FOR EVERY HOSPITALITY BUSINESS -->
       <section class="max-w-6xl mx-auto px-4 sm:px-6 py-10 border-t border-slate-200/70">
         <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
@@ -706,6 +707,7 @@
         </div>
       </section>
 
+
       <!-- READY TO GET STARTED CTA BANNER -->
       <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-10">
         <div class="rounded-2xl bg-slate-900 text-white p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4 shadow-lg">
@@ -720,6 +722,7 @@
           </div>
         </div>
       </section>
+
 <div class="text-center max-w-xl mx-auto space-y-1.5">
             <h2 class="text-2xl sm:text-3xl font-extrabold text-stone-900">Simple, Transparent Pricing (INR ₹)</h2>
             <p class="text-sm text-stone-600">Start on Free Forever with no expiry. Upgrade anytime.</p>
@@ -748,6 +751,7 @@
           </div>
         </div>
       </section>
+
 
       <!-- PAGE: ABOUT US (/about) -->
       <section id="site-page-about" class="site-page hidden space-y-8">
@@ -813,6 +817,7 @@
           </div>
         </div>
       </section>
+
 
       <!-- PAGE: PRICING (/pricing) -->
       <section id="site-page-pricing" class="site-page hidden space-y-8">
@@ -1056,6 +1061,7 @@
           </div>
         </div>
       </section>
+
 
       <!-- APPLE LIQUID GLASS WEBSITE FOOTER (Shared across all pages) -->
       <footer class="rounded-2xl bg-white/85 backdrop-blur-xl border border-stone-200 p-6 sm:p-8 space-y-6 text-xs text-stone-600 shadow-sm">
@@ -2038,6 +2044,7 @@
         </div>
       </section>
 
+
       <!-- VIEW 8A: OUTLETS / BUSINESSES (Reference Wireframe) -->
       <section id="view-sa_restaurants" class="view-section hidden">
         <div class="space-y-3">
@@ -2178,6 +2185,7 @@
         </div>
       </section>
 
+
             <!-- VIEW 8B: SUPERADMIN SETTINGS & PLATFORM CONTROLS (Reference Wireframe) -->
       <section id="view-sa_features" class="view-section hidden">
         
@@ -2297,6 +2305,7 @@
         </div>
       </section>
 
+
             <!-- VIEW 8C: PLANS & SUBSCRIPTIONS (Reference Wireframe) -->
       <section id="view-sa_plans" class="view-section hidden">
         <div class="space-y-3">
@@ -2390,6 +2399,7 @@
         </div>
       </section>
 
+
       <!-- VIEW 8G: SOFTWARE PURCHASES & SUBSCRIPTION PAYMENTS -->
       <section id="view-sa_transactions" class="view-section hidden">
         <div class="space-y-3">
@@ -2439,7 +2449,7 @@
                     <option value="ALL">All Plans &amp; Add-ons</option>
                     <option value="STARTER">Starter</option>
                     <option value="GROWTH">Growth</option>
-                    <option value="PRO_HOTEL">Pro Hotel</option>
+                    <option value="PRO">Pro Hotel</option>
                     <option value="ENTERPRISE">Enterprise</option>
                     <option value="FREE">Free</option>
                     <option value="ADDON">Add-ons Only</option>
@@ -2492,6 +2502,7 @@
           </div>
         </div>
       </section>
+
 
             <!-- VIEW 8F: USERS & ROLES + SUPPORT TICKETS (Reference Wireframe) -->
       <section id="view-sa_support" class="view-section hidden">
@@ -2547,9 +2558,10 @@
                 <h3 class="text-sm font-bold text-slate-900">Restaurant Support Tickets Desk</h3>
                 <p class="text-[11px] text-slate-500">Reply to restaurant tickets &amp; close resolved issues</p>
               </div>
-              <div class="flex gap-1 text-xs font-semibold">
+              <div class="flex flex-wrap gap-1 text-xs font-semibold">
                 <button data-sa-tkt-filter="ALL" class="sa-tkt-filter px-2.5 py-1 rounded bg-slate-900 text-white">All</button>
                 <button data-sa-tkt-filter="Open" class="sa-tkt-filter px-2.5 py-1 rounded bg-slate-100 text-slate-700">Open</button>
+                <button data-sa-tkt-filter="In Progress" class="sa-tkt-filter px-2.5 py-1 rounded bg-slate-100 text-slate-700">In Progress</button>
                 <button data-sa-tkt-filter="Closed" class="sa-tkt-filter px-2.5 py-1 rounded bg-slate-100 text-slate-700">Closed</button>
               </div>
             </div>
@@ -2560,6 +2572,7 @@
           </div>
         </div>
       </section>
+
 
             <!-- VIEW 8D: REPORTS & ANALYTICS (Reference Wireframe) -->
       <section id="view-sa_logs" class="view-section hidden">
@@ -2639,6 +2652,7 @@
         </div>
       </section>
 
+
       
       <!-- VIEW 8H: SUPPORT & HELP (Reference Wireframe) -->
       <section id="view-sa_help" class="view-section hidden">
@@ -2666,8 +2680,10 @@
                 <select id="sah-status" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold">
                   <option value="ALL">All Status</option>
                   <option value="Open">Open</option>
+                  <option value="In Progress">In Progress</option>
                   <option value="Closed">Resolved / Closed</option>
                 </select>
+                <button id="btn-sah-reset" type="button" class="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600">Reset</button>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
@@ -2703,6 +2719,7 @@
           </div>
         </div>
       </section>
+
 
 
       <!-- VIEW 8D-2: SUPERADMIN COMPANY TEAM MANAGEMENT (Internal FitLite.pro Team - Separate from Restaurants) -->
@@ -2986,6 +3003,7 @@
         </div>
       </section>
 
+
       <!-- VIEW 8E: SUPERADMIN FULL-SCREEN RESTAURANT PROFILE, CUSTOM PLAN, LIMITS & PERMISSIONS -->
       <section id="view-sa_rest_detail" class="view-section hidden">
         <div class="space-y-4">
@@ -3182,6 +3200,7 @@
           </div>
         </div>
       </section>
+
 
       <!-- VIEW 1: COUNTER MANAGER POS & PREMIUM BILLING -->
       <section id="view-counter" class="view-section hidden">
@@ -3385,6 +3404,7 @@
           </div>
         </div>
       </section>
+
 
       <!-- VIEW 6: BILLING & TRANSACTION HISTORY -->
       <section id="view-history" class="view-section hidden">
@@ -3723,6 +3743,7 @@
         </div>
       </section>
 
+
       <!-- VIEW 7: PLANS, PRICING, ADD-ONS & MANUAL UPI BILLING -->
       <section id="view-plans" class="view-section hidden">
         <div class="space-y-5">
@@ -3794,6 +3815,7 @@
           </div>
         </div>
       </section>
+
 
       <!-- VIEW 4: MOBILE + MPIN AUTH -->
 
@@ -3890,6 +3912,7 @@
           </div>
         </div>
       </section>
+
       <section id="view-auth" class="view-section hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div class="lg:col-span-5 liquid-glass rounded-lg p-5 space-y-4">
@@ -4085,6 +4108,7 @@
 
 
 
+
       <!-- VIEW: HOTEL MENU & PRICING MANAGER -->
       <section id="view-menu" class="view-section hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -4175,6 +4199,7 @@
         </div>
       </section>
 
+
       <!-- VIEW: ONLINE ORDERS -->
       <section id="view-online_orders" class="view-section hidden">
         <div class="space-y-4">
@@ -4229,6 +4254,7 @@
           </div>
         </div>
       </section>
+
 
       <!-- VIEW: ONLINE STORE BUILDER & SHARE LINK -->
       <section id="view-online_store" class="view-section hidden">
@@ -4455,6 +4481,7 @@
           </div>
         </div>
       </section>
+
 
 
       <!-- VIEW 8M: SUPERADMIN CLOUD & STORAGE USAGE -->
@@ -4718,6 +4745,7 @@
           </div>
         </div>
       </section>
+
 
 
       <!-- VIEW 8O: SUPERADMIN EMAIL MARKETING, FESTIVE OFFER BANNER BUILDER & PLAN CLAIM FLOW -->
@@ -5035,6 +5063,7 @@
       </section>
 
 
+
       <!-- VIEW 8P: SUPERADMIN VERSIONS, BETA TESTING & PUBLIC ROLLOUT CONTROL CENTER -->
       <section id="view-sa_versions" class="view-section hidden">
         <div class="space-y-4">
@@ -5160,6 +5189,7 @@
           </div>
         </div>
       </section>
+
 
       <!-- VIEW 8N: SUPERADMIN MAINTENANCE MANAGEMENT -->
       <section id="view-sa_maintenance" class="view-section hidden">
@@ -5568,6 +5598,33 @@
         <button id="btn-sam-open-detail" type="button" class="px-3 py-2.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs">
           Full Profile &rarr;
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPERADMIN SUPPORT TICKET LIVE CHAT MODAL -->
+  <div id="sah-ticket-modal" class="fixed inset-0 z-[94] bg-slate-900/55 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-2xl w-full p-5 space-y-3 my-6">
+      <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="sah-modal-id" class="font-mono-bill text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">TKT-1001</span>
+            <span id="sah-modal-status-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">Open</span>
+            <span id="sah-modal-prio-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">Normal</span>
+          </div>
+          <h3 id="sah-modal-subject" class="text-base font-extrabold text-slate-900 mt-1 truncate">Support Ticket</h3>
+          <p id="sah-modal-meta" class="text-[11px] text-slate-500 mt-0.5">Outlet details</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-sah-modal-inprog" type="button" class="px-2.5 py-1.5 rounded-md border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-semibold">In Progress</button>
+          <button id="btn-sah-modal-toggle" type="button" class="px-2.5 py-1.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold">Close Ticket</button>
+          <button id="btn-sah-modal-close" type="button" class="px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">Close</button>
+        </div>
+      </div>
+      <div id="sah-modal-messages" class="space-y-2 max-h-72 min-h-[180px] overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3"></div>
+      <div class="flex gap-2 pt-1">
+        <input id="sah-modal-reply-in" type="text" placeholder="Type live reply to restaurant (sends via real-time socket &amp; email)..." class="flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs" />
+        <button id="btn-sah-modal-reply" type="button" class="px-4 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">Send Reply</button>
       </div>
     </div>
   </div>
@@ -11397,7 +11454,7 @@
         const opts = cat.length ? cat : [
           { id: 'STARTER', name: 'Starter', monthlyPrice: 199, yearlyPrice: 1990 },
           { id: 'GROWTH', name: 'Growth', monthlyPrice: 499, yearlyPrice: 4990 },
-          { id: 'PRO_HOTEL', name: 'Pro Hotel', monthlyPrice: 999, yearlyPrice: 9990 },
+          { id: 'PRO', name: 'Pro Hotel', monthlyPrice: 999, yearlyPrice: 9990 },
           { id: 'ENTERPRISE', name: 'Enterprise', monthlyPrice: 2499, yearlyPrice: 24990 },
           { id: 'FREE', name: 'Free', monthlyPrice: 0, yearlyPrice: 0 }
         ];
@@ -11530,7 +11587,143 @@
       `).join('') : '<p class="text-xs text-slate-400">No audit logs yet.</p>';
     }
 
-    function renderSaHelpWireframe() {}
+    function escSup(val) {
+      return String(val ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function getTicketStatusBadgeCls(st) {
+      if (st === 'Closed') return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+      if (st === 'In Progress') return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+      return 'bg-amber-50 text-amber-800 border border-amber-200';
+    }
+
+    let _activeSahModalTicketId = null;
+
+    function openSahTicketModal(ticketId) {
+      _activeSahModalTicketId = ticketId;
+      state.selectedTicketId = ticketId;
+      const modal = document.getElementById('sah-ticket-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+      renderSahTicketModal(false);
+    }
+
+    function closeSahTicketModal() {
+      _activeSahModalTicketId = null;
+      const modal = document.getElementById('sah-ticket-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function renderSahTicketModal(preserveDraft = true) {
+      const modal = document.getElementById('sah-ticket-modal');
+      if (!modal || modal.classList.contains('hidden') || !_activeSahModalTicketId) return;
+      const cur = (state.supportTickets || []).find(t => t.id === _activeSahModalTicketId);
+      if (!cur) return;
+      document.getElementById('sah-modal-id').textContent = cur.id;
+      const sb = document.getElementById('sah-modal-status-badge');
+      if (sb) {
+        sb.textContent = cur.status || 'Open';
+        sb.className = `text-[11px] font-bold px-2 py-0.5 rounded ${getTicketStatusBadgeCls(cur.status)}`;
+      }
+      const pb = document.getElementById('sah-modal-prio-badge');
+      if (pb) pb.textContent = `${cur.category || 'Support'} · ${cur.priority || 'Normal'}`;
+      document.getElementById('sah-modal-subject').textContent = cur.subject || 'Support Ticket';
+      document.getElementById('sah-modal-meta').textContent = `${cur.restaurant || 'Restaurant'} (${cur.restId || '—'})${cur.mobile ? ' · ' + cur.mobile : ''}${cur.email ? ' · ' + cur.email : ''}`;
+
+      const inProgBtn = document.getElementById('btn-sah-modal-inprog');
+      if (inProgBtn) inProgBtn.classList.toggle('hidden', cur.status === 'In Progress' || cur.status === 'Closed');
+      const togBtn = document.getElementById('btn-sah-modal-toggle');
+      if (togBtn) {
+        const isClosed = cur.status === 'Closed';
+        togBtn.textContent = isClosed ? 'Reopen Ticket' : 'Close Ticket';
+        togBtn.className = `px-2.5 py-1.5 rounded-md text-white text-[11px] font-semibold ${isClosed ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'}`;
+      }
+
+      const msgEl = document.getElementById('sah-modal-messages');
+      if (msgEl) {
+        const msgs = Array.isArray(cur.messages) ? cur.messages : [];
+        msgEl.innerHTML = msgs.length ? msgs.map(m => `
+          <div class="p-2.5 rounded-lg text-xs ${m.sender === 'Superadmin' ? 'bg-slate-900 text-white ml-6' : 'bg-white border border-slate-200 text-slate-800 mr-6'}">
+            <div class="flex justify-between text-[10px] opacity-75 mb-0.5"><span>${escSup(m.sender || 'User')}</span><span>${escSup(m.time || '')}</span></div>
+            <p class="whitespace-pre-wrap break-words">${escSup(m.text || '')}</p>
+          </div>
+        `).join('') : '<p class="text-xs text-slate-400 text-center py-6">No messages yet.</p>';
+        msgEl.scrollTop = msgEl.scrollHeight;
+      }
+      if (!preserveDraft) {
+        const inp = document.getElementById('sah-modal-reply-in');
+        if (inp) inp.focus();
+      }
+    }
+
+    function renderSaHelpWireframe(skipSync = false) {
+      if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 4000) {
+        syncSupportTicketsFromBackend(false);
+      }
+      const all = Array.isArray(state.supportTickets) ? state.supportTickets : [];
+      const openCnt = all.filter(t => t.status === 'Open').length;
+      const progCnt = all.filter(t => t.status === 'In Progress').length;
+      const closedCnt = all.filter(t => t.status === 'Closed').length;
+
+      if (document.getElementById('sah-kpi-total')) document.getElementById('sah-kpi-total').textContent = all.length;
+      if (document.getElementById('sah-kpi-open')) document.getElementById('sah-kpi-open').textContent = openCnt;
+      if (document.getElementById('sah-kpi-prog')) document.getElementById('sah-kpi-prog').textContent = progCnt;
+      if (document.getElementById('sah-kpi-res')) document.getElementById('sah-kpi-res').textContent = closedCnt;
+      if (document.getElementById('sah-sum-open')) document.getElementById('sah-sum-open').textContent = openCnt + progCnt;
+      if (document.getElementById('sah-sum-res')) document.getElementById('sah-sum-res').textContent = closedCnt;
+
+      const q = (document.getElementById('sah-search')?.value || '').trim().toLowerCase();
+      const stFilter = document.getElementById('sah-status')?.value || 'ALL';
+      const filtered = all.filter(t => {
+        if (stFilter !== 'ALL' && t.status !== stFilter) return false;
+        if (q) {
+          const hay = `${t.id || ''} ${t.restaurant || ''} ${t.restId || ''} ${t.subject || ''} ${t.category || ''} ${t.mobile || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('sah-tickets-body');
+      if (tbody) {
+        tbody.innerHTML = filtered.length ? filtered.map((t, idx) => {
+          const msgs = Array.isArray(t.messages) ? t.messages : [];
+          const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
+          const isClosed = t.status === 'Closed';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-2 font-mono-bill text-slate-500">${idx + 1}</td>
+              <td class="py-2.5 pr-2 whitespace-nowrap">
+                <div class="font-mono-bill font-bold text-slate-900 whitespace-nowrap">${escSup(t.id)}</div>
+                <div class="text-[10px] text-slate-400">${escSup(t.time || 'Just now')}</div>
+              </td>
+              <td class="py-2.5 pr-2 max-w-[230px]">
+                <div class="font-bold text-slate-900 truncate">${escSup(t.subject || 'Support Ticket')}</div>
+                <div class="text-[10px] text-slate-500 truncate">${lastMsg ? escSup(lastMsg.sender + ': ' + lastMsg.text) : 'No messages'} (${msgs.length})</div>
+              </td>
+              <td class="py-2.5 pr-2">
+                <div class="font-semibold text-slate-900">${escSup(t.restaurant || 'Restaurant')}</div>
+                <div class="text-[10px] text-slate-500 font-mono-bill">${escSup(t.restId || '—')}${t.mobile ? ' · ' + escSup(t.mobile) : ''}</div>
+              </td>
+              <td class="py-2.5 pr-2">
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-semibold">${escSup(t.category || 'General')}</span>
+                <div class="text-[10px] text-slate-500 mt-0.5">${escSup(t.priority || 'Normal')} Priority</div>
+              </td>
+              <td class="py-2.5 pr-2 whitespace-nowrap"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold ${getTicketStatusBadgeCls(t.status)}">${escSup(t.status || 'Open')}</span></td>
+              <td class="py-2.5 text-right whitespace-nowrap space-x-1">
+                <button type="button" data-sah-open="${escSup(t.id)}" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-semibold">Reply / Chat</button>
+                <button type="button" data-sah-status="${escSup(t.id)}" data-next="${isClosed ? 'Open' : 'Closed'}" class="px-2 py-1 rounded border text-[10px] font-semibold ${isClosed ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'}">${isClosed ? 'Reopen' : 'Close'}</button>
+              </td>
+            </tr>
+          `;
+        }).join('') : '<tr><td colspan="7" class="py-6 text-center text-slate-400">No support tickets match this filter.</td></tr>';
+      }
+      renderSahTicketModal(true);
+    }
     function renderLinkedDevices() {}
     function renderGateLinkQr() {}
 
@@ -11687,13 +11880,19 @@
       const tok = localStorage.getItem('fitlite_token') || '';
       if (!tok) return;
       if (_fitliteSocket) {
+        const tokChanged = _fitliteSocket._boundToken !== tok;
         _fitliteSocket.auth = { token: tok };
+        _fitliteSocket._boundToken = tok;
+        if (tokChanged && _fitliteSocket.connected) {
+          _fitliteSocket.disconnect();
+        }
         if (!_fitliteSocket.connected) _fitliteSocket.connect();
         joinRestaurantSocketRoom();
         return;
       }
       try {
         _fitliteSocket = window.io({ auth: { token: tok }, transports: ['websocket', 'polling'] });
+        _fitliteSocket._boundToken = tok;
         _fitliteSocket.on('connect', () => {
           joinRestaurantSocketRoom();
         });
@@ -11784,8 +11983,26 @@
         };
         _fitliteSocket.on('new_version_available', handleVerPush);
         _fitliteSocket.on('release_published', handleVerPush);
-        _fitliteSocket.on('support_ticket_updated', () => {
+        _fitliteSocket.on('support_ticket_updated', (ev) => {
           if (!state.authenticated) return;
+          if (ev && ev.ticket && ev.ticket.id) {
+            if (!Array.isArray(state.supportTickets)) state.supportTickets = [];
+            const idx = state.supportTickets.findIndex(x => x.id === ev.ticket.id);
+            if (idx >= 0) state.supportTickets[idx] = { ...state.supportTickets[idx], ...ev.ticket };
+            else state.supportTickets.unshift(ev.ticket);
+            if (typeof saveTempTestState === 'function') saveTempTestState(true);
+            const isSa = state.user?.role === 'Superadmin';
+            const fromOther = ev.actorRole && ((isSa && ev.actorRole !== 'Superadmin') || (!isSa && ev.actorRole === 'Superadmin'));
+            if (fromOther && typeof showToast === 'function') {
+              if (ev.action === 'created') showToast(`New support ticket ${ev.ticket.id} from ${ev.ticket.restaurant}`, 'info');
+              else if (ev.action === 'replied') showToast(`New reply on ${ev.ticket.id} (${ev.ticket.subject || 'Support'})`, 'info');
+              else if (ev.action === 'status') showToast(`Ticket ${ev.ticket.id} marked ${ev.ticket.status}`, 'info');
+            }
+            if (state.activeView === 'support' && typeof renderSupportView === 'function') renderSupportView(true);
+            if (state.activeView === 'sa_support' && typeof renderSaSupportView === 'function') renderSaSupportView(true);
+            if (state.activeView === 'sa_help' && typeof renderSaHelpWireframe === 'function') renderSaHelpWireframe(true);
+            if (typeof renderSahTicketModal === 'function') renderSahTicketModal(true);
+          }
           if (typeof syncSupportTicketsFromBackend === 'function') syncSupportTicketsFromBackend(true);
           else if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
         });
@@ -13467,6 +13684,116 @@
     let _lastSupportSyncAt = 0;
     let _supportSyncPromise = null;
 
+    function captureSupportDrafts() {
+      const drafts = {};
+      ['sup-reply-in', 'sa-tkt-reply-in', 'sah-modal-reply-in'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          drafts[id] = {
+            value: el.value || '',
+            focused: document.activeElement === el,
+            selStart: el.selectionStart,
+            selEnd: el.selectionEnd
+          };
+        }
+      });
+      return drafts;
+    }
+
+    function restoreSupportDrafts(drafts) {
+      if (!drafts) return;
+      Object.entries(drafts).forEach(([id, info]) => {
+        const el = document.getElementById(id);
+        if (!el || !info) return;
+        if (info.value) el.value = info.value;
+        if (info.focused) {
+          el.focus();
+          try { if (typeof info.selStart === 'number') el.setSelectionRange(info.selStart, info.selEnd); } catch {}
+        }
+      });
+    }
+
+    function upsertSupportTicketLocal(t) {
+      if (!t || !t.id) return;
+      if (!Array.isArray(state.supportTickets)) state.supportTickets = [];
+      const idx = state.supportTickets.findIndex(x => x.id === t.id);
+      if (idx >= 0) state.supportTickets[idx] = { ...state.supportTickets[idx], ...t };
+      else state.supportTickets.unshift(t);
+    }
+
+    async function updateSupportTicketStatus(ticketId, nextStatus) {
+      const cur = (state.supportTickets || []).find(t => t.id === ticketId);
+      if (!cur) return;
+      const tok = localStorage.getItem('fitlite_token') || '';
+      const isSa = state.user?.role === 'Superadmin';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        const url = isSa
+          ? `/api/superadmin/tickets/${encodeURIComponent(ticketId)}/status`
+          : `/api/support/tickets/${encodeURIComponent(ticketId)}/status`;
+        const res = await fetch(url, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ status: nextStatus })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (typeof showToast === 'function') showToast(d.error || 'Failed to update ticket status', 'error');
+          return;
+        }
+        if (d.ticket) upsertSupportTicketLocal(d.ticket);
+        else cur.status = d.status || nextStatus;
+      } else {
+        cur.status = nextStatus;
+      }
+      saveTempTestState();
+      renderSupportView(true);
+      renderSaSupportView(true);
+      renderSaHelpWireframe(true);
+      renderSahTicketModal(true);
+      if (typeof showToast === 'function') showToast(`Ticket ${ticketId} marked ${cur.status}`, 'success');
+    }
+
+    async function sendSupportReply(ticketId, inputEl) {
+      const txt = inputEl?.value.trim();
+      const cur = (state.supportTickets || []).find(t => t.id === ticketId);
+      if (!txt || !cur) return;
+      const isSa = state.user?.role === 'Superadmin';
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/reply`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ text: txt })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || 'Reply failed');
+          if (d.ticket) upsertSupportTicketLocal(d.ticket);
+          else {
+            cur.messages = cur.messages || [];
+            cur.messages.push({ sender: isSa ? 'Superadmin' : 'Restaurant', text: txt, time: nowTime() });
+            if (isSa && (cur.status === 'Closed' || cur.status === 'Open')) cur.status = 'In Progress';
+            else if (!isSa && cur.status === 'Closed') cur.status = 'Open';
+          }
+        } catch (err) {
+          if (typeof showToast === 'function') showToast(err.message || 'Reply failed', 'error');
+          return;
+        }
+      } else {
+        cur.messages = cur.messages || [];
+        cur.messages.push({ sender: isSa ? 'Superadmin' : 'Restaurant', text: txt, time: nowTime() });
+        if (isSa && (cur.status === 'Closed' || cur.status === 'Open')) cur.status = 'In Progress';
+        else if (!isSa && cur.status === 'Closed') cur.status = 'Open';
+      }
+      if (inputEl) inputEl.value = '';
+      saveTempTestState();
+      renderSupportView(true);
+      renderSaSupportView(true);
+      renderSaHelpWireframe(true);
+      renderSahTicketModal(true);
+      if (typeof showToast === 'function') showToast(isSa ? 'Reply sent to restaurant (live + email)!' : 'Follow-up message sent to Support!', 'success');
+    }
+
     async function syncSupportTicketsFromBackend(force = false) {
       const tok = localStorage.getItem('fitlite_token') || '';
       if (!tok || window.__FITLITE_PREVIEW__) return;
@@ -13474,7 +13801,7 @@
       _lastSupportSyncAt = Date.now();
       _supportSyncPromise = (async () => {
         try {
-          const r = await fetch('/api/support/tickets', { headers: { Authorization: 'Bearer ' + tok } });
+          const r = await fetch('/api/support/tickets', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
           if (r.ok) {
             const d = await r.json();
             if (Array.isArray(d.tickets)) {
@@ -13486,68 +13813,88 @@
           _supportSyncPromise = null;
           if (state.activeView === 'support') renderSupportView(true);
           if (state.activeView === 'sa_support') renderSaSupportView(true);
+          if (state.activeView === 'sa_help') renderSaHelpWireframe(true);
+          renderSahTicketModal(true);
         }
       })();
       return _supportSyncPromise;
     }
 
     function renderSupportView(skipSync = false) {
-      if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 8000) {
+      if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 4000) {
         syncSupportTicketsFromBackend(false);
       }
+      const drafts = captureSupportDrafts();
       const hasPrio = hasPlanFeature('prioritySupport');
       const pb = document.getElementById('sup-priority-badge');
       if (pb) {
         pb.textContent = hasPrio ? 'Priority Support Active' : 'Standard Support';
         pb.className = `text-[11px] font-bold px-2.5 py-1 rounded-md ${hasPrio ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-slate-100 text-slate-700'}`;
       }
-      const openCnt = state.supportTickets.filter(t => t.status !== 'Closed').length;
-      document.getElementById('sup-open-count').textContent = `${openCnt} Open`;
+      const openCnt = (state.supportTickets || []).filter(t => t.status !== 'Closed').length;
+      const openBadge = document.getElementById('sup-open-count');
+      if (openBadge) openBadge.textContent = `${openCnt} Open`;
 
       const listEl = document.getElementById('sup-my-tickets');
+      if (!listEl) return;
       if (!state.supportTickets.length) {
         listEl.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No tickets raised yet.</p>';
       } else {
-        if (!state.selectedTicketId) state.selectedTicketId = state.supportTickets[0].id;
+        if (!state.selectedTicketId || !state.supportTickets.some(t => t.id === state.selectedTicketId)) {
+          state.selectedTicketId = state.supportTickets[0].id;
+        }
         listEl.innerHTML = state.supportTickets.map(t => {
           const sel = t.id === state.selectedTicketId;
           return `
-            <button type="button" data-tkt-id="${t.id}" class="sup-tkt-row w-full text-left p-2.5 rounded-lg border text-xs transition ${sel ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900'}">
+            <button type="button" data-tkt-id="${escSup(t.id)}" class="sup-tkt-row w-full text-left p-2.5 rounded-lg border text-xs transition ${sel ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900'}">
               <div class="flex items-center justify-between gap-1">
-                <span class="font-bold truncate">${t.subject}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${t.status === 'Closed' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-900'}">${t.status}</span>
+                <span class="font-bold truncate">${escSup(t.subject)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${t.status === 'Closed' ? 'bg-emerald-100 text-emerald-800' : (t.status === 'In Progress' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-900')}">${escSup(t.status)}</span>
               </div>
-              <p class="text-[10px] ${sel ? 'text-slate-300' : 'text-slate-500'} mt-0.5">${t.id} • ${t.category} • ${t.priority}</p>
+              <p class="text-[10px] ${sel ? 'text-slate-300' : 'text-slate-500'} mt-0.5">${escSup(t.id)} • ${escSup(t.category)} • ${escSup(t.priority)}</p>
             </button>
           `;
         }).join('');
       }
 
       const thrEl = document.getElementById('sup-ticket-thread');
+      if (!thrEl) return;
       const cur = state.supportTickets.find(t => t.id === state.selectedTicketId);
       if (!cur) {
         thrEl.innerHTML = '<p class="text-xs text-slate-400 text-center my-auto">Select or raise a ticket to view support replies.</p>';
       } else {
+        const isClosed = cur.status === 'Closed';
         thrEl.innerHTML = `
-          <div class="space-y-2 max-h-48 overflow-y-auto pr-1">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
-              <span class="text-xs font-bold text-slate-900">${cur.subject}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded ${cur.status === 'Closed' ? 'bg-slate-200 text-slate-700' : 'bg-emerald-100 text-emerald-800'}">${cur.status}</span>
+          <div class="space-y-2 max-h-48 overflow-y-auto pr-1" id="sup-msg-scroll">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-200 pb-1.5">
+              <span class="text-xs font-bold text-slate-900 truncate">${escSup(cur.subject)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${getTicketStatusBadgeCls(cur.status)}">${escSup(cur.status)}</span>
+                <button id="btn-sup-toggle-status" type="button" data-next="${isClosed ? 'Open' : 'Closed'}" class="px-2 py-0.5 rounded text-[10px] font-semibold ${isClosed ? 'bg-emerald-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}">${isClosed ? 'Reopen' : 'Close'}</button>
+              </div>
             </div>
-            ${cur.messages.map(m => `
+            ${(cur.messages || []).map(m => `
               <div class="p-2 rounded-lg text-xs ${m.sender === 'Superadmin' ? 'bg-slate-900 text-white ml-4' : 'bg-white border border-slate-200 text-slate-800 mr-4'}">
-                <div class="flex justify-between text-[10px] opacity-75 mb-0.5"><span>${m.sender}</span><span>${m.time}</span></div>
-                <p>${m.text}</p>
+                <div class="flex justify-between text-[10px] opacity-75 mb-0.5"><span>${escSup(m.sender)}</span><span>${escSup(m.time)}</span></div>
+                <p class="whitespace-pre-wrap break-words">${escSup(m.text)}</p>
               </div>
             `).join('')}
           </div>
-          ${cur.status !== 'Closed' ? `
+          ${!isClosed ? `
             <div class="flex gap-1.5 pt-2 mt-2 border-t border-slate-200">
               <input id="sup-reply-in" type="text" placeholder="Write a follow-up reply..." class="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
               <button id="btn-sup-send-reply" type="button" class="px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-semibold">Send</button>
             </div>
-          ` : '<p class="text-[11px] text-slate-500 pt-2 border-t border-slate-200">This ticket is closed.</p>'}
+          ` : `
+            <div class="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-slate-200">
+              <p class="text-[11px] text-slate-500">This ticket is resolved &amp; closed.</p>
+              <button id="btn-sup-toggle-status" type="button" data-next="Open" class="px-3 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Reopen Ticket</button>
+            </div>
+          `}
         `;
+        const sc = document.getElementById('sup-msg-scroll');
+        if (sc) sc.scrollTop = sc.scrollHeight;
+        restoreSupportDrafts(drafts);
       }
     }
 
@@ -13598,10 +13945,7 @@
         time: t,
         messages: [{ sender: 'Restaurant', text: msg, time: t }]
       };
-      if (!Array.isArray(state.supportTickets)) state.supportTickets = [];
-      if (!state.supportTickets.some(x => x.id === ticketObj.id)) {
-        state.supportTickets.unshift(ticketObj);
-      }
+      upsertSupportTicketLocal(ticketObj);
       state.selectedTicketId = ticketObj.id;
       document.getElementById('sup-tkt-subject').value = '';
       document.getElementById('sup-tkt-msg').value = '';
@@ -13618,31 +13962,22 @@
     });
 
     document.getElementById('sup-ticket-thread')?.addEventListener('click', async (e) => {
-      if (e.target.id !== 'btn-sup-send-reply') return;
-      const inp = document.getElementById('sup-reply-in');
-      const txt = inp?.value.trim();
-      const cur = state.supportTickets.find(t => t.id === state.selectedTicketId);
-      if (!txt || !cur) return;
-      const tok = localStorage.getItem('fitlite_token') || '';
-      if (tok && !window.__FITLITE_PREVIEW__) {
-        try {
-          const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/reply`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ text: txt })
-          });
-          const d = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(d.error || 'Reply failed');
-          if (d.ticket) Object.assign(cur, d.ticket);
-        } catch (err) {
-          showToast(err.message || 'Reply failed', 'error');
-          return;
-        }
-      } else {
-        cur.messages.push({ sender: 'Restaurant', text: txt, time: nowTime() });
+      const sendBtn = e.target.closest('#btn-sup-send-reply');
+      if (sendBtn) {
+        const inp = document.getElementById('sup-reply-in');
+        await sendSupportReply(state.selectedTicketId, inp);
+        return;
       }
-      saveTempTestState();
-      renderSupportView(true);
+      const togBtn = e.target.closest('#btn-sup-toggle-status');
+      if (togBtn && state.selectedTicketId) {
+        await updateSupportTicketStatus(state.selectedTicketId, togBtn.dataset.next || 'Closed');
+      }
+    });
+    document.getElementById('sup-ticket-thread')?.addEventListener('keydown', async (e) => {
+      if (e.key === 'Enter' && e.target.id === 'sup-reply-in' && !e.shiftKey) {
+        e.preventDefault();
+        await sendSupportReply(state.selectedTicketId, e.target);
+      }
     });
 
     const SA_SERVICE_LABELS = {
@@ -13656,80 +13991,96 @@
     };
 
     function renderSaSupportView(skipSync = false) {
-      if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 8000) {
+      if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 4000) {
         syncSupportTicketsFromBackend(false);
       }
+      const drafts = captureSupportDrafts();
       const filtered = state.saTicketFilter === 'ALL' ? state.supportTickets : state.supportTickets.filter(t => t.status === state.saTicketFilter);
       const listEl = document.getElementById('sa-ticket-list');
-      if (!filtered.length) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No support tickets.</p>';
-      } else {
-        if (!state.selectedTicketId || !filtered.some(t => t.id === state.selectedTicketId)) state.selectedTicketId = filtered[0].id;
-        listEl.innerHTML = filtered.map(t => {
-          const sel = t.id === state.selectedTicketId;
-          return `
-            <button type="button" data-sa-tkt="${t.id}" class="sa-tkt-row w-full text-left p-2.5 rounded-lg border text-xs transition ${sel ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900'}">
-              <div class="flex items-center justify-between gap-1">
-                <span class="font-bold truncate">${t.subject}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${t.status === 'Closed' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-900'}">${t.status}</span>
-              </div>
-              <p class="text-[10px] ${sel ? 'text-slate-300' : 'text-slate-500'} mt-0.5">${t.restaurant} • ${t.id}</p>
-            </button>
-          `;
-        }).join('');
+      if (listEl) {
+        if (!filtered.length) {
+          listEl.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No support tickets match this filter.</p>';
+        } else {
+          if (!state.selectedTicketId || !state.supportTickets.some(t => t.id === state.selectedTicketId)) {
+            state.selectedTicketId = filtered[0].id;
+          }
+          listEl.innerHTML = filtered.map(t => {
+            const sel = t.id === state.selectedTicketId;
+            return `
+              <button type="button" data-sa-tkt="${escSup(t.id)}" class="sa-tkt-row w-full text-left p-2.5 rounded-lg border text-xs transition ${sel ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900'}">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold truncate">${escSup(t.subject)}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${t.status === 'Closed' ? 'bg-emerald-100 text-emerald-800' : (t.status === 'In Progress' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-900')}">${escSup(t.status)}</span>
+                </div>
+                <p class="text-[10px] ${sel ? 'text-slate-300' : 'text-slate-500'} mt-0.5">${escSup(t.restaurant)} • ${escSup(t.id)}</p>
+              </button>
+            `;
+          }).join('');
+        }
       }
 
       const chatEl = document.getElementById('sa-ticket-chat');
-      const cur = state.supportTickets.find(t => t.id === state.selectedTicketId);
-      if (!cur) {
-        chatEl.innerHTML = '<p class="text-xs text-slate-400 text-center my-auto">Select a ticket to reply or close.</p>';
-      } else {
-        chatEl.innerHTML = `
-          <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-              <div>
-                <p class="text-xs font-bold text-slate-900">${cur.subject}</p>
-                <p class="text-[10px] text-slate-500">${cur.restaurant} (${cur.mobile}) • ${cur.category}</p>
+      const cur = (state.supportTickets || []).find(t => t.id === state.selectedTicketId);
+      if (chatEl) {
+        if (!cur) {
+          chatEl.innerHTML = '<p class="text-xs text-slate-400 text-center my-auto">Select a ticket to reply or close.</p>';
+        } else {
+          const isClosed = cur.status === 'Closed';
+          chatEl.innerHTML = `
+            <div class="space-y-2 max-h-60 overflow-y-auto pr-1" id="sa-tkt-msg-scroll">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                <div>
+                  <p class="text-xs font-bold text-slate-900">${escSup(cur.subject)} <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ml-1 ${getTicketStatusBadgeCls(cur.status)}">${escSup(cur.status)}</span></p>
+                  <p class="text-[10px] text-slate-500">${escSup(cur.restaurant)} (${escSup(cur.mobile || cur.restId || '—')}) • ${escSup(cur.category)}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${cur.status === 'Open' ? '<button id="btn-sa-mark-inprog" type="button" class="px-2 py-1 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">In Progress</button>' : ''}
+                  <button id="btn-sa-toggle-tkt-status" type="button" class="px-2.5 py-1 rounded text-[11px] font-semibold ${isClosed ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
+                    ${isClosed ? 'Reopen Ticket' : 'Close Ticket'}
+                  </button>
+                </div>
               </div>
-              <button id="btn-sa-toggle-tkt-status" type="button" class="px-2.5 py-1 rounded text-[11px] font-semibold ${cur.status === 'Closed' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">
-                ${cur.status === 'Closed' ? 'Reopen Ticket' : 'Close Ticket'}
-              </button>
+              ${(cur.messages || []).map(m => `
+                <div class="p-2 rounded-lg text-xs ${m.sender === 'Superadmin' ? 'bg-slate-900 text-white ml-4' : 'bg-white border border-slate-200 text-slate-800 mr-4'}">
+                  <div class="flex justify-between text-[10px] opacity-75 mb-0.5"><span>${escSup(m.sender)}</span><span>${escSup(m.time)}</span></div>
+                  <p class="whitespace-pre-wrap break-words">${escSup(m.text)}</p>
+                </div>
+              `).join('')}
             </div>
-            ${cur.messages.map(m => `
-              <div class="p-2 rounded-lg text-xs ${m.sender === 'Superadmin' ? 'bg-slate-900 text-white ml-4' : 'bg-white border border-slate-200 text-slate-800 mr-4'}">
-                <div class="flex justify-between text-[10px] opacity-75 mb-0.5"><span>${m.sender}</span><span>${m.time}</span></div>
-                <p>${m.text}</p>
-              </div>
-            `).join('')}
-          </div>
-          <div class="flex gap-1.5 pt-2 mt-2 border-t border-slate-200">
-            <input id="sa-tkt-reply-in" type="text" placeholder="Reply to restaurant..." class="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
-            <button id="btn-sa-tkt-reply" type="button" class="px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-semibold">Send Reply</button>
-          </div>
-        `;
+            <div class="flex gap-1.5 pt-2 mt-2 border-t border-slate-200">
+              <input id="sa-tkt-reply-in" type="text" placeholder="Reply to restaurant..." class="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+              <button id="btn-sa-tkt-reply" type="button" class="px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-semibold">Send Reply</button>
+            </div>
+          `;
+          const sc = document.getElementById('sa-tkt-msg-scroll');
+          if (sc) sc.scrollTop = sc.scrollHeight;
+          restoreSupportDrafts(drafts);
+        }
       }
 
       const tmEl = document.getElementById('sa-team-list');
-      if (!state.saTeam.length) {
-        tmEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No Superadmin team members added yet.</p>';
-      } else {
-        tmEl.innerHTML = state.saTeam.map((tm, idx) => `
-          <div class="p-3 rounded-lg border border-slate-200 bg-white space-y-2 text-xs">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <p class="font-bold text-slate-900">${tm.name} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${tm.role}</span></p>
-                <p class="text-[10px] text-slate-500">+91 ${tm.mobile} • ${tm.status}</p>
+      if (tmEl) {
+        if (!state.saTeam.length) {
+          tmEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No Superadmin team members added yet.</p>';
+        } else {
+          tmEl.innerHTML = state.saTeam.map((tm, idx) => `
+            <div class="p-3 rounded-lg border border-slate-200 bg-white space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="font-bold text-slate-900">${escSup(tm.name)} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${escSup(tm.role)}</span></p>
+                  <p class="text-[10px] text-slate-500">+91 ${escSup(tm.mobile)} • ${escSup(tm.status)}</p>
+                </div>
+                <button data-tm-del="${idx}" class="sa-tm-del px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold">Remove</button>
               </div>
-              <button data-tm-del="${idx}" class="sa-tm-del px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-semibold">Remove</button>
+              <div class="flex flex-wrap gap-1">
+                ${Object.entries(SA_SERVICE_LABELS).map(([k, lbl]) => {
+                  const on = !!(tm.services && tm.services[k]);
+                  return `<button type="button" data-tm-idx="${idx}" data-tm-srv="${k}" class="sa-tm-srv-btn px-2 py-1 rounded text-[10px] font-semibold border ${on ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-600 border-slate-200'}">${lbl}: ${on ? 'ON' : 'OFF'}</button>`;
+                }).join('')}
+              </div>
             </div>
-            <div class="flex flex-wrap gap-1">
-              ${Object.entries(SA_SERVICE_LABELS).map(([k, lbl]) => {
-                const on = !!(tm.services && tm.services[k]);
-                return `<button type="button" data-tm-idx="${idx}" data-tm-srv="${k}" class="sa-tm-srv-btn px-2 py-1 rounded text-[10px] font-semibold border ${on ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-600 border-slate-200'}">${lbl}: ${on ? 'ON' : 'OFF'}</button>`;
-              }).join('')}
-            </div>
-          </div>
-        `).join('');
+          `).join('');
+        }
       }
     }
 
@@ -13740,7 +14091,7 @@
           const act = x.dataset.saTktFilter === state.saTicketFilter;
           x.className = `sa-tkt-filter px-2.5 py-1 rounded ${act ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`;
         });
-        renderSaSupportView();
+        renderSaSupportView(true);
       });
     });
 
@@ -13748,52 +14099,66 @@
       const r = e.target.closest('.sa-tkt-row');
       if (!r) return;
       state.selectedTicketId = r.dataset.saTkt;
-      renderSaSupportView();
+      renderSaSupportView(true);
     });
 
     document.getElementById('sa-ticket-chat')?.addEventListener('click', async (e) => {
-      const cur = state.supportTickets.find(t => t.id === state.selectedTicketId);
+      const cur = (state.supportTickets || []).find(t => t.id === state.selectedTicketId);
       if (!cur) return;
-      const tok = localStorage.getItem('fitlite_token') || '';
-      if (e.target.id === 'btn-sa-toggle-tkt-status') {
+      if (e.target.closest('#btn-sa-toggle-tkt-status')) {
         const nextStatus = cur.status === 'Closed' ? 'Open' : 'Closed';
-        if (tok && !window.__FITLITE_PREVIEW__) {
-          try {
-            const res = await fetch(`/api/superadmin/tickets/${encodeURIComponent(cur.id)}/status`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-              body: JSON.stringify({ status: nextStatus })
-            });
-            if (!res.ok) throw new Error('Status update failed');
-          } catch (err) { showToast(err.message || 'Failed to update status', 'error'); return; }
-        }
-        cur.status = nextStatus;
-        saveTempTestState();
-        renderSaSupportView(true);
-        showToast(`Ticket #${cur.id} ${cur.status}`, 'success');
-      } else if (e.target.id === 'btn-sa-tkt-reply') {
-        const inp = document.getElementById('sa-tkt-reply-in');
-        const txt = inp?.value.trim();
-        if (!txt) return;
-        if (tok && !window.__FITLITE_PREVIEW__) {
-          try {
-            const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/reply`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-              body: JSON.stringify({ text: txt })
-            });
-            const d = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(d.error || 'Failed to send reply');
-            if (d.ticket) Object.assign(cur, d.ticket);
-            else cur.messages.push({ sender: 'Superadmin', text: txt, time: nowTime() });
-          } catch (err) { showToast(err.message || 'Reply failed', 'error'); return; }
-        } else {
-          cur.messages.push({ sender: 'Superadmin', text: txt, time: nowTime() });
-        }
-        if (cur.status === 'Closed') cur.status = 'Open';
-        saveTempTestState();
-        renderSaSupportView(true);
-        showToast('Reply sent to restaurant (live + email)!', 'success');
+        await updateSupportTicketStatus(cur.id, nextStatus);
+      } else if (e.target.closest('#btn-sa-mark-inprog')) {
+        await updateSupportTicketStatus(cur.id, 'In Progress');
+      } else if (e.target.closest('#btn-sa-tkt-reply')) {
+        await sendSupportReply(cur.id, document.getElementById('sa-tkt-reply-in'));
+      }
+    });
+    document.getElementById('sa-ticket-chat')?.addEventListener('keydown', async (e) => {
+      if (e.key === 'Enter' && e.target.id === 'sa-tkt-reply-in' && !e.shiftKey) {
+        e.preventDefault();
+        if (state.selectedTicketId) await sendSupportReply(state.selectedTicketId, e.target);
+      }
+    });
+
+    // Support & Help (view-sa_help) Filter, Table Actions & Modal Wiring
+    document.getElementById('sah-search')?.addEventListener('input', () => renderSaHelpWireframe(true));
+    document.getElementById('sah-status')?.addEventListener('change', () => renderSaHelpWireframe(true));
+    document.getElementById('btn-sah-reset')?.addEventListener('click', () => {
+      if (document.getElementById('sah-search')) document.getElementById('sah-search').value = '';
+      if (document.getElementById('sah-status')) document.getElementById('sah-status').value = 'ALL';
+      renderSaHelpWireframe(true);
+    });
+    document.getElementById('sah-tickets-body')?.addEventListener('click', async (e) => {
+      const openBtn = e.target.closest('[data-sah-open]');
+      if (openBtn) {
+        openSahTicketModal(openBtn.dataset.sahOpen);
+        return;
+      }
+      const stBtn = e.target.closest('[data-sah-status]');
+      if (stBtn) {
+        await updateSupportTicketStatus(stBtn.dataset.sahStatus, stBtn.dataset.next || 'Closed');
+      }
+    });
+    document.getElementById('btn-sah-modal-close')?.addEventListener('click', closeSahTicketModal);
+    document.getElementById('sah-ticket-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'sah-ticket-modal') closeSahTicketModal();
+    });
+    document.getElementById('btn-sah-modal-inprog')?.addEventListener('click', async () => {
+      if (_activeSahModalTicketId) await updateSupportTicketStatus(_activeSahModalTicketId, 'In Progress');
+    });
+    document.getElementById('btn-sah-modal-toggle')?.addEventListener('click', async () => {
+      const cur = (state.supportTickets || []).find(t => t.id === _activeSahModalTicketId);
+      if (!cur) return;
+      await updateSupportTicketStatus(cur.id, cur.status === 'Closed' ? 'Open' : 'Closed');
+    });
+    document.getElementById('btn-sah-modal-reply')?.addEventListener('click', async () => {
+      if (_activeSahModalTicketId) await sendSupportReply(_activeSahModalTicketId, document.getElementById('sah-modal-reply-in'));
+    });
+    document.getElementById('sah-modal-reply-in')?.addEventListener('keydown', async (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (_activeSahModalTicketId) await sendSupportReply(_activeSahModalTicketId, e.target);
       }
     });
 
@@ -14803,7 +15168,14 @@
     });
 
     document.getElementById('btn-sah-goto-tickets')?.addEventListener('click', () => {
-      if (typeof switchSahTab === 'function') switchSahTab('tickets');
+      const list = state.supportTickets || [];
+      if (list.length) {
+        const firstOpen = list.find(t => t.status !== 'Closed') || list[0];
+        openSahTicketModal(firstOpen.id);
+      } else {
+        switchView('sa_support');
+        document.querySelector('[data-saur-tab="tickets"]')?.click();
+      }
     });
 
     document.getElementById('btn-sas-save-general')?.addEventListener('click', (e) => {
@@ -17857,6 +18229,13 @@
               if (state.authenticated) hydrateFromBackend();
             }
           }, 20000);
+          setInterval(() => {
+            if (document.visibilityState === 'visible' && state.authenticated && typeof syncSupportTicketsFromBackend === 'function') {
+              if (state.activeView === 'support' || state.activeView === 'sa_support' || state.activeView === 'sa_help') {
+                syncSupportTicketsFromBackend(false);
+              }
+            }
+          }, 5000);
         }
       } catch (e) {
         document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');

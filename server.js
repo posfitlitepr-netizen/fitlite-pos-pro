@@ -1813,6 +1813,8 @@ function getCombinedSupportTickets(db) {
   const pubItems = [...(db.supportSubmissions || []), ...(db.grievances || [])];
   pubItems.forEach((p) => {
     if (!base.some(t => t.id === p.refId)) {
+      const rawSt = String(p.status || 'Open');
+      const normSt = (rawSt === 'Closed' || rawSt === 'Resolved') ? 'Closed' : (rawSt === 'In Progress' ? 'In Progress' : 'Open');
       base.push({
         id: p.refId,
         restId: 'PUBLIC',
@@ -1822,17 +1824,22 @@ function getCombinedSupportTickets(db) {
         subject: p.subject || p.category || 'Support Request',
         category: p.category || 'General Enquiry',
         priority: 'Normal',
-        status: (p.status === 'Closed' || p.status === 'Resolved') ? 'Closed' : 'Open',
-        time: p.createdAt ? new Date(p.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Just now',
+        status: normSt,
+        time: p.createdAt ? new Date(p.createdAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : 'Just now',
         createdAt: p.createdAt || new Date().toISOString(),
+        updatedAt: p.updatedAt || p.createdAt || new Date().toISOString(),
         messages: [
-          { sender: 'Restaurant', text: p.message || '', time: p.createdAt ? new Date(p.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '' },
-          ...((p.timeline || []).map(tl => ({ sender: tl.actor || 'System', text: tl.note || tl.status, time: tl.time || '' })))
+          { sender: 'Restaurant', text: p.message || '', time: p.createdAt ? new Date(p.createdAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : '' },
+          ...((p.timeline || []).map(tl => ({
+            sender: tl.actor || 'System',
+            text: tl.note || tl.status,
+            time: tl.time ? new Date(tl.time).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : ''
+          })))
         ]
       });
     }
   });
-  return base.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  return base.sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
 }
 
 // Authenticated Restaurant <-> Superadmin Support Tickets
@@ -1841,11 +1848,13 @@ app.get('/api/support/tickets', authMiddleware, (req, res) => {
   if (req.user.role === 'Superadmin') {
     return res.json({ ok: true, tickets: getCombinedSupportTickets(db) });
   }
-  const restTickets = (db.supportTickets || []).filter(t => t.restId === req.user.restId);
+  const restTickets = (db.supportTickets || [])
+    .filter(t => t.restId === req.user.restId)
+    .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
   res.json({ ok: true, tickets: restTickets });
 });
 
-app.post('/api/support/tickets', authMiddleware, (req, res) => {
+app.post('/api/support/tickets', authMiddleware, async (req, res) => {
   const b = req.body || {};
   const subject = String(b.subject || '').trim();
   const message = String(b.message || b.msg || '').trim();
@@ -1856,7 +1865,7 @@ app.post('/api/support/tickets', authMiddleware, (req, res) => {
   db.supportTickets = db.supportTickets || [];
   const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
   const nowIso = new Date().toISOString();
-  const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
   const id = 'TKT-' + (1001 + db.supportTickets.length + Math.floor(Math.random() * 90));
   const ticket = {
     id,
@@ -1870,13 +1879,15 @@ app.post('/api/support/tickets', authMiddleware, (req, res) => {
     status: 'Open',
     time: timeStr,
     createdAt: nowIso,
+    updatedAt: nowIso,
     messages: [{ sender: 'Restaurant', text: message, time: timeStr }]
   };
   db.supportTickets.unshift(ticket);
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: nowIso, actor: ticket.restaurant, action: `Raised Support Ticket ${ticket.id}: ${ticket.subject}` });
   writeDb(db);
-  io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'created', ticket });
+  await flushPersistence();
+  io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'created', actorRole: req.user.role, ticket });
 
   const ownerEmail = ticket.email;
   if (ownerEmail && ownerEmail.includes('@')) {
@@ -1926,7 +1937,7 @@ app.post('/api/support/tickets', authMiddleware, (req, res) => {
   res.status(201).json({ ok: true, ticket });
 });
 
-app.post('/api/support/tickets/:id/reply', authMiddleware, (req, res) => {
+app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
   const txt = String(req.body?.text || req.body?.message || '').trim();
   if (!txt) return res.status(400).json({ ok: false, error: 'Reply message is required.' });
   const db = readDb();
@@ -1939,10 +1950,13 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, (req, res) => {
     if (!pub) return res.status(404).json({ ok: false, error: 'Support ticket not found.' });
     if (!isSa) return res.status(403).json({ ok: false, error: 'Forbidden' });
     pub.updatedAt = new Date().toISOString();
+    if (!pub.status || pub.status === 'Open' || pub.status === 'Closed' || pub.status === 'Resolved') pub.status = 'In Progress';
     if (!Array.isArray(pub.timeline)) pub.timeline = [];
     pub.timeline.push({ time: pub.updatedAt, actor: 'Superadmin', status: pub.status, note: txt });
     writeDb(db);
-    io.to('superadmin').emit('support_ticket_updated', { action: 'replied', ticketId: tid });
+    await flushPersistence();
+    const combinedTicket = getCombinedSupportTickets(db).find(x => x.id === tid) || null;
+    io.to('superadmin').emit('support_ticket_updated', { action: 'replied', actorRole: 'Superadmin', ticketId: tid, ticket: combinedTicket });
     if (pub.email && pub.email.includes('@')) {
       sendOfficialTemplateEmail(db, 'sup_team_reply', {
         to: pub.email,
@@ -1956,7 +1970,7 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, (req, res) => {
         }
       }).catch(() => {});
     }
-    return res.json({ ok: true, ticketId: tid });
+    return res.json({ ok: true, ticketId: tid, ticket: combinedTicket });
   }
   if (!isSa && ticket.restId !== req.user.restId) {
     return res.status(403).json({ ok: false, error: 'Cannot reply to another restaurant ticket.' });
@@ -1964,10 +1978,15 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, (req, res) => {
   const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
   ticket.messages = ticket.messages || [];
   ticket.messages.push({ sender: isSa ? 'Superadmin' : 'Restaurant', text: txt, time: timeStr });
-  if (isSa && ticket.status === 'Closed') ticket.status = 'Open';
+  if (isSa) {
+    if (ticket.status === 'Closed' || ticket.status === 'Open') ticket.status = 'In Progress';
+  } else if (ticket.status === 'Closed') {
+    ticket.status = 'Open';
+  }
   ticket.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'replied', ticket });
+  await flushPersistence();
+  io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'replied', actorRole: req.user.role, ticket });
 
   if (isSa && ticket.email && ticket.email.includes('@')) {
     sendOfficialTemplateEmail(db, 'sup_team_reply', {
@@ -1986,26 +2005,36 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, (req, res) => {
   res.json({ ok: true, ticket });
 });
 
-app.patch('/api/superadmin/tickets/:id/status', authMiddleware, requireSuperadmin, (req, res) => {
+async function handleTicketStatusChange(req, res) {
   const db = readDb();
   const tid = String(req.params.id || '').trim();
-  const nextStatus = req.body?.status === 'Closed' ? 'Closed' : 'Open';
+  const isSa = req.user.role === 'Superadmin';
+  const rawNext = String(req.body?.status || '').trim();
+  const allowedStatuses = isSa ? ['Open', 'In Progress', 'Closed'] : ['Open', 'Closed'];
+  const nextStatus = allowedStatuses.includes(rawNext) ? rawNext : 'Open';
   const ticket = (db.supportTickets || []).find(t => t.id === tid);
   if (!ticket) {
+    if (!isSa) return res.status(404).json({ ok: false, error: 'Ticket not found.' });
     const pub = (db.grievances || []).find(g => g.refId === tid) || (db.supportSubmissions || []).find(s => s.refId === tid);
     if (!pub) return res.status(404).json({ ok: false, error: 'Ticket not found.' });
-    pub.status = nextStatus === 'Closed' ? 'Resolved' : 'Open';
+    pub.status = nextStatus === 'Closed' ? 'Resolved' : nextStatus;
     pub.updatedAt = new Date().toISOString();
     writeDb(db);
-    io.to('superadmin').emit('support_ticket_updated', { action: 'status', ticketId: tid, status: nextStatus });
-    return res.json({ ok: true, status: nextStatus });
+    await flushPersistence();
+    const combinedTicket = getCombinedSupportTickets(db).find(x => x.id === tid) || null;
+    io.to('superadmin').emit('support_ticket_updated', { action: 'status', actorRole: 'Superadmin', ticketId: tid, status: nextStatus, ticket: combinedTicket });
+    return res.json({ ok: true, status: nextStatus, ticket: combinedTicket });
+  }
+  if (!isSa && ticket.restId !== req.user.restId) {
+    return res.status(403).json({ ok: false, error: 'Cannot update another restaurant ticket.' });
   }
   const prevStatus = ticket.status;
   ticket.status = nextStatus;
   ticket.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'status', ticket });
-  if (ticket.email && ticket.email.includes('@') && prevStatus !== nextStatus) {
+  await flushPersistence();
+  io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'status', actorRole: req.user.role, ticket });
+  if (ticket.email && ticket.email.includes('@') && prevStatus !== nextStatus && (nextStatus === 'Closed' || (prevStatus === 'Closed' && nextStatus === 'Open'))) {
     const tplId = nextStatus === 'Closed' ? 'sup_ticket_closed' : 'sup_ticket_reopened';
     sendOfficialTemplateEmail(db, tplId, {
       to: ticket.email,
@@ -2015,7 +2044,10 @@ app.patch('/api/superadmin/tickets/:id/status', authMiddleware, requireSuperadmi
     }).catch(() => {});
   }
   res.json({ ok: true, ticket });
-});
+}
+
+app.patch('/api/superadmin/tickets/:id/status', authMiddleware, requireSuperadmin, handleTicketStatusChange);
+app.patch('/api/support/tickets/:id/status', authMiddleware, handleTicketStatusChange);
 
 app.get('/api/public/grievance/:refId', (req, res) => {
   const db = readDb();
