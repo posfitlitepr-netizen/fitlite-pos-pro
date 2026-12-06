@@ -685,10 +685,8 @@
           <button type="button" onclick="openAuthGateFromWebsite('signup')" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Start Free Forever &rarr;</button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5">
-            <div class="text-xs font-extrabold text-orange-600 uppercase">Fine Dine &amp; Family</div>
-            <h3 class="text-sm font-bold text-slate-900">Seat-Wise &amp; Group Merge</h3>
-            <p class="text-xs text-slate-600 leading-relaxed">Split Seat 1–4 bills cleanly or merge groups in one tap with itemized GST receipts.</p>
+          <div tabindex="0" ontouchstart="this.classList.add('step-tapped')" ontouchend="setTimeout(()=>this.classList.remove('step-tapped'),180)" ontouchcancel="this.classList.remove('step-tapped')" class="step-touch-card rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm flex items-center justify-center">
+            <img src="/format-fine-dine.png" alt="Fine Dine &amp; Family — Seat-Wise &amp; Group Merge: Split Seat 1–4 bills cleanly or merge groups in one tap with itemized GST receipts." class="w-full h-auto block object-contain" />
           </div>
           <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-1.5">
             <div class="text-xs font-extrabold text-orange-600 uppercase">Cafés &amp; Bakeries</div>
