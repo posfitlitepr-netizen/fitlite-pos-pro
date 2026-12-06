@@ -63,6 +63,8 @@
     .mobile-shell {
       width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh;
       background: var(--bg-app);
+      contain: layout style;
+      touch-action: manipulation;
       display: flex; flex-direction: column; overflow: hidden; position: relative;
     }
     @media (min-width: 768px) {
@@ -984,6 +986,28 @@
     loadLocal();
     if (st.user) document.getElementById('staff-login-gate')?.classList.add('hidden');
     renderAll();
+
+    // Staff App Enter / Ctrl+Enter / Esc Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      const gate = document.getElementById('staff-login-gate');
+      const gateVisible = gate && !gate.classList.contains('hidden') && getComputedStyle(gate).display !== 'none';
+      if (e.key === 'Enter' && gateVisible && e.target?.tagName !== 'BUTTON') {
+        e.preventDefault();
+        if (e.target?.id === 'sl-ident' && !(document.getElementById('sl-mpin')?.value || '').trim()) {
+          document.getElementById('sl-mpin')?.focus();
+          return;
+        }
+        document.getElementById('btn-sl-login')?.click();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        document.getElementById('btn-submit-leave')?.click();
+        return;
+      }
+      if (e.key === 'Escape' && st.user && typeof navigateStaff === 'function') {
+        navigateStaff('home');
+      }
+    });
   </script>
 </body>
 </html>

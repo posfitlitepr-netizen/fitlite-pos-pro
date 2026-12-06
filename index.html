@@ -62,76 +62,67 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Clean Developer-Grade Enterprise POS Surfaces */
+    /* Clean Developer-Grade Enterprise POS Surfaces — GPU Composited 60fps */
     .liquid-glass {
       background: #FFFFFF;
       border: 1px solid #E5E7EB;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      contain: layout style;
     }
-    @keyframes sidebarGlow {
-      0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.35; }
-      50% { transform: translate3d(18px, -24px, 0) scale(1.15); opacity: 0.55; }
+    .view-section {
+      contain: layout style;
     }
-    @keyframes sidebarGlowAlt {
-      0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.3; }
-      50% { transform: translate3d(-16px, 20px, 0) scale(1.12); opacity: 0.5; }
-    }
-    .sidebar-orb-1 { animation: sidebarGlow 10s ease-in-out infinite; }
-    .sidebar-orb-2 { animation: sidebarGlowAlt 13s ease-in-out infinite; }
+    .sidebar-orb-1 { opacity: 0.35; pointer-events: none; }
+    .sidebar-orb-2 { opacity: 0.3; pointer-events: none; }
     .liquid-glass-dark {
-      background: linear-gradient(180deg, rgba(17, 17, 21, 0.96) 0%, rgba(24, 24, 30, 0.94) 100%);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: linear-gradient(180deg, rgba(17, 17, 21, 0.98) 0%, rgba(24, 24, 30, 0.96) 100%);
       border-right: 1px solid rgba(255, 255, 255, 0.08);
     }
     .liquid-tile {
       background: #FFFFFF;
       border: 1px solid #E5E7EB;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, box-shadow 0.16s ease, background-color 0.14s ease;
     }
     .liquid-tile:hover {
       border-color: #9CA3AF;
       background: #F9FAFB;
-    }
-    .spring-btn { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
-    .spring-btn { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
-    .spring-btn:active, .liquid-tile:active {
-      transform: scale(0.97);
-    }
-    .liquid-tile {
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease, box-shadow 0.22s ease, background-color 0.15s ease;
-    }
-    .liquid-tile:hover {
-      transform: translateY(-2px);
+      transform: translate3d(0, -1px, 0);
       box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.08);
     }
+    .spring-btn { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease; }
+    .spring-btn:active, .liquid-tile:active {
+      transform: scale(0.98);
+    }
     @keyframes viewFadeUp {
-      0% { opacity: 0; transform: translateY(8px) scale(0.992); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
+      0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     .view-animate {
-      animation: viewFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: viewFadeUp 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes logoFloat {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-5px); }
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -4px, 0); }
     }
     .splash-logo-float {
       animation: logoFloat 2s ease-in-out infinite;
     }
     @keyframes goldenPulse {
-      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
-      50% { transform: scale(1.06); box-shadow: 0 0 24px 4px rgba(245, 158, 11, 0.45); }
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
     }
     .golden-lock-pulse { animation: goldenPulse 2.2s ease-in-out infinite; }
     .glass-upgrade-card {
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(251, 191, 36, 0.55);
-      box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.95);
+      box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.22), inset 0 1px 1px rgba(255, 255, 255, 0.95);
     }
-    .locked-blur-layer { filter: blur(14px); pointer-events: none; user-select: none; }
+    .locked-blur-layer { filter: blur(10px); pointer-events: none; user-select: none; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
 
     /* === ADAPTIVE NATIVE-APP FEEL (Web / Android / iPhone / Tablet) === */
     html, body {
@@ -415,27 +406,33 @@
     @media (max-width: 640px) { html { font-size: 13.5px; } }
 
   
-    /* === SMOOTH SLIDE & ZOOM ANIMATIONS === */
+    /* === SMOOTH 60FPS SLIDE & ZOOM ANIMATIONS === */
     html { scroll-behavior: smooth; }
+    #app-shell, #app-shell *, #app-shell main { scroll-behavior: auto; }
+    #site-page-home > section {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 560px;
+    }
     @keyframes fitHeroSlideUp {
-      from { opacity: 0; transform: translateY(22px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; transform: translate3d(0, 18px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     @keyframes fitHeroZoomIn {
-      from { opacity: 0; transform: scale(0.95) translateY(14px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
+      from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.97); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
-    .anim-hero-text { animation: fitHeroSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .anim-hero-card { animation: fitHeroZoomIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both; }
+    .anim-hero-text { animation: fitHeroSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-hero-card { animation: fitHeroZoomIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s both; }
     .reveal-el {
       opacity: 0;
-      transform: translateY(22px) scale(0.98);
-      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate3d(0, 18px, 0) scale(0.985);
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: opacity, transform;
     }
     .reveal-el.is-visible {
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translate3d(0, 0, 0) scale(1);
+      will-change: auto;
     }
     .hover-lift {
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
@@ -6688,6 +6685,37 @@
       return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" class="w-full h-full bg-white" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#ffffff"/>${rects}</svg>`;
     }
 
+    // Fast 60fps Lucide Icon Optimizer: skips empty scans and batches rapid updates via rAF
+    (function setupFastLucide() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function' && !window.lucide.__fitliteFast) {
+        const origCreate = window.lucide.createIcons.bind(window.lucide);
+        window.lucide.createIcons = function(opts) {
+          if (!opts && !document.querySelector('i[data-lucide]')) return;
+          return origCreate(opts);
+        };
+        window.lucide.__fitliteFast = true;
+      }
+    })();
+
+    let _iconRafId = 0;
+    function scheduleLucideRefresh() {
+      if (!window.lucide || _iconRafId) return;
+      _iconRafId = requestAnimationFrame(() => {
+        _iconRafId = 0;
+        if (window.lucide && document.querySelector('i[data-lucide]')) {
+          try { window.lucide.createIcons(); } catch {}
+        }
+      });
+    }
+
+    function safeRenderCall(fn) {
+      try {
+        if (typeof fn === 'function') fn();
+      } catch (err) {
+        console.warn('[FitLite UI Guard]', err);
+      }
+    }
+
     const VIEW_TITLES = {
       superadmin: 'FitLite.Pos — Company Dashboard & Support',
       sa_restaurants: 'Superadmin — Add Restaurant & KYC',
@@ -6700,7 +6728,9 @@
       sa_company_team: 'Superadmin — Company Team Management',
       sa_storage: 'Superadmin — Cloud & Storage Usage',
       sa_maintenance: 'Superadmin — Maintenance Management',
-      sa_features: 'Superadmin — Platform Settings',
+      sa_email_marketing: 'Superadmin — Email Marketing & Offers',
+      sa_versions: 'Superadmin — Versions & Releases',
+      sa_legal: 'Superadmin — Legal & Policies',
       support: 'Help & Support Center',
       versions: 'Versions & Software Updates',
       sa_rest_detail: 'Superadmin — Full Restaurant Profile & Custom Plan',
@@ -6752,10 +6782,10 @@
       if (typeof saveTempTestState === 'function') saveTempTestState(true);
       document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
       const activeEl = document.getElementById(`view-${view}`);
+      if (!activeEl) return;
       activeEl.classList.remove('hidden');
       activeEl.classList.remove('view-animate');
-      void activeEl.offsetWidth;
-      activeEl.classList.add('view-animate');
+      requestAnimationFrame(() => activeEl.classList.add('view-animate'));
       document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.className = btn.dataset.view === view
@@ -8314,51 +8344,53 @@
           brandLogoEl.innerHTML = `<img src="${state.profile.logoDataUrl}" alt="Logo" class="w-full h-full object-contain" />`;
         } else {
           brandLogoEl.className = 'w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-base overflow-hidden shrink-0';
-          brandLogoEl.innerHTML = '<i data-lucide="utensils-crossed" class="w-4 h-4 text-amber-400"></i>'; if (window.lucide) lucide.createIcons();
+          brandLogoEl.innerHTML = '<i data-lucide="utensils-crossed" class="w-4 h-4 text-amber-400"></i>';
         }
         brandNameEl.innerHTML = 'FitLite.<span class="text-amber-500">Pos</span>';
         if (brandSubEl) brandSubEl.textContent = 'Restaurant OS';
       }
-      const initials = state.user.role.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-      document.getElementById('sidebar-user-avatar').childNodes[0].nodeValue = initials;
-      document.getElementById('sidebar-user-role').textContent = state.user.role;
-      document.getElementById('sidebar-user-mobile').textContent = `+91 ${state.user.mobile}`;
-      applySidebarPermissions();
-      if (state.activeView === 'superadmin') { renderSuperadminView(); if (typeof renderSaRecentOutletsAndDonut === "function") renderSaRecentOutletsAndDonut(); }
-      if (state.activeView === 'online_orders') renderOnlineOrdersView();
-      if (state.activeView === 'menu') renderMenuManagerView();
-      if (state.activeView === 'online_store') renderOnlineStoreView();
-      renderTopbarNotifs();
-      if (typeof renderMaintenanceBanner === "function") renderMaintenanceBanner();
-      if (typeof updateSidebarPlanCard === "function") updateSidebarPlanCard();
-      if (state.activeView === 'sa_restaurants') renderSaRestaurantsView();
-      if (state.activeView === 'sa_rest_detail') renderSaDetailView();
-      if (state.activeView === 'sa_features') renderSaFeaturesView();
-      if (state.activeView === 'sa_plans') renderSaPlansView();
-      if (state.activeView === 'sa_logs') { renderSaReportsWireframe(); renderSaLogsView(); }
-      if (state.activeView === 'support') renderSupportView();
-      if (state.activeView === 'sa_support') { renderSaRolesMatrix(); renderSaSupportView(); }
-      if (state.activeView === 'sa_restaurants') renderSaOutletsWireframe();
-      if (state.activeView === 'sa_plans') renderSaPlansWireframe();
-      if (state.activeView === 'sa_transactions') renderSaTransactionsWireframe();
-      if (state.activeView === 'sa_help') renderSaHelpWireframe();
-      if (state.activeView === 'sa_company_team') renderSaCompanyTeamView();
-      if (state.activeView === 'sa_email_marketing') renderSaEmailMarketingView();
-      if (state.activeView === 'sa_versions') { if (typeof loadVersionsView === 'function') loadVersionsView(); renderSaVersionControls(); renderSaVersionRolloutManager(); }
-      if (state.activeView === 'counter') renderCounterView();
-      if (state.activeView === 'customer') renderQrManagerView();
-      if (state.activeView === 'versions') loadVersionsView();
-      if (state.activeView === 'sa_storage') renderSaStorageView();
-      if (state.activeView === 'sa_maintenance') renderMaintenanceView();
-      if (state.activeView === 'whatsapp') renderLogsView();
-      if (state.activeView === 'history') renderHistoryView();
-      if (state.activeView === 'staff') renderStaffView();
-      if (state.activeView === 'plans') renderPlansView();
-      if (state.activeView === 'auth') {
-        renderLinkedDevices();
-        if (typeof renderRestaurantProfilePanel === 'function') renderRestaurantProfilePanel();
+      const avatarEl = document.getElementById('sidebar-user-avatar');
+      const initials = (state.user?.role || 'User').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      if (avatarEl && avatarEl.childNodes[0]) avatarEl.childNodes[0].nodeValue = initials;
+      const roleEl = document.getElementById('sidebar-user-role');
+      if (roleEl) roleEl.textContent = state.user?.role || 'User';
+      const mobEl = document.getElementById('sidebar-user-mobile');
+      if (mobEl) mobEl.textContent = state.user?.mobile ? `+91 ${state.user.mobile}` : (state.user?.email || '');
+      safeRenderCall(applySidebarPermissions);
+      const av = state.activeView;
+      if (av === 'superadmin') { safeRenderCall(() => renderSuperadminView()); safeRenderCall(() => renderSaRecentOutletsAndDonut()); }
+      else if (av === 'online_orders') safeRenderCall(() => renderOnlineOrdersView());
+      else if (av === 'menu') safeRenderCall(() => renderMenuManagerView());
+      else if (av === 'online_store') safeRenderCall(() => renderOnlineStoreView());
+      else if (av === 'sa_restaurants') { safeRenderCall(() => renderSaRestaurantsView()); safeRenderCall(() => renderSaOutletsWireframe()); }
+      else if (av === 'sa_rest_detail') safeRenderCall(() => renderSaDetailView());
+      else if (av === 'sa_features') safeRenderCall(() => renderSaFeaturesView());
+      else if (av === 'sa_plans') { safeRenderCall(() => renderSaPlansView()); safeRenderCall(() => renderSaPlansWireframe()); }
+      else if (av === 'sa_logs') { safeRenderCall(() => renderSaReportsWireframe()); safeRenderCall(() => renderSaLogsView()); }
+      else if (av === 'support') safeRenderCall(() => renderSupportView());
+      else if (av === 'sa_support') { safeRenderCall(() => renderSaRolesMatrix()); safeRenderCall(() => renderSaSupportView()); }
+      else if (av === 'sa_transactions') safeRenderCall(() => renderSaTransactionsWireframe());
+      else if (av === 'sa_help') safeRenderCall(() => renderSaHelpWireframe());
+      else if (av === 'sa_company_team') safeRenderCall(() => renderSaCompanyTeamView());
+      else if (av === 'sa_email_marketing') safeRenderCall(() => renderSaEmailMarketingView());
+      else if (av === 'sa_versions') { safeRenderCall(() => loadVersionsView()); safeRenderCall(() => renderSaVersionControls()); safeRenderCall(() => renderSaVersionRolloutManager()); }
+      else if (av === 'counter') safeRenderCall(() => renderCounterView());
+      else if (av === 'customer') safeRenderCall(() => renderQrManagerView());
+      else if (av === 'versions') safeRenderCall(() => loadVersionsView());
+      else if (av === 'sa_storage') safeRenderCall(() => renderSaStorageView());
+      else if (av === 'sa_maintenance') safeRenderCall(() => renderMaintenanceView());
+      else if (av === 'whatsapp') safeRenderCall(() => renderLogsView());
+      else if (av === 'history') safeRenderCall(() => renderHistoryView());
+      else if (av === 'staff') safeRenderCall(() => renderStaffView());
+      else if (av === 'plans') safeRenderCall(() => renderPlansView());
+      else if (av === 'auth') {
+        safeRenderCall(() => renderLinkedDevices());
+        safeRenderCall(() => renderRestaurantProfilePanel());
       }
-      if (window.lucide) lucide.createIcons();
+      safeRenderCall(() => renderTopbarNotifs());
+      safeRenderCall(() => renderMaintenanceBanner());
+      safeRenderCall(() => updateSidebarPlanCard());
+      scheduleLucideRefresh();
     }
 
     // --- EVENT LISTENERS ---
@@ -19020,6 +19052,312 @@
       document.getElementById('btn-fbs-maint-continue')?.addEventListener('click', () => runBootSequence(true));
 
       runBootSequence(false);
+    })();
+
+    // === GLOBAL KEYBOARD ENGINE (Enter-to-Submit, Ctrl+K/S/P/Enter, Esc, Alt+1..6, Accessibility) ===
+    (function initFitLiteKeyboard() {
+      function isElVisible(el) {
+        if (!el) return false;
+        if (el.classList.contains('hidden')) return false;
+        const cs = getComputedStyle(el);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && (el.offsetParent !== null || cs.position === 'fixed');
+      }
+
+      function closeModalEl(id, closeBtnId) {
+        const el = document.getElementById(id);
+        if (!el || el.classList.contains('hidden') || getComputedStyle(el).display === 'none') return false;
+        if (closeBtnId && document.getElementById(closeBtnId)) {
+          document.getElementById(closeBtnId).click();
+          return true;
+        }
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+        if (el.style.display === 'flex' || el.style.display === 'block') el.style.display = 'none';
+        return true;
+      }
+
+      function handleCloseTopOverlay() {
+        const order = [
+          ['bill-qr-zoom-modal', ''],
+          ['sah-ticket-modal', 'btn-sah-modal-close'],
+          ['sa-record-pay-modal', 'btn-sarp-close'],
+          ['sa-manage-modal', 'btn-close-sa-manage'],
+          ['upgrade-lock-modal', 'btn-upg-close'],
+          ['manual-pay-modal', 'btn-mp-close'],
+          ['cf-auth-modal', 'btn-cf-auth-close'],
+          ['cf-checkout-modal', 'btn-cf-checkout-close'],
+          ['bill-detail-modal', 'btn-close-bill-detail'],
+          ['waitlist-modal', 'btn-close-waitlist'],
+          ['qr-print-modal', 'btn-close-qr-print'],
+          ['scan-sim-modal', 'btn-close-sim'],
+          ['sas-reset-modal', 'btn-sas-reset-cancel'],
+          ['sa-add-outlet-drawer', ''],
+          ['sm-add-drawer', ''],
+          ['topbar-notif-panel', '']
+        ];
+        for (const [mid, bid] of order) {
+          if (closeModalEl(mid, bid)) return true;
+        }
+        const authGate = document.getElementById('auth-gate');
+        if (authGate && !authGate.classList.contains('hidden') && !state?.authenticated) {
+          const site = document.getElementById('public-website');
+          if (site && !window.__FITLITE_POS_ONLY__) {
+            document.getElementById('btn-close-auth-gate')?.click();
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function handleAuthOrModalEnter(target, isCtrlEnter) {
+        const tag = target?.tagName || '';
+        const isTextarea = tag === 'TEXTAREA';
+        if (isTextarea && !isCtrlEnter) return false;
+        if (tag === 'BUTTON' || tag === 'A') return false;
+
+        // 1. Superadmin Login & Forgot Gate
+        const saGate = document.getElementById('superadmin-gate');
+        if (isElVisible(saGate)) {
+          const saForgot = document.getElementById('sa-forgot-box');
+          if (saForgot && !saForgot.classList.contains('hidden')) {
+            if (target.id === 'sa-forgot-email' && !(document.getElementById('sa-forgot-otp')?.value || '').trim()) {
+              document.getElementById('btn-sa-send-otp')?.click();
+            } else {
+              document.getElementById('btn-sa-reset-pass')?.click();
+            }
+            return true;
+          }
+          if (target.id === 'sa-login-email' && !(document.getElementById('sa-login-password')?.value || '').trim()) {
+            document.getElementById('sa-login-password')?.focus();
+            return true;
+          }
+          document.getElementById('btn-sa-gate-login')?.click();
+          return true;
+        }
+
+        // 2. Restaurant Auth Gate (Login / Force Password / Forgot Password / 3-Step Signup)
+        const authGate = document.getElementById('auth-gate');
+        if (isElVisible(authGate)) {
+          const fpBox = document.getElementById('gate-force-pass-box');
+          if (fpBox && !fpBox.classList.contains('hidden')) {
+            if (target.id === 'gate-fp-new' && !(document.getElementById('gate-fp-confirm')?.value || '').trim()) {
+              document.getElementById('gate-fp-confirm')?.focus();
+            } else {
+              document.getElementById('btn-gate-fp-save')?.click();
+            }
+            return true;
+          }
+          const fgBox = document.getElementById('gate-forgot-box');
+          if (fgBox && !fgBox.classList.contains('hidden')) {
+            if (target.id === 'gate-forgot-email' && !(document.getElementById('gate-forgot-otp')?.value || '').trim()) {
+              document.getElementById('btn-gate-send-otp')?.click();
+            } else {
+              document.getElementById('btn-gate-reset-pass')?.click();
+            }
+            return true;
+          }
+          const sgBox = document.getElementById('gate-signup-box');
+          if (sgBox && !sgBox.classList.contains('hidden')) {
+            const s1 = document.getElementById('gs-step-1');
+            const s2 = document.getElementById('gs-step-2');
+            if (s1 && !s1.classList.contains('hidden')) {
+              if (target.id === 'gate-signup-email' && !(document.getElementById('gate-signup-otp')?.value || '').trim()) {
+                document.getElementById('btn-gs-send-otp')?.click();
+              } else if (target.id === 'gate-signup-otp') {
+                document.getElementById('btn-gs-verify-otp')?.click();
+              } else {
+                document.getElementById('btn-gs-next-1')?.click();
+              }
+            } else if (s2 && !s2.classList.contains('hidden')) {
+              document.getElementById('btn-gs-next-2')?.click();
+            } else {
+              document.getElementById('btn-gate-signup')?.click();
+            }
+            return true;
+          }
+          const lgBox = document.getElementById('gate-login-box');
+          if (!lgBox || !lgBox.classList.contains('hidden')) {
+            if (target.id === 'gate-login-email' && !(document.getElementById('gate-login-password')?.value || '').trim()) {
+              document.getElementById('gate-login-password')?.focus();
+              return true;
+            }
+            document.getElementById('btn-gate-login')?.click();
+            return true;
+          }
+        }
+
+        // 3. Storefront Customer Login/Signup Modal
+        const cfAuth = document.getElementById('cf-auth-modal');
+        if (cfAuth && !cfAuth.classList.contains('hidden')) {
+          document.getElementById('btn-cf-auth-submit')?.click();
+          return true;
+        }
+
+        // 4. Open App / Superadmin Modals
+        const sahMod = document.getElementById('sah-ticket-modal');
+        if (sahMod && !sahMod.classList.contains('hidden')) {
+          document.getElementById('btn-sah-modal-reply')?.click();
+          return true;
+        }
+        const sarpMod = document.getElementById('sa-record-pay-modal');
+        if (sarpMod && !sarpMod.classList.contains('hidden')) {
+          document.getElementById('btn-sarp-submit')?.click();
+          return true;
+        }
+        const saMan = document.getElementById('sa-manage-modal');
+        if (saMan && !saMan.classList.contains('hidden') && getComputedStyle(saMan).display !== 'none') {
+          document.getElementById('btn-save-sa-manage')?.click();
+          return true;
+        }
+        const wlMod = document.getElementById('waitlist-modal');
+        if (wlMod && !wlMod.classList.contains('hidden')) {
+          document.getElementById('btn-add-waitlist')?.click();
+          return true;
+        }
+        const mpMod = document.getElementById('manual-pay-modal');
+        if (mpMod && !mpMod.classList.contains('hidden') && target?.id === 'mp-utr-input') {
+          document.getElementById('btn-mp-submit')?.click();
+          return true;
+        }
+
+        // 5. Focused Form Inputs inside Views
+        if (target?.id === 'seat-guest-input') {
+          document.getElementById('btn-book-seat')?.click();
+          return true;
+        }
+        if (isCtrlEnter && (target?.id === 'sup-tkt-subject' || target?.id === 'sup-tkt-msg')) {
+          document.getElementById('btn-sup-submit-tkt')?.click();
+          return true;
+        }
+        return false;
+      }
+
+      function focusActiveSearchBar() {
+        const candidates = state?.activeView === 'sa_restaurants'
+          ? ['sa-rest-search', 'sa-global-search']
+          : state?.activeView === 'sa_transactions'
+            ? ['sat-filter-q']
+            : state?.activeView === 'sa_help'
+              ? ['sah-search']
+              : state?.activeView === 'sa_plans'
+                ? ['sap-sub-search']
+                : state?.activeView === 'counter'
+                  ? ['counter-menu-search', 'seat-guest-input']
+                  : state?.activeView === 'history'
+                    ? ['hist-search']
+                    : state?.activeView === 'menu'
+                      ? ['menu-search']
+                      : ['sa-global-search', 'counter-menu-search', 'cf-search'];
+        for (const id of candidates) {
+          const el = document.getElementById(id);
+          if (el && el.offsetParent !== null) {
+            el.focus();
+            if (typeof el.select === 'function') el.select();
+            return true;
+          }
+        }
+        return false;
+      }
+
+      document.addEventListener('keydown', (e) => {
+        const t = e.target;
+        const isMod = e.ctrlKey || e.metaKey;
+        const keyLower = String(e.key || '').toLowerCase();
+        const isTyping = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+
+        // Escape always closes topmost modal / popup
+        if (e.key === 'Escape') {
+          if (handleCloseTopOverlay()) {
+            e.preventDefault();
+          }
+          return;
+        }
+
+        // Ctrl+K or '/' (when not typing) focuses active search bar
+        if ((isMod && keyLower === 'k') || (!isMod && !e.altKey && e.key === '/' && !isTyping)) {
+          if (focusActiveSearchBar()) {
+            e.preventDefault();
+          }
+          return;
+        }
+
+        // Ctrl+/ shows shortcut quick guide toast
+        if (isMod && e.key === '/') {
+          e.preventDefault();
+          if (typeof showToast === 'function') {
+            showToast('Shortcuts: Enter Submit · Esc Close · Ctrl+K Search · Ctrl+S Save · Ctrl+P Print Bill · Alt+1..6 Views', 'info');
+          }
+          return;
+        }
+
+        // Ctrl+S triggers Save on active modal or active settings/profile/store form
+        if (isMod && keyLower === 's') {
+          const saMan = document.getElementById('sa-manage-modal');
+          const sarpMod = document.getElementById('sa-record-pay-modal');
+          if (saMan && !saMan.classList.contains('hidden') && getComputedStyle(saMan).display !== 'none') {
+            e.preventDefault();
+            document.getElementById('btn-save-sa-manage')?.click();
+            return;
+          }
+          if (sarpMod && !sarpMod.classList.contains('hidden')) {
+            e.preventDefault();
+            document.getElementById('btn-sarp-submit')?.click();
+            return;
+          }
+          if (state?.authenticated) {
+            const viewSaveBtn = state.activeView === 'online_store'
+              ? 'btn-sb-save'
+              : state.activeView === 'auth'
+                ? 'btn-save-profile'
+                : state.activeView === 'sa_features'
+                  ? 'btn-sas-save-general'
+                  : state.activeView === 'sa_plans'
+                    ? 'btn-sa-save-comp-upi'
+                    : '';
+            if (viewSaveBtn && document.getElementById(viewSaveBtn)) {
+              e.preventDefault();
+              document.getElementById(viewSaveBtn).click();
+              return;
+            }
+          }
+        }
+
+        // Ctrl+P triggers POS bill print if on Counter POS with an active bill (else keeps native print!)
+        if (isMod && keyLower === 'p' && state?.authenticated && state.activeView === 'counter') {
+          const prBtn = document.getElementById('btn-counter-print-bill');
+          if (prBtn && !prBtn.disabled) {
+            e.preventDefault();
+            prBtn.click();
+            return;
+          }
+        }
+
+        // Alt+1..6 quick switches sidebar tabs cleanly
+        if (e.altKey && !isMod && /^[1-6]$/.test(e.key) && state?.authenticated) {
+          const idx = Number(e.key) - 1;
+          const isSa = state.user?.role === 'Superadmin' && !state.saInspecting;
+          const map = isSa
+            ? ['superadmin', 'sa_restaurants', 'sa_plans', 'sa_transactions', 'sa_help', 'sa_logs']
+            : ['counter', 'online_orders', 'menu', 'history', 'plans', 'support'];
+          if (map[idx] && typeof switchView === 'function') {
+            e.preventDefault();
+            switchView(map[idx]);
+          }
+          return;
+        }
+
+        // Enter (and Ctrl+Enter) submits login/signup/forgot/modal forms
+        if (e.key === 'Enter' && !e.shiftKey) {
+          if (handleAuthOrModalEnter(t, isMod)) {
+            e.preventDefault();
+            return;
+          }
+          if (!isTyping && t?.classList?.contains('counter-tbl-btn')) {
+            e.preventDefault();
+            t.click();
+          }
+        }
+      });
     })();
   </script>
 </body>
