@@ -3319,7 +3319,7 @@
               <div>
                 <span class="inline-block text-[10px] font-semibold bg-purple-50 text-purple-700 px-2 py-0.5 rounded mb-1">Online Food Booking &amp; Takeaway</span>
                 <p class="text-sm font-bold text-slate-900">Direct Restaurant Ordering Portal</p>
-                <p id="online-qr-url-label" class="text-xs font-mono-bill text-slate-500">https://pos.getfood.store/store</p>
+                <p id="online-qr-url-label" class="text-xs font-mono-bill text-slate-500">https://store.getfood.store</p>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -4217,7 +4217,7 @@
                   <span id="sb-plan-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ACTIVE</span>
                   <span id="sb-autosave-pill" class="text-[10px] font-semibold text-emerald-700 hidden">✓ Autosaved</span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5">Publish your live food ordering storefront on <span class="font-mono-bill font-semibold text-slate-700">pos.getfood.store/store/&lt;slug&gt;</span></p>
+                <p class="text-xs text-slate-500 mt-0.5">Publish your restaurant food ordering store on <span class="font-mono-bill font-semibold text-slate-700">*.getfood.store</span></p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button id="btn-sb-copy-url" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Copy Store URL</button>
@@ -4227,12 +4227,12 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div>
-                <label class="block font-semibold text-slate-700 mb-1">Store URL Slug</label>
+                <label class="block font-semibold text-slate-700 mb-1">Subdomain Slug</label>
                 <div class="flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
-                  <span class="px-2 py-2 bg-slate-100 text-[10px] font-mono-bill text-slate-500 border-r border-slate-200 shrink-0">/store/</span>
                   <input id="sb-slug" type="text" placeholder="royalhotel" class="sb-auto w-full px-2.5 py-2 text-xs font-mono-bill focus:outline-none" />
+                  <span class="px-2 py-2 bg-slate-100 text-[10px] font-mono-bill text-slate-500 border-l border-slate-200 shrink-0">.getfood.store</span>
                 </div>
-                <p id="sb-live-url-hint" class="text-[10px] font-mono-bill text-emerald-700 mt-1 truncate">https://pos.getfood.store/store/...</p>
+                <p id="sb-live-url-hint" class="text-[10px] font-mono-bill text-emerald-700 mt-1 truncate">https://royalhotel.getfood.store</p>
               </div>
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">Store Display Name</label>
@@ -6828,7 +6828,7 @@
     function renderQrManagerView() {
       applyViewFeatureLock('view-customer', 'staticTableQr', true);
       const slug = getRestaurantPublicSlug();
-      const onlineUrl = `https://pos.getfood.store/store/${slug}`;
+      const onlineUrl = `https://${slug}.getfood.store`;
       const onlineEl = document.getElementById('online-qr-svg');
       if (onlineEl) onlineEl.innerHTML = generateQrSvg(onlineUrl);
       const onlineLbl = document.getElementById('online-qr-url-label');
@@ -8648,7 +8648,7 @@
       showToast('Printing all Table QRs...', 'success');
     });
     document.getElementById('btn-copy-online')?.addEventListener('click', () => {
-      const url = `https://pos.getfood.store/store/${getRestaurantPublicSlug()}`;
+      const url = `https://${getRestaurantPublicSlug()}.getfood.store`;
       try { navigator.clipboard?.writeText(url)?.catch?.(() => {}); } catch (e) {}
       showToast(`Copied: ${url}`, 'success');
     });
@@ -14435,7 +14435,7 @@
         activeStoreSlug = data.slug || activeStoreSlug;
         if (state.profile) state.profile.slug = activeStoreSlug;
         const hint = document.getElementById('sb-live-url-hint');
-        if (hint && activeStoreSlug) hint.textContent = `https://pos.getfood.store/store/${activeStoreSlug}`;
+        if (hint && activeStoreSlug) hint.textContent = `https://${activeStoreSlug}.getfood.store`;
       } catch (e) {}
     }
 
@@ -14508,7 +14508,7 @@
         activeStoreSlug = data.slug;
         if (state.profile) state.profile.slug = data.slug;
         const hint = document.getElementById('sb-live-url-hint');
-        if (hint) hint.textContent = data.storeUrl || `https://pos.getfood.store/store/${data.slug}`;
+        if (hint) hint.textContent = data.storeUrl || `https://${data.slug}.getfood.store`;
         if (msgEl) msgEl.textContent = (isAuto ? 'Autosaved: ' : 'Saved: ') + data.storeUrl;
         if (autoPill) { autoPill.classList.remove('hidden'); setTimeout(() => autoPill.classList.add('hidden'), 2200); }
         if (!isAuto && typeof showToast === 'function') showToast('Online Store settings saved!', 'success');
@@ -14560,7 +14560,7 @@
 
     document.getElementById('btn-sb-copy-url')?.addEventListener('click', () => {
       const slug = (document.getElementById('sb-slug')?.value || getRestaurantPublicSlug()).trim().toLowerCase();
-      const url = 'https://pos.getfood.store/store/' + slug;
+      const url = 'https://' + slug + '.getfood.store';
       try { navigator.clipboard?.writeText(url)?.catch?.(() => {}); } catch (e) {}
       if (typeof showToast === 'function') showToast('Copied: ' + url, 'success');
     });

@@ -2235,7 +2235,7 @@ function extractSubdomainSlug(req) {
 
 function buildPublicStoreUrl(slug) {
   const clean = normalizeSlug(slug);
-  return clean ? `https://pos.getfood.store/store/${clean}` : 'https://pos.getfood.store';
+  return clean ? `https://${clean}.getfood.store` : 'https://pos.getfood.store';
 }
 
 function resolveStoreTenant(req, db) {
