@@ -9493,6 +9493,7 @@
     let _lastRestMutationAt = 0;
     let _localMutationSeq = 0;
     let _restSyncConflictRetries = 0;
+    let _backendHydratedOnce = false;
 
     function mergeRemoteConflictPreserveLocal(remoteRest) {
       if (!remoteRest || typeof remoteRest !== 'object') return;
@@ -9544,6 +9545,9 @@
       clearTimeout(_restSyncTimer);
       _restSyncTimer = setTimeout(async () => {
         _restSyncTimer = null;
+        if (!_backendHydratedOnce && !state.lastSyncedUpdatedAt && typeof hydrateFromBackend === 'function') {
+          await hydrateFromBackend(false).catch(() => {});
+        }
         if (_restSyncInFlight) { _restSyncQueued = true; return; }
         _restSyncInFlight = true;
         _restSyncQueued = false;
@@ -9637,6 +9641,8 @@
           customLimits: state.customLimits || {},
           globalFeatures: state.globalFeatures || null,
           leaveRequests: state.leaveRequests || [],
+          syncVersion: state.syncVersion || 1,
+          lastSyncedUpdatedAt: state.lastSyncedUpdatedAt || null,
           savedAt: Date.now()
         };
         if (state.authenticated && state.user) {
@@ -9691,6 +9697,8 @@
         if (d.customLimits && typeof d.customLimits === 'object') state.customLimits = d.customLimits;
         if (d.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, d.globalFeatures);
         if (Array.isArray(d.leaveRequests) && d.leaveRequests.length) state.leaveRequests = d.leaveRequests;
+        if (d.syncVersion && Number.isFinite(Number(d.syncVersion))) state.syncVersion = Number(d.syncVersion);
+        if (d.lastSyncedUpdatedAt) state.lastSyncedUpdatedAt = d.lastSyncedUpdatedAt;
       } catch (e) {}
     }
 
@@ -10768,6 +10776,7 @@
             return true;
           }
           const rest = data.restaurant;
+          _backendHydratedOnce = true;
           const remoteVer = Number(data.syncVersion || rest.syncVersion || 1);
           state.syncVersion = remoteVer;
           if (rest.updatedAt) state.lastSyncedUpdatedAt = rest.updatedAt;
@@ -12176,7 +12185,7 @@
             const d = await r.json();
             if (Array.isArray(d.tickets)) {
               state.supportTickets = d.tickets;
-              if (typeof saveTempTestState === 'function') saveTempTestState();
+              if (typeof saveTempTestState === 'function') saveTempTestState(true);
             }
           }
         } catch (e) {} finally {
@@ -14981,7 +14990,10 @@
       _saMaintSyncPromise = (async () => {
         try {
           const tok = localStorage.getItem('fitlite_token') || '';
-          const isSuper = (state.user?.role === 'Superadmin' && !state.saInspecting);
+          const isJwtSuper = (() => {
+            try { return tok && JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'Superadmin'; } catch { return false; }
+          })();
+          const isSuper = (state.user?.role === 'Superadmin' && !state.saInspecting && isJwtSuper);
           let nextList = null;
           if (isSuper && tok) {
             const r = await fetch('/api/superadmin/maintenance', { headers: { Authorization: 'Bearer ' + tok } });
@@ -15547,7 +15559,7 @@
         renderAll = function() {
           const res = origRenderAll.apply(this, arguments);
           clearTimeout(saveTimer);
-          saveTimer = setTimeout(() => { if (typeof saveTempTestState === 'function') saveTempTestState(); }, 250);
+          saveTimer = setTimeout(() => { if (typeof saveTempTestState === 'function') saveTempTestState(true); }, 250);
           return res;
         };
         renderAll.__persistedHooked = true;
@@ -16439,7 +16451,7 @@
         if (typeof ensureSocketConnected === 'function') ensureSocketConnected();
         if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
         if (typeof hydrateFromBackend === 'function') {
-          hydrateFromBackend();
+          hydrateFromBackend('login');
           window.addEventListener('focus', () => {
             if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
             if (state.authenticated) hydrateFromBackend();
