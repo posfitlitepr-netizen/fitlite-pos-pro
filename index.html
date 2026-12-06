@@ -16526,13 +16526,14 @@
       background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(245, 158, 11, 0.24);
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     }
+    .fbs-brand-col { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
     @media (max-height: 540px) and (orientation: landscape) {
       .fbs-card { max-width: 680px; flex-direction: row; text-align: left; align-items: center; gap: 22px; padding: 16px 22px; }
-      .fbs-brand-col { flex: 0 0 210px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .fbs-brand-col { flex: 0 0 210px; width: auto; display: flex; flex-direction: column; align-items: center; text-align: center; }
       .fbs-body-col { flex: 1; min-width: 0; }
     }
     .fbs-logo-wrap {
-      width: 76px; height: 76px; border-radius: 20px; padding: 3px;
+      width: 76px; height: 76px; margin-left: auto; margin-right: auto; border-radius: 20px; padding: 3px;
       background: linear-gradient(135deg, #f59e0b, #fbbf24, #b45309);
       box-shadow: 0 0 36px rgba(245, 158, 11, 0.32);
       animation: fbsFloat 2.6s ease-in-out infinite;
