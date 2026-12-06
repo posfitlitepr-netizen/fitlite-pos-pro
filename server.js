@@ -733,11 +733,26 @@ app.get('/api/state', authMiddleware, (req, res) => {
   const db = readDb();
   if (req.user.role === 'Superadmin') {
     const mergedTkt = getCombinedSupportTickets(db);
+    const cfOrdersObj = db.cashfreeOrders && typeof db.cashfreeOrders === 'object' ? db.cashfreeOrders : {};
+    const restMap = new Map((db.restaurants || []).map(r => [r.id, r]));
+    const cashfreeOrdersList = Object.values(cfOrdersObj)
+      .filter(Boolean)
+      .map(o => {
+        const rr = restMap.get(o.restId);
+        return {
+          ...o,
+          restName: o.restName || rr?.name || o.restId || 'Outlet'
+        };
+      })
+      .sort((a, b) => new Date(b.paidAt || b.failedAt || b.createdAt || 0).getTime() - new Date(a.paidAt || a.failedAt || a.createdAt || 0).getTime());
     return res.json({
       restaurants: (db.restaurants || []).map(r => getSafeRestaurantPayload(r, db, true)),
+      plansCatalog: ent.getPlanCatalog(db),
+      addonsCatalog: ent.ADDONS,
       globalFeatures: db.globalFeatures,
       companyPayment: db.companyPayment,
       paymentRequests: db.paymentRequests,
+      cashfreeOrders: cashfreeOrdersList,
       receipts: db.receipts,
       auditLogs: db.auditLogs,
       supportTickets: mergedTkt
@@ -1268,6 +1283,10 @@ app.post('/api/superadmin/payments/:id/reject', authMiddleware, requireSuperadmi
   writeDb(db);
   const reqObj = result.request;
   const rejRest = reqObj ? (db.restaurants || []).find(r => r.id === reqObj.restId) : null;
+  if (rejRest) {
+    io.to(`rest_${rejRest.id}`).emit('restaurant_updated', { restId: rejRest.id, source: 'payment_rejected' });
+    io.to('superadmin').emit('restaurant_updated', { restId: rejRest.id, source: 'payment_rejected' });
+  }
   if (rejRest && rejRest.email && rejRest.email.includes('@')) {
     sendOfficialTemplateEmail(db, 'pay_failed', {
       to: rejRest.email,
@@ -1291,6 +1310,261 @@ app.post('/api/superadmin/payments/:id/reject', authMiddleware, requireSuperadmi
     }).catch(() => {});
   }
   res.json(result);
+});
+
+app.post('/api/superadmin/payments/record', authMiddleware, requireSuperadmin, async (req, res) => {
+  const b = req.body || {};
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === String(b.restId || '').trim());
+  if (!rest) return res.status(404).json({ error: 'Selected restaurant not found.' });
+
+  const type = String(b.type || 'PLAN').toUpperCase() === 'ADDON' ? 'ADDON' : 'PLAN';
+  const targetId = String(b.targetId || b.planId || 'GROWTH').trim();
+  const billingCycle = String(b.billingCycle || 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly';
+  const statusRaw = String(b.status || 'Approved').trim();
+  const status = ['Approved', 'Pending Verification', 'Failed'].includes(statusRaw) ? statusRaw : 'Approved';
+  const gateway = String(b.gateway || 'Superadmin Manual').trim() || 'Superadmin Manual';
+  const note = String(b.note || '').trim();
+
+  const catalog = ent.getPlanCatalog(db);
+  if (type === 'PLAN' && !catalog[targetId]) {
+    return res.status(400).json({ error: `Invalid plan: ${targetId}` });
+  }
+  if (type === 'ADDON' && !ent.ADDONS[targetId]) {
+    return res.status(400).json({ error: `Invalid add-on: ${targetId}` });
+  }
+
+  let defaultAmt = 0;
+  if (type === 'PLAN') {
+    const pObj = catalog[targetId];
+    defaultAmt = billingCycle === 'yearly' ? Number(pObj.yearlyPrice ?? (Number(pObj.monthlyPrice || 0) * 12)) : Number(pObj.monthlyPrice || 0);
+  } else {
+    defaultAmt = Number(ent.ADDONS[targetId]?.monthlyPrice || 0);
+  }
+  const amount = b.amount !== undefined && b.amount !== '' && Number.isFinite(Number(b.amount))
+    ? Math.max(0, Number(b.amount))
+    : defaultAmt;
+
+  const now = new Date();
+  const parsedPurchase = b.purchasedAt ? new Date(b.purchasedAt) : now;
+  const purchasedAtIso = Number.isNaN(parsedPurchase.getTime()) ? now.toISOString() : parsedPurchase.toISOString();
+  const refPrefix = gateway.toLowerCase().includes('cashfree') ? 'CF-MAN' : (gateway.toLowerCase().includes('upi') ? 'UPI' : 'SA-PAY');
+  const utr = String(b.utr || `${refPrefix}-${Date.now().toString().slice(-6)}`).trim().toUpperCase();
+
+  db.paymentRequests = db.paymentRequests || [];
+  db.receipts = db.receipts || [];
+  db.notifications = db.notifications || [];
+  db.auditLogs = db.auditLogs || [];
+
+  const reqObj = {
+    id: 'PAYREQ-' + (1001 + db.paymentRequests.length) + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+    restId: rest.id,
+    restName: rest.name,
+    restaurant: rest.name,
+    type,
+    targetId,
+    plan: targetId,
+    billingCycle,
+    amount,
+    gateway,
+    utr,
+    status,
+    source: 'superadmin_manual',
+    createdAt: purchasedAtIso,
+    verifiedAt: status === 'Pending Verification' ? null : now.toISOString(),
+    adminNote: note || (status === 'Approved' ? `Recorded & activated by ${req.user?.email || 'Superadmin'}` : status === 'Failed' ? 'Recorded as failed payment attempt' : 'Queued for verification')
+  };
+
+  let receipt = null;
+  if (status === 'Approved') {
+    const actDate = new Date(purchasedAtIso);
+    const expDate = new Date(actDate);
+    if (type === 'PLAN') {
+      if (billingCycle === 'yearly') expDate.setFullYear(expDate.getFullYear() + 1);
+      else expDate.setMonth(expDate.getMonth() + 1);
+      rest.subscription = {
+        planId: targetId,
+        status: 'ACTIVE',
+        billingCycle,
+        activatedAt: purchasedAtIso,
+        expiresAt: targetId === 'FREE' ? null : expDate.toISOString(),
+        graceUntil: null,
+        paymentGateway: gateway
+      };
+      rest.plan = targetId;
+      reqObj.activatedAt = purchasedAtIso;
+      reqObj.expiresAt = rest.subscription.expiresAt;
+    } else {
+      expDate.setMonth(expDate.getMonth() + 1);
+      rest.activeAddons = rest.activeAddons || [];
+      rest.activeAddons.push({ ...ent.ADDONS[targetId], activatedAt: purchasedAtIso, expiresAt: expDate.toISOString() });
+      reqObj.activatedAt = purchasedAtIso;
+      reqObj.expiresAt = expDate.toISOString();
+    }
+    receipt = {
+      id: 'RCPT-' + (5001 + db.receipts.length),
+      restId: rest.id,
+      restName: rest.name,
+      type,
+      targetId,
+      billingCycle,
+      amount,
+      utr,
+      gateway,
+      issuedAt: purchasedAtIso
+    };
+    db.receipts.unshift(receipt);
+    db.notifications.unshift({
+      id: 'N-' + Date.now(),
+      restId: rest.id,
+      title: 'Software Plan Activated',
+      message: `${targetId} (${billingCycle}) activated via ${gateway} (Ref: ${utr}).`,
+      createdAt: now.toISOString(),
+      read: false
+    });
+  }
+
+  db.paymentRequests.unshift(reqObj);
+  db.auditLogs.unshift({
+    time: now.toISOString(),
+    actor: req.user?.email || 'Superadmin',
+    action: `Recorded ${status} software purchase: ${rest.name} (${rest.id}) • ${targetId} (${billingCycle}) • ₹${amount} • ${gateway}`
+  });
+  writeDb(db);
+  await flushPersistence();
+
+  io.to(`rest_${rest.id}`).emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', source: 'sa_record_payment' });
+  io.to('superadmin').emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', source: 'sa_record_payment' });
+
+  res.json({ ok: true, request: reqObj, receipt, restaurant: getSafeRestaurantPayload(rest, db, true) });
+});
+
+app.post('/api/superadmin/payments/:id/refund', authMiddleware, requireSuperadmin, async (req, res) => {
+  const id = String(req.params.id || '').trim();
+  const reason = String(req.body?.reason || 'Refunded by Superadmin').trim();
+  const downgradeToFree = Boolean(req.body?.downgradeToFree);
+  const db = readDb();
+  const nowIso = new Date().toISOString();
+
+  let target = (db.paymentRequests || []).find(p => p.id === id);
+  let isCashfree = false;
+  if (!target && db.cashfreeOrders && db.cashfreeOrders[id]) {
+    target = db.cashfreeOrders[id];
+    isCashfree = true;
+  }
+  if (!target) return res.status(404).json({ error: 'Transaction not found.' });
+
+  const curStatus = String(target.status || '');
+  if (!['Approved', 'PAID'].includes(curStatus)) {
+    return res.status(400).json({ error: 'Only Approved / Paid purchases can be refunded.' });
+  }
+
+  target.status = 'Refunded';
+  target.refundedAt = nowIso;
+  target.adminNote = reason;
+
+  const rest = (db.restaurants || []).find(r => r.id === target.restId);
+  if (rest && downgradeToFree && target.type !== 'ADDON') {
+    rest.plan = 'FREE';
+    rest.subscription = {
+      ...(rest.subscription || {}),
+      planId: 'FREE',
+      status: 'ACTIVE',
+      billingCycle: 'monthly',
+      expiresAt: null,
+      graceUntil: null
+    };
+  }
+  const refKey = isCashfree ? target.orderId : target.utr;
+  const rcpt = (db.receipts || []).find(rc => rc.utr === refKey && rc.restId === target.restId);
+  if (rcpt) {
+    rcpt.status = 'Refunded';
+    rcpt.refundedAt = nowIso;
+  }
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: nowIso,
+    actor: req.user?.email || 'Superadmin',
+    action: `Refunded software payment ${id} (${rest?.name || target.restId}) • ₹${target.paidAmount ?? target.expectedAmount ?? target.amount ?? 0} • ${reason}`
+  });
+  writeDb(db);
+  await flushPersistence();
+
+  if (rest) {
+    io.to(`rest_${rest.id}`).emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', source: 'payment_refunded' });
+    io.to('superadmin').emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', source: 'payment_refunded' });
+  }
+  res.json({ ok: true, id, status: 'Refunded', refundedAt: nowIso });
+});
+
+app.post('/api/superadmin/cashfree/:orderId/sync', authMiddleware, requireSuperadmin, async (req, res) => {
+  const orderId = String(req.params.orderId || '').trim();
+  const dbCheck = readDb();
+  const intent = dbCheck.cashfreeOrders?.[orderId];
+  if (!intent) return res.status(404).json({ error: 'Cashfree order not found.' });
+
+  if (req.body?.markStatus === 'FAILED') {
+    intent.status = 'FAILED';
+    intent.failureReason = String(req.body?.reason || 'Marked failed by Superadmin').trim();
+    intent.failedAt = new Date().toISOString();
+    writeDb(dbCheck);
+    await flushPersistence();
+    io.to('superadmin').emit('restaurant_updated', { restId: intent.restId, source: 'cashfree_marked_failed' });
+    return res.json({ ok: true, order: intent });
+  }
+
+  const cf = getCashfreeConfig();
+  if (!cf.appId || !cf.secretKey || orderId.startsWith('cf_ord_stub_')) {
+    return res.status(400).json({ error: 'Live Cashfree credentials not active or stub order; use Mark Failed if abandoned.' });
+  }
+
+  try {
+    const r = await fetch(`${cf.baseUrl}/orders/${encodeURIComponent(orderId)}`, {
+      method: 'GET',
+      headers: {
+        'x-api-version': cf.apiVersion,
+        'x-client-id': cf.appId,
+        'x-client-secret': cf.secretKey
+      }
+    });
+    const data = await r.json();
+    if (!r.ok) return res.status(400).json({ error: data.message || 'Cashfree sync failed' });
+
+    if (data.order_status === 'PAID') {
+      const tags = data.order_tags || {};
+      const act = await activateCashfreeOrderPayment({
+        orderId,
+        restId: intent.restId,
+        planId: tags.planId || intent.planId,
+        billingCycle: tags.billingCycle || intent.billingCycle || 'monthly',
+        type: tags.type || intent.type || 'PLAN',
+        targetId: tags.targetId || intent.targetId || intent.planId,
+        offerCode: tags.offerCode || intent.offerCode || '',
+        paidAmount: Number(data.order_amount ?? intent.expectedAmount ?? 0),
+        currency: data.order_currency || 'INR',
+        actor: req.user?.email || 'Superadmin Sync',
+        source: 'superadmin_cf_sync'
+      });
+      return res.json({ ok: act.ok, status: 'PAID', act });
+    }
+
+    const dbUpd = readDb();
+    if (dbUpd.cashfreeOrders?.[orderId]) {
+      const normalized = ['FAILED', 'EXPIRED', 'TERMINATED', 'CANCELLED', 'USER_DROPPED'].includes(data.order_status) ? 'FAILED' : data.order_status;
+      dbUpd.cashfreeOrders[orderId].status = normalized;
+      dbUpd.cashfreeOrders[orderId].gatewayRawStatus = data.order_status;
+      if (normalized === 'FAILED') {
+        dbUpd.cashfreeOrders[orderId].failedAt = new Date().toISOString();
+        dbUpd.cashfreeOrders[orderId].failureReason = `Cashfree status: ${data.order_status}`;
+      }
+      writeDb(dbUpd);
+      await flushPersistence();
+    }
+    io.to('superadmin').emit('restaurant_updated', { restId: intent.restId, source: 'cashfree_sync' });
+    res.json({ ok: true, status: data.order_status, order: dbUpd.cashfreeOrders?.[orderId] });
+  } catch (err) {
+    res.status(500).json({ error: 'Cashfree gateway unreachable' });
+  }
 });
 
 app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async (req, res) => {
@@ -2190,6 +2464,18 @@ app.post('/api/payments/cashfree/verify', authMiddleware, async (req, res) => {
       paidCurrency = data.order_currency || 'INR';
       orderTags = data.order_tags || {};
       if (orderStatus !== 'PAID') {
+        const dbFail = readDb();
+        if (dbFail.cashfreeOrders && dbFail.cashfreeOrders[orderId]) {
+          const isTerminalFail = ['FAILED', 'EXPIRED', 'TERMINATED', 'CANCELLED', 'USER_DROPPED'].includes(orderStatus);
+          dbFail.cashfreeOrders[orderId].status = isTerminalFail ? 'FAILED' : 'PENDING';
+          dbFail.cashfreeOrders[orderId].gatewayRawStatus = orderStatus;
+          if (isTerminalFail) {
+            dbFail.cashfreeOrders[orderId].failedAt = new Date().toISOString();
+            dbFail.cashfreeOrders[orderId].failureReason = `Payment ${orderStatus}`;
+          }
+          writeDb(dbFail);
+        }
+        io.to('superadmin').emit('restaurant_updated', { restId: req.user.restId, source: 'cashfree_not_paid' });
         return res.status(400).json({ error: `Payment not completed (status: ${orderStatus})`, orderStatus });
       }
       if (orderTags.restId && orderTags.restId !== req.user.restId) {
@@ -2226,7 +2512,25 @@ app.post('/api/payments/cashfree/verify', authMiddleware, async (req, res) => {
   });
   if (!act.ok) return res.status(400).json({ error: act.error });
 
-  res.json({ ok: true, orderId, orderStatus, gateway: 'Cashfree', planId: act.planId, alreadyActivated: !!act.alreadyActivated });
+    return res.json({ ok: true, orderId, orderStatus, gateway: 'Cashfree', planId: act.planId, alreadyActivated: !!act.alreadyActivated });
+});
+
+app.post('/api/payments/cashfree/cancel', authMiddleware, (req, res) => {
+  const { orderId, reason } = req.body || {};
+  if (!orderId) return res.status(400).json({ error: 'orderId required' });
+  const db = readDb();
+  const intent = db.cashfreeOrders?.[orderId];
+  if (!intent || intent.restId !== req.user.restId) {
+    return res.status(404).json({ error: 'Order not found' });
+  }
+  if (intent.status !== 'PAID' && intent.status !== 'Refunded') {
+    intent.status = 'FAILED';
+    intent.failedAt = new Date().toISOString();
+    intent.failureReason = String(reason || 'Payment cancelled or declined in checkout').slice(0, 200);
+    writeDb(db);
+    io.to('superadmin').emit('restaurant_updated', { restId: req.user.restId, source: 'cashfree_cancelled' });
+  }
+  res.json({ ok: true, orderId, status: intent.status });
 });
 
 app.post('/api/webhooks/cashfree', async (req, res) => {
@@ -2262,6 +2566,19 @@ app.post('/api/webhooks/cashfree', async (req, res) => {
         actor: 'Cashfree Webhook',
         source: 'cashfree_webhook'
       });
+    }
+  } else if (eventType === 'PAYMENT_FAILED_WEBHOOK' || eventType === 'PAYMENT_USER_DROPPED_WEBHOOK') {
+    const orderData = req.body?.data?.order || {};
+    const errDetails = req.body?.data?.error_details || {};
+    const orderId = orderData.order_id;
+    const dbFail = readDb();
+    if (orderId && dbFail.cashfreeOrders?.[orderId] && dbFail.cashfreeOrders[orderId].status !== 'PAID') {
+      dbFail.cashfreeOrders[orderId].status = 'FAILED';
+      dbFail.cashfreeOrders[orderId].gatewayRawStatus = eventType;
+      dbFail.cashfreeOrders[orderId].failedAt = new Date().toISOString();
+      dbFail.cashfreeOrders[orderId].failureReason = errDetails.error_description || errDetails.error_reason || (eventType === 'PAYMENT_USER_DROPPED_WEBHOOK' ? 'Customer dropped off' : 'Gateway payment failed');
+      writeDb(dbFail);
+      io.to('superadmin').emit('restaurant_updated', { restId: dbFail.cashfreeOrders[orderId].restId, source: 'cashfree_failed_webhook' });
     }
   }
   res.json({ ok: true });

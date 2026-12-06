@@ -2390,19 +2390,24 @@
         </div>
       </section>
 
-      <!-- VIEW 8G: TRANSACTIONS & PAYMENTS (Reference Wireframe) -->
+      <!-- VIEW 8G: SOFTWARE PURCHASES & SUBSCRIPTION PAYMENTS -->
       <section id="view-sa_transactions" class="view-section hidden">
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Transactions &amp; Payments</h2>
-              <p class="text-[11px] text-slate-500">Track all manual UPI payments, UTR verifications, refunds and platform transactions.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Transactions &amp; Payments</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Software Plan &amp; Subscription Billing</span>
+              </div>
+              <p class="text-[11px] text-slate-500">Track every restaurant&apos;s software plan &amp; add-on purchases, purchase date, payment status (Approved / Pending / Failed / Refunded) and active subscription validity.</p>
             </div>
             <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
-              <button data-sat-tab="ALL" class="sat-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white">All Transactions</button>
-              <button data-sat-tab="Pending Verification" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Pending UTR</button>
-              <button data-sat-tab="Verified" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Verified</button>
-              <button data-sat-tab="Refund" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Refunds</button>
+              <button data-sat-tab="ALL" class="sat-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white">All Purchases</button>
+              <button data-sat-tab="Approved" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Approved / Paid</button>
+              <button data-sat-tab="Pending Verification" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Pending</button>
+              <button data-sat-tab="Failed" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Failed / Rejected</button>
+              <button data-sat-tab="Refund" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Refunded</button>
+              <button data-sat-tab="SUBSCRIPTIONS" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Outlet Subscriptions</button>
             </div>
           </div>
 
@@ -2410,38 +2415,54 @@
             <div class="xl:col-span-9 space-y-3 min-w-0">
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div class="liquid-glass rounded-lg p-3">
-                  <p class="text-[11px] text-slate-500 font-medium">Total Received</p>
+                  <p class="text-[11px] text-slate-500 font-medium">Software Revenue (Paid)</p>
                   <p id="sat-kpi-received" class="text-xl font-extrabold text-emerald-700 mt-1 tabular-nums">₹0</p>
                 </div>
                 <div class="liquid-glass rounded-lg p-3">
-                  <p class="text-[11px] text-slate-500 font-medium">Pending UTRs</p>
+                  <p class="text-[11px] text-slate-500 font-medium">Active Paid Outlets</p>
+                  <p id="sat-kpi-active-paid" class="text-xl font-extrabold text-indigo-700 mt-1 tabular-nums">0</p>
+                </div>
+                <div class="liquid-glass rounded-lg p-3">
+                  <p class="text-[11px] text-slate-500 font-medium">Pending Verification</p>
                   <p id="sat-kpi-pending" class="text-xl font-extrabold text-amber-700 mt-1 tabular-nums">0</p>
                 </div>
                 <div class="liquid-glass rounded-lg p-3">
-                  <p class="text-[11px] text-slate-500 font-medium">Total Refunds</p>
-                  <p id="sat-kpi-refunds" class="text-xl font-extrabold text-rose-700 mt-1 tabular-nums">₹0</p>
-                </div>
-                <div class="liquid-glass rounded-lg p-3">
-                  <p class="text-[11px] text-slate-500 font-medium">Net Balance</p>
-                  <p id="sat-kpi-balance" class="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">₹0</p>
+                  <p class="text-[11px] text-slate-500 font-medium">Failed / Rejected</p>
+                  <p id="sat-kpi-failed" class="text-xl font-extrabold text-rose-700 mt-1 tabular-nums">0</p>
                 </div>
               </div>
 
               <div class="liquid-glass rounded-lg p-3 space-y-2.5">
                 <div class="flex flex-wrap items-center gap-2">
-                  <input id="sat-filter-q" type="text" placeholder="Search by Txn ID, UTR, Outlet..." class="flex-1 min-w-[200px] rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <input id="sat-filter-q" type="text" placeholder="Search restaurant name, ID, plan, UTR or Cashfree Order ID..." class="flex-1 min-w-[200px] rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                  <select id="sat-filter-plan" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700">
+                    <option value="ALL">All Plans &amp; Add-ons</option>
+                    <option value="STARTER">Starter</option>
+                    <option value="GROWTH">Growth</option>
+                    <option value="PRO_HOTEL">Pro Hotel</option>
+                    <option value="ENTERPRISE">Enterprise</option>
+                    <option value="FREE">Free</option>
+                    <option value="ADDON">Add-ons Only</option>
+                  </select>
+                  <select id="sat-filter-gateway" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700">
+                    <option value="ALL">All Gateways</option>
+                    <option value="Cashfree">Cashfree PG</option>
+                    <option value="UPI">Company UPI</option>
+                    <option value="Manual">Superadmin Manual</option>
+                  </select>
                   <button id="btn-sat-reset" type="button" class="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600">Reset</button>
                 </div>
                 <div class="overflow-x-auto">
                   <table class="w-full text-left text-xs">
-                    <thead class="border-b border-slate-200 text-[11px] text-slate-500">
+                    <thead id="sat-txns-head" class="border-b border-slate-200 text-[11px] text-slate-500">
                       <tr>
                         <th class="py-2 pr-2">#</th>
-                        <th class="py-2 pr-2">Txn / UTR</th>
-                        <th class="py-2 pr-2">Outlet / Business</th>
-                        <th class="py-2 pr-2">Plan / Type</th>
+                        <th class="py-2 pr-2">Restaurant / Outlet</th>
+                        <th class="py-2 pr-2">Software Plan</th>
+                        <th class="py-2 pr-2">Purchased &amp; Validity</th>
+                        <th class="py-2 pr-2">Gateway / Ref ID</th>
                         <th class="py-2 pr-2">Amount</th>
-                        <th class="py-2 pr-2">Status</th>
+                        <th class="py-2 pr-2">Payment &amp; Sub Status</th>
                         <th class="py-2 text-right">Actions</th>
                       </tr>
                     </thead>
@@ -2453,15 +2474,19 @@
 
             <div class="xl:col-span-3 space-y-3 min-w-0">
               <div class="liquid-glass rounded-lg p-3.5 space-y-2">
-                <h3 class="text-xs font-bold text-slate-900">Quick Actions</h3>
-                <button id="btn-sat-open-upi-cfg" type="button" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800">+ Configure Company UPI</button>
-                <button id="btn-sat-record-in" type="button" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800">+ Record Manual Payment</button>
+                <h3 class="text-xs font-bold text-slate-900">Billing Quick Actions</h3>
+                <button id="btn-sat-record-in" type="button" class="w-full text-left px-3 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white">+ Record Software Payment</button>
+                <button id="btn-sat-view-subs" type="button" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800">View Outlet Subscriptions</button>
+                <button id="btn-sat-open-upi-cfg" type="button" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800">Configure Company UPI</button>
               </div>
               <div class="liquid-glass rounded-lg p-3.5 space-y-2 text-xs">
-                <h3 class="font-bold text-slate-900">Payment Summary</h3>
-                <div class="flex justify-between"><span class="text-slate-600">Verified Receipts</span><strong id="sat-sum-verified">0</strong></div>
-                <div class="flex justify-between"><span class="text-slate-600">Pending Queue</span><strong id="sat-sum-pending">0</strong></div>
-                <div class="flex justify-between"><span class="text-slate-600">Company UPI</span><strong id="sat-sum-upi" class="font-mono-bill text-[11px]">Not Set</strong></div>
+                <h3 class="font-bold text-slate-900">SaaS Billing Summary</h3>
+                <div class="flex justify-between"><span class="text-slate-600">Approved Purchases</span><strong id="sat-sum-verified" class="text-emerald-700">0</strong></div>
+                <div class="flex justify-between"><span class="text-slate-600">Pending Queue</span><strong id="sat-sum-pending" class="text-amber-700">0</strong></div>
+                <div class="flex justify-between"><span class="text-slate-600">Failed / Rejected</span><strong id="sat-sum-failed" class="text-rose-700">0</strong></div>
+                <div class="flex justify-between"><span class="text-slate-600">Refunded</span><strong id="sat-sum-refunded" class="text-slate-700">0</strong></div>
+                <div class="flex justify-between"><span class="text-slate-600">Cashfree PG</span><strong id="sat-sum-cf" class="text-emerald-700">Active</strong></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-600">Company UPI</span><strong id="sat-sum-upi" class="font-mono-bill text-[11px] truncate max-w-[140px]">Not Set</strong></div>
               </div>
             </div>
           </div>
@@ -5547,6 +5572,85 @@
     </div>
   </div>
 
+  <!-- SUPERADMIN RECORD SOFTWARE PAYMENT MODAL -->
+  <div id="sa-record-pay-modal" class="fixed inset-0 z-[94] bg-slate-900/55 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 space-y-4 my-6">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Record Software Plan Payment</h3>
+          <p class="text-[11px] text-slate-500">Log Cashfree, Company UPI, Bank or Manual subscription purchase &amp; activate plan.</p>
+        </div>
+        <button id="btn-sarp-close" type="button" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Close</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-700 mb-1">Restaurant / Outlet</label>
+          <select id="sarp-rest-id" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-semibold text-slate-900"></select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Purchase Type</label>
+          <select id="sarp-type" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-semibold text-slate-900">
+            <option value="PLAN">Software Plan</option>
+            <option value="ADDON">Add-on Pack</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Plan / Add-on</label>
+          <select id="sarp-target-id" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-semibold text-slate-900"></select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Billing Cycle</label>
+          <select id="sarp-cycle" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-semibold text-slate-900">
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Amount Paid (₹)</label>
+          <input id="sarp-amount" type="number" min="0" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-mono-bill font-bold text-slate-900" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Payment Method / Gateway</label>
+          <select id="sarp-gateway" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-semibold text-slate-900">
+            <option value="Company UPI">Company UPI</option>
+            <option value="Cashfree PG">Cashfree PG</option>
+            <option value="NEFT / Bank Transfer">NEFT / Bank Transfer</option>
+            <option value="Superadmin Manual">Superadmin Manual</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Payment Status</label>
+          <select id="sarp-status" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-semibold text-slate-900">
+            <option value="Approved">Approved (Activate Subscription)</option>
+            <option value="Pending Verification">Pending Verification</option>
+            <option value="Failed">Failed / Declined</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">UTR / Order Reference</label>
+          <input id="sarp-utr" type="text" placeholder="Auto-generated if blank" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-mono-bill" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Purchase Date &amp; Time</label>
+          <input id="sarp-date" type="datetime-local" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 font-mono-bill" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-semibold text-slate-700 mb-1">Remarks / Verification Note</label>
+          <input id="sarp-note" type="text" placeholder="Optional bank ref or support ticket note" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-2" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2 border-t border-slate-200">
+        <button id="btn-sarp-submit" type="button" class="flex-1 spring-btn bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-md text-xs">
+          Save Software Purchase
+        </button>
+        <button id="btn-sarp-cancel" type="button" class="px-4 py-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- LIQUID GLASS GOLDEN LOCK UPGRADE POPUP MODAL -->
   <div id="upgrade-lock-modal" class="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-md hidden items-center justify-center p-4">
     <div class="glass-upgrade-card view-animate rounded-2xl max-w-md w-full p-6 text-center space-y-4">
@@ -6006,6 +6110,7 @@
       ],
       activeAddons: [],
       paymentRequests: [],
+      cashfreeOrders: [],
       subReceipts: [],
       leaveRequests: [],
       saAuditLogs: [],
@@ -10662,53 +10767,368 @@
       }
     }
 
+    function escSat(val) {
+      return String(val ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function fmtSatDate(iso, withTime = false) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      const dateStr = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      if (!withTime) return dateStr;
+      const timeStr = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+      return `${dateStr}, ${timeStr}`;
+    }
+
+    function computeLiveSubMeta(rest) {
+      if (!rest) return { label: 'Unknown', tone: 'bg-slate-100 text-slate-600' };
+      const st = String(rest.status || 'Active');
+      if (st === 'Suspended' || st === 'Banned') {
+        return { label: st, tone: 'bg-rose-50 text-rose-700 border border-rose-200' };
+      }
+      const sub = rest.subscription || {};
+      const planId = sub.planId || rest.plan || 'FREE';
+      const subSt = String(sub.status || 'ACTIVE').toUpperCase();
+      if (planId === 'FREE') {
+        return { label: 'Free Plan', tone: 'bg-slate-100 text-slate-700 border border-slate-200' };
+      }
+      if (sub.expiresAt && new Date(sub.expiresAt).getTime() < Date.now()) {
+        return { label: subSt === 'GRACE' ? 'Grace Period' : 'Expired', tone: 'bg-rose-50 text-rose-700 border border-rose-200' };
+      }
+      if (subSt === 'EXPIRED' || subSt === 'CANCELLED') {
+        return { label: subSt === 'CANCELLED' ? 'Cancelled' : 'Expired', tone: 'bg-rose-50 text-rose-700 border border-rose-200' };
+      }
+      return { label: 'Sub Active', tone: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
+    }
+
+    function normalizeSatPayStatus(rawStatus) {
+      const s = String(rawStatus || '').trim();
+      const up = s.toUpperCase();
+      if (up === 'PAID' || s === 'Approved') return 'Approved';
+      if (up === 'PENDING' || up === 'ACTIVE' || s === 'Pending Verification') return 'Pending';
+      if (up === 'REFUNDED' || s === 'Refund' || s === 'Refunded') return 'Refunded';
+      if (up === 'FAILED' || up === 'REJECTED' || up === 'CANCELLED' || up === 'EXPIRED' || up === 'USER_DROPPED' || s === 'Rejected' || s === 'Failed') return 'Failed';
+      return 'Pending';
+    }
+
+    function getSuperadminSoftwarePurchases() {
+      const restMap = new Map((state.restaurants || []).map(r => [r.id, r]));
+      const rows = [];
+      const seenRefs = new Set();
+
+      (state.cashfreeOrders || []).forEach(o => {
+        if (!o || !o.orderId) return;
+        const rr = restMap.get(o.restId);
+        const payStatus = normalizeSatPayStatus(o.status);
+        const purchIso = o.paidAt || o.failedAt || o.createdAt || '';
+        let expIso = null;
+        if (payStatus === 'Approved') {
+          if (rr && (rr.subscription?.planId || rr.plan) === (o.planId || o.targetId) && rr.subscription?.expiresAt) {
+            expIso = rr.subscription.expiresAt;
+          } else if (purchIso && (o.targetId || o.planId) !== 'FREE') {
+            const dt = new Date(purchIso);
+            if (!Number.isNaN(dt.getTime())) {
+              if (String(o.billingCycle || '').toLowerCase() === 'yearly') dt.setFullYear(dt.getFullYear() + 1);
+              else dt.setMonth(dt.getMonth() + 1);
+              expIso = dt.toISOString();
+            }
+          }
+        }
+        seenRefs.add(String(o.orderId).toUpperCase());
+        rows.push({
+          rowKind: 'cashfree',
+          id: o.orderId,
+          restId: o.restId || rr?.id || '',
+          restName: rr?.name || o.restName || o.restaurant || 'Restaurant',
+          restCity: rr?.city || '',
+          restMobile: rr?.mobile || '',
+          type: o.type || 'PLAN',
+          planId: o.targetId || o.planId || 'GROWTH',
+          billingCycle: o.billingCycle || 'monthly',
+          offerCode: o.offerCode || '',
+          gateway: 'Cashfree PG',
+          refId: o.orderId,
+          amount: Number(o.paidAmount ?? o.expectedAmount ?? 0),
+          purchasedAt: purchIso,
+          expiresAt: expIso,
+          payStatus,
+          rawStatus: o.status || 'PENDING',
+          note: o.failureReason || o.adminNote || '',
+          liveSub: computeLiveSubMeta(rr)
+        });
+      });
+
+      (state.paymentRequests || []).forEach(p => {
+        if (!p || !p.id) return;
+        const rr = restMap.get(p.restId);
+        const payStatus = normalizeSatPayStatus(p.status);
+        const purchIso = p.createdAt || p.submittedAt || p.verifiedAt || '';
+        let expIso = p.expiresAt || null;
+        if (!expIso && payStatus === 'Approved' && rr && (rr.subscription?.planId || rr.plan) === (p.targetId || p.plan) && rr.subscription?.expiresAt) {
+          expIso = rr.subscription.expiresAt;
+        }
+        if (p.utr) seenRefs.add(String(p.utr).toUpperCase());
+        const gw = p.gateway || (p.source === 'superadmin_manual' ? 'Superadmin Manual' : 'Company UPI');
+        rows.push({
+          rowKind: 'paymentRequest',
+          id: p.id,
+          restId: p.restId || rr?.id || '',
+          restName: rr?.name || p.restName || p.restaurant || 'Restaurant',
+          restCity: rr?.city || '',
+          restMobile: rr?.mobile || '',
+          type: p.type || 'PLAN',
+          planId: p.targetId || p.plan || 'GROWTH',
+          billingCycle: p.billingCycle || 'monthly',
+          offerCode: p.offerCode || '',
+          gateway: gw,
+          refId: p.utr || p.id,
+          amount: Number(p.amount || 0),
+          purchasedAt: purchIso,
+          expiresAt: expIso,
+          payStatus,
+          rawStatus: p.status || 'Pending Verification',
+          note: p.adminNote || '',
+          liveSub: computeLiveSubMeta(rr)
+        });
+      });
+
+      (state.subReceipts || []).forEach(rc => {
+        if (!rc) return;
+        const refUp = String(rc.utr || '').toUpperCase();
+        if (refUp && seenRefs.has(refUp)) return;
+        const rr = restMap.get(rc.restId);
+        const payStatus = rc.status === 'Refunded' ? 'Refunded' : 'Approved';
+        rows.push({
+          rowKind: 'receipt',
+          id: rc.id,
+          restId: rc.restId || rr?.id || '',
+          restName: rr?.name || rc.restName || 'Restaurant',
+          restCity: rr?.city || '',
+          restMobile: rr?.mobile || '',
+          type: rc.type || 'PLAN',
+          planId: rc.targetId || 'GROWTH',
+          billingCycle: rc.billingCycle || 'monthly',
+          offerCode: '',
+          gateway: rc.gateway || 'Company UPI',
+          refId: rc.utr || rc.id,
+          amount: Number(rc.amount || 0),
+          purchasedAt: rc.issuedAt || '',
+          expiresAt: rr?.subscription?.expiresAt || null,
+          payStatus,
+          rawStatus: payStatus,
+          note: '',
+          liveSub: computeLiveSubMeta(rr)
+        });
+      });
+
+      rows.sort((a, b) => new Date(b.purchasedAt || 0).getTime() - new Date(a.purchasedAt || 0).getTime());
+      return rows;
+    }
+
     function renderSaTransactionsWireframe() {
-      const reqs = state.paymentRequests || [];
-      const approved = reqs.filter(p => p.status === 'Approved');
-      const pending = reqs.filter(p => p.status === 'Pending Verification');
-      const refunds = reqs.filter(p => p.status === 'Refund' || p.status === 'Refunded');
+      const purchases = getSuperadminSoftwarePurchases();
+      const restaurants = state.restaurants || [];
+      const approved = purchases.filter(p => p.payStatus === 'Approved');
+      const pending = purchases.filter(p => p.payStatus === 'Pending');
+      const failed = purchases.filter(p => p.payStatus === 'Failed');
+      const refunded = purchases.filter(p => p.payStatus === 'Refunded');
       const recSum = approved.reduce((s, p) => s + Number(p.amount || 0), 0);
-      const refSum = refunds.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const activePaidCount = restaurants.filter(r => {
+        const planId = r.subscription?.planId || r.plan || 'FREE';
+        const st = computeLiveSubMeta(r).label;
+        return planId !== 'FREE' && st === 'Sub Active';
+      }).length;
+
       if (document.getElementById('sat-kpi-received')) document.getElementById('sat-kpi-received').textContent = '₹' + recSum.toLocaleString('en-IN');
+      if (document.getElementById('sat-kpi-active-paid')) document.getElementById('sat-kpi-active-paid').textContent = activePaidCount;
       if (document.getElementById('sat-kpi-pending')) document.getElementById('sat-kpi-pending').textContent = pending.length;
-      if (document.getElementById('sat-kpi-refunds')) document.getElementById('sat-kpi-refunds').textContent = '₹' + refSum.toLocaleString('en-IN');
-      if (document.getElementById('sat-kpi-balance')) document.getElementById('sat-kpi-balance').textContent = '₹' + Math.max(0, recSum - refSum).toLocaleString('en-IN');
+      if (document.getElementById('sat-kpi-failed')) document.getElementById('sat-kpi-failed').textContent = failed.length;
       if (document.getElementById('sat-sum-verified')) document.getElementById('sat-sum-verified').textContent = approved.length;
       if (document.getElementById('sat-sum-pending')) document.getElementById('sat-sum-pending').textContent = pending.length;
+      if (document.getElementById('sat-sum-failed')) document.getElementById('sat-sum-failed').textContent = failed.length;
+      if (document.getElementById('sat-sum-refunded')) document.getElementById('sat-sum-refunded').textContent = refunded.length;
+      const cfSumEl = document.getElementById('sat-sum-cf');
+      if (cfSumEl) {
+        const cfOn = !(state.globalFeatures && state.globalFeatures.cashfree === false);
+        cfSumEl.textContent = cfOn ? 'Active' : 'Disabled';
+        cfSumEl.className = cfOn ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold';
+      }
       if (document.getElementById('sat-sum-upi')) document.getElementById('sat-sum-upi').textContent = state.companyPayment?.upiId || 'Not Set';
 
       const tab = state.satTabFilter || 'ALL';
       const q = (document.getElementById('sat-filter-q')?.value || '').trim().toLowerCase();
-      const filtered = reqs.filter(p => {
-        if (tab === 'Pending Verification' && p.status !== 'Pending Verification') return false;
-        if (tab === 'Verified' && p.status !== 'Approved') return false;
-        if (tab === 'Refund' && p.status !== 'Refund' && p.status !== 'Refunded') return false;
+      const planFilter = document.getElementById('sat-filter-plan')?.value || 'ALL';
+      const gwFilter = document.getElementById('sat-filter-gateway')?.value || 'ALL';
+
+      const thead = document.getElementById('sat-txns-head');
+      const tbody = document.getElementById('sat-txns-body');
+      if (!tbody) return;
+
+      if (tab === 'SUBSCRIPTIONS') {
+        if (thead) {
+          thead.innerHTML = `
+            <tr>
+              <th class="py-2 pr-2">#</th>
+              <th class="py-2 pr-2">Restaurant / Outlet</th>
+              <th class="py-2 pr-2">Current Plan</th>
+              <th class="py-2 pr-2">Purchased / Activated</th>
+              <th class="py-2 pr-2">Next Renewal / Expiry</th>
+              <th class="py-2 pr-2">Last Payment</th>
+              <th class="py-2 pr-2">Subscription Status</th>
+              <th class="py-2 text-right">Actions</th>
+            </tr>
+          `;
+        }
+        const latestPayByRest = new Map();
+        purchases.forEach(p => { if (p.restId && !latestPayByRest.has(p.restId)) latestPayByRest.set(p.restId, p); });
+        const filteredSubs = restaurants.filter(r => {
+          const planId = r.subscription?.planId || r.plan || 'FREE';
+          if (planFilter !== 'ALL' && planFilter !== 'ADDON' && planId !== planFilter) return false;
+          if (q) {
+            const hay = `${r.id} ${r.name} ${r.city || ''} ${r.mobile || ''} ${planId}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+        tbody.innerHTML = filteredSubs.length ? filteredSubs.map((r, idx) => {
+          const planId = r.subscription?.planId || r.plan || 'FREE';
+          const cycle = r.subscription?.billingCycle || 'monthly';
+          const actIso = r.subscription?.activatedAt || r.createdAt || '';
+          const expIso = r.subscription?.expiresAt || null;
+          const liveSub = computeLiveSubMeta(r);
+          const lastPay = latestPayByRest.get(r.id);
+          const lastPayBadge = lastPay
+            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${lastPay.payStatus === 'Approved' ? 'bg-emerald-50 text-emerald-700' : lastPay.payStatus === 'Pending' ? 'bg-amber-50 text-amber-700' : lastPay.payStatus === 'Failed' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'}">${escSat(lastPay.payStatus)} · ₹${Number(lastPay.amount || 0).toLocaleString('en-IN')}</span>`
+            : `<span class="text-[11px] text-slate-400">${planId === 'FREE' ? 'Free Tier' : 'Admin Assigned'}</span>`;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 pr-2 font-mono-bill text-slate-500">${idx + 1}</td>
+              <td class="py-2.5 pr-2">
+                <div class="font-bold text-slate-900">${escSat(r.name)}</div>
+                <div class="text-[10px] text-slate-500 font-mono-bill">${escSat(r.id)}${r.city ? ' · ' + escSat(r.city) : ''}</div>
+              </td>
+              <td class="py-2.5 pr-2">
+                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 text-[10px] font-bold">${escSat(planId)}</span>
+                <div class="text-[10px] text-slate-500 capitalize mt-0.5">${escSat(cycle)}</div>
+              </td>
+              <td class="py-2.5 pr-2 text-[11px] text-slate-700">${escSat(fmtSatDate(actIso, false))}</td>
+              <td class="py-2.5 pr-2 text-[11px] text-slate-700 font-medium">${planId === 'FREE' ? 'Free Forever' : escSat(fmtSatDate(expIso, false))}</td>
+              <td class="py-2.5 pr-2">${lastPayBadge}</td>
+              <td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${liveSub.tone}">${escSat(liveSub.label)}</span></td>
+              <td class="py-2.5 text-right whitespace-nowrap space-x-1">
+                <button type="button" data-sarp-open="${escSat(r.id)}" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">+ Payment</button>
+                <button type="button" onclick="window.openRestaurantProfileScreen('${escSat(r.id)}')" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold text-slate-700">Manage</button>
+              </td>
+            </tr>
+          `;
+        }).join('') : '<tr><td colspan="8" class="py-6 text-center text-slate-400">No outlets match this filter.</td></tr>';
+        return;
+      }
+
+      if (thead) {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2 pr-2">#</th>
+            <th class="py-2 pr-2">Restaurant / Outlet</th>
+            <th class="py-2 pr-2">Software Plan</th>
+            <th class="py-2 pr-2">Purchased &amp; Validity</th>
+            <th class="py-2 pr-2">Gateway / Ref ID</th>
+            <th class="py-2 pr-2">Amount</th>
+            <th class="py-2 pr-2">Payment &amp; Sub Status</th>
+            <th class="py-2 text-right">Actions</th>
+          </tr>
+        `;
+      }
+
+      const filtered = purchases.filter(p => {
+        if (tab === 'Approved' && p.payStatus !== 'Approved') return false;
+        if (tab === 'Pending Verification' && p.payStatus !== 'Pending') return false;
+        if (tab === 'Failed' && p.payStatus !== 'Failed') return false;
+        if (tab === 'Refund' && p.payStatus !== 'Refunded') return false;
+        if (planFilter === 'ADDON' && p.type !== 'ADDON') return false;
+        else if (planFilter !== 'ALL' && planFilter !== 'ADDON' && p.planId !== planFilter) return false;
+        if (gwFilter !== 'ALL' && !String(p.gateway || '').toLowerCase().includes(gwFilter.toLowerCase())) return false;
         if (q) {
-          const hay = `${p.id} ${p.utr || ''} ${p.restaurant || p.restName || ''} ${p.plan || ''}`.toLowerCase();
+          const hay = `${p.id} ${p.refId} ${p.restId} ${p.restName} ${p.planId} ${p.gateway} ${p.note}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
 
-      const tbody = document.getElementById('sat-txns-body');
-      if (tbody) {
-        tbody.innerHTML = filtered.length ? filtered.map((p, idx) => `
+      tbody.innerHTML = filtered.length ? filtered.map((p, idx) => {
+        const statusCls = p.payStatus === 'Approved'
+          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : (p.payStatus === 'Pending'
+            ? 'bg-amber-50 text-amber-700 border border-amber-200'
+            : (p.payStatus === 'Failed'
+              ? 'bg-rose-50 text-rose-700 border border-rose-200'
+              : 'bg-slate-100 text-slate-700 border border-slate-200'));
+        const payLabel = p.payStatus === 'Approved'
+          ? 'Approved / Paid'
+          : (p.payStatus === 'Pending'
+            ? 'Pending'
+            : (p.payStatus === 'Failed' ? 'Failed / Rejected' : 'Refunded'));
+        const gwCls = p.gateway.includes('Cashfree')
+          ? 'bg-indigo-50 text-indigo-700'
+          : (p.gateway.includes('UPI') ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-700');
+
+        let actionsHtml = '';
+        if (p.payStatus === 'Pending' && p.rowKind === 'paymentRequest') {
+          actionsHtml = `
+            <button type="button" data-pay-approve="${escSat(p.id)}" class="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-semibold">Approve</button>
+            <button type="button" data-pay-reject="${escSat(p.id)}" class="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-semibold">Reject</button>
+          `;
+        } else if (p.payStatus === 'Pending' && p.rowKind === 'cashfree') {
+          actionsHtml = `
+            <button type="button" data-cf-sync="${escSat(p.id)}" class="px-2 py-1 rounded bg-indigo-600 text-white text-[10px] font-semibold">Verify PG</button>
+            <button type="button" data-cf-fail="${escSat(p.id)}" class="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-semibold">Mark Failed</button>
+          `;
+        } else if (p.payStatus === 'Approved' && (p.rowKind === 'paymentRequest' || p.rowKind === 'cashfree')) {
+          actionsHtml = `
+            <button type="button" onclick="window.openRestaurantProfileScreen('${escSat(p.restId)}')" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold text-slate-700">Manage</button>
+            <button type="button" data-pay-refund="${escSat(p.id)}" class="px-2 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[10px] font-semibold text-rose-700">Refund</button>
+          `;
+        } else {
+          actionsHtml = `
+            <button type="button" data-sarp-open="${escSat(p.restId)}" data-sarp-plan="${escSat(p.planId)}" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">Record Retry</button>
+            <button type="button" onclick="window.openRestaurantProfileScreen('${escSat(p.restId)}')" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold text-slate-700">Outlet</button>
+          `;
+        }
+
+        return `
           <tr class="hover:bg-slate-50">
-            <td class="py-2 pr-2 font-mono-bill text-slate-500">${idx + 1}</td>
-            <td class="py-2 pr-2 font-mono-bill"><div class="font-bold text-slate-900">${p.id}</div><div class="text-[10px] text-slate-500">${p.utr || '—'}</div></td>
-            <td class="py-2 pr-2 font-bold text-slate-900">${p.restaurant || p.restName || 'Outlet'}</td>
-            <td class="py-2 pr-2">${p.plan || p.targetId || 'PLAN'}</td>
-            <td class="py-2 pr-2 font-bold">₹${Number(p.amount || 0).toLocaleString('en-IN')}</td>
-            <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${p.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : p.status === 'Pending Verification' ? 'bg-amber-50 text-amber-700' : 'bg-rose-50 text-rose-700'}">${p.status}</span></td>
-            <td class="py-2 text-right space-x-1">
-              ${p.status === 'Pending Verification' ? `
-                <button type="button" data-pay-approve="${p.id}" class="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-semibold">Approve</button>
-                <button type="button" data-pay-reject="${p.id}" class="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-semibold">Reject</button>
-              ` : '<span class="text-[10px] text-slate-400">—</span>'}
+            <td class="py-2.5 pr-2 font-mono-bill text-slate-500">${idx + 1}</td>
+            <td class="py-2.5 pr-2">
+              <div class="font-bold text-slate-900">${escSat(p.restName)}</div>
+              <div class="text-[10px] text-slate-500 font-mono-bill">${escSat(p.restId || '—')}${p.restCity ? ' · ' + escSat(p.restCity) : ''}</div>
             </td>
+            <td class="py-2.5 pr-2">
+              <div class="flex items-center gap-1 flex-wrap">
+                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-900 text-[10px] font-bold">${escSat(p.planId)}</span>
+                <span class="text-[10px] text-slate-500 capitalize">${escSat(p.billingCycle)}</span>
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${p.type === 'ADDON' ? 'Add-on Pack' : 'Software License'}${p.offerCode ? ' · Offer ' + escSat(p.offerCode) : ''}</div>
+            </td>
+            <td class="py-2.5 pr-2">
+              <div class="text-[11px] font-medium text-slate-800">${escSat(fmtSatDate(p.purchasedAt, true))}</div>
+              <div class="text-[10px] text-slate-500">${p.payStatus === 'Approved' ? (p.planId === 'FREE' ? 'Free Forever' : 'Valid till: ' + escSat(fmtSatDate(p.expiresAt, false))) : (p.note ? escSat(p.note.slice(0, 42)) : 'Not activated')}</div>
+            </td>
+            <td class="py-2.5 pr-2">
+              <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${gwCls}">${escSat(p.gateway)}</span>
+              <div class="text-[10px] text-slate-500 font-mono-bill mt-0.5">${escSat(p.refId || p.id)}</div>
+            </td>
+            <td class="py-2.5 pr-2 font-mono-bill font-bold text-slate-900">₹${Number(p.amount || 0).toLocaleString('en-IN')}</td>
+            <td class="py-2.5 pr-2">
+              <div class="flex flex-col gap-1 items-start">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${statusCls}">${payLabel}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${p.liveSub.tone}">${escSat(p.liveSub.label)}</span>
+              </div>
+            </td>
+            <td class="py-2.5 text-right whitespace-nowrap space-x-1">${actionsHtml}</td>
           </tr>
-        `).join('') : '<tr><td colspan="7" class="py-6 text-center text-slate-400">No transactions match this filter.</td></tr>';
-      }
+        `;
+      }).join('') : '<tr><td colspan="8" class="py-6 text-center text-slate-400">No software plan purchases match this filter.</td></tr>';
     }
 
 
@@ -10835,8 +11255,12 @@
 
 
     document.getElementById('sat-filter-q')?.addEventListener('input', () => renderSaTransactionsWireframe());
+    document.getElementById('sat-filter-plan')?.addEventListener('change', () => renderSaTransactionsWireframe());
+    document.getElementById('sat-filter-gateway')?.addEventListener('change', () => renderSaTransactionsWireframe());
     document.getElementById('btn-sat-reset')?.addEventListener('click', () => {
       if (document.getElementById('sat-filter-q')) document.getElementById('sat-filter-q').value = '';
+      if (document.getElementById('sat-filter-plan')) document.getElementById('sat-filter-plan').value = 'ALL';
+      if (document.getElementById('sat-filter-gateway')) document.getElementById('sat-filter-gateway').value = 'ALL';
       state.satTabFilter = 'ALL';
       document.querySelectorAll('.sat-tab-btn').forEach(b => {
         const act = b.dataset.satTab === 'ALL';
@@ -10848,21 +11272,29 @@
     async function handlePaymentDecision(id, approve) {
       const p = (state.paymentRequests || []).find(x => x.id === id);
       if (!p) return;
+      const reasonInput = !approve ? (window.prompt('Rejection / failure reason (sent to restaurant):', 'UTR not matched in bank statement') ?? null) : '';
+      if (!approve && reasonInput === null) return;
       const tok = localStorage.getItem('fitlite_token') || '';
       if (tok && !window.__FITLITE_PREVIEW__) {
         try {
           const endpoint = approve ? 'approve' : 'reject';
-          await fetch(`/api/superadmin/payments/${encodeURIComponent(id)}/${endpoint}`, {
+          const res = await fetch(`/api/superadmin/payments/${encodeURIComponent(id)}/${endpoint}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ note: approve ? 'Verified by Superadmin' : 'Declined by Superadmin' })
+            body: JSON.stringify(approve ? { note: 'Verified by Superadmin' } : { reason: reasonInput || 'Declined by Superadmin' })
           });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            if (typeof showToast === 'function') showToast(err.error || 'Action failed', 'error');
+            return;
+          }
         } catch (e) {}
       }
       p.status = approve ? 'Approved' : 'Rejected';
+      if (!approve) p.adminNote = reasonInput || 'Declined by Superadmin';
       if (approve && p.restId) {
         const r = (state.restaurants || []).find(x => x.id === p.restId);
-        if (r && p.targetId) {
+        if (r && p.targetId && p.type !== 'ADDON') {
           r.plan = p.targetId;
           r.subscription = Object.assign({}, r.subscription || {}, { planId: p.targetId, status: 'ACTIVE' });
           r.customPrice = Number(getPlanFromCatalog(r.plan).price || 0);
@@ -10870,17 +11302,209 @@
       }
       if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: `${approve ? 'Approved' : 'Rejected'} payment ${p.id} (${p.utr})`, actor: 'Superadmin' });
       saveTempTestState();
+      if (tok && !window.__FITLITE_PREVIEW__ && typeof hydrateFromBackend === 'function') {
+        await hydrateFromBackend('login').catch(() => {});
+      }
       renderSaTransactionsWireframe();
       renderSaPlansWireframe();
       renderSuperadminView();
       if (typeof showToast === 'function') showToast(`Payment ${p.id} ${p.status}`, 'success');
     }
 
+    async function handlePaymentRefund(id) {
+      const reason = window.prompt('Refund reason / reference note:', 'Refunded by Superadmin');
+      if (reason === null) return;
+      const downgradeToFree = window.confirm('Also downgrade this restaurant back to FREE plan? Click OK to downgrade or Cancel to keep current plan.');
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        const res = await fetch(`/api/superadmin/payments/${encodeURIComponent(id)}/refund`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ reason: reason || 'Refunded by Superadmin', downgradeToFree })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (typeof showToast === 'function') showToast(data.error || 'Refund failed', 'error');
+          return;
+        }
+        await hydrateFromBackend('login').catch(() => {});
+      } else {
+        const pr = (state.paymentRequests || []).find(x => x.id === id);
+        if (pr) { pr.status = 'Refunded'; pr.adminNote = reason; }
+        const cf = (state.cashfreeOrders || []).find(x => x.orderId === id);
+        if (cf) { cf.status = 'Refunded'; cf.adminNote = reason; }
+      }
+      renderSaTransactionsWireframe();
+      renderSaPlansWireframe();
+      renderSuperadminView();
+      if (typeof showToast === 'function') showToast(`Payment ${id} marked Refunded.`, 'success');
+    }
+
+    async function handleCashfreeSync(orderId, markFailed = false) {
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (!tok || window.__FITLITE_PREVIEW__) return;
+      let reason = '';
+      if (markFailed) {
+        reason = window.prompt('Failure reason to record:', 'Cancelled / Abandoned in Cashfree checkout') ?? null;
+        if (reason === null) return;
+      }
+      const res = await fetch(`/api/superadmin/cashfree/${encodeURIComponent(orderId)}/sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify(markFailed ? { markStatus: 'FAILED', reason } : {})
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (typeof showToast === 'function') showToast(data.error || 'Sync failed', 'error');
+        return;
+      }
+      await hydrateFromBackend('login').catch(() => {});
+      renderSaTransactionsWireframe();
+      renderSaPlansWireframe();
+      renderSuperadminView();
+      if (typeof showToast === 'function') showToast(markFailed ? `Order ${orderId} marked Failed.` : `Cashfree Order ${orderId}: ${data.status || 'Synced'}`, 'success');
+    }
+
+    function openSaRecordPayModal(preRestId = '', prePlanId = '') {
+      const modal = document.getElementById('sa-record-pay-modal');
+      if (!modal) return;
+      const rests = state.restaurants || [];
+      if (!rests.length) {
+        if (typeof showToast === 'function') showToast('Please add a restaurant outlet first.', 'error');
+        return;
+      }
+      const restSel = document.getElementById('sarp-rest-id');
+      if (restSel) {
+        restSel.innerHTML = rests.map(r => `<option value="${escSat(r.id)}">${escSat(r.name)} (${escSat(r.id)} · ${escSat(r.subscription?.planId || r.plan || 'FREE')})</option>`).join('');
+        if (preRestId && rests.some(r => r.id === preRestId)) restSel.value = preRestId;
+      }
+      const nowLocal = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      if (document.getElementById('sarp-date')) document.getElementById('sarp-date').value = nowLocal;
+      if (document.getElementById('sarp-utr')) document.getElementById('sarp-utr').value = '';
+      if (document.getElementById('sarp-note')) document.getElementById('sarp-note').value = '';
+      if (document.getElementById('sarp-type')) document.getElementById('sarp-type').value = 'PLAN';
+      populateSarpTargets(prePlanId || 'GROWTH');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function populateSarpTargets(preferredId = '') {
+      const type = document.getElementById('sarp-type')?.value || 'PLAN';
+      const targetSel = document.getElementById('sarp-target-id');
+      if (!targetSel) return;
+      if (type === 'PLAN') {
+        const cat = Array.isArray(state.plansCatalog) ? state.plansCatalog : Object.values(state.plansCatalog || {});
+        const opts = cat.length ? cat : [
+          { id: 'STARTER', name: 'Starter', monthlyPrice: 199, yearlyPrice: 1990 },
+          { id: 'GROWTH', name: 'Growth', monthlyPrice: 499, yearlyPrice: 4990 },
+          { id: 'PRO_HOTEL', name: 'Pro Hotel', monthlyPrice: 999, yearlyPrice: 9990 },
+          { id: 'ENTERPRISE', name: 'Enterprise', monthlyPrice: 2499, yearlyPrice: 24990 },
+          { id: 'FREE', name: 'Free', monthlyPrice: 0, yearlyPrice: 0 }
+        ];
+        targetSel.innerHTML = opts.map(p => `<option value="${escSat(p.id)}">${escSat(p.name || p.id)}</option>`).join('');
+        if (preferredId && opts.some(p => p.id === preferredId)) targetSel.value = preferredId;
+      } else {
+        const addons = Array.isArray(state.addonsCatalog) ? state.addonsCatalog : Object.values(state.addonsCatalog || {});
+        targetSel.innerHTML = addons.map(a => `<option value="${escSat(a.id)}">${escSat(a.name)} (₹${a.price ?? a.monthlyPrice ?? 0})</option>`).join('');
+      }
+      updateSarpAutoAmount();
+    }
+
+    function updateSarpAutoAmount() {
+      const type = document.getElementById('sarp-type')?.value || 'PLAN';
+      const targetId = document.getElementById('sarp-target-id')?.value || 'GROWTH';
+      const cycle = document.getElementById('sarp-cycle')?.value || 'monthly';
+      const amtEl = document.getElementById('sarp-amount');
+      if (!amtEl) return;
+      if (type === 'PLAN') {
+        const pObj = getPlanFromCatalog(targetId) || {};
+        const amt = cycle === 'yearly' ? (pObj.yearlyPrice ?? ((pObj.monthlyPrice ?? pObj.price ?? 0) * 12)) : (pObj.monthlyPrice ?? pObj.price ?? 0);
+        amtEl.value = Number(amt || 0);
+      } else {
+        const addons = Array.isArray(state.addonsCatalog) ? state.addonsCatalog : Object.values(state.addonsCatalog || {});
+        const aObj = addons.find(a => a.id === targetId);
+        amtEl.value = Number(aObj?.price ?? aObj?.monthlyPrice ?? 0);
+      }
+    }
+
+    window.openSaRecordPayModal = openSaRecordPayModal;
+    document.getElementById('sarp-type')?.addEventListener('change', () => populateSarpTargets());
+    document.getElementById('sarp-target-id')?.addEventListener('change', () => updateSarpAutoAmount());
+    document.getElementById('sarp-cycle')?.addEventListener('change', () => updateSarpAutoAmount());
+    ['btn-sarp-close', 'btn-sarp-cancel'].forEach(bid => {
+      document.getElementById(bid)?.addEventListener('click', () => {
+        const m = document.getElementById('sa-record-pay-modal');
+        m?.classList.add('hidden');
+        m?.classList.remove('flex');
+      });
+    });
+
+    document.getElementById('btn-sarp-submit')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-sarp-submit');
+      const payload = {
+        restId: document.getElementById('sarp-rest-id')?.value || '',
+        type: document.getElementById('sarp-type')?.value || 'PLAN',
+        targetId: document.getElementById('sarp-target-id')?.value || 'GROWTH',
+        billingCycle: document.getElementById('sarp-cycle')?.value || 'monthly',
+        amount: Number(document.getElementById('sarp-amount')?.value || 0),
+        gateway: document.getElementById('sarp-gateway')?.value || 'Company UPI',
+        status: document.getElementById('sarp-status')?.value || 'Approved',
+        utr: document.getElementById('sarp-utr')?.value.trim() || '',
+        purchasedAt: document.getElementById('sarp-date')?.value ? new Date(document.getElementById('sarp-date').value).toISOString() : new Date().toISOString(),
+        note: document.getElementById('sarp-note')?.value.trim() || ''
+      };
+      if (!payload.restId) {
+        if (typeof showToast === 'function') showToast('Please select a restaurant.', 'error');
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      try {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const res = await fetch('/api/superadmin/payments/record', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Failed to save software payment');
+          await hydrateFromBackend('login').catch(() => {});
+        } else {
+          state.paymentRequests = state.paymentRequests || [];
+          state.paymentRequests.unshift({
+            id: 'PAYREQ-' + (1001 + state.paymentRequests.length),
+            ...payload,
+            plan: payload.targetId,
+            createdAt: payload.purchasedAt
+          });
+        }
+        const m = document.getElementById('sa-record-pay-modal');
+        m?.classList.add('hidden');
+        m?.classList.remove('flex');
+        renderSaTransactionsWireframe();
+        renderSaPlansWireframe();
+        renderSuperadminView();
+        if (typeof showToast === 'function') showToast(`Software payment recorded (${payload.status})!`, 'success');
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Could not record payment', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Save Software Purchase'; }
+      }
+    });
+
     document.getElementById('sat-txns-body')?.addEventListener('click', (e) => {
       const ap = e.target.closest('[data-pay-approve]');
       const rj = e.target.closest('[data-pay-reject]');
+      const rf = e.target.closest('[data-pay-refund]');
+      const cs = e.target.closest('[data-cf-sync]');
+      const cf = e.target.closest('[data-cf-fail]');
+      const sr = e.target.closest('[data-sarp-open]');
       if (ap) handlePaymentDecision(ap.dataset.payApprove, true);
       else if (rj) handlePaymentDecision(rj.dataset.payReject, false);
+      else if (rf) handlePaymentRefund(rf.dataset.payRefund);
+      else if (cs) handleCashfreeSync(cs.dataset.cfSync, false);
+      else if (cf) handleCashfreeSync(cf.dataset.cfFail, true);
+      else if (sr) openSaRecordPayModal(sr.dataset.sarpOpen, sr.dataset.sarpPlan || '');
     });
     document.getElementById('sa-payment-requests-list')?.addEventListener('click', (e) => {
       const ap = e.target.closest('[data-pay-approve]');
@@ -11190,6 +11814,24 @@
           }));
           state.allRestaurants = [...state.restaurants];
           if (Array.isArray(data.paymentRequests)) state.paymentRequests = data.paymentRequests;
+          if (Array.isArray(data.cashfreeOrders)) state.cashfreeOrders = data.cashfreeOrders;
+          if (Array.isArray(data.receipts)) state.subReceipts = data.receipts;
+          if (data.plansCatalog && Array.isArray(state.plansCatalog)) {
+            const srvMap = Array.isArray(data.plansCatalog) ? Object.fromEntries(data.plansCatalog.map(x => [x.id, x])) : data.plansCatalog;
+            state.plansCatalog = state.plansCatalog.map(p => {
+              const s = srvMap[p.id];
+              if (!s) return p;
+              return {
+                ...p,
+                price: s.monthlyPrice ?? s.price ?? p.price,
+                monthlyPrice: s.monthlyPrice ?? s.price ?? p.monthlyPrice ?? p.price,
+                yearlyPrice: s.yearlyPrice ?? p.yearlyPrice
+              };
+            });
+          }
+          if (data.addonsCatalog) {
+            state.addonsCatalog = Array.isArray(data.addonsCatalog) ? data.addonsCatalog : Object.values(data.addonsCatalog);
+          }
           if (Array.isArray(data.auditLogs)) state.saAuditLogs = data.auditLogs;
           if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
@@ -14146,20 +14788,18 @@
 
     document.getElementById('btn-sat-open-upi-cfg')?.addEventListener('click', () => {
       switchView('sa_plans');
+      document.querySelector('.sap-tab-btn[data-sap-tab="settings"]')?.click();
+    });
+    document.getElementById('btn-sat-view-subs')?.addEventListener('click', () => {
+      state.satTabFilter = 'SUBSCRIPTIONS';
+      document.querySelectorAll('.sat-tab-btn').forEach(b => {
+        const act = b.dataset.satTab === 'SUBSCRIPTIONS';
+        b.className = `sat-tab-btn px-3 py-1.5 rounded-md ${act ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'}`;
+      });
+      renderSaTransactionsWireframe();
     });
     document.getElementById('btn-sat-record-in')?.addEventListener('click', () => {
-      const restName = (state.restaurants && state.restaurants[0]?.name); if (!restName) { if (typeof showToast === 'function') showToast('Please add an outlet first before recording a payment.', 'error'); return; }
-      if (!state.paymentRequests) state.paymentRequests = [];
-      state.paymentRequests.unshift({
-        id: 'TXN-' + Math.floor(13000 + Math.random() * 900),
-        restaurant: restName,
-        plan: 'PRO',
-        amount: 999,
-        utr: 'UPI-' + Math.floor(100000 + Math.random() * 899999),
-        status: 'Approved',
-        time: 'Just now'
-      });
-      if (typeof renderSaTransactionsWireframe === 'function') renderSaTransactionsWireframe();
+      openSaRecordPayModal();
     });
 
     document.getElementById('btn-sah-goto-tickets')?.addEventListener('click', () => {
@@ -15992,6 +16632,11 @@
             redirectTarget: '_modal'
           });
           if (result && result.error) {
+            fetch('/api/payments/cashfree/cancel', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
+              body: JSON.stringify({ orderId: data.orderId, reason: result.error.message || 'Cashfree payment cancelled' })
+            }).catch(() => {});
             if (typeof showToast === 'function') showToast(result.error.message || 'Cashfree payment cancelled');
           } else {
             const verRes = await fetch('/api/payments/cashfree/verify', {
