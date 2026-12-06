@@ -8540,10 +8540,7 @@
       const clsSum = document.getElementById('cls-summary');
       if (clsSum) clsSum.textContent = `Paid via ${billMethod} • #${settledBill.id} • ₹${grandTotal.toFixed(2)}`;
       if (clsBox) clsBox.classList.remove('hidden');
-      if (typeof fitlitePrintHtml === 'function') {
-        fitlitePrintHtml(`Receipt ${settledBill.id}`, buildBillReceiptHtml(settledBill, { statusLabel: `Paid • ${billMethod}` }));
-      }
-      showToast(`${label} settled (₹${grandTotal.toFixed(2)}) — Use Print or Share WhatsApp below!`, 'success');
+      showToast(`${label} paid (₹${grandTotal.toFixed(2)}) — Print or Share WhatsApp below!`, 'success');
       renderAll();
     }
 
@@ -9962,6 +9959,7 @@
           maintenanceAlerts: state.maintenanceAlerts || [],
           companyPayment: state.companyPayment || {},
           profile: state.profile || {},
+          storeConfig: state.storeConfig || {},
           subscription: state.subscription || null,
           overrides: state.overrides || {},
           restrictions: state.restrictions || {},
@@ -10018,6 +10016,7 @@
         if (Array.isArray(d.maintenanceAlerts)) state.maintenanceAlerts = d.maintenanceAlerts;
         if (d.companyPayment && d.companyPayment.upiId) state.companyPayment = d.companyPayment;
         if (d.profile && d.profile.restaurantName) state.profile = Object.assign({}, state.profile, d.profile);
+        if (d.storeConfig && typeof d.storeConfig === 'object') state.storeConfig = Object.assign({}, state.storeConfig, d.storeConfig);
         if (d.subscription && d.subscription.planId) state.subscription = Object.assign({}, state.subscription, d.subscription);
         if (d.overrides && typeof d.overrides === 'object') state.overrides = d.overrides;
         if (d.restrictions && typeof d.restrictions === 'object') state.restrictions = d.restrictions;
@@ -11139,8 +11138,20 @@
           if (rest.taxMode) state.taxMode = rest.taxMode;
           if (rest.customGstRate !== undefined) state.customGstRate = Number(rest.customGstRate);
           if (rest.billTheme) state.billTheme = rest.billTheme;
-          if (Array.isArray(rest.menu) && !activePublicStore && !activeQrTableContext) MENU = rest.menu;
+          if (Array.isArray(rest.menu) && !activePublicStore && !activeQrTableContext) MENU = rest.menu.map(m => ({ ...m, inStock: m.available !== false && m.inStock !== false }));
           try { if (rest.slug) activeStoreSlug = rest.slug; } catch (e) {}
+          if (rest.storeConfig && typeof rest.storeConfig === 'object') {
+            state.storeConfig = Object.assign({}, state.storeConfig || {}, rest.storeConfig, {
+              name: rest.storeConfig.storeName || rest.name || state.storeConfig?.name || '',
+              tagline: rest.storeConfig.description || state.storeConfig?.tagline || 'Fresh Food • Fast Delivery',
+              prepMins: Number(rest.storeConfig.prepTimeMins ?? state.storeConfig?.prepMins ?? 25),
+              minOrder: Number(rest.storeConfig.minOrderAmount ?? state.storeConfig?.minOrder ?? 0),
+              isOpen: rest.storeConfig.published !== false && !rest.storeConfig.temporaryPaused
+            });
+            if (typeof populateStoreBuilderFields === 'function') {
+              populateStoreBuilderFields(rest.storeConfig, rest.slug || activeStoreSlug);
+            }
+          }
           if (Array.isArray(rest.menuCategories) && rest.menuCategories.length && typeof menuCategories !== 'undefined') {
             menuCategories = rest.menuCategories;
             if (typeof syncCategorySelects === 'function') syncCategorySelects();
@@ -11771,16 +11782,25 @@
       updateCustomerTracker();
     });
 
+    let _sbLastFetchAt = 0;
+
     function renderOnlineStoreView() {
       applyViewFeatureLock("view-online_store", "onlineOrdering", true);
-      const storeName = state.storeConfig.name || state.profile.restaurantName || 'My Restaurant';
-      document.getElementById('store-name-input').value = state.storeConfig.name || state.profile.restaurantName || '';
-      document.getElementById('store-tagline-input').value = state.storeConfig.tagline;
-      document.getElementById('store-prep-input').value = state.storeConfig.prepMins;
-      document.getElementById('store-min-input').value = state.storeConfig.minOrder;
-      document.getElementById('store-is-open').checked = state.storeConfig.isOpen;
-      const slug = storeName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'my-restaurant';
-      document.getElementById('store-share-url').value = `https://fitlite.pro/store/${slug}`;
+      if (typeof populateStoreBuilderFields === 'function') {
+        populateStoreBuilderFields(state.storeConfig || {}, getRestaurantPublicSlug());
+      }
+      if (typeof loadStoreBuilderConfig === 'function' && (Date.now() - _sbLastFetchAt > 4000)) {
+        _sbLastFetchAt = Date.now();
+        loadStoreBuilderConfig();
+      }
+      const storeName = state.storeConfig.storeName || state.storeConfig.name || state.profile.restaurantName || 'My Restaurant';
+      if (document.getElementById('store-name-input')) document.getElementById('store-name-input').value = state.storeConfig.storeName || state.storeConfig.name || state.profile.restaurantName || '';
+      if (document.getElementById('store-tagline-input')) document.getElementById('store-tagline-input').value = state.storeConfig.description || state.storeConfig.tagline || 'Fresh Food • Fast Delivery';
+      if (document.getElementById('store-prep-input')) document.getElementById('store-prep-input').value = state.storeConfig.prepTimeMins ?? state.storeConfig.prepMins ?? 25;
+      if (document.getElementById('store-min-input')) document.getElementById('store-min-input').value = state.storeConfig.minOrderAmount ?? state.storeConfig.minOrder ?? 0;
+      if (document.getElementById('store-is-open')) document.getElementById('store-is-open').checked = state.storeConfig.published !== false && !state.storeConfig.temporaryPaused && state.storeConfig.isOpen !== false;
+      const slug = getRestaurantPublicSlug();
+      if (document.getElementById('store-share-url')) document.getElementById('store-share-url').value = `https://${slug}.getfood.store`;
 
       const list = document.getElementById('store-menu-admin-list');
       if (!MENU.length) {
@@ -11789,11 +11809,11 @@
         list.innerHTML = MENU.map((m, idx) => `
           <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
             <div>
-              <span class="font-bold text-slate-900">${m.name}</span>
-              <span class="text-slate-500 ml-1.5">• ₹${m.price} • ${m.cat}</span>
+              <span class="font-bold text-slate-900">${escHtml(m.name)}</span>
+              <span class="text-slate-500 ml-1.5">• ₹${m.price} • ${escHtml(m.cat || 'Main Course')}</span>
             </div>
-            <button data-sm-idx="${idx}" class="sm-toggle-btn px-2.5 py-1 rounded-lg font-semibold ${m.inStock === false ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
-              ${m.inStock === false ? 'Out of Stock' : 'In Stock'}
+            <button data-sm-idx="${idx}" class="sm-toggle-btn px-2.5 py-1 rounded-lg font-semibold ${m.inStock === false || m.available === false ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}">
+              ${m.inStock === false || m.available === false ? 'Out of Stock' : 'In Stock'}
             </button>
           </div>
         `).join('');
@@ -11801,18 +11821,36 @@
     }
 
     document.getElementById('btn-save-store-settings')?.addEventListener('click', () => {
-      state.storeConfig.name = document.getElementById('store-name-input').value.trim();
-      state.storeConfig.tagline = document.getElementById('store-tagline-input').value.trim() || 'Fresh Food • Fast Delivery';
-      state.storeConfig.prepMins = Number(document.getElementById('store-prep-input').value || 25);
-      state.storeConfig.minOrder = Number(document.getElementById('store-min-input').value || 0);
-      state.storeConfig.isOpen = document.getElementById('store-is-open').checked;
+      const nameVal = (document.getElementById('store-name-input')?.value || '').trim();
+      const tagVal = (document.getElementById('store-tagline-input')?.value || '').trim() || 'Fresh Food • Fast Delivery';
+      const prepVal = Number(document.getElementById('store-prep-input')?.value || 25);
+      const minVal = Number(document.getElementById('store-min-input')?.value || 0);
+      const openVal = Boolean(document.getElementById('store-is-open')?.checked);
+      state.storeConfig = Object.assign({}, state.storeConfig || {}, {
+        name: nameVal,
+        storeName: nameVal,
+        tagline: tagVal,
+        description: tagVal,
+        prepMins: prepVal,
+        prepTimeMins: prepVal,
+        minOrder: minVal,
+        minOrderAmount: minVal,
+        isOpen: openVal,
+        published: openVal
+      });
+      if (document.getElementById('sb-name') && nameVal) document.getElementById('sb-name').value = nameVal;
+      if (document.getElementById('sb-desc')) document.getElementById('sb-desc').value = tagVal;
+      if (document.getElementById('sb-prep')) document.getElementById('sb-prep').value = prepVal;
+      if (document.getElementById('sb-min')) document.getElementById('sb-min').value = minVal;
+      if (document.getElementById('sb-published')) document.getElementById('sb-published').checked = openVal;
+      if (typeof saveStoreBuilderConfig === 'function') saveStoreBuilderConfig(false);
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
       renderOnlineStoreView();
-      showToast('Online Store settings saved!', 'success');
     });
 
     document.getElementById('btn-copy-store-link')?.addEventListener('click', () => {
       const url = document.getElementById('store-share-url').value;
-      navigator.clipboard?.writeText(url);
+      try { navigator.clipboard?.writeText(url)?.catch?.(() => {}); } catch (e) {}
       showToast('Store ordering link copied!', 'success');
     });
 
@@ -11821,10 +11859,13 @@
       const price = Number(document.getElementById('sm-price').value || 0);
       const cat = document.getElementById('sm-cat').value;
       if (!name || price <= 0) { showToast('Enter dish name and valid price.'); return; }
-      MENU.push({ id: 'm_' + Date.now(), name, desc: cat, price, cat, veg: true, inStock: true });
+      MENU.push({ id: 'm_' + Date.now(), name, desc: cat, price, cat, veg: true, inStock: true, available: true });
       document.getElementById('sm-name').value = '';
       document.getElementById('sm-price').value = '';
+      if (typeof syncMenuToServer === 'function') syncMenuToServer();
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
       renderOnlineStoreView();
+      if (typeof renderCounterQuickAdd === 'function') renderCounterQuickAdd();
       showToast(`Added ${name} to Store & POS Menu!`, 'success');
     });
 
@@ -11832,7 +11873,15 @@
       const btn = e.target.closest('.sm-toggle-btn');
       if (!btn) return;
       const item = MENU[Number(btn.dataset.smIdx)];
-      if (item) { item.inStock = item.inStock === false ? true : false; renderOnlineStoreView(); }
+      if (item) {
+        const nextStock = (item.inStock === false || item.available === false);
+        item.inStock = nextStock;
+        item.available = nextStock;
+        if (typeof syncMenuToServer === 'function') syncMenuToServer();
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        renderOnlineStoreView();
+        if (typeof renderCounterQuickAdd === 'function') renderCounterQuickAdd();
+      }
     });
 
     let activeQrTableContext = null;
@@ -14398,44 +14447,65 @@
       } catch (e) {}
     }
 
+    function populateStoreBuilderFields(scInput, slugVal) {
+      const sbCard = document.getElementById('store-builder-card');
+      if (!sbCard || !scInput || typeof scInput !== 'object') return;
+      // Avoid overwriting fields while the owner is actively typing in Store Builder
+      if (document.activeElement && sbCard.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') {
+        return;
+      }
+      const sc = scInput;
+      if (slugVal && document.getElementById('sb-slug')) document.getElementById('sb-slug').value = slugVal;
+      if (document.getElementById('sb-name') && sc.storeName !== undefined) document.getElementById('sb-name').value = sc.storeName || '';
+      if (document.getElementById('sb-desc') && sc.description !== undefined) document.getElementById('sb-desc').value = sc.description || '';
+      if (sc.logoUrl !== undefined && typeof updateSbImagePreview === 'function') updateSbImagePreview('logo', sc.logoUrl || '');
+      if (sc.coverImageUrl !== undefined && typeof updateSbImagePreview === 'function') updateSbImagePreview('cover', sc.coverImageUrl || '');
+      if (document.getElementById('sb-open')) document.getElementById('sb-open').value = sc.openTime || '09:00';
+      if (document.getElementById('sb-close')) document.getElementById('sb-close').value = sc.closeTime || '23:00';
+      if (document.getElementById('sb-prep')) document.getElementById('sb-prep').value = sc.prepTimeMins ?? sc.prepMins ?? 25;
+      if (document.getElementById('sb-min')) document.getElementById('sb-min').value = sc.minOrderAmount ?? sc.minOrder ?? 149;
+      if (document.getElementById('sb-radius')) document.getElementById('sb-radius').value = sc.deliveryRadiusKm ?? 6;
+      if (document.getElementById('sb-del-fee')) document.getElementById('sb-del-fee').value = sc.deliveryCharge ?? 30;
+      if (document.getElementById('sb-free-above')) document.getElementById('sb-free-above').value = sc.freeDeliveryAbove ?? 499;
+      if (document.getElementById('sb-phone') && sc.contactPhone !== undefined) document.getElementById('sb-phone').value = sc.contactPhone || '';
+      if (document.getElementById('sb-published')) document.getElementById('sb-published').checked = sc.published === true;
+      if (document.getElementById('sb-paused')) document.getElementById('sb-paused').checked = !!sc.temporaryPaused;
+      if (document.getElementById('sb-delivery')) document.getElementById('sb-delivery').checked = sc.deliveryEnabled !== false;
+      if (document.getElementById('sb-takeaway')) document.getElementById('sb-takeaway').checked = sc.takeawayEnabled !== false;
+      if (document.getElementById('sb-pay-cod')) document.getElementById('sb-pay-cod').checked = sc.paymentMethods?.cod !== false;
+      if (document.getElementById('sb-pay-counter')) document.getElementById('sb-pay-counter').checked = sc.paymentMethods?.payAtCounter !== false;
+      const hint = document.getElementById('sb-live-url-hint');
+      const useSlug = slugVal || document.getElementById('sb-slug')?.value;
+      if (hint && useSlug) hint.textContent = `https://${useSlug}.getfood.store`;
+    }
+
     async function loadStoreBuilderConfig() {
       const sbCard = document.getElementById('store-builder-card');
       if (!sbCard) return;
       try {
-        const res = await fetch('/api/store/config', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('fitlite_token') || '') } });
+        const res = await fetch('/api/store/config', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('fitlite_token') || '') }, cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (!data.ok) return;
         const sc = data.storeConfig || {};
-        document.getElementById('sb-slug').value = data.slug || '';
-        document.getElementById('sb-name').value = sc.storeName || '';
-        document.getElementById('sb-desc').value = sc.description || '';
-        updateSbImagePreview('logo', sc.logoUrl || '');
-        updateSbImagePreview('cover', sc.coverImageUrl || '');
-        document.getElementById('sb-open').value = sc.openTime || '09:00';
-        document.getElementById('sb-close').value = sc.closeTime || '23:00';
-        document.getElementById('sb-prep').value = sc.prepTimeMins ?? 25;
-        document.getElementById('sb-min').value = sc.minOrderAmount ?? 149;
-        document.getElementById('sb-radius').value = sc.deliveryRadiusKm ?? 6;
-        document.getElementById('sb-del-fee').value = sc.deliveryCharge ?? 30;
-        document.getElementById('sb-free-above').value = sc.freeDeliveryAbove ?? 499;
-        document.getElementById('sb-phone').value = sc.contactPhone || '';
-        document.getElementById('sb-published').checked = sc.published !== false;
-        document.getElementById('sb-paused').checked = !!sc.temporaryPaused;
-        document.getElementById('sb-delivery').checked = sc.deliveryEnabled !== false;
-        document.getElementById('sb-takeaway').checked = sc.takeawayEnabled !== false;
-        document.getElementById('sb-pay-cod').checked = sc.paymentMethods?.cod !== false;
-        document.getElementById('sb-pay-counter').checked = sc.paymentMethods?.payAtCounter !== false;
-        document.getElementById('sb-pay-upi').checked = false;
+        if (Array.isArray(data.menu)) MENU = data.menu.map(m => ({ ...m, inStock: m.available !== false && m.inStock !== false }));
+        state.storeConfig = Object.assign({}, state.storeConfig || {}, sc, {
+          name: sc.storeName || state.profile?.restaurantName || '',
+          tagline: sc.description || 'Fresh Food • Fast Delivery',
+          prepMins: Number(sc.prepTimeMins ?? 25),
+          minOrder: Number(sc.minOrderAmount ?? 0),
+          isOpen: sc.published === true && !sc.temporaryPaused
+        });
+        activeStoreSlug = data.slug || activeStoreSlug;
+        if (state.profile) state.profile.slug = activeStoreSlug;
+        populateStoreBuilderFields(sc, data.slug || activeStoreSlug);
+        if (document.getElementById('sb-pay-upi')) document.getElementById('sb-pay-upi').checked = false;
         const badge = document.getElementById('sb-plan-badge');
         if (badge) {
           badge.textContent = data.entitlement?.allowed ? 'ACTIVE (' + (data.usage?.completedVisits || 0) + '/' + (data.usage?.monthlyLimit || '∞') + ' visits)' : 'UPGRADE REQUIRED (Growth+)';
           badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full ' + (data.entitlement?.allowed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800');
         }
-        activeStoreSlug = data.slug || activeStoreSlug;
-        if (state.profile) state.profile.slug = activeStoreSlug;
-        const hint = document.getElementById('sb-live-url-hint');
-        if (hint && activeStoreSlug) hint.textContent = `https://${activeStoreSlug}.getfood.store`;
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
       } catch (e) {}
     }
 
@@ -14507,6 +14577,18 @@
         if (!res.ok) throw new Error(data.error || 'Failed to save store settings');
         activeStoreSlug = data.slug;
         if (state.profile) state.profile.slug = data.slug;
+        if (data.syncVersion) state.syncVersion = data.syncVersion;
+        if (data.updatedAt) state.lastSyncedUpdatedAt = data.updatedAt;
+        if (data.storeConfig) {
+          state.storeConfig = Object.assign({}, state.storeConfig || {}, data.storeConfig, {
+            name: data.storeConfig.storeName || state.profile?.restaurantName || '',
+            tagline: data.storeConfig.description || 'Fresh Food • Fast Delivery',
+            prepMins: Number(data.storeConfig.prepTimeMins ?? 25),
+            minOrder: Number(data.storeConfig.minOrderAmount ?? 0),
+            isOpen: data.storeConfig.published === true && !data.storeConfig.temporaryPaused
+          });
+        }
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
         const hint = document.getElementById('sb-live-url-hint');
         if (hint) hint.textContent = data.storeUrl || `https://${data.slug}.getfood.store`;
         if (msgEl) msgEl.textContent = (isAuto ? 'Autosaved: ' : 'Saved: ') + data.storeUrl;

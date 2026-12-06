@@ -2461,7 +2461,7 @@ app.get('/api/store/config', authMiddleware, (req, res) => {
   });
 });
 
-app.put('/api/store/config', authMiddleware, requireFeature('onlineOrdering'), (req, res) => {
+app.put('/api/store/config', authMiddleware, requireFeature('onlineOrdering'), async (req, res) => {
   const db = req.db;
   const rest = req.rest;
   const body = req.body || {};
@@ -2473,10 +2473,12 @@ app.put('/api/store/config', authMiddleware, requireFeature('onlineOrdering'), (
   }
 
   const sc = rest.storeConfig || {};
-  const strFields = ['storeName', 'description', 'logoUrl', 'coverImageUrl', 'openTime', 'closeTime', 'contactPhone', 'contactEmail', 'address'];
+  const strFields = ['storeName', 'description', 'openTime', 'closeTime', 'contactPhone', 'contactEmail', 'address'];
   strFields.forEach(k => {
     if (body[k] !== undefined) sc[k] = String(body[k]).trim().slice(0, 500);
   });
+  if (body.logoUrl !== undefined) sc.logoUrl = String(body.logoUrl || '').trim().slice(0, 350000);
+  if (body.coverImageUrl !== undefined) sc.coverImageUrl = String(body.coverImageUrl || '').trim().slice(0, 350000);
   if (body.published !== undefined) sc.published = !!body.published;
   if (body.temporaryPaused !== undefined) sc.temporaryPaused = !!body.temporaryPaused;
   if (body.deliveryEnabled !== undefined) sc.deliveryEnabled = !!body.deliveryEnabled;
@@ -2495,11 +2497,14 @@ app.put('/api/store/config', authMiddleware, requireFeature('onlineOrdering'), (
     };
   }
   rest.storeConfig = sc;
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  res.json({ ok: true, slug: rest.slug, storeUrl: buildPublicStoreUrl(rest.slug), subdomainUrl: `https://${rest.slug}.pos.getfood.store`, storeConfig: rest.storeConfig });
+  await flushPersistence();
+  res.json({ ok: true, slug: rest.slug, storeUrl: buildPublicStoreUrl(rest.slug), subdomainUrl: `https://${rest.slug}.pos.getfood.store`, storeConfig: rest.storeConfig, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
-app.put('/api/store/menu', authMiddleware, (req, res) => {
+app.put('/api/store/menu', authMiddleware, async (req, res) => {
   const db = readDb();
   const rest = db.restaurants.find(r => r.id === req.user.restId);
   if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
@@ -2518,6 +2523,7 @@ app.put('/api/store/menu', authMiddleware, (req, res) => {
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
   rest.updatedAt = new Date().toISOString();
   writeDb(db);
+  await flushPersistence();
   io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
   res.json({ ok: true, menu: rest.menu, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
