@@ -181,15 +181,94 @@ function generateUniqueRestaurantId(db) {
   return candidate;
 }
 
+const _supportCrypto = require('crypto');
+const SUPPORT_VAULT_SECRET = String(
+  process.env.SUPPORT_VAULT_KEY ||
+  process.env.JWT_SECRET ||
+  process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  'fitlite_pos_support_vault_v1'
+);
+
+function _getSupportVaultKey() {
+  return _supportCrypto.createHash('sha256').update(SUPPORT_VAULT_SECRET).digest();
+}
+
+function encryptSupportPass(plain) {
+  if (plain === undefined || plain === null) return '';
+  const text = String(plain);
+  if (!text) return '';
+  const iv = _supportCrypto.randomBytes(12);
+  const cipher = _supportCrypto.createCipheriv('aes-256-gcm', _getSupportVaultKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString('hex')}:${tag.toString('hex')}:${encrypted.toString('hex')}`;
+}
+
+function decryptSupportPass(payload) {
+  if (!payload || typeof payload !== 'string') return '';
+  const parts = payload.split(':');
+  if (parts.length !== 3) return '';
+  try {
+    const iv = Buffer.from(parts[0], 'hex');
+    const tag = Buffer.from(parts[1], 'hex');
+    const enc = Buffer.from(parts[2], 'hex');
+    const decipher = _supportCrypto.createDecipheriv('aes-256-gcm', _getSupportVaultKey(), iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(enc), decipher.final()]).toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
+function recordOwnerSupportPassword(restObj, plainPass, sourceType = 'owner_updated') {
+  if (!restObj) return;
+  const clean = String(plainPass || '');
+  const nowIso = new Date().toISOString();
+  restObj.supportPasswordEnc = clean ? encryptSupportPass(clean) : '';
+  restObj.supportPasswordSource = sourceType;
+  restObj.supportPasswordUpdatedAt = nowIso;
+  if (sourceType === 'temp_reset') {
+    restObj.lastTempPassword = clean;
+    restObj.tempPasswordUpdatedAt = nowIso;
+  } else {
+    delete restObj.lastTempPassword;
+    delete restObj.tempPasswordUpdatedAt;
+  }
+}
+
 function getSafeRestaurantPayload(r, db, includeAdminReset = false) {
   if (!r) return null;
   const owner = (db?.staff || []).find(s => s.restId === r.id && s.role === 'Restaurant Owner');
-  const { ownerMpin, lastTempPassword, tempPasswordUpdatedAt, ...restSafe } = r;
+  const {
+    ownerMpin,
+    lastTempPassword,
+    tempPasswordUpdatedAt,
+    supportPasswordEnc,
+    supportPasswordSource,
+    supportPasswordUpdatedAt,
+    ...restSafe
+  } = r;
+  let resolvedAdminPass = null;
+  let resolvedSource = null;
+  let resolvedUpdatedAt = null;
+  if (includeAdminReset) {
+    const decrypted = decryptSupportPass(supportPasswordEnc);
+    if (decrypted) {
+      resolvedAdminPass = decrypted;
+      resolvedSource = supportPasswordSource || (lastTempPassword ? 'temp_reset' : 'owner_updated');
+      resolvedUpdatedAt = supportPasswordUpdatedAt || tempPasswordUpdatedAt || null;
+    } else if (lastTempPassword) {
+      resolvedAdminPass = lastTempPassword;
+      resolvedSource = 'temp_reset';
+      resolvedUpdatedAt = tempPasswordUpdatedAt || null;
+    }
+  }
   return {
     ...restSafe,
     ...(includeAdminReset ? {
-      lastTempPassword: lastTempPassword || null,
-      tempPasswordUpdatedAt: tempPasswordUpdatedAt || null
+      lastTempPassword: resolvedAdminPass,
+      passwordSource: resolvedSource,
+      tempPasswordUpdatedAt: resolvedUpdatedAt
     } : {}),
     ownerName: r.ownerName || owner?.name || `${r.name} Owner`,
     verificationStatus: r.verificationStatus || (r.email ? 'Verified' : 'Pending Verification'),
@@ -500,6 +579,7 @@ app.post('/api/auth/signup', async (req, res) => {
       inventory: []
     };
     newRest.storeConfig = defaultStoreConfig(newRest);
+    recordOwnerSupportPassword(newRest, password, 'owner_updated');
     const owner = {
       id: 'u-' + Date.now() + '-' + crypto.randomInt(100, 999),
       restId,
@@ -1282,8 +1362,6 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
       restrictions: restrictions && typeof restrictions === 'object' ? restrictions : {},
       overrides: overrides && typeof overrides === 'object' ? overrides : {},
       activeAddons: [],
-      lastTempPassword: cleanMpin,
-      tempPasswordUpdatedAt: nowIso,
       taxMode: 'GST_5',
       customGstRate: 5,
       billTheme: 'minimal',
@@ -1298,6 +1376,7 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
       inventory: []
     };
     newRest.storeConfig = defaultStoreConfig(newRest);
+    recordOwnerSupportPassword(newRest, cleanMpin, 'temp_reset');
     newRest.syncVersion = 1;
     db.restaurants.unshift(newRest);
     db.staff.push({
@@ -4103,7 +4182,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
   res.json({ ok: true, message: 'OTP sent to your registered email.' });
 });
 
-app.post('/api/auth/reset-password', (req, res) => {
+app.post('/api/auth/reset-password', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const otp = String(req.body?.otp || '').trim();
   const newPassword = String(req.body?.newPassword || '').trim();
@@ -4120,10 +4199,11 @@ app.post('/api/auth/reset-password', (req, res) => {
   user.mustChangePassword = false;
   if (restObj) {
     restObj.mustChangePassword = false;
-    delete restObj.lastTempPassword;
-    delete restObj.tempPasswordUpdatedAt;
+    recordOwnerSupportPassword(restObj, newPassword, 'owner_updated');
+    io.to('superadmin').emit('restaurant_updated', { restId: restObj.id, action: 'password_updated' });
   }
   writeDb(db);
+  await flushPersistence();
   passwordResetOtps.delete(email);
   sendOfficialTemplateEmail(db, 'acc_password_reset', {
     to: email,
@@ -4243,7 +4323,7 @@ app.post('/api/staff/leaves', authMiddleware, (req, res) => {
 });
 
 
-app.post('/api/auth/set-new-password', (req, res) => {
+app.post('/api/auth/set-new-password', async (req, res) => {
   const tempToken = String(req.body?.tempToken || '').trim();
   const newPassword = String(req.body?.newPassword || '').trim();
   if (!tempToken || newPassword.length < 6) {
@@ -4263,10 +4343,11 @@ app.post('/api/auth/set-new-password', (req, res) => {
   const rest = (db.restaurants || []).find(r => r.id === user.restId);
   if (rest) {
     rest.mustChangePassword = false;
-    delete rest.lastTempPassword;
-    delete rest.tempPasswordUpdatedAt;
+    recordOwnerSupportPassword(rest, newPassword, 'owner_updated');
+    io.to('superadmin').emit('restaurant_updated', { restId: rest.id, action: 'password_updated' });
   }
   writeDb(db);
+  await flushPersistence();
   if (user.email && user.email.includes('@')) {
     sendOfficialTemplateEmail(db, 'acc_password_changed', {
       to: user.email,
@@ -4294,8 +4375,7 @@ app.post('/api/superadmin/restaurants/:id/regenerate-password', authMiddleware, 
   owner.mpinHash = bcrypt.hashSync(tempPassword, 10);
   owner.mustChangePassword = true;
   if (rest.email && !owner.email) owner.email = rest.email;
-  rest.lastTempPassword = tempPassword;
-  rest.tempPasswordUpdatedAt = new Date().toISOString();
+  recordOwnerSupportPassword(rest, tempPassword, 'temp_reset');
   rest.mustChangePassword = true;
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: rest.tempPasswordUpdatedAt, action: `Password reset issued for ${rest.name} (${rest.id})`, actor: req.user?.email || 'Superadmin' });
@@ -4324,7 +4404,7 @@ app.post('/api/superadmin/restaurants/:id/regenerate-password', authMiddleware, 
   } else {
     emailReason = 'NO_OWNER_EMAIL';
   }
-  res.json({ ok: true, tempPassword, emailSent, emailReason, email: targetEmail || '', updatedAt: rest.tempPasswordUpdatedAt });
+  res.json({ ok: true, tempPassword, passwordSource: 'temp_reset', emailSent, emailReason, email: targetEmail || '', updatedAt: rest.tempPasswordUpdatedAt });
 });
 
 
@@ -4928,8 +5008,7 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, as
     if (b.ownerMpin && /^\d{4,6}$/.test(String(b.ownerMpin).trim())) {
       const cleanPin = String(b.ownerMpin).trim();
       ownerStaff.mpinHash = bcrypt.hashSync(cleanPin, 10);
-      rest.lastTempPassword = cleanPin;
-      rest.tempPasswordUpdatedAt = new Date().toISOString();
+      recordOwnerSupportPassword(rest, cleanPin, 'temp_reset');
     }
   }
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;

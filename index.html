@@ -5485,18 +5485,21 @@
           <label class="block font-semibold text-gray-700 mb-1">Address</label>
           <input id="sam-address" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5" />
         </div>
-        <div class="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50/75 p-2.5 space-y-1.5">
+        <div class="sm:col-span-2 rounded-lg border border-slate-200 bg-slate-50/90 p-3 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <label class="font-bold text-amber-950 text-[11px]">Owner Password Reset &amp; Call Support</label>
-            <button id="btn-sam-reset-pass" type="button" class="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-sm transition">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-900 text-xs">Owner Login Password</span>
+              <span id="sam-pass-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Not Reset</span>
+            </div>
+            <button id="btn-sam-reset-pass" type="button" class="px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shadow-sm transition inline-flex items-center gap-1.5">
               Reset &amp; Email Password
             </button>
           </div>
           <div class="flex items-center gap-1.5">
-            <input id="sam-temp-pass-input" type="text" readonly class="w-full rounded-md border border-amber-200 bg-white px-2.5 py-1.5 font-mono-bill font-bold text-slate-900 text-xs" placeholder="Click 'Reset &amp; Email Password' to generate &amp; view" />
-            <button id="btn-sam-copy-pass" type="button" class="px-2.5 py-1.5 rounded-md border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 text-[11px] font-semibold shrink-0">Copy</button>
+            <input id="sam-temp-pass-input" type="text" readonly class="w-full rounded-md border border-gray-300 bg-white px-2.5 py-1.5 font-mono-bill font-semibold text-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" placeholder="Click 'Reset &amp; Email Password' to generate &amp; view" />
+            <button id="btn-sam-copy-pass" type="button" class="px-3 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-100 text-gray-800 text-[11px] font-semibold shrink-0">Copy</button>
           </div>
-          <p id="sam-pass-status-msg" class="text-[10px] text-amber-800">Generates a new temporary password, emails it to the owner, and shows it here for phone support.</p>
+          <p id="sam-pass-status-msg" class="text-[11px] text-slate-500 truncate"></p>
         </div>
       </div>
 
@@ -10212,11 +10215,28 @@
       if (document.getElementById('sam-address')) document.getElementById('sam-address').value = r.address || '';
       if (document.getElementById('sam-mpin')) document.getElementById('sam-mpin').value = '';
       if (document.getElementById('sam-temp-pass-input')) document.getElementById('sam-temp-pass-input').value = r.lastTempPassword || '';
+      const passBadge = document.getElementById('sam-pass-badge');
+      if (passBadge) {
+        if (r.passwordSource === 'owner_updated' && r.lastTempPassword) {
+          passBadge.textContent = 'Updated by Owner';
+          passBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        } else if (r.lastTempPassword) {
+          passBadge.textContent = 'Temp Reset Password';
+          passBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200';
+        } else {
+          passBadge.textContent = 'Legacy Encrypted';
+          passBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+        }
+      }
       const passMsg = document.getElementById('sam-pass-status-msg');
       if (passMsg) {
-        passMsg.textContent = r.lastTempPassword
-          ? `Active temporary password shown above (read on call support${r.email ? ' • Email: ' + r.email : ''}).`
-          : `Click "Reset & Email Password" to send a reset password to ${r.email || 'the owner'} and show it here for phone support.`;
+        if (r.passwordSource === 'owner_updated' && r.lastTempPassword) {
+          passMsg.textContent = `Latest owner-set password shown above for call support${r.email ? ' • ' + r.email : ''}.`;
+        } else if (r.lastTempPassword) {
+          passMsg.textContent = `Active temporary password shown above (read on call support${r.email ? ' • ' + r.email : ''}).`;
+        } else {
+          passMsg.textContent = `Click "Reset & Email Password" to send a reset password to ${r.email || 'the owner'} and show it here.`;
+        }
       }
       if (document.getElementById('sam-plan')) document.getElementById('sam-plan').value = r.plan || 'FREE';
       if (document.getElementById('sam-status')) document.getElementById('sam-status').value = r.status || 'Active';
@@ -10293,12 +10313,18 @@
           emailReason = d.emailReason || null;
         }
         r.lastTempPassword = newTemp;
+        r.passwordSource = 'temp_reset';
         r.mustChangePassword = true;
         if (passInp) passInp.value = newTemp;
+        const passBadge = document.getElementById('sam-pass-badge');
+        if (passBadge) {
+          passBadge.textContent = 'Temp Reset Password';
+          passBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200';
+        }
         if (passMsg) {
           passMsg.textContent = emailSent
-            ? `Password reset email sent to ${emailTarget} ✓ — Also visible above for call support.`
-            : `Temporary password generated for call support (${emailTarget ? 'Email status: ' + (emailReason || 'check SMTP') : 'no owner email on file'}).`;
+            ? `Reset email sent to ${emailTarget} ✓ — Also visible above for call support.`
+            : `Temporary password ready above (${emailTarget ? 'Email note: ' + (emailReason || 'check SMTP') : 'no email on file'}).`;
         }
         if (Array.isArray(state.saAuditLogs)) {
           state.saAuditLogs.unshift({ time: 'Just now', action: `Password reset issued for ${r.name} (${r.id})`, actor: 'Superadmin' });
