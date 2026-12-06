@@ -1933,8 +1933,8 @@
       </div>
     </header>
 
-    <!-- Toast Container -->
-    <div id="toast-container" class="fixed bottom-4 right-3 left-3 sm:left-auto z-[110] flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
+    <!-- Toast Container (Top-Right Desktop / Top Mobile below header, never overlapping footer) -->
+    <div id="toast-container" class="fixed top-16 sm:top-[68px] right-3 left-3 sm:left-auto sm:right-5 z-[120] flex flex-col items-stretch sm:items-end gap-2 sm:max-w-sm pointer-events-none"></div>
 
     <!-- Workspace Viewport -->
     <main class="flex-1 p-2.5 sm:p-4 pb-4 overflow-y-auto overflow-x-hidden bg-slate-50"><div class="w-full max-w-[1440px] mx-auto min-w-0">
@@ -6035,11 +6035,53 @@
 
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
+      if (!container) return;
+      const text = String(msg ?? '').trim();
+      if (!text) return;
+      // Avoid duplicate identical toast stacking
+      const dup = Array.from(container.children).find(c => c.dataset?.toastMsg === text);
+      if (dup) dup.remove();
+
+      const palette = type === 'success'
+        ? { box: 'bg-slate-900/95 border-emerald-500/45', iconWrap: 'bg-emerald-500/20 text-emerald-400', symbol: '\u2713' }
+        : type === 'error'
+          ? { box: 'bg-slate-900/95 border-rose-500/50', iconWrap: 'bg-rose-500/20 text-rose-400', symbol: '!' }
+          : { box: 'bg-slate-900/95 border-amber-500/40', iconWrap: 'bg-amber-500/20 text-amber-400', symbol: 'i' };
+
       const el = document.createElement('div');
-      el.className = `${type === 'success' ? 'bg-emerald-900' : 'bg-slate-900'} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium transition-opacity`;
-      el.textContent = msg;
+      el.dataset.toastMsg = text;
+      el.className = `pointer-events-auto flex items-center gap-2.5 w-full sm:w-auto max-w-sm ${palette.box} text-white px-3.5 py-2.5 rounded-xl border shadow-xl backdrop-blur-md text-xs font-medium transition-all duration-200`;
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(-6px)';
+
+      const icon = document.createElement('span');
+      icon.className = `w-5 h-5 rounded-full ${palette.iconWrap} flex items-center justify-center text-[11px] font-extrabold shrink-0`;
+      icon.textContent = palette.symbol;
+
+      const label = document.createElement('span');
+      label.className = 'flex-1 min-w-0 leading-snug break-words';
+      label.textContent = text;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.setAttribute('aria-label', 'Dismiss');
+      closeBtn.className = 'text-slate-400 hover:text-white text-sm leading-none px-1 shrink-0 transition';
+      closeBtn.textContent = '\u00d7';
+
+      const dismiss = () => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 220);
+      };
+      closeBtn.addEventListener('click', dismiss);
+
+      el.append(icon, label, closeBtn);
       container.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+      requestAnimationFrame(() => {
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+      });
+      setTimeout(dismiss, 3200);
     }
 
     function nowTime() {
@@ -9103,8 +9145,8 @@
       showToast(`Global ${gk}: ${state.globalFeatures[gk] ? 'Enabled' : 'Disabled'}`);
     });
 
-    // Init
-    switchView('staff');
+    // Init (only activate protected dashboard view when authenticated or in preview mode)
+    if (state.authenticated || window.__FITLITE_PREVIEW__) switchView('staff');
   
     // === PUBLIC WEBSITE NAVIGATION & PRICING ===
     let siteActivePage = 'home';
