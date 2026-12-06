@@ -86,7 +86,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get([
   '/superadmin', '/about', '/privacy-policy', '/refund-policy', '/terms-and-conditions',
   '/cookie-policy', '/data-policy', '/delivery-policy', '/contact', '/grievance',
-  '/partner-support', '/faq', '/pricing', '/store/:slug'
+  '/partner-support', '/faq', '/pricing', '/store/:slug', '/qr', '/qr/:slug', '/qr/:slug/:tableKey'
 ], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 function authMiddleware(req, res, next) {
@@ -2222,11 +2222,20 @@ function extractSubdomainSlug(req) {
     const sub = rawHost.slice(0, -'.pos.getfood.store'.length);
     return sub && !sub.includes('.') ? sub : '';
   }
+  if (rawHost.endsWith('.getfood.store')) {
+    const sub = rawHost.slice(0, -'.getfood.store'.length);
+    return sub && sub !== 'pos' && !sub.includes('.') ? sub : '';
+  }
   if (rawHost.endsWith('.localhost')) {
     const sub = rawHost.slice(0, -'.localhost'.length);
     return sub && !sub.includes('.') ? sub : '';
   }
   return '';
+}
+
+function buildPublicStoreUrl(slug) {
+  const clean = normalizeSlug(slug);
+  return clean ? `https://pos.getfood.store/store/${clean}` : 'https://pos.getfood.store';
 }
 
 function resolveStoreTenant(req, db) {
@@ -2282,7 +2291,8 @@ function sanitizePublicStore(db, rest) {
   return {
     restId: rest.id,
     slug: rest.slug,
-    storeUrl: `https://${rest.slug}.pos.getfood.store`,
+    storeUrl: buildPublicStoreUrl(rest.slug),
+    subdomainUrl: `https://${rest.slug}.pos.getfood.store`,
     name: sc.storeName || rest.name,
     description: sc.description || '',
     logoUrl: sc.logoUrl || rest.logoDataUrl || '',
@@ -2363,6 +2373,42 @@ app.get('/api/public/store', (req, res) => {
   return res.json({ ok: true, store: sanitizePublicStore(db, rest) });
 });
 
+// Dine-In Table QR Menu Loader (No customer registration required, works even if delivery storefront is unpublished)
+app.get('/api/public/qr-table', (req, res) => {
+  const db = readDb();
+  const rawSlug = req.query?.slug || '';
+  const rawRestId = req.query?.restId || '';
+  let rest = null;
+  if (rawRestId) rest = (db.restaurants || []).find(r => r.id === rawRestId);
+  if (!rest && rawSlug) rest = (db.restaurants || []).find(r => r.slug === normalizeSlug(rawSlug));
+  if (!rest) {
+    const resolved = resolveStoreTenant(req, db);
+    if (resolved.ok) rest = resolved.rest;
+  }
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found for this QR code.' });
+  if (rest.status === 'Banned' || rest.status === 'Suspended') {
+    return res.status(403).json({ error: 'This restaurant is currently unavailable.' });
+  }
+  const reqTable = String(req.query?.table || 'T1').trim().toUpperCase();
+  const tables = rest.tables || {};
+  const matchedKey = Object.keys(tables).find(k => k.toUpperCase() === reqTable) || reqTable;
+  const tbl = tables[matchedKey] || (matchedKey === 'ONLINE' ? { label: 'Online / Takeaway', seats: [{ seatNo: 1, guest: 'Takeaway' }] } : null);
+  const storePayload = sanitizePublicStore(db, rest);
+  storePayload.orderingAllowed = rest.status === 'Active';
+  storePayload.pauseReason = '';
+  return res.json({
+    ok: true,
+    tableKey: matchedKey,
+    tableLabel: tbl?.label || (matchedKey === 'ONLINE' ? 'Takeaway / Online' : `Table ${matchedKey.replace(/\D+/g, '') || matchedKey}`),
+    seats: Array.isArray(tbl?.seats) ? tbl.seats.map((s, i) => ({
+      seatNo: s.seatNo || (i + 1),
+      guest: s.guest || `Seat ${i + 1}`,
+      hasItems: Array.isArray(s.items) && s.items.length > 0
+    })) : [1, 2, 3, 4].map(n => ({ seatNo: n, guest: `Seat ${n}`, hasItems: false })),
+    store: storePayload
+  });
+});
+
 // Preserve existing Dine-In Table QR Ordering (No mandatory customer registration)
 app.post('/api/public/qr-order', (req, res) => {
   const { restId, slug, tableKey, seatIdx, items, guestName } = req.body || {};
@@ -2408,7 +2454,8 @@ app.get('/api/store/config', authMiddleware, (req, res) => {
     entitlement: feat,
     usage: { completedVisits: rest.usage?.completedVisits || 0, monthlyLimit: limits.monthlyVisits },
     slug: rest.slug,
-    storeUrl: `https://${rest.slug}.pos.getfood.store`,
+    storeUrl: buildPublicStoreUrl(rest.slug),
+    subdomainUrl: `https://${rest.slug}.pos.getfood.store`,
     storeConfig: rest.storeConfig,
     menu: rest.menu
   });
@@ -2449,7 +2496,7 @@ app.put('/api/store/config', authMiddleware, requireFeature('onlineOrdering'), (
   }
   rest.storeConfig = sc;
   writeDb(db);
-  res.json({ ok: true, slug: rest.slug, storeUrl: `https://${rest.slug}.pos.getfood.store`, storeConfig: rest.storeConfig });
+  res.json({ ok: true, slug: rest.slug, storeUrl: buildPublicStoreUrl(rest.slug), subdomainUrl: `https://${rest.slug}.pos.getfood.store`, storeConfig: rest.storeConfig });
 });
 
 app.put('/api/store/menu', authMiddleware, (req, res) => {

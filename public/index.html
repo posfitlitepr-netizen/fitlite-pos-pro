@@ -3273,6 +3273,21 @@
                   <i data-lucide="qr-code" class="w-4 h-4"></i> Counter UPI
                 </button>
               </div>
+              <div id="counter-last-settled-box" class="hidden rounded-lg border border-emerald-200 bg-emerald-50/85 p-2.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="cls-summary" class="text-[11px] font-bold text-emerald-900 truncate">Payment Confirmed</span>
+                  <button id="btn-cls-dismiss" type="button" class="text-xs font-bold text-emerald-700 hover:text-emerald-950 px-1 leading-none">×</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <input id="cls-wa-phone" type="tel" maxlength="12" placeholder="Guest WhatsApp (optional)" class="flex-1 min-w-[125px] rounded-md border border-emerald-200 bg-white px-2 py-1 text-[11px] font-mono-bill" />
+                  <button id="btn-last-settled-print" type="button" class="spring-btn px-2.5 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold flex items-center gap-1 shrink-0">
+                    <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                  </button>
+                  <button id="btn-last-settled-wa" type="button" class="spring-btn px-2.5 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold flex items-center gap-1 shrink-0">
+                    <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Share WhatsApp
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3304,7 +3319,7 @@
               <div>
                 <span class="inline-block text-[10px] font-semibold bg-purple-50 text-purple-700 px-2 py-0.5 rounded mb-1">Online Food Booking &amp; Takeaway</span>
                 <p class="text-sm font-bold text-slate-900">Direct Restaurant Ordering Portal</p>
-                <p class="text-xs font-mono-bill text-slate-500">https://pos.getfood.store/qr/online</p>
+                <p id="online-qr-url-label" class="text-xs font-mono-bill text-slate-500">https://pos.getfood.store/store</p>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -4202,7 +4217,7 @@
                   <span id="sb-plan-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ACTIVE</span>
                   <span id="sb-autosave-pill" class="text-[10px] font-semibold text-emerald-700 hidden">✓ Autosaved</span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5">Publish your restaurant food ordering store on <span class="font-mono-bill font-semibold text-slate-700">*.pos.getfood.store</span></p>
+                <p class="text-xs text-slate-500 mt-0.5">Publish your live food ordering storefront on <span class="font-mono-bill font-semibold text-slate-700">pos.getfood.store/store/&lt;slug&gt;</span></p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button id="btn-sb-copy-url" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Copy Store URL</button>
@@ -4212,11 +4227,12 @@
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
               <div>
-                <label class="block font-semibold text-slate-700 mb-1">Subdomain Slug</label>
+                <label class="block font-semibold text-slate-700 mb-1">Store URL Slug</label>
                 <div class="flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
+                  <span class="px-2 py-2 bg-slate-100 text-[10px] font-mono-bill text-slate-500 border-r border-slate-200 shrink-0">/store/</span>
                   <input id="sb-slug" type="text" placeholder="royalhotel" class="sb-auto w-full px-2.5 py-2 text-xs font-mono-bill focus:outline-none" />
-                  <span class="px-2 py-2 bg-slate-100 text-[10px] font-mono-bill text-slate-500 border-l border-slate-200 shrink-0">.pos.getfood.store</span>
                 </div>
+                <p id="sb-live-url-hint" class="text-[10px] font-mono-bill text-emerald-700 mt-1 truncate">https://pos.getfood.store/store/...</p>
               </div>
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">Store Display Name</label>
@@ -5327,9 +5343,17 @@
         <button id="btn-close-bill-detail" class="text-xs font-semibold text-gray-500 hover:text-gray-900 px-2 py-1 rounded bg-gray-100">Close</button>
       </div>
       <div id="bd-receipt-body" class="rounded-lg p-4 border border-gray-200 bg-white text-xs space-y-2"></div>
-      <button id="btn-bd-print" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5">
-        <i data-lucide="printer" class="w-3.5 h-3.5"></i> Reprint / Send Copy
-      </button>
+      <div class="space-y-2">
+        <input id="bd-wa-phone" type="tel" maxlength="12" placeholder="Guest WhatsApp number (optional)" class="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-bd-print" type="button" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Bill
+          </button>
+          <button id="btn-bd-whatsapp" type="button" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Share WhatsApp
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -5638,6 +5662,24 @@
           <iframe id="cf-map-iframe" class="w-full h-44 border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
       </div>
+
+      <!-- Dine-In Table QR Context Banner (Visible when opened via Table QR scan) -->
+      <div id="cf-dinein-banner" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 space-y-2.5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Dine-In Table Ordering</p>
+            <h3 id="cf-dinein-title" class="text-sm font-extrabold text-slate-900">Table 1 • Live Menu</h3>
+          </div>
+          <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-600 text-white">Direct to Kitchen Counter</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="cf-dinein-seats" class="flex flex-wrap gap-1.5"></div>
+          <input id="cf-dinein-guest" type="text" maxlength="32" placeholder="Your name (optional)" class="flex-1 min-w-[140px] rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+      </div>
+
+      <!-- Store Unavailable Notice (if slug unpublished or not found) -->
+      <div id="cf-store-notice" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-900 font-semibold"></div>
 
       <!-- Active Customer Order Tracker (Zomato-style) -->
       <div id="cf-order-tracker" class="hidden rounded-2xl bg-white border border-emerald-200 shadow-sm p-4 space-y-2.5">
@@ -6199,27 +6241,273 @@
       return { occupiedSeats, freeSeats, total };
     }
 
+    function getRestaurantPublicSlug() {
+      const raw = (typeof activeStoreSlug !== 'undefined' && activeStoreSlug)
+        || state.profile?.slug
+        || state.profile?.restaurantName
+        || state.user?.restId
+        || 'fitlite';
+      const clean = String(raw).trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+      return clean || 'fitlite';
+    }
+
+    function shareBillOnWhatsApp(bill, phoneRaw = '') {
+      if (!bill) {
+        if (typeof showToast === 'function') showToast('No bill selected to share.');
+        return;
+      }
+      const isFreePlan = (state.subscription?.planId || 'FREE') === 'FREE';
+      const rName = isFreePlan ? 'FitLite.Pos' : (state.profile?.restaurantName || 'My Restaurant');
+      const items = Array.isArray(bill.items) ? bill.items : [];
+      const lines = [
+        `*${rName}*`,
+        `Bill: #${bill.id || 'LIVE'} | ${bill.date || getIstDateStr()} ${bill.time || nowTime()}`,
+        `Table/Order: ${bill.table || 'Counter'}`,
+        `Payment: ${bill.method || 'Cash'}`,
+        '------------------------',
+        ...items.map(it => `${Number(it.qty || 1)}x ${it.name} - ₹${(Number(it.price || 0) * Number(it.qty || 1)).toFixed(2)}`),
+        '------------------------',
+        bill.discount > 0 ? `Discount: -₹${Number(bill.discount).toFixed(2)}` : null,
+        `Tax: ${bill.taxLabel || 'GST'}`,
+        `*Grand Total: ₹${Number(bill.total ?? bill.grandTotal ?? 0).toFixed(2)}*`,
+        state.profile?.upiId ? `UPI ID: ${state.profile.upiId}` : null,
+        'Thank you for visiting!'
+      ].filter(Boolean).join('\n');
+
+      let digits = String(phoneRaw || '').replace(/\D/g, '');
+      if (digits.length === 10) digits = '91' + digits;
+      else if (digits.length !== 12) digits = '';
+      const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(lines)}`;
+      window.__FITLITE_LAST_WHATSAPP_URL__ = waUrl;
+      try { navigator.clipboard?.writeText(lines)?.catch?.(() => {}); } catch (e) {}
+      if (Array.isArray(state.whatsappLogs)) {
+        state.whatsappLogs.unshift({
+          time: nowTime(),
+          to: digits ? `+${digits}` : 'WhatsApp Share',
+          type: 'Bill Copy (WhatsApp)',
+          msg: `Shared #${bill.id} (₹${Number(bill.total ?? 0).toFixed(2)}) via WhatsApp.`
+        });
+      }
+      try { window.open(waUrl, '_blank', 'noopener'); } catch (e) {}
+      if (typeof showToast === 'function') showToast(`Opening WhatsApp with #${bill.id} bill!`, 'success');
+    }
+
     function generateQrSvg(seed) {
-      let hash = 0;
-      for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash) + seed.charCodeAt(i);
-      const size = 21;
-      let rects = '';
-      const isFinder = (r, c) =>
-        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          let fill = false;
-          if (isFinder(r, c)) {
-            const lr = r >= size - 7 ? r - (size - 7) : r;
-            const lc = c >= size - 7 ? c - (size - 7) : c;
-            fill = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
-          } else {
-            fill = Math.abs((hash * (r + 3) * (c + 7) + r * 31 + c * 17)) % 11 < 5;
+      const text = String(seed || 'https://pos.getfood.store');
+      const bytes = Array.from(new TextEncoder().encode(text));
+      // ISO 18004 Versions 1-10 ECC Level L block configs: [size, alignCoords, [[dataCount, ecCount]...]]
+      const VERSIONS = [
+        null,
+        { s: 21, al: [], bl: [[19, 7]] },
+        { s: 25, al: [6, 18], bl: [[34, 10]] },
+        { s: 29, al: [6, 22], bl: [[55, 15]] },
+        { s: 33, al: [6, 26], bl: [[80, 20]] },
+        { s: 37, al: [6, 30], bl: [[108, 26]] },
+        { s: 41, al: [6, 34], bl: [[68, 18], [68, 18]] },
+        { s: 45, al: [6, 22, 38], bl: [[78, 20], [78, 20]] },
+        { s: 49, al: [6, 24, 42], bl: [[97, 24], [97, 24]] },
+        { s: 53, al: [6, 26, 46], bl: [[116, 30], [116, 30]] },
+        { s: 57, al: [6, 28, 50], bl: [[68, 18], [68, 18], [69, 18], [69, 18]] }
+      ];
+      let ver = 1;
+      for (let v = 1; v <= 10; v++) {
+        const cap = VERSIONS[v].bl.reduce((sum, b) => sum + b[0], 0);
+        const headerBits = 4 + (v <= 9 ? 8 : 16);
+        if (Math.ceil((headerBits + bytes.length * 8) / 8) <= cap) { ver = v; break; }
+        ver = v;
+      }
+      const cfg = VERSIONS[ver];
+      const n = cfg.s;
+      const totalDataCap = cfg.bl.reduce((s, b) => s + b[0], 0);
+      const dataBytes = bytes.slice(0, Math.max(1, totalDataCap - 3));
+
+      // Bitstream: Mode 0100 (Byte) + charCount + data + terminator + pad bytes
+      const bits = [];
+      const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+      pushBits(0b0100, 4);
+      pushBits(dataBytes.length, ver <= 9 ? 8 : 16);
+      dataBytes.forEach(b => pushBits(b, 8));
+      const maxBits = totalDataCap * 8;
+      for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+      while (bits.length % 8 !== 0) bits.push(0);
+      let padToggle = 0;
+      while (bits.length < maxBits) {
+        pushBits(padToggle === 0 ? 0xec : 0x11, 8);
+        padToggle ^= 1;
+      }
+      const codewords = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let byteVal = 0;
+        for (let b = 0; b < 8; b++) byteVal = (byteVal << 1) | (bits[i + b] || 0);
+        codewords.push(byteVal);
+      }
+
+      // GF(256) Reed-Solomon (poly 0x11d)
+      const gfExp = new Uint8Array(512), gfLog = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) {
+        gfExp[i] = x; gfLog[x] = i;
+        x = (x << 1) ^ (x & 0x80 ? 0x11d : 0);
+      }
+      for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
+      const gfMul = (a, b) => (a && b) ? gfExp[gfLog[a] + gfLog[b]] : 0;
+      const rsGenPoly = (deg) => {
+        let p = [1];
+        for (let i = 0; i < deg; i++) {
+          const next = new Array(p.length + 1).fill(0);
+          for (let j = 0; j < p.length; j++) {
+            next[j] ^= p[j];
+            next[j + 1] ^= gfMul(p[j], gfExp[i]);
           }
-          if (fill) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0F172A"/>`;
+          p = next;
+        }
+        return p;
+      };
+      const rsComputeEc = (data, ecLen) => {
+        const gen = rsGenPoly(ecLen);
+        const buf = data.concat(new Array(ecLen).fill(0));
+        for (let i = 0; i < data.length; i++) {
+          const coef = buf[i];
+          if (coef !== 0) {
+            for (let j = 0; j < gen.length; j++) buf[i + j] ^= gfMul(gen[j], coef);
+          }
+        }
+        return buf.slice(data.length);
+      };
+
+      const dataBlocks = [], ecBlocks = [];
+      let offset = 0;
+      cfg.bl.forEach(([dc, ec]) => {
+        const chunk = codewords.slice(offset, offset + dc);
+        offset += dc;
+        dataBlocks.push(chunk);
+        ecBlocks.push(rsComputeEc(chunk, ec));
+      });
+      const finalStream = [];
+      const maxD = Math.max(...dataBlocks.map(b => b.length));
+      for (let i = 0; i < maxD; i++) dataBlocks.forEach(b => { if (i < b.length) finalStream.push(b[i]); });
+      const maxE = Math.max(...ecBlocks.map(b => b.length));
+      for (let i = 0; i < maxE; i++) ecBlocks.forEach(b => { if (i < b.length) finalStream.push(b[i]); });
+
+      const mat = Array.from({ length: n }, () => new Array(n).fill(null));
+      const isFunc = Array.from({ length: n }, () => new Array(n).fill(false));
+      const setMod = (r, c, v, fn = true) => {
+        if (r < 0 || c < 0 || r >= n || c >= n) return;
+        mat[r][c] = v ? 1 : 0;
+        if (fn) isFunc[r][c] = true;
+      };
+      const placeFinder = (tr, tc) => {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const rr = tr + dr, cc = tc + dc;
+            if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+            const on = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+              (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            setMod(rr, cc, on, true);
+          }
+        }
+      };
+      placeFinder(0, 0); placeFinder(0, n - 7); placeFinder(n - 7, 0);
+
+      // Alignment patterns
+      for (const r of cfg.al) {
+        for (const c of cfg.al) {
+          if (isFunc[r][c]) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              setMod(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1, true);
+            }
+          }
         }
       }
-      return `<svg viewBox="0 0 ${size} ${size}" class="w-full h-full" shape-rendering="crispEdges">${rects}</svg>`;
+      // Timing & Dark Module
+      for (let i = 8; i < n - 8; i++) {
+        if (!isFunc[6][i]) setMod(6, i, i % 2 === 0, true);
+        if (!isFunc[i][6]) setMod(i, 6, i % 2 === 0, true);
+      }
+      setMod(n - 8, 8, 1, true);
+      // Reserve Format Info areas
+      for (let i = 0; i <= 8; i++) {
+        if (!isFunc[8][i]) { setMod(8, i, 0, true); }
+        if (!isFunc[i][8]) { setMod(i, 8, 0, true); }
+      }
+      for (let i = n - 8; i < n; i++) {
+        if (!isFunc[8][i]) setMod(8, i, 0, true);
+        if (i >= n - 7 && !isFunc[i][8]) setMod(i, 8, 0, true);
+      }
+      // Version Info (ver >= 7)
+      if (ver >= 7) {
+        let vInfo = ver << 12, tmp = vInfo;
+        for (let i = 5; i >= 0; i--) if ((tmp >> (i + 12)) & 1) tmp ^= 0x1f25 << i;
+        vInfo |= tmp;
+        for (let i = 0; i < 18; i++) {
+          const bit = (vInfo >> i) & 1;
+          const a = Math.floor(i / 3), b = n - 11 + (i % 3);
+          setMod(a, b, bit, true); setMod(b, a, bit, true);
+        }
+      }
+
+      // Place zigzag data bits
+      const streamBits = [];
+      finalStream.forEach(byte => { for (let b = 7; b >= 0; b--) streamBits.push((byte >> b) & 1); });
+      let bitIdx = 0, dirUp = true;
+      for (let col = n - 1; col > 0; col -= 2) {
+        if (col === 6) col--;
+        for (let step = 0; step < n; step++) {
+          const r = dirUp ? (n - 1 - step) : step;
+          for (let d = 0; d < 2; d++) {
+            const c = col - d;
+            if (!isFunc[r][c]) {
+              mat[r][c] = bitIdx < streamBits.length ? streamBits[bitIdx++] : 0;
+            }
+          }
+        }
+        dirUp = !dirUp;
+      }
+
+      // Format Info BCH (ECC L = 01) + choose lowest-penalty mask (0..7)
+      const maskFn = (m, r, c) => {
+        if (m === 0) return (r + c) % 2 === 0;
+        if (m === 1) return r % 2 === 0;
+        if (m === 2) return c % 3 === 0;
+        if (m === 3) return (r + c) % 3 === 0;
+        if (m === 4) return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+        if (m === 5) return ((r * c) % 2 + (r * c) % 3) === 0;
+        if (m === 6) return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+        return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+      };
+      const FORMAT_L_MASKS = [0x77c4, 0x72f3, 0x7daa, 0x789d, 0x662f, 0x6318, 0x6c41, 0x6976];
+      let bestMask = 0, bestPen = Infinity, bestGrid = null;
+      for (let m = 0; m < 8; m++) {
+        const g = mat.map((row, r) => row.map((v, c) => isFunc[r][c] ? v : (v ^ (maskFn(m, r, c) ? 1 : 0))));
+        const fBits = FORMAT_L_MASKS[m];
+        const coords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+        const coords2 = [[n-1,8],[n-2,8],[n-3,8],[n-4,8],[n-5,8],[n-6,8],[n-7,8],[8,n-8],[8,n-7],[8,n-6],[8,n-5],[8,n-4],[8,n-3],[8,n-2],[8,n-1]];
+        for (let i = 0; i < 15; i++) {
+          const bit = (fBits >> (14 - i)) & 1;
+          g[coords1[i][0]][coords1[i][1]] = bit;
+          g[coords2[i][0]][coords2[i][1]] = bit;
+        }
+        let pen = 0;
+        for (let r = 0; r < n; r++) {
+          let runR = 1, runC = 1;
+          for (let c = 1; c < n; c++) {
+            runR = g[r][c] === g[r][c - 1] ? runR + 1 : (pen += runR >= 5 ? runR - 2 : 0, 1);
+            runC = g[c][r] === g[c - 1][r] ? runC + 1 : (pen += runC >= 5 ? runC - 2 : 0, 1);
+          }
+          if (runR >= 5) pen += runR - 2;
+          if (runC >= 5) pen += runC - 2;
+        }
+        if (pen < bestPen) { bestPen = pen; bestMask = m; bestGrid = g; }
+      }
+
+      let rects = '';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (bestGrid[r][c]) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0F172A"/>`;
+        }
+      }
+      return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" class="w-full h-full bg-white" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#ffffff"/>${rects}</svg>`;
     }
 
     const VIEW_TITLES = {
@@ -6539,12 +6827,18 @@
 
     function renderQrManagerView() {
       applyViewFeatureLock('view-customer', 'staticTableQr', true);
-      document.getElementById('online-qr-svg').innerHTML = generateQrSvg('spice-garden-online');
+      const slug = getRestaurantPublicSlug();
+      const onlineUrl = `https://pos.getfood.store/store/${slug}`;
+      const onlineEl = document.getElementById('online-qr-svg');
+      if (onlineEl) onlineEl.innerHTML = generateQrSvg(onlineUrl);
+      const onlineLbl = document.getElementById('online-qr-url-label');
+      if (onlineLbl) onlineLbl.textContent = onlineUrl;
       const grid = document.getElementById('table-qr-grid');
       const tableKeys = Object.keys(state.tables).filter(k => k !== 'ONLINE');
       grid.innerHTML = tableKeys.map(key => {
         const tbl = state.tables[key];
-        const url = `pos.getfood.store/qr/${key}`;
+        const fullUrl = `https://pos.getfood.store/qr/${slug}/${key}`;
+        const shortUrl = `pos.getfood.store/qr/${slug}/${key}`;
         return `
           <div class="liquid-glass rounded-lg p-4 flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between">
@@ -6560,9 +6854,9 @@
 
             <div class="bg-white/75 rounded-xl p-3 border border-white flex flex-col items-center">
               <div class="w-28 h-28 bg-white p-2 rounded-lg border border-slate-200">
-                ${generateQrSvg(url)}
+                ${generateQrSvg(fullUrl)}
               </div>
-              <p class="text-[10px] font-mono-bill text-slate-500 mt-2 truncate max-w-full">${url}</p>
+              <p class="text-[10px] font-mono-bill text-slate-500 mt-2 truncate max-w-full">${shortUrl}</p>
             </div>
 
             <div class="grid grid-cols-2 gap-2">
@@ -8224,6 +8518,7 @@
         items: seat.items.map(it => ({ name: it.name, qty: it.qty, price: it.price }))
       };
       state.billHistory.unshift(settledBill);
+      state.lastSettledBill = settledBill;
       if (method !== 'Cash' && method !== 'Counter UPI') {
         state.cashfreeLogs.unshift({
           id: 'pay_' + Math.random().toString(36).slice(2, 10),
@@ -8241,12 +8536,31 @@
       seat.visitCompleted = false;
       if (tableKey !== 'ONLINE') seat.guest = `Seat ${seat.seatNo}`;
       if (typeof saveTempTestState === 'function') saveTempTestState();
+      const clsBox = document.getElementById('counter-last-settled-box');
+      const clsSum = document.getElementById('cls-summary');
+      if (clsSum) clsSum.textContent = `Paid via ${billMethod} • #${settledBill.id} • ₹${grandTotal.toFixed(2)}`;
+      if (clsBox) clsBox.classList.remove('hidden');
       if (typeof fitlitePrintHtml === 'function') {
         fitlitePrintHtml(`Receipt ${settledBill.id}`, buildBillReceiptHtml(settledBill, { statusLabel: `Paid • ${billMethod}` }));
       }
-      showToast(`${label} settled (₹${grandTotal.toFixed(2)}) — Printing bill & freeing seat!`, 'success');
+      showToast(`${label} settled (₹${grandTotal.toFixed(2)}) — Use Print or Share WhatsApp below!`, 'success');
       renderAll();
     }
+
+    document.getElementById('btn-last-settled-print')?.addEventListener('click', () => {
+      const bill = state.lastSettledBill || state.billHistory?.[0];
+      if (!bill) { showToast('No completed payment bill available.'); return; }
+      fitlitePrintHtml(`Receipt ${bill.id}`, buildBillReceiptHtml(bill, { statusLabel: `Paid • ${bill.method || 'Cash'}` }));
+      showToast(`Printing #${bill.id}...`, 'success');
+    });
+    document.getElementById('btn-last-settled-wa')?.addEventListener('click', () => {
+      const bill = state.lastSettledBill || state.billHistory?.[0];
+      const phone = document.getElementById('cls-wa-phone')?.value || '';
+      shareBillOnWhatsApp(bill, phone);
+    });
+    document.getElementById('btn-cls-dismiss')?.addEventListener('click', () => {
+      document.getElementById('counter-last-settled-box')?.classList.add('hidden');
+    });
 
     document.getElementById('btn-counter-print-bill')?.addEventListener('click', () => {
       const tbl = state.tables[state.counterTable];
@@ -8290,9 +8604,11 @@
       if (printBtn) {
         const key = printBtn.dataset.tbl;
         const tbl = state.tables[key];
+        const slug = getRestaurantPublicSlug();
+        const fullUrl = `https://pos.getfood.store/qr/${slug}/${key}`;
         document.getElementById('print-qr-title').textContent = tbl.label;
-        document.getElementById('print-qr-sub').textContent = `pos.getfood.store/qr/${key}`;
-        document.getElementById('print-qr-svg').innerHTML = generateQrSvg(`pos.getfood.store/qr/${key}`);
+        document.getElementById('print-qr-sub').textContent = `pos.getfood.store/qr/${slug}/${key}`;
+        document.getElementById('print-qr-svg').innerHTML = generateQrSvg(fullUrl);
         document.getElementById('qr-print-modal').classList.remove('hidden');
         document.getElementById('qr-print-modal').classList.add('flex');
         if (window.lucide) lucide.createIcons();
@@ -8321,15 +8637,21 @@
       const tableKeys = Object.keys(state.tables || {}).filter(k => k !== 'ONLINE');
       if (!tableKeys.length) { showToast('No tables to print.'); return; }
       const rName = state.profile?.restaurantName || 'FitLite.Pos';
+      const slug = getRestaurantPublicSlug();
       const cardsHtml = `<div class="qr-grid">${tableKeys.map(key => {
         const tbl = state.tables[key];
-        const url = `pos.getfood.store/qr/${key}`;
-        return `<div class="qr-card"><p style="margin:0;font-size:10px;font-weight:700;text-transform:uppercase;color:#4338ca;">${escHtml(rName)}</p><h3 style="margin:4px 0;font-size:16px;">${escHtml(tbl.label)}</h3>${generateQrSvg(url)}<p style="margin:4px 0 0;font-size:11px;font-weight:600;">Scan to Order &amp; Pay</p><p class="mono" style="margin:2px 0 0;font-size:10px;color:#64748b;">${escHtml(url)}</p></div>`;
+        const fullUrl = `https://pos.getfood.store/qr/${slug}/${key}`;
+        const shortUrl = `pos.getfood.store/qr/${slug}/${key}`;
+        return `<div class="qr-card"><p style="margin:0;font-size:10px;font-weight:700;text-transform:uppercase;color:#4338ca;">${escHtml(rName)}</p><h3 style="margin:4px 0;font-size:16px;">${escHtml(tbl.label)}</h3>${generateQrSvg(fullUrl)}<p style="margin:4px 0 0;font-size:11px;font-weight:600;">Scan to Order &amp; Pay</p><p class="mono" style="margin:2px 0 0;font-size:10px;color:#64748b;">${escHtml(shortUrl)}</p></div>`;
       }).join('')}</div>`;
       fitlitePrintHtml('All Table QR Stickers', cardsHtml, '190mm');
       showToast('Printing all Table QRs...', 'success');
     });
-    document.getElementById('btn-copy-online')?.addEventListener('click', () => showToast('Copied: https://pos.getfood.store/qr/online', 'success'));
+    document.getElementById('btn-copy-online')?.addEventListener('click', () => {
+      const url = `https://pos.getfood.store/store/${getRestaurantPublicSlug()}`;
+      try { navigator.clipboard?.writeText(url)?.catch?.(() => {}); } catch (e) {}
+      showToast(`Copied: ${url}`, 'success');
+    });
     document.getElementById('btn-sim-online')?.addEventListener('click', () => {
       state.simTable = 'ONLINE';
       state.simSeatIdx = 0;
@@ -9128,6 +9450,11 @@
         fitlitePrintHtml(`Receipt ${bill.id}`, buildBillReceiptHtml(bill, { statusLabel: `Paid • ${bill.method || 'Cash'}` }));
       }
       showToast('Bill receipt sent to printer!', 'success');
+    });
+    document.getElementById('btn-bd-whatsapp')?.addEventListener('click', () => {
+      const bill = state._activeDetailBill;
+      const phone = document.getElementById('bd-wa-phone')?.value || '';
+      shareBillOnWhatsApp(bill, phone);
     });
     document.getElementById('btn-download-history-csv')?.addEventListener('click', () => {
       if (!hasPlanFeature('csvExport') && state.user.role !== 'Superadmin') { showUpgradePopup('csvExport'); return; }
@@ -10793,6 +11120,7 @@
           state.customLimits = rest.customLimits && typeof rest.customLimits === 'object' ? rest.customLimits : {};
           state.profile = Object.assign({}, state.profile || {}, {
             restId: rest.id || state.user?.restId || state.user?.restaurantId || '',
+            slug: rest.slug || state.profile?.slug || '',
             restaurantName: rest.name || state.profile?.restaurantName || 'My Restaurant',
             ownerName: rest.ownerName || state.user?.name || state.profile?.ownerName || 'Restaurant Owner',
             email: rest.email || state.user?.email || state.profile?.email || '',
@@ -10811,7 +11139,8 @@
           if (rest.taxMode) state.taxMode = rest.taxMode;
           if (rest.customGstRate !== undefined) state.customGstRate = Number(rest.customGstRate);
           if (rest.billTheme) state.billTheme = rest.billTheme;
-          if (Array.isArray(rest.menu)) MENU = rest.menu;
+          if (Array.isArray(rest.menu) && !activePublicStore && !activeQrTableContext) MENU = rest.menu;
+          try { if (rest.slug) activeStoreSlug = rest.slug; } catch (e) {}
           if (Array.isArray(rest.menuCategories) && rest.menuCategories.length && typeof menuCategories !== 'undefined') {
             menuCategories = rest.menuCategories;
             if (typeof syncCategorySelects === 'function') syncCategorySelects();
@@ -11506,32 +11835,85 @@
       if (item) { item.inStock = item.inStock === false ? true : false; renderOnlineStoreView(); }
     });
 
-    function openCustomerStorefront() {
+    let activeQrTableContext = null;
+
+    async function openCustomerStorefront(slugArg) {
+      const slug = typeof slugArg === 'string' && slugArg.trim() ? slugArg.trim() : '';
+      if (slug && !window.__FITLITE_PREVIEW__) {
+        try {
+          const res = await fetch('/api/public/store?slug=' + encodeURIComponent(slug));
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.store) {
+            activePublicStore = data.store;
+            activeStoreSlug = data.store.slug || slug;
+            activeQrTableContext = null;
+            if (Array.isArray(data.store.menu)) {
+              MENU = data.store.menu.map(m => ({ ...m, inStock: m.available !== false }));
+            }
+          }
+        } catch (e) {}
+      }
       document.getElementById('customer-storefront').classList.remove('hidden');
       renderCustomerStorefront();
     }
-    document.getElementById('btn-open-customer-store')?.addEventListener('click', openCustomerStorefront);
+    document.getElementById('btn-open-customer-store')?.addEventListener('click', () => openCustomerStorefront(getRestaurantPublicSlug()));
     document.getElementById('btn-close-storefront')?.addEventListener('click', () => {
       document.getElementById('customer-storefront').classList.add('hidden');
+      if (!state.authenticated && isPublicStoreOrQrUrl()) {
+        window.history.replaceState({}, '', '/');
+        document.getElementById('public-website')?.classList.remove('hidden');
+      }
     });
 
     function renderCustomerStorefront() {
-      const isFreeStore = (state.subscription.planId || 'FREE') === 'FREE';
-      const sName = isFreeStore ? 'FitLite.Pos Store' : (state.storeConfig.name || state.profile.restaurantName || 'Restaurant Store');
-      document.getElementById('cf-store-name').textContent = sName;
-      document.getElementById('cf-store-meta').textContent = `${state.storeConfig.tagline} • ${state.storeConfig.prepMins} mins • Min ₹${state.storeConfig.minOrder}`;
-      const stPill = document.getElementById('cf-store-status');
-      stPill.textContent = state.storeConfig.isOpen ? 'OPEN' : 'CLOSED';
-      stPill.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${state.storeConfig.isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+      const pub = (typeof activePublicStore !== 'undefined' && activePublicStore) ? activePublicStore : null;
+      const isFreeStore = pub ? false : ((state.subscription?.planId || 'FREE') === 'FREE');
+      const sName = pub?.name || (isFreeStore ? 'FitLite.Pos Store' : (state.storeConfig?.name || state.profile?.restaurantName || 'Restaurant Store'));
+      const sDesc = pub ? `${pub.description || 'Freshly prepared'} • ${pub.prepTimeMins ?? 25} mins • Min ₹${pub.minOrderAmount ?? 0}` : `${state.storeConfig.tagline} • ${state.storeConfig.prepMins} mins • Min ₹${state.storeConfig.minOrder}`;
+      const isOpen = pub ? (pub.orderingAllowed !== false) : Boolean(state.storeConfig?.isOpen);
 
-      const rawMaps = (state.profile.mapsLink || '').trim();
+      document.getElementById('cf-store-name').textContent = sName;
+      document.getElementById('cf-store-meta').textContent = sDesc;
+      const stPill = document.getElementById('cf-store-status');
+      stPill.textContent = isOpen ? 'OPEN' : 'PAUSED';
+      stPill.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+
+      const dineBanner = document.getElementById('cf-dinein-banner');
+      if (dineBanner) {
+        if (activeQrTableContext) {
+          dineBanner.classList.remove('hidden');
+          document.getElementById('cf-dinein-title').textContent = `${activeQrTableContext.tableLabel || activeQrTableContext.tableKey} • Scan & Order`;
+          const seatsBox = document.getElementById('cf-dinein-seats');
+          const seatCount = activeQrTableContext.tableKey === 'ONLINE' ? 1 : Math.max(1, (activeQrTableContext.seats || []).length || 4);
+          if (seatsBox) {
+            if (activeQrTableContext.tableKey === 'ONLINE') {
+              seatsBox.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">Takeaway / Online</span>`;
+            } else {
+              seatsBox.innerHTML = Array.from({ length: seatCount }, (_, i) => {
+                const act = i === (activeQrTableContext.seatIdx || 0);
+                return `<button type="button" data-qr-seat="${i}" class="cf-dinein-seat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${act ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50'}">Seat ${i + 1}</button>`;
+              }).join('');
+            }
+          }
+          document.getElementById('cf-customer-auth-btn')?.classList.add('hidden');
+        } else {
+          dineBanner.classList.add('hidden');
+          document.getElementById('cf-customer-auth-btn')?.classList.remove('hidden');
+        }
+      }
+
+      const rawMaps = (pub?.mapsLink || state.profile?.mapsLink || '').trim();
+      const rawAddr = (pub?.address || state.profile?.address || '').trim();
       const locBar = document.getElementById('cf-location-bar');
       if (locBar) {
-        if (rawMaps) {
+        if (rawMaps || rawAddr) {
           locBar.classList.remove('hidden');
-          document.getElementById('cf-loc-address').textContent = state.profile.address || rawMaps;
-          document.getElementById('cf-maps-ext-link').href = rawMaps;
-          const qParam = encodeURIComponent(state.profile.address || state.profile.restaurantName || rawMaps);
+          document.getElementById('cf-loc-address').textContent = rawAddr || rawMaps;
+          const dirLink = document.getElementById('cf-maps-ext-link');
+          if (dirLink) {
+            dirLink.href = rawMaps || `https://maps.google.com/maps?q=${encodeURIComponent(rawAddr || sName)}`;
+          }
+          const qParam = encodeURIComponent(rawAddr || sName || rawMaps);
           const embedSrc = rawMaps.includes('output=embed') ? rawMaps : `https://maps.google.com/maps?q=${qParam}&output=embed`;
           const iframe = document.getElementById('cf-map-iframe');
           if (iframe && iframe.src !== embedSrc) iframe.src = embedSrc;
@@ -11540,27 +11922,41 @@
         }
       }
       const authBtn = document.getElementById('cf-customer-auth-btn');
-      authBtn.textContent = state.storeCustomer ? `${state.storeCustomer.name} (${state.storeCustomer.mobile})` : 'Login / Signup';
+      if (authBtn) authBtn.textContent = state.storeCustomer ? `${state.storeCustomer.name} (${state.storeCustomer.mobile})` : 'Login / Signup';
+
+      // Rebuild category pills dynamically so custom menu categories work too
+      const catsWrap = document.getElementById('cf-cat-pills');
+      if (catsWrap) {
+        const dynCats = ['ALL', ...Array.from(new Set(MENU.filter(m => m.inStock !== false && m.available !== false).map(m => m.cat).filter(Boolean)))];
+        if (!dynCats.includes(state.cfCat)) state.cfCat = 'ALL';
+        catsWrap.innerHTML = dynCats.map(c => {
+          const act = state.cfCat === c;
+          return `<button data-cf-cat="${escHtml(c)}" class="cf-cat-btn px-3 py-2 rounded-xl shrink-0 ${act ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-700'}">${c === 'ALL' ? 'All' : escHtml(c)}</button>`;
+        }).join('');
+      }
 
       const q = (document.getElementById('cf-search')?.value || '').toLowerCase();
-      const items = MENU.filter(m => m.inStock !== false && (state.cfCat === 'ALL' || m.cat === state.cfCat) && (!q || m.name.toLowerCase().includes(q)));
+      const items = MENU.filter(m => m.inStock !== false && m.available !== false && (state.cfCat === 'ALL' || m.cat === state.cfCat) && (!q || m.name.toLowerCase().includes(q)));
       const grid = document.getElementById('cf-menu-grid');
       if (!items.length) {
-        grid.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No dishes available right now. Add dishes in Online Store.</div>';
+        grid.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No dishes available right now. Add dishes in Menu &amp; Pricing or Online Store.</div>';
       } else {
         grid.innerHTML = items.map(m => {
           const qty = state.cfCart[m.id] || 0;
           return `
             <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3 shadow-sm">
-              <div class="space-y-1">
-                <div class="flex items-center gap-1.5">
-                  <span class="w-3 h-3 rounded-sm border ${m.veg !== false ? 'border-emerald-600' : 'border-rose-600'} flex items-center justify-center"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-600' : 'bg-rose-600'}"></span></span>
-                  <h4 class="text-sm font-bold text-slate-900">${m.name}</h4>
+              <div class="flex items-center gap-3 min-w-0">
+                ${m.imageUrl ? `<img src="${escHtml(m.imageUrl)}" alt="${escHtml(m.name)}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0" />` : ''}
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-sm border shrink-0 ${m.veg !== false ? 'border-emerald-600' : 'border-rose-600'} flex items-center justify-center"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-600' : 'bg-rose-600'}"></span></span>
+                    <h4 class="text-sm font-bold text-slate-900 truncate">${escHtml(m.name)}</h4>
+                  </div>
+                  <p class="text-xs font-bold text-slate-800">₹${m.price}</p>
+                  <p class="text-[11px] text-slate-500">${escHtml(m.cat || 'Special')}</p>
                 </div>
-                <p class="text-xs font-bold text-slate-800">₹${m.price}</p>
-                <p class="text-[11px] text-slate-500">${m.cat}</p>
               </div>
-              <div>
+              <div class="shrink-0">
                 ${qty > 0 ? `
                   <div class="inline-flex items-center gap-2 bg-rose-50 border border-rose-300 rounded-xl px-2.5 py-1.5 text-rose-700 font-extrabold text-xs">
                     <button data-cf-act="dec" data-id="${m.id}" class="cf-qty-btn px-1">-</button>
@@ -11585,8 +11981,17 @@
       const bar = document.getElementById('cf-cart-bar');
       bar.classList.toggle('hidden', totalItems === 0);
       document.getElementById('cf-cart-summary').textContent = `${totalItems} Item${totalItems > 1 ? 's' : ''} • ₹${totalAmt}`;
+      const coBtn = document.getElementById('btn-cf-checkout');
+      if (coBtn) coBtn.textContent = activeQrTableContext ? `Send to ${activeQrTableContext.tableLabel} →` : 'Proceed to Order →';
       updateCustomerTracker();
     }
+
+    document.getElementById('cf-dinein-seats')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cf-dinein-seat-btn');
+      if (!btn || !activeQrTableContext) return;
+      activeQrTableContext.seatIdx = Number(btn.dataset.qrSeat || 0);
+      renderCustomerStorefront();
+    });
 
     function updateCustomerTracker() {
       const box = document.getElementById('cf-order-tracker');
@@ -11639,7 +12044,7 @@
     document.getElementById('cf-tab-login')?.addEventListener('click', () => openCfAuthModal('login'));
     document.getElementById('cf-tab-signup')?.addEventListener('click', () => openCfAuthModal('signup'));
 
-    document.getElementById('btn-cf-auth-submit')?.addEventListener('click', () => {
+    document.getElementById('btn-cf-auth-submit')?.addEventListener('click', async () => {
       const err = document.getElementById('cf-auth-err');
       err.classList.add('hidden');
       const mob = document.getElementById('cf-auth-mobile').value.trim();
@@ -11648,6 +12053,49 @@
         err.textContent = 'Enter a valid 10-digit mobile number and 4–6 digit MPIN.';
         err.classList.remove('hidden');
         return;
+      }
+      if (!window.__FITLITE_PREVIEW__ && activePublicStore) {
+        try {
+          if (cfAuthMode === 'signup') {
+            const name = document.getElementById('cf-auth-name').value.trim();
+            if (!name) { err.textContent = 'Please enter your name.'; err.classList.remove('hidden'); return; }
+            const r = await fetch('/api/customer/auth/register', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ fullName: name, mobile: mob, mpin: pin })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) { err.textContent = d.error || 'Registration failed.'; err.classList.remove('hidden'); return; }
+            customerJwt = d.token || '';
+            if (customerJwt) localStorage.setItem('fitlite_customer_jwt', customerJwt);
+            state.storeCustomer = { name: d.customer?.fullName || name, mobile: d.customer?.mobile || mob };
+          } else if (cfAuthMode === 'reset') {
+            const otp = (document.getElementById('cf-auth-otp')?.value || '').trim();
+            const r = await fetch('/api/customer/auth/reset-mpin', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mobile: mob, otp, newMpin: pin })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) { err.textContent = d.error || 'MPIN reset failed.'; err.classList.remove('hidden'); return; }
+            showToast('MPIN updated! Please login.', 'success');
+            setCfAuthMode('login');
+            return;
+          } else {
+            const r = await fetch('/api/customer/auth/login', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mobile: mob, mpin: pin })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) { err.textContent = d.error || 'Invalid mobile or MPIN.'; err.classList.remove('hidden'); return; }
+            customerJwt = d.token || '';
+            if (customerJwt) localStorage.setItem('fitlite_customer_jwt', customerJwt);
+            state.storeCustomer = { name: d.customer?.fullName || 'Customer', mobile: d.customer?.mobile || mob };
+          }
+          document.getElementById('cf-auth-modal').classList.add('hidden');
+          document.getElementById('cf-customer-logout-btn')?.classList.remove('hidden');
+          renderCustomerStorefront();
+          if (Object.values(state.cfCart).some(q => q > 0)) openCfCheckoutModal();
+          return;
+        } catch (e) {}
       }
       if (cfAuthMode === 'signup') {
         const name = document.getElementById('cf-auth-name').value.trim();
@@ -11677,17 +12125,45 @@
       const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0);
       const list = document.getElementById('cf-co-items');
       let sum = 0;
+      const taxPct = activePublicStore?.taxRate !== undefined ? Number(activePublicStore.taxRate) : 5;
       list.innerHTML = entries.map(([id, q]) => {
         const it = MENU.find(x => x.id === id);
         if (!it) return '';
         sum += it.price * q;
-        return `<div class="flex justify-between"><span>${q}x ${it.name}</span><span class="font-bold">₹${it.price * q}</span></div>`;
-      }).join('') + `<div class="border-t border-slate-200 pt-1.5 mt-1.5 flex justify-between font-extrabold text-slate-900"><span>Grand Total (incl. 5% GST)</span><span>₹${(sum * 1.05).toFixed(0)}</span></div>`;
+        return `<div class="flex justify-between"><span>${q}x ${escHtml(it.name)}</span><span class="font-bold">₹${it.price * q}</span></div>`;
+      }).join('') + `<div class="border-t border-slate-200 pt-1.5 mt-1.5 flex justify-between font-extrabold text-slate-900"><span>Grand Total (${taxPct ? 'incl. ' + taxPct + '% GST' : 'Non-GST'})</span><span>₹${(sum * (1 + taxPct / 100)).toFixed(0)}</span></div>`;
       document.getElementById('cf-checkout-modal').classList.remove('hidden');
     }
 
-    document.getElementById('btn-cf-checkout')?.addEventListener('click', () => {
-      if (!state.storeCustomer) { openCfAuthModal('login'); return; }
+    document.getElementById('btn-cf-checkout')?.addEventListener('click', async () => {
+      if (activeQrTableContext) {
+        const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0).map(([id, qty]) => ({ id, qty }));
+        if (!entries.length) return;
+        const guestName = (document.getElementById('cf-dinein-guest')?.value || '').trim();
+        try {
+          const res = await fetch('/api/public/qr-order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              restId: activeQrTableContext.restId,
+              slug: activeQrTableContext.slug,
+              tableKey: activeQrTableContext.tableKey,
+              seatIdx: activeQrTableContext.seatIdx || 0,
+              guestName,
+              items: entries
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) { showToast(data.error || 'Could not send QR order.'); return; }
+          state.cfCart = {};
+          renderCustomerStorefront();
+          showToast(`Order sent directly to ${activeQrTableContext.tableLabel} • Seat ${(activeQrTableContext.seatIdx || 0) + 1}!`, 'success');
+        } catch (e) {
+          showToast('Network error sending Table QR order.');
+        }
+        return;
+      }
+      if (!state.storeCustomer && !customerJwt) { openCfAuthModal('login'); return; }
       openCfCheckoutModal();
     });
     document.getElementById('btn-cf-co-close')?.addEventListener('click', () => document.getElementById('cf-checkout-modal').classList.add('hidden'));
@@ -11702,12 +12178,37 @@
       });
     });
 
-    document.getElementById('btn-cf-place-order')?.addEventListener('click', () => {
+    document.getElementById('btn-cf-place-order')?.addEventListener('click', async () => {
       const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0);
-      if (!entries.length || !state.storeCustomer) return;
+      if (!entries.length) return;
       const addr = state.cfOrderType === 'Delivery' ? document.getElementById('cf-co-address').value.trim() : '';
       if (state.cfOrderType === 'Delivery' && !addr) { showToast('Please enter delivery address.'); return; }
       const payMethod = document.getElementById('cf-co-pay').value;
+      if (!window.__FITLITE_PREVIEW__ && activePublicStore && customerJwt) {
+        try {
+          const res = await fetch('/api/customer/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + customerJwt },
+            body: JSON.stringify({
+              storeSlug: activePublicStore.slug,
+              orderType: state.cfOrderType === 'Pickup' ? 'Pickup' : 'Delivery',
+              paymentMethod: payMethod,
+              deliveryAddress: addr,
+              items: entries.map(([id, qty]) => ({ id, qty }))
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) { showToast(data.error || 'Order could not be placed.'); return; }
+          state.cfCart = {};
+          state.cfActiveOrderId = data.order?.id || null;
+          if (data.order) state.onlineOrders.unshift(data.order);
+          document.getElementById('cf-checkout-modal').classList.add('hidden');
+          renderCustomerStorefront();
+          showToast(`Order #${data.order?.id || ''} placed!`, 'success');
+          return;
+        } catch (e) {}
+      }
+      if (!state.storeCustomer) { openCfAuthModal('login'); return; }
       const items = entries.map(([id, q]) => {
         const it = MENU.find(x => x.id === id);
         return { name: it.name, qty: q, price: it.price };
@@ -13932,6 +14433,9 @@
           badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full ' + (data.entitlement?.allowed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800');
         }
         activeStoreSlug = data.slug || activeStoreSlug;
+        if (state.profile) state.profile.slug = activeStoreSlug;
+        const hint = document.getElementById('sb-live-url-hint');
+        if (hint && activeStoreSlug) hint.textContent = `https://pos.getfood.store/store/${activeStoreSlug}`;
       } catch (e) {}
     }
 
@@ -14002,6 +14506,9 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to save store settings');
         activeStoreSlug = data.slug;
+        if (state.profile) state.profile.slug = data.slug;
+        const hint = document.getElementById('sb-live-url-hint');
+        if (hint) hint.textContent = data.storeUrl || `https://pos.getfood.store/store/${data.slug}`;
         if (msgEl) msgEl.textContent = (isAuto ? 'Autosaved: ' : 'Saved: ') + data.storeUrl;
         if (autoPill) { autoPill.classList.remove('hidden'); setTimeout(() => autoPill.classList.add('hidden'), 2200); }
         if (!isAuto && typeof showToast === 'function') showToast('Online Store settings saved!', 'success');
@@ -14052,14 +14559,14 @@
     document.getElementById('btn-sb-save')?.addEventListener('click', () => saveStoreBuilderConfig(false));
 
     document.getElementById('btn-sb-copy-url')?.addEventListener('click', () => {
-      const slug = (document.getElementById('sb-slug')?.value || activeStoreSlug || 'smartadstech').trim();
-      const url = 'https://' + slug + '.pos.getfood.store';
-      navigator.clipboard?.writeText(url);
+      const slug = (document.getElementById('sb-slug')?.value || getRestaurantPublicSlug()).trim().toLowerCase();
+      const url = 'https://pos.getfood.store/store/' + slug;
+      try { navigator.clipboard?.writeText(url)?.catch?.(() => {}); } catch (e) {}
       if (typeof showToast === 'function') showToast('Copied: ' + url, 'success');
     });
 
     document.getElementById('btn-sb-open-store')?.addEventListener('click', () => {
-      const slug = (document.getElementById('sb-slug')?.value || activeStoreSlug || 'smartadstech').trim();
+      const slug = (document.getElementById('sb-slug')?.value || getRestaurantPublicSlug()).trim().toLowerCase();
       if (typeof openCustomerStorefront === 'function') openCustomerStorefront(slug);
     });
 
@@ -14239,26 +14746,71 @@
       if (typeof showToast === 'function') showToast('Logged out of customer account.');
     });
 
-    // Wildcard Subdomain Auto-Detection (<slug>.pos.getfood.store or /store/<slug>)
+    // Public Table QR (/qr/<slug>/<tableKey>) & Online Store (/store/<slug> or subdomain) Auto-Detection
     (async function detectSubdomainStorefront() {
       try {
         const host = window.location.hostname.toLowerCase();
-        const pathMatch = window.location.pathname.match(/^\/store\/([a-z0-9-]+)/i);
+        const pathname = window.location.pathname || '/';
+        const qrPathMatch = pathname.match(/^\/qr\/([a-z0-9-]+)(?:\/([a-z0-9_-]+))?/i);
+        const qp = new URLSearchParams(window.location.search || '');
+        const qrSlug = qrPathMatch ? qrPathMatch[1].toLowerCase() : (qp.get('qr') ? (qp.get('slug') || '').toLowerCase() : '');
+        const qrTable = qrPathMatch ? (qrPathMatch[2] || 'T1').toUpperCase() : (qp.get('table') || 'T1').toUpperCase();
+
+        if (qrSlug) {
+          document.getElementById('public-website')?.classList.add('hidden');
+          document.getElementById('auth-gate')?.classList.add('hidden');
+          document.getElementById('superadmin-gate')?.classList.add('hidden');
+          const res = await fetch('/api/public/qr-table?slug=' + encodeURIComponent(qrSlug) + '&table=' + encodeURIComponent(qrTable));
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok && data.store) {
+            activeStoreSlug = data.store.slug;
+            activePublicStore = data.store;
+            activeQrTableContext = {
+              restId: data.store.restId,
+              slug: data.store.slug,
+              tableKey: data.tableKey || qrTable,
+              tableLabel: data.tableLabel || qrTable,
+              seats: data.seats || [],
+              seatIdx: 0
+            };
+            if (typeof MENU !== 'undefined') MENU = (data.store.menu || []).map(m => ({ ...m, inStock: m.available !== false }));
+            document.getElementById('cf-store-notice')?.classList.add('hidden');
+            document.getElementById('customer-storefront')?.classList.remove('hidden');
+            if (typeof renderCustomerStorefront === 'function') renderCustomerStorefront();
+          } else {
+            const notice = document.getElementById('cf-store-notice');
+            if (notice) { notice.textContent = data.error || 'This Table QR store could not be loaded.'; notice.classList.remove('hidden'); }
+            document.getElementById('customer-storefront')?.classList.remove('hidden');
+          }
+          return;
+        }
+
+        const pathMatch = pathname.match(/^\/store\/([a-z0-9-]+)/i);
         let slug = pathMatch ? pathMatch[1].toLowerCase() : '';
         if (!slug && host.endsWith('.pos.getfood.store')) {
           slug = host.slice(0, -'.pos.getfood.store'.length);
+        } else if (!slug && host.endsWith('.getfood.store')) {
+          const sub = host.slice(0, -'.getfood.store'.length);
+          if (sub && sub !== 'pos') slug = sub;
         }
         if (!slug || ['www', 'pos', 'admin', 'superadmin', 'api'].includes(slug)) return;
+        document.getElementById('public-website')?.classList.add('hidden');
+        document.getElementById('auth-gate')?.classList.add('hidden');
+        document.getElementById('superadmin-gate')?.classList.add('hidden');
         const res = await fetch('/api/public/store?slug=' + encodeURIComponent(slug));
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (res.ok && data.ok && data.store) {
           activeStoreSlug = data.store.slug;
           activePublicStore = data.store;
-          if (typeof MENU !== 'undefined') MENU = data.store.menu || [];
+          activeQrTableContext = null;
+          if (typeof MENU !== 'undefined') MENU = (data.store.menu || []).map(m => ({ ...m, inStock: m.available !== false }));
+          document.getElementById('cf-store-notice')?.classList.add('hidden');
           document.getElementById('customer-storefront')?.classList.remove('hidden');
-          document.getElementById('cf-store-name').textContent = data.store.name;
-          document.getElementById('cf-store-meta').textContent = `${data.store.description || 'Freshly prepared'} • ${data.store.prepTimeMins} mins • Min ₹${data.store.minOrderAmount}`;
           if (typeof renderCustomerStorefront === 'function') renderCustomerStorefront();
+        } else {
+          const notice = document.getElementById('cf-store-notice');
+          if (notice) { notice.textContent = data.error || 'This online store is currently unavailable or unpublished.'; notice.classList.remove('hidden'); }
+          document.getElementById('customer-storefront')?.classList.remove('hidden');
         }
       } catch (e) {}
     })();
@@ -16412,9 +16964,23 @@
     });
 
   
+    function isPublicStoreOrQrUrl() {
+      const p = window.location.pathname || '/';
+      const h = window.location.hostname.toLowerCase();
+      if (/^\/(qr|store)\//i.test(p)) return true;
+      if (new URLSearchParams(window.location.search || '').get('qr')) return true;
+      if (h.endsWith('.pos.getfood.store') && !['www', 'pos', 'admin', 'superadmin', 'api'].includes(h.slice(0, -'.pos.getfood.store'.length))) return true;
+      if (h.endsWith('.getfood.store') && !['www', 'pos', 'admin', 'superadmin', 'api'].includes(h.slice(0, -'.getfood.store'.length))) return true;
+      return false;
+    }
+
     // === PERSISTENT SESSION RESTORE ON PAGE REFRESH / RELOAD ===
     (function restorePersistedSession() {
       try {
+        if (isPublicStoreOrQrUrl()) {
+          document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+          return;
+        }
         if (typeof loadTempTestState === 'function') loadTempTestState();
         const rawSess = localStorage.getItem('fitlite_session_v1');
         if (rawSess) {
