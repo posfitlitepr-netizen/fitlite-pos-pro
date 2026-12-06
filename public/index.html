@@ -444,8 +444,37 @@
       transform: translateY(-4px) scale(1.01);
       box-shadow: 0 12px 28px -10px rgba(28, 25, 23, 0.12);
     }
+    .step-touch-card {
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, border-color 0.26s ease;
+    }
+    .step-touch-card img {
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (hover: hover) {
+      .step-touch-card:hover {
+        transform: translateY(-5px) scale(1.015);
+        border-color: rgba(234, 88, 12, 0.48);
+        box-shadow: 0 16px 32px -12px rgba(234, 88, 12, 0.22), 0 8px 18px -8px rgba(15, 23, 42, 0.12);
+      }
+      .step-touch-card:hover img {
+        transform: scale(1.03);
+      }
+    }
+    .step-touch-card:active,
+    .step-touch-card.step-tapped {
+      transform: scale(0.965) !important;
+      border-color: rgba(234, 88, 12, 0.7) !important;
+      box-shadow: 0 8px 20px -6px rgba(234, 88, 12, 0.32) !important;
+    }
+    .step-touch-card:active img,
+    .step-touch-card.step-tapped img {
+      transform: scale(0.985) !important;
+    }
     @media (prefers-reduced-motion: reduce) {
-      .anim-hero-text, .anim-hero-card, .reveal-el { animation: none !important; opacity: 1 !important; transform: none !important; transition: none !important; }
+      .anim-hero-text, .anim-hero-card, .reveal-el, .step-touch-card, .step-touch-card img { animation: none !important; opacity: 1 !important; transform: none !important; transition: none !important; }
     }
 
       body.dark-mode #public-website input,
@@ -634,13 +663,13 @@
           <p class="text-xs sm:text-sm text-slate-600 mt-1.5">No expensive POS hardware or installation fees required. Works on any mobile, tablet, or desktop browser.</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm flex items-center justify-center">
+          <div tabindex="0" ontouchstart="this.classList.add('step-tapped')" ontouchend="setTimeout(()=>this.classList.remove('step-tapped'),180)" ontouchcancel="this.classList.remove('step-tapped')" class="step-touch-card rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm flex items-center justify-center">
             <img src="/step-1-menu.jpg" alt="1. Sign Up &amp; Add Unlimited Menu — Create your Free Forever account in under 60 seconds and add unlimited dishes, categories, GST rates, and Veg/Non-Veg tags." class="w-full h-auto block object-contain" />
           </div>
-          <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm flex items-center justify-center">
+          <div tabindex="0" ontouchstart="this.classList.add('step-tapped')" ontouchend="setTimeout(()=>this.classList.remove('step-tapped'),180)" ontouchcancel="this.classList.remove('step-tapped')" class="step-touch-card rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm flex items-center justify-center">
             <img src="/step-2-billing.jpg" alt="2. Print Table QRs &amp; Start Billing — Generate permanent Table QRs with Seat 1–4 separation, accept Cash or dynamic Counter UPI QR payments, and print 3 clean bill themes." class="w-full h-auto block object-contain" />
           </div>
-          <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm flex items-center justify-center">
+          <div tabindex="0" ontouchstart="this.classList.add('step-tapped')" ontouchend="setTimeout(()=>this.classList.remove('step-tapped'),180)" ontouchcancel="this.classList.remove('step-tapped')" class="step-touch-card rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm flex items-center justify-center">
             <img src="/step-3-staff.jpg" alt="3. Manage Staff, Payroll &amp; Store — Track team attendance via the mobile Staff App, run monthly payroll &amp; payslips, and launch your branded online ordering store." class="w-full h-auto block object-contain" />
           </div>
         </div>
