@@ -5485,6 +5485,19 @@
           <label class="block font-semibold text-gray-700 mb-1">Address</label>
           <input id="sam-address" type="text" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5" />
         </div>
+        <div class="sm:col-span-2 rounded-lg border border-amber-200 bg-amber-50/75 p-2.5 space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="font-bold text-amber-950 text-[11px]">Owner Password Reset &amp; Call Support</label>
+            <button id="btn-sam-reset-pass" type="button" class="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-sm transition">
+              Reset &amp; Email Password
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="sam-temp-pass-input" type="text" readonly class="w-full rounded-md border border-amber-200 bg-white px-2.5 py-1.5 font-mono-bill font-bold text-slate-900 text-xs" placeholder="Click 'Reset &amp; Email Password' to generate &amp; view" />
+            <button id="btn-sam-copy-pass" type="button" class="px-2.5 py-1.5 rounded-md border border-amber-300 bg-white hover:bg-amber-100 text-amber-900 text-[11px] font-semibold shrink-0">Copy</button>
+          </div>
+          <p id="sam-pass-status-msg" class="text-[10px] text-amber-800">Generates a new temporary password, emails it to the owner, and shows it here for phone support.</p>
+        </div>
       </div>
 
       <div class="pt-3 border-t border-gray-200 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
@@ -10198,6 +10211,13 @@
       if (document.getElementById('sam-city')) document.getElementById('sam-city').value = r.city || 'Pune';
       if (document.getElementById('sam-address')) document.getElementById('sam-address').value = r.address || '';
       if (document.getElementById('sam-mpin')) document.getElementById('sam-mpin').value = '';
+      if (document.getElementById('sam-temp-pass-input')) document.getElementById('sam-temp-pass-input').value = r.lastTempPassword || '';
+      const passMsg = document.getElementById('sam-pass-status-msg');
+      if (passMsg) {
+        passMsg.textContent = r.lastTempPassword
+          ? `Active temporary password shown above (read on call support${r.email ? ' • Email: ' + r.email : ''}).`
+          : `Click "Reset & Email Password" to send a reset password to ${r.email || 'the owner'} and show it here for phone support.`;
+      }
       if (document.getElementById('sam-plan')) document.getElementById('sam-plan').value = r.plan || 'FREE';
       if (document.getElementById('sam-status')) document.getElementById('sam-status').value = r.status || 'Active';
       if (document.getElementById('sam-kyc')) document.getElementById('sam-kyc').value = r.kyc || r.kycStatus || 'Pending';
@@ -10239,6 +10259,59 @@
     document.getElementById('btn-sam-gen-mpin')?.addEventListener('click', () => {
       const inp = document.getElementById('sam-mpin');
       if (inp) inp.value = generateRandomMpin(6);
+    });
+
+    document.getElementById('btn-sam-copy-pass')?.addEventListener('click', () => {
+      const val = (document.getElementById('sam-temp-pass-input')?.value || '').trim();
+      if (!val) { if (typeof showToast === 'function') showToast('Reset password first to generate a temporary password.'); return; }
+      try { navigator.clipboard?.writeText(val)?.catch?.(() => {}); } catch (e) {}
+      if (typeof showToast === 'function') showToast(`Copied password: ${val}`, 'success');
+    });
+
+    document.getElementById('btn-sam-reset-pass')?.addEventListener('click', async () => {
+      const r = (state.restaurants || []).find(x => x.id === editingSaRestId);
+      if (!r) return;
+      const btn = document.getElementById('btn-sam-reset-pass');
+      const passInp = document.getElementById('sam-temp-pass-input');
+      const passMsg = document.getElementById('sam-pass-status-msg');
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        let newTemp = 'Fit@' + Math.floor(100000 + Math.random() * 900000);
+        let emailSent = false;
+        let emailTarget = r.email || '';
+        let emailReason = null;
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const res = await fetch(`/api/superadmin/restaurants/${encodeURIComponent(r.id)}/regenerate-password`, {
+            method: 'POST', headers: { Authorization: 'Bearer ' + tok }
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || 'Could not reset owner password');
+          newTemp = d.tempPassword || newTemp;
+          emailSent = !!d.emailSent;
+          emailTarget = d.email || emailTarget;
+          emailReason = d.emailReason || null;
+        }
+        r.lastTempPassword = newTemp;
+        r.mustChangePassword = true;
+        if (passInp) passInp.value = newTemp;
+        if (passMsg) {
+          passMsg.textContent = emailSent
+            ? `Password reset email sent to ${emailTarget} ✓ — Also visible above for call support.`
+            : `Temporary password generated for call support (${emailTarget ? 'Email status: ' + (emailReason || 'check SMTP') : 'no owner email on file'}).`;
+        }
+        if (Array.isArray(state.saAuditLogs)) {
+          state.saAuditLogs.unshift({ time: 'Just now', action: `Password reset issued for ${r.name} (${r.id})`, actor: 'Superadmin' });
+        }
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        if (typeof showToast === 'function') {
+          showToast(emailSent ? `Password reset & emailed to ${emailTarget}!` : `Temporary password generated: ${newTemp}`, 'success');
+        }
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Password reset failed', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Reset & Email Password'; }
+      }
     });
 
     document.getElementById('btn-sam-open-detail')?.addEventListener('click', () => {
@@ -10311,6 +10384,9 @@
               kyc: saved.restaurant.kycStatus || nextKyc,
               visits: saved.restaurant.usage?.completedVisits ?? nextVisits
             });
+            if (document.getElementById('sam-temp-pass-input') && saved.restaurant.lastTempPassword) {
+              document.getElementById('sam-temp-pass-input').value = saved.restaurant.lastTempPassword;
+            }
           }
         }
         r.name = nextName;

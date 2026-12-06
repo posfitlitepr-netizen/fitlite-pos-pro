@@ -181,12 +181,16 @@ function generateUniqueRestaurantId(db) {
   return candidate;
 }
 
-function getSafeRestaurantPayload(r, db) {
+function getSafeRestaurantPayload(r, db, includeAdminReset = false) {
   if (!r) return null;
   const owner = (db?.staff || []).find(s => s.restId === r.id && s.role === 'Restaurant Owner');
-  const { ownerMpin, ...restSafe } = r;
+  const { ownerMpin, lastTempPassword, tempPasswordUpdatedAt, ...restSafe } = r;
   return {
     ...restSafe,
+    ...(includeAdminReset ? {
+      lastTempPassword: lastTempPassword || null,
+      tempPasswordUpdatedAt: tempPasswordUpdatedAt || null
+    } : {}),
     ownerName: r.ownerName || owner?.name || `${r.name} Owner`,
     verificationStatus: r.verificationStatus || (r.email ? 'Verified' : 'Pending Verification'),
     setupStatus: r.setupStatus || 'Setup Completed'
@@ -650,7 +654,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
   if (req.user.role === 'Superadmin') {
     const mergedTkt = getCombinedSupportTickets(db);
     return res.json({
-      restaurants: (db.restaurants || []).map(r => getSafeRestaurantPayload(r, db)),
+      restaurants: (db.restaurants || []).map(r => getSafeRestaurantPayload(r, db, true)),
       globalFeatures: db.globalFeatures,
       companyPayment: db.companyPayment,
       paymentRequests: db.paymentRequests,
@@ -1278,6 +1282,8 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
       restrictions: restrictions && typeof restrictions === 'object' ? restrictions : {},
       overrides: overrides && typeof overrides === 'object' ? overrides : {},
       activeAddons: [],
+      lastTempPassword: cleanMpin,
+      tempPasswordUpdatedAt: nowIso,
       taxMode: 'GST_5',
       customGstRate: 5,
       billTheme: 'minimal',
@@ -1341,7 +1347,7 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
         }
       }).catch(() => {});
     }
-    res.json({ ok: true, restaurant: getSafeRestaurantPayload(newRest, db), credentials: { email: cleanEmail, mobile: newRest.mobile, password: cleanMpin } });
+    res.json({ ok: true, restaurant: getSafeRestaurantPayload(newRest, db, true), credentials: { email: cleanEmail, mobile: newRest.mobile, password: cleanMpin } });
   } finally {
     await releaseDistributedLock(lockKey, lock.lockToken);
   }
@@ -4111,6 +4117,12 @@ app.post('/api/auth/reset-password', (req, res) => {
   if (!user) return res.status(404).json({ error: 'Account not found.' });
   const restObj = (db.restaurants || []).find(r => r.id === user.restId);
   user.mpinHash = bcrypt.hashSync(newPassword, 10);
+  user.mustChangePassword = false;
+  if (restObj) {
+    restObj.mustChangePassword = false;
+    delete restObj.lastTempPassword;
+    delete restObj.tempPasswordUpdatedAt;
+  }
   writeDb(db);
   passwordResetOtps.delete(email);
   sendOfficialTemplateEmail(db, 'acc_password_reset', {
@@ -4248,8 +4260,13 @@ app.post('/api/auth/set-new-password', (req, res) => {
   if (!user) return res.status(404).json({ error: 'User account not found.' });
   user.mpinHash = bcrypt.hashSync(newPassword, 10);
   user.mustChangePassword = false;
-  writeDb(db);
   const rest = (db.restaurants || []).find(r => r.id === user.restId);
+  if (rest) {
+    rest.mustChangePassword = false;
+    delete rest.lastTempPassword;
+    delete rest.tempPasswordUpdatedAt;
+  }
+  writeDb(db);
   if (user.email && user.email.includes('@')) {
     sendOfficialTemplateEmail(db, 'acc_password_changed', {
       to: user.email,
@@ -4273,13 +4290,20 @@ app.post('/api/superadmin/restaurants/:id/regenerate-password', authMiddleware, 
   if (!rest) return res.status(404).json({ error: 'Restaurant not found.' });
   const owner = (db.staff || []).find(u => u.restId === rest.id && u.role === 'Restaurant Owner');
   if (!owner) return res.status(404).json({ error: 'Owner account not found for this outlet.' });
-  const tempPassword = 'Fit@' + Math.floor(100000 + Math.random() * 900000);
+  const tempPassword = 'Fit@' + crypto.randomInt(100000, 999999);
   owner.mpinHash = bcrypt.hashSync(tempPassword, 10);
   owner.mustChangePassword = true;
   if (rest.email && !owner.email) owner.email = rest.email;
+  rest.lastTempPassword = tempPassword;
+  rest.tempPasswordUpdatedAt = new Date().toISOString();
+  rest.mustChangePassword = true;
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: rest.tempPasswordUpdatedAt, action: `Password reset issued for ${rest.name} (${rest.id})`, actor: req.user?.email || 'Superadmin' });
   writeDb(db);
+  await flushPersistence();
 
   let emailSent = false;
+  let emailReason = null;
   const targetEmail = owner.email || rest.email;
   if (targetEmail && targetEmail.includes('@')) {
     const mailRes = await sendOfficialTemplateEmail(db, 'acc_password_changed', {
@@ -4289,13 +4313,18 @@ app.post('/api/superadmin/restaurants/:id/regenerate-password', authMiddleware, 
       essentialFallback: true,
       vars: { user_name: owner.name || 'Partner', restaurant_name: rest.name },
       extra: {
-        details: [['Restaurant', `${rest.name} (${rest.id})`], ['Login Email', targetEmail]],
-        footerNote: 'Your login password was reset by Superadmin. For security, credentials are not emailed; contact your onboarding administrator or use OTP recovery to set a permanent password.'
+        codeLabel: 'TEMPORARY LOGIN PASSWORD',
+        codeBox: tempPassword,
+        details: [['Restaurant', `${rest.name} (${rest.id})`], ['Login Email', targetEmail], ['Login Portal', 'https://pos.getfood.store/']],
+        footerNote: 'Use this temporary password to log in to FitLite.Pro. You will be asked to set your new permanent password after signing in.'
       }
     });
     emailSent = !!mailRes.sent;
+    emailReason = mailRes.reason || null;
+  } else {
+    emailReason = 'NO_OWNER_EMAIL';
   }
-  res.json({ ok: true, tempPassword, emailSent, email: targetEmail || '' });
+  res.json({ ok: true, tempPassword, emailSent, emailReason, email: targetEmail || '', updatedAt: rest.tempPasswordUpdatedAt });
 });
 
 
@@ -4897,7 +4926,10 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, as
     if (nextEmail !== undefined) ownerStaff.email = nextEmail;
     if (nextMobile !== undefined && nextMobile) ownerStaff.mobile = nextMobile;
     if (b.ownerMpin && /^\d{4,6}$/.test(String(b.ownerMpin).trim())) {
-      ownerStaff.mpinHash = bcrypt.hashSync(String(b.ownerMpin).trim(), 10);
+      const cleanPin = String(b.ownerMpin).trim();
+      ownerStaff.mpinHash = bcrypt.hashSync(cleanPin, 10);
+      rest.lastTempPassword = cleanPin;
+      rest.tempPasswordUpdatedAt = new Date().toISOString();
     }
   }
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
@@ -4935,7 +4967,7 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, as
       }).catch(() => {});
     }
   }
-  res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db) });
+  res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db, true) });
 });
 
 app.post('/api/superadmin/restaurants/:id/retry-setup', authMiddleware, requireSuperadmin, async (req, res) => {
@@ -4958,7 +4990,7 @@ app.post('/api/superadmin/restaurants/:id/retry-setup', authMiddleware, requireS
   writeDb(db);
   await flushPersistence();
   io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', { restId: rest.id, action: 'setup_retried', setupStatus: 'Setup Completed', updatedAt: rest.updatedAt, source: 'superadmin_retry' });
-  res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db) });
+  res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db, true) });
 });
 
 // Global Express error handler so malformed JSON or unhandled route errors never crash the server
