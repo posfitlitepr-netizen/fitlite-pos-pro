@@ -129,9 +129,108 @@ function customerAuthMiddleware(req, res, next) {
   }
 }
 
+const SA_MODULE_LABELS = {
+  superadmin: 'Platform Overview',
+  sa_restaurants: 'Restaurants & KYC',
+  sa_transactions: 'Payments & Billing',
+  sa_plans: 'Plans & Offers',
+  sa_support: 'Support & Tickets',
+  sa_company_team: 'Company Team & HR',
+  sa_email_marketing: 'Email Marketing',
+  sa_features: 'Features & Releases',
+  sa_versions: 'App Releases',
+  sa_maintenance: 'Maintenance & Banners',
+  sa_storage: 'Storage & Logs',
+  sa_logs: 'Reports & Audit Logs',
+  sa_legal: 'Legal Policies'
+};
+
+const DEFAULT_COMPANY_ROLE_PERMS = {
+  CEO: { superadmin: true, sa_restaurants: true, sa_transactions: true, sa_plans: true, sa_support: true, sa_company_team: true, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_storage: true, sa_logs: true, sa_legal: true },
+  Admin: { superadmin: true, sa_restaurants: true, sa_transactions: true, sa_plans: true, sa_support: true, sa_company_team: true, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true, sa_legal: true, sa_storage: false },
+  'Team Lead': { superadmin: true, sa_restaurants: true, sa_support: true, sa_plans: true },
+  Support: { superadmin: true, sa_restaurants: true, sa_support: true },
+  Developer: { superadmin: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true, sa_storage: true }
+};
+
+function normalizeCompanyPermissions(role, rawPerms) {
+  const base = { ...(DEFAULT_COMPANY_ROLE_PERMS[role] || DEFAULT_COMPANY_ROLE_PERMS.Support) };
+  const out = {};
+  Object.keys(SA_MODULE_LABELS).forEach(k => {
+    out[k] = (rawPerms && typeof rawPerms === 'object' && Object.prototype.hasOwnProperty.call(rawPerms, k))
+      ? Boolean(rawPerms[k])
+      : Boolean(base[k]);
+  });
+  return out;
+}
+
+function ensureCompanyTeamDb(db) {
+  if (!db.companyTeam || typeof db.companyTeam !== 'object') {
+    db.companyTeam = { members: [], tasks: [], activities: [], selectedRole: 'Admin' };
+  }
+  if (!Array.isArray(db.companyTeam.members)) db.companyTeam.members = [];
+  if (!Array.isArray(db.companyTeam.tasks)) db.companyTeam.tasks = [];
+  if (!Array.isArray(db.companyTeam.activities)) db.companyTeam.activities = [];
+  if (!Array.isArray(db.companyTeam.roles)) {
+    db.companyTeam.roles = [
+      { name: 'CEO', desc: 'Full executive access across company', locked: true, perms: ['Outlets Control', 'Billing & Payouts', 'Support Desk', 'Team HR & Payroll', 'Platform Settings', 'System & Logs'] },
+      { name: 'Admin', desc: 'Manage operations & internal teams', locked: false, perms: ['Outlets Control', 'Billing & Payouts', 'Support Desk', 'Team HR & Payroll', 'Platform Settings'] },
+      { name: 'Team Lead', desc: 'Manage sales & onboarding targets', locked: false, perms: ['Outlets Control', 'Support Desk'] },
+      { name: 'Support', desc: 'Handle outlet tickets & FAQs', locked: false, perms: ['Support Desk'] },
+      { name: 'Developer', desc: 'Platform engineering & logs', locked: false, perms: ['Platform Settings', 'System & Logs'] }
+    ];
+  }
+  return db.companyTeam;
+}
+
+function findPlatformTeamMember(db, user) {
+  const sct = ensureCompanyTeamDb(db);
+  return sct.members.find(m =>
+    (user.teamMemberId && m.id === user.teamMemberId) ||
+    (m.staffId && m.staffId === user.id) ||
+    (user.email && String(m.email || '').toLowerCase() === String(user.email).toLowerCase())
+  ) || null;
+}
+
+function hasSaPortalAccess(user, db, permKey) {
+  if (!user) return false;
+  if (user.role === 'Superadmin') return true;
+  if (user.role !== 'PlatformTeam') return false;
+  const member = db ? findPlatformTeamMember(db, user) : null;
+  if (member) {
+    if (member.status === 'Inactive') return false;
+    if (!permKey) return true;
+    return Boolean(member.permissions && member.permissions[permKey]);
+  }
+  if (!permKey) return true;
+  return Boolean(user.permissions && user.permissions[permKey]);
+}
+
+function resolveSaRoutePermKey(urlPath) {
+  const p = String(urlPath || '').toLowerCase();
+  if (p.includes('/api/superadmin/company-team')) return 'sa_company_team';
+  if (p.includes('/api/superadmin/restaurants')) return 'sa_restaurants';
+  if (p.includes('/api/superadmin/payments') || p.includes('/api/superadmin/cashfree') || p.includes('/api/superadmin/company-payment')) return 'sa_transactions';
+  if (p.includes('/api/superadmin/pricing')) return 'sa_plans';
+  if (p.includes('/api/superadmin/tickets') || p.includes('/api/superadmin/grievance')) return 'sa_support';
+  if (p.includes('/api/superadmin/email-')) return 'sa_email_marketing';
+  if (p.includes('/api/superadmin/global-features')) return 'sa_features';
+  if (p.includes('/api/superadmin/releases')) return 'sa_versions';
+  if (p.includes('/api/superadmin/maintenance')) return 'sa_maintenance';
+  if (p.includes('/api/superadmin/storage')) return 'sa_storage';
+  if (p.includes('/api/superadmin/legal')) return 'sa_legal';
+  return null;
+}
+
 function requireSuperadmin(req, res, next) {
-  if (req.user.role !== 'Superadmin') return res.status(403).json({ error: 'Superadmin access required' });
-  next();
+  if (req.user.role === 'Superadmin') return next();
+  if (req.user.role === 'PlatformTeam') {
+    const db = readDb();
+    const permKey = resolveSaRoutePermKey(req.originalUrl || req.path);
+    if (hasSaPortalAccess(req.user, db, permKey)) return next();
+    return res.status(403).json({ error: `Permission denied (${SA_MODULE_LABELS[permKey] || permKey || 'Platform Access'}). Ask Superadmin to enable this permission.` });
+  }
+  return res.status(403).json({ error: 'Superadmin access required' });
 }
 
 function requireFeature(featureKey) {
@@ -696,7 +795,14 @@ app.post('/api/auth/login', (req, res) => {
       field: isEmailLogin ? 'password' : 'mpin'
     });
   }
-  if (user.status === 'On Hold') return res.status(403).json({ error: 'Account is On Hold' });
+  if (user.status === 'On Hold' || user.status === 'Inactive') return res.status(403).json({ error: `Account is currently ${user.status}. Contact administrator.` });
+  let teamMemberRec = null;
+  if (user.role === 'PlatformTeam') {
+    teamMemberRec = findPlatformTeamMember(db, user);
+    if (!teamMemberRec || teamMemberRec.status === 'Inactive') {
+      return res.status(403).json({ error: 'Your company team account is inactive or removed. Contact Superadmin.' });
+    }
+  }
   clearLoginFail(lockKey);
 
   if (user.mustChangePassword) {
@@ -705,10 +811,12 @@ app.post('/api/auth/login', (req, res) => {
     return res.json({
       ok: true,
       mustChangePassword: true,
+      isPlatformTeam: user.role === 'PlatformTeam',
+      companyRole: teamMemberRec?.role || user.companyRole || '',
       tempToken,
       email: user.email || '',
       name: user.name || '',
-      restaurantName: restObj?.name || ''
+      restaurantName: restObj?.name || 'FitLite.Pro Internal Team'
     });
   }
 
@@ -729,12 +837,39 @@ app.post('/api/auth/login', (req, res) => {
       }
       writeDb(db);
     }
+  } else if (teamMemberRec) {
+    teamMemberRec.lastActive = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) + ' Today';
+    writeDb(db);
   }
-  const token = jwt.sign({ id: user.id, restId: user.restId, email: user.email || '', mobile: user.mobile || '', role: user.role, name: user.name, plan: activePlanId }, JWT_SECRET, { expiresIn: '7d' });
+  const tokenPayload = {
+    id: user.id,
+    restId: user.restId,
+    email: user.email || '',
+    mobile: user.mobile || '',
+    role: user.role,
+    name: user.name,
+    plan: activePlanId
+  };
+  if (teamMemberRec) {
+    tokenPayload.teamMemberId = teamMemberRec.id;
+    tokenPayload.companyRole = teamMemberRec.role;
+    tokenPayload.permissions = teamMemberRec.permissions || {};
+  }
+  const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: '7d' });
   const restObj = user.restId !== 'PLATFORM' ? (db.restaurants || []).find(r => r.id === user.restId) : null;
   res.json({
     token,
-    user: { id: user.id, restId: user.restId, name: user.name, email: user.email || '', mobile: user.mobile || '', role: user.role },
+    user: {
+      id: user.id,
+      restId: user.restId,
+      name: user.name,
+      email: user.email || '',
+      mobile: user.mobile || '',
+      role: user.role,
+      companyRole: teamMemberRec?.role || undefined,
+      teamMemberId: teamMemberRec?.id || undefined,
+      permissions: teamMemberRec?.permissions || undefined
+    },
     restaurant: restObj ? {
       id: restObj.id,
       name: restObj.name,
@@ -753,7 +888,8 @@ app.post('/api/auth/login', (req, res) => {
 // 2. Tenant State + Computed Entitlements
 app.get('/api/state', authMiddleware, (req, res) => {
   const db = readDb();
-  if (req.user.role === 'Superadmin') {
+  if (hasSaPortalAccess(req.user, db)) {
+    const teamMemberRec = req.user.role === 'PlatformTeam' ? findPlatformTeamMember(db, req.user) : null;
     const mergedTkt = getCombinedSupportTickets(db);
     const cfOrdersObj = db.cashfreeOrders && typeof db.cashfreeOrders === 'object' ? db.cashfreeOrders : {};
     const restMap = new Map((db.restaurants || []).map(r => [r.id, r]));
@@ -778,7 +914,10 @@ app.get('/api/state', authMiddleware, (req, res) => {
       cashfreeOrders: cashfreeOrdersList,
       receipts: db.receipts,
       auditLogs: db.auditLogs,
-      supportTickets: mergedTkt
+      supportTickets: mergedTkt,
+      companyTeam: ensureCompanyTeamDb(db),
+      userPermissions: teamMemberRec ? (teamMemberRec.permissions || {}) : null,
+      companyRole: teamMemberRec ? teamMemberRec.role : null
     });
   }
   const rest = db.restaurants.find(r => r.id === req.user.restId);
@@ -1921,7 +2060,7 @@ function getCombinedSupportTickets(db) {
 // Authenticated Restaurant <-> Superadmin Support Tickets
 app.get('/api/support/tickets', authMiddleware, (req, res) => {
   const db = readDb();
-  if (req.user.role === 'Superadmin') {
+  if (hasSaPortalAccess(req.user, db, 'sa_support')) {
     return res.json({ ok: true, tickets: getCombinedSupportTickets(db) });
   }
   const restTickets = (db.supportTickets || [])
@@ -2019,7 +2158,7 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
   const db = readDb();
   const tid = String(req.params.id || '').trim();
   const ticket = (db.supportTickets || []).find(t => t.id === tid);
-  const isSa = req.user.role === 'Superadmin';
+  const isSa = hasSaPortalAccess(req.user, db, 'sa_support');
   if (!ticket) {
     // Also support replying to GRV-/SUP- public submissions
     const pub = (db.grievances || []).find(g => g.refId === tid) || (db.supportSubmissions || []).find(s => s.refId === tid);
@@ -2084,7 +2223,7 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
 async function handleTicketStatusChange(req, res) {
   const db = readDb();
   const tid = String(req.params.id || '').trim();
-  const isSa = req.user.role === 'Superadmin';
+  const isSa = hasSaPortalAccess(req.user, db, 'sa_support');
   const rawNext = String(req.body?.status || '').trim();
   const allowedStatuses = isSa ? ['Open', 'In Progress', 'Closed'] : ['Open', 'Closed'];
   const nextStatus = allowedStatuses.includes(rawNext) ? rawNext : 'Open';
@@ -2873,14 +3012,14 @@ io.use((socket, next) => {
 });
 
 io.on('connection', (socket) => {
-  if (socket.user?.role === 'Superadmin') {
+  if (socket.user?.role === 'Superadmin' || socket.user?.role === 'PlatformTeam') {
     socket.join('superadmin');
   } else if (socket.user?.restId) {
     socket.join(`rest_${socket.user.restId}`);
   }
   socket.on('join_restaurant', (restId) => {
     if (!restId || typeof restId !== 'string') return;
-    if (socket.user?.role === 'Superadmin' || socket.user?.restId === restId) {
+    if (socket.user?.role === 'Superadmin' || socket.user?.role === 'PlatformTeam' || socket.user?.restId === restId) {
       socket.join(`rest_${restId}`);
     } else {
       socket.emit('socket_error', { error: 'UNAUTHORIZED_ROOM_JOIN' });
@@ -3822,7 +3961,7 @@ app.get('/api/public/android-app', (req, res) => {
 
 app.get('/api/versions', authMiddleware, (req, res) => {
   const db = readDb();
-  const isSa = req.user.role === 'Superadmin';
+  const isSa = hasSaPortalAccess(req.user, db, 'sa_support');
   const releases = (db.releases || []).filter(r => {
     if (r.deprecated) return false;
     if (isSa) return true;
@@ -5225,23 +5364,57 @@ app.post('/api/auth/set-new-password', async (req, res) => {
     recordOwnerSupportPassword(rest, newPassword, 'owner_updated');
     io.to('superadmin').emit('restaurant_updated', { restId: rest.id, action: 'password_updated' });
   }
+  let teamMemberRec = null;
+  if (user.role === 'PlatformTeam') {
+    teamMemberRec = findPlatformTeamMember(db, user);
+    if (teamMemberRec) {
+      teamMemberRec.mustChangePassword = false;
+      teamMemberRec.lastActive = 'Active Now';
+      ensureCompanyTeamDb(db).activities.unshift({ actor: teamMemberRec.name, action: 'activated account & set permanent password', time: 'Just now' });
+      io.to('superadmin').emit('company_team_updated', { action: 'password_activated', memberId: teamMemberRec.id });
+    }
+  }
   writeDb(db);
   await flushPersistence();
   if (user.email && user.email.includes('@')) {
     sendOfficialTemplateEmail(db, 'acc_password_changed', {
       to: user.email,
-      channel: 'customer',
+      channel: user.role === 'PlatformTeam' ? 'partner' : 'customer',
       dedupeKey: `pwd_changed:${user.id}:${Date.now()}`,
       essentialFallback: true,
       vars: { user_name: user.name || 'Partner', restaurant_name: rest?.name || 'FitLite.Pro' }
     }).catch(() => {});
   }
-  const fullToken = jwt.sign(
-    { id: user.id, restId: user.restId, role: user.role, mobile: user.mobile, email: user.email || '', name: user.name },
-    JWT_SECRET,
-    { expiresIn: '30d' }
-  );
-  res.json({ ok: true, token: fullToken, user: { id: user.id, name: user.name, email: user.email, mobile: user.mobile, role: user.role, restId: user.restId }, restaurantName: rest?.name || '' });
+  const fullTokenPayload = {
+    id: user.id,
+    restId: user.restId,
+    role: user.role,
+    mobile: user.mobile,
+    email: user.email || '',
+    name: user.name
+  };
+  if (teamMemberRec) {
+    fullTokenPayload.teamMemberId = teamMemberRec.id;
+    fullTokenPayload.companyRole = teamMemberRec.role;
+    fullTokenPayload.permissions = teamMemberRec.permissions || {};
+  }
+  const fullToken = jwt.sign(fullTokenPayload, JWT_SECRET, { expiresIn: '30d' });
+  res.json({
+    ok: true,
+    token: fullToken,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      mobile: user.mobile,
+      role: user.role,
+      restId: user.restId,
+      companyRole: teamMemberRec?.role || undefined,
+      teamMemberId: teamMemberRec?.id || undefined,
+      permissions: teamMemberRec?.permissions || undefined
+    },
+    restaurantName: rest?.name || (teamMemberRec ? 'FitLite.Pro Internal Team' : '')
+  });
 });
 
 app.post('/api/superadmin/restaurants/:id/regenerate-password', authMiddleware, requireSuperadmin, async (req, res) => {
@@ -6002,6 +6175,331 @@ app.post('/api/superadmin/restaurants/:id/retry-setup', authMiddleware, requireS
   await flushPersistence();
   io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', { restId: rest.id, action: 'setup_retried', setupStatus: 'Setup Completed', updatedAt: rest.updatedAt, source: 'superadmin_retry' });
   res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db, true) });
+});
+
+// === SUPERADMIN COMPANY TEAM MANAGEMENT + TEMP PASSWORD EMAIL + GRANULAR PERMISSIONS FUNNEL ===
+async function sendCompanyTeamCredentialEmail(db, member, tempPassword, { isResend = false, actorEmail = 'Superadmin' } = {}) {
+  const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  const loginUrl = `${baseUrl}/superadmin`;
+  const activePerms = Object.entries(member.permissions || {})
+    .filter(([, on]) => Boolean(on))
+    .map(([k]) => SA_MODULE_LABELS[k] || k);
+  const permSummary = activePerms.length ? activePerms.join(', ') : 'Platform Overview';
+  const subject = isResend
+    ? `FitLite.Pro Team: Your New Temporary Login Password`
+    : `Welcome to FitLite.Pro Team — Your Login Credentials (${member.role})`;
+  const html = buildFitLiteEmailHtml({
+    badge: isResend ? 'PASSWORD RESET' : 'TEAM INVITE',
+    title: isResend ? 'New Temporary Login Password' : 'Welcome to FitLite.Pro Internal Team!',
+    greeting: `Hi ${member.name},`,
+    subtitle: isResend
+      ? `${actorEmail} issued a fresh temporary password for your FitLite.Pro Platform Control Center account.`
+      : `You have been added to the FitLite.Pro Platform Control Center as ${member.role} (${member.department}). Use the temporary password below to log in and set your permanent password.`,
+    codeLabel: 'TEMPORARY LOGIN PASSWORD',
+    codeBox: tempPassword,
+    details: [
+      ['Login Email', member.email],
+      ['Role & Dept', `${member.role} • ${member.department}`],
+      ['Assigned Permissions', permSummary],
+      ['Portal URL', loginUrl]
+    ],
+    ctaText: 'Sign In to Control Center →',
+    ctaUrl: loginUrl,
+    footerNote: 'On your first sign-in, you will be prompted to replace this temporary password with your own permanent password.'
+  });
+  const text = `Hi ${member.name},\n\nLogin Email: ${member.email}\nTemporary Password: ${tempPassword}\nRole: ${member.role} (${member.department})\nPermissions: ${permSummary}\nSign in at: ${loginUrl}\n`;
+  return sendPlatformEmail({
+    to: member.email,
+    channel: 'partner',
+    subject,
+    html,
+    text
+  });
+}
+
+async function sendCompanyTeamPermissionsEmail(member, actorEmail = 'Superadmin') {
+  const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  const loginUrl = `${baseUrl}/superadmin`;
+  const activePerms = Object.entries(member.permissions || {})
+    .filter(([, on]) => Boolean(on))
+    .map(([k]) => SA_MODULE_LABELS[k] || k);
+  const permSummary = activePerms.length ? activePerms.join(', ') : 'No active module permissions';
+  const html = buildFitLiteEmailHtml({
+    badge: 'PERMISSIONS UPDATED',
+    title: 'Your FitLite.Pro Team Access Was Updated',
+    greeting: `Hi ${member.name},`,
+    subtitle: `${actorEmail} updated your role or platform permissions in FitLite.Pro Control Center.`,
+    details: [
+      ['Role & Dept', `${member.role} • ${member.department}`],
+      ['Account Status', member.status],
+      ['Active Permissions', permSummary]
+    ],
+    ctaText: 'Open Control Center →',
+    ctaUrl: loginUrl
+  });
+  return sendPlatformEmail({
+    to: member.email,
+    channel: 'partner',
+    subject: `FitLite.Pro Team Access Updated (${member.role})`,
+    html,
+    text: `Hi ${member.name},\nYour Role: ${member.role} (${member.department})\nStatus: ${member.status}\nPermissions: ${permSummary}\nOpen: ${loginUrl}\n`
+  });
+}
+
+app.get('/api/superadmin/company-team', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  const sct = ensureCompanyTeamDb(db);
+  res.json({ ok: true, companyTeam: sct });
+});
+
+app.post('/api/superadmin/company-team', authMiddleware, requireSuperadmin, async (req, res) => {
+  const b = req.body || {};
+  const name = String(b.name || '').trim().slice(0, 80);
+  const email = String(b.email || '').trim().toLowerCase();
+  const mobile = String(b.mobile || '').replace(/\D/g, '').slice(-10);
+  const role = String(b.role || 'Support').trim() || 'Support';
+  const department = String(b.department || 'Support').trim() || 'Support';
+  const status = ['Active', 'On Leave', 'Inactive'].includes(b.status) ? b.status : 'Active';
+  const salary = Math.max(0, Number(b.salary || 45000));
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Valid Full Name and Company Email are required.' });
+  }
+  if (mobile && !/^\d{10}$/.test(mobile)) {
+    return res.status(400).json({ error: 'If provided, Mobile Number must be 10 digits.' });
+  }
+
+  const db = readDb();
+  const sct = ensureCompanyTeamDb(db);
+  const emailInUse = (db.staff || []).some(u => String(u.email || '').toLowerCase() === email) ||
+    sct.members.some(m => String(m.email || '').toLowerCase() === email);
+  if (emailInUse) {
+    return res.status(409).json({ error: 'An account with this company email already exists.' });
+  }
+  if (mobile && (db.staff || []).some(u => String(u.mobile || '').replace(/\D/g, '') === mobile)) {
+    return res.status(409).json({ error: 'This mobile number is already linked to another login account.' });
+  }
+
+  const permissions = normalizeCompanyPermissions(role, b.permissions);
+  const tempPassword = 'Fit@' + crypto.randomInt(100000, 999999);
+  const nowIso = new Date().toISOString();
+  const staffId = 'tm_u_' + Date.now() + '_' + crypto.randomInt(100, 999);
+  const memberId = 'ct_' + Date.now() + '_' + crypto.randomInt(100, 999);
+
+  db.staff.push({
+    id: staffId,
+    restId: 'PLATFORM',
+    teamMemberId: memberId,
+    name,
+    email,
+    mobile: mobile || '',
+    role: 'PlatformTeam',
+    companyRole: role,
+    permissions,
+    mpinHash: bcrypt.hashSync(tempPassword, 10),
+    mustChangePassword: true,
+    status: status === 'Inactive' ? 'Inactive' : 'Active',
+    createdAt: nowIso
+  });
+
+  const member = {
+    id: memberId,
+    staffId,
+    name,
+    email,
+    mobile: mobile || '',
+    role,
+    department,
+    status,
+    salary,
+    payoutStatus: 'Pending',
+    permissions,
+    mustChangePassword: true,
+    tempPasswordIssuedAt: nowIso,
+    lastActive: 'Invited (Pending Login)',
+    createdAt: nowIso,
+    updatedAt: nowIso
+  };
+  sct.members.unshift(member);
+  sct.activities.unshift({ actor: req.user?.email || 'Superadmin', action: `added ${name} (${role}) & sent temp password email`, time: 'Just now' });
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: nowIso, actor: req.user?.email || 'Superadmin', action: `Added Company Team member ${name} (${email}, ${role})` });
+  writeDb(db);
+  await flushPersistence();
+
+  const mailRes = await sendCompanyTeamCredentialEmail(db, member, tempPassword, { isResend: false, actorEmail: req.user?.email || 'Superadmin' })
+    .catch(err => ({ sent: false, reason: err?.message || 'EMAIL_FAILED' }));
+
+  io.to('superadmin').emit('company_team_updated', { action: 'added', memberId: member.id, companyTeam: sct });
+  res.status(201).json({
+    ok: true,
+    member,
+    tempPassword,
+    emailSent: Boolean(mailRes?.sent),
+    emailReason: mailRes?.reason || null,
+    companyTeam: sct
+  });
+});
+
+app.put('/api/superadmin/company-team/:id', authMiddleware, requireSuperadmin, async (req, res) => {
+  const b = req.body || {};
+  const db = readDb();
+  const sct = ensureCompanyTeamDb(db);
+  const member = sct.members.find(m => m.id === req.params.id);
+  if (!member) return res.status(404).json({ error: 'Team member not found.' });
+
+  if (b.name !== undefined) {
+    const cleanName = String(b.name || '').trim().slice(0, 80);
+    if (!cleanName) return res.status(400).json({ error: 'Name cannot be empty.' });
+    member.name = cleanName;
+  }
+  if (b.email !== undefined) {
+    const nextEmail = String(b.email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) return res.status(400).json({ error: 'Valid email required.' });
+    const clash = (db.staff || []).some(u => u.id !== member.staffId && String(u.email || '').toLowerCase() === nextEmail);
+    if (clash) return res.status(409).json({ error: 'Email is already used by another account.' });
+    member.email = nextEmail;
+  }
+  if (b.mobile !== undefined) {
+    const nextMob = String(b.mobile || '').replace(/\D/g, '').slice(-10);
+    if (nextMob && !/^\d{10}$/.test(nextMob)) return res.status(400).json({ error: 'Mobile must be 10 digits.' });
+    if (nextMob && (db.staff || []).some(u => u.id !== member.staffId && String(u.mobile || '').replace(/\D/g, '') === nextMob)) {
+      return res.status(409).json({ error: 'Mobile number already used by another account.' });
+    }
+    member.mobile = nextMob;
+  }
+  if (b.role !== undefined) member.role = String(b.role || member.role).trim();
+  if (b.department !== undefined) member.department = String(b.department || member.department).trim();
+  if (b.status !== undefined && ['Active', 'On Leave', 'Inactive'].includes(b.status)) member.status = b.status;
+  if (b.salary !== undefined && Number.isFinite(Number(b.salary))) member.salary = Math.max(0, Number(b.salary));
+  if (b.payoutStatus !== undefined && ['Pending', 'Paid'].includes(b.payoutStatus)) member.payoutStatus = b.payoutStatus;
+  if (b.permissions && typeof b.permissions === 'object') {
+    member.permissions = normalizeCompanyPermissions(member.role, b.permissions);
+  }
+  member.updatedAt = new Date().toISOString();
+
+  const staffUser = (db.staff || []).find(u => u.id === member.staffId || u.teamMemberId === member.id);
+  if (staffUser) {
+    staffUser.name = member.name;
+    staffUser.email = member.email;
+    staffUser.mobile = member.mobile || '';
+    staffUser.companyRole = member.role;
+    staffUser.permissions = member.permissions;
+    staffUser.status = member.status === 'Inactive' ? 'Inactive' : 'Active';
+  }
+  sct.activities.unshift({ actor: req.user?.email || 'Superadmin', action: `updated profile & permissions for ${member.name}`, time: 'Just now' });
+  writeDb(db);
+  await flushPersistence();
+
+  let emailSent = false;
+  let emailReason = null;
+  if (b.notifyPermissions) {
+    const mailRes = await sendCompanyTeamPermissionsEmail(member, req.user?.email || 'Superadmin')
+      .catch(err => ({ sent: false, reason: err?.message || 'EMAIL_FAILED' }));
+    emailSent = Boolean(mailRes?.sent);
+    emailReason = mailRes?.reason || null;
+  }
+
+  io.to('superadmin').emit('company_team_updated', { action: 'updated', memberId: member.id, companyTeam: sct });
+  res.json({ ok: true, member, emailSent, emailReason, companyTeam: sct });
+});
+
+app.post('/api/superadmin/company-team/:id/resend-invite', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  const sct = ensureCompanyTeamDb(db);
+  const member = sct.members.find(m => m.id === req.params.id);
+  if (!member) return res.status(404).json({ error: 'Team member not found.' });
+
+  const tempPassword = 'Fit@' + crypto.randomInt(100000, 999999);
+  const nowIso = new Date().toISOString();
+  member.mustChangePassword = true;
+  member.tempPasswordIssuedAt = nowIso;
+  member.updatedAt = nowIso;
+
+  let staffUser = (db.staff || []).find(u => u.id === member.staffId || u.teamMemberId === member.id);
+  if (!staffUser) {
+    staffUser = {
+      id: member.staffId || ('tm_u_' + Date.now()),
+      restId: 'PLATFORM',
+      teamMemberId: member.id,
+      name: member.name,
+      email: member.email,
+      mobile: member.mobile || '',
+      role: 'PlatformTeam',
+      companyRole: member.role,
+      permissions: normalizeCompanyPermissions(member.role, member.permissions),
+      status: member.status === 'Inactive' ? 'Inactive' : 'Active',
+      createdAt: nowIso
+    };
+    member.staffId = staffUser.id;
+    db.staff.push(staffUser);
+  }
+  staffUser.mpinHash = bcrypt.hashSync(tempPassword, 10);
+  staffUser.mustChangePassword = true;
+  sct.activities.unshift({ actor: req.user?.email || 'Superadmin', action: `sent new temp password email to ${member.name}`, time: 'Just now' });
+  writeDb(db);
+  await flushPersistence();
+
+  const mailRes = await sendCompanyTeamCredentialEmail(db, member, tempPassword, { isResend: true, actorEmail: req.user?.email || 'Superadmin' })
+    .catch(err => ({ sent: false, reason: err?.message || 'EMAIL_FAILED' }));
+
+  io.to('superadmin').emit('company_team_updated', { action: 'resent', memberId: member.id, companyTeam: sct });
+  res.json({
+    ok: true,
+    member,
+    tempPassword,
+    emailSent: Boolean(mailRes?.sent),
+    emailReason: mailRes?.reason || null,
+    companyTeam: sct
+  });
+});
+
+app.delete('/api/superadmin/company-team/:id', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  const sct = ensureCompanyTeamDb(db);
+  const idx = sct.members.findIndex(m => m.id === req.params.id);
+  if (idx < 0) return res.status(404).json({ error: 'Team member not found.' });
+  const [removed] = sct.members.splice(idx, 1);
+  db.staff = (db.staff || []).filter(u => u.id !== removed.staffId && u.teamMemberId !== removed.id);
+  sct.activities.unshift({ actor: req.user?.email || 'Superadmin', action: `removed ${removed.name}`, time: 'Just now' });
+  writeDb(db);
+  await flushPersistence();
+  io.to('superadmin').emit('company_team_updated', { action: 'removed', memberId: removed.id, companyTeam: sct });
+  res.json({ ok: true, companyTeam: sct });
+});
+
+app.post('/api/superadmin/company-team/tasks', authMiddleware, requireSuperadmin, async (req, res) => {
+  const title = String(req.body?.title || '').trim().slice(0, 140);
+  if (!title) return res.status(400).json({ error: 'Task title required.' });
+  const db = readDb();
+  const sct = ensureCompanyTeamDb(db);
+  const task = {
+    id: 'tsk_' + Date.now(),
+    title,
+    assignee: String(req.body?.assignee || 'Unassigned').trim(),
+    priority: ['High', 'Medium', 'Normal'].includes(req.body?.priority) ? req.body.priority : 'Medium',
+    status: 'Pending',
+    createdAt: new Date().toISOString()
+  };
+  sct.tasks.unshift(task);
+  sct.activities.unshift({ actor: req.user?.email || 'Superadmin', action: `assigned task to ${task.assignee}`, time: 'Just now' });
+  writeDb(db);
+  await flushPersistence();
+  io.to('superadmin').emit('company_team_updated', { action: 'task_added', companyTeam: sct });
+  res.status(201).json({ ok: true, task, companyTeam: sct });
+});
+
+app.patch('/api/superadmin/company-team/tasks/:id', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  const sct = ensureCompanyTeamDb(db);
+  const task = sct.tasks.find(t => t.id === req.params.id);
+  if (!task) return res.status(404).json({ error: 'Task not found.' });
+  task.status = ['Pending', 'In Progress', 'Done'].includes(req.body?.status)
+    ? req.body.status
+    : (task.status === 'Done' ? 'Pending' : (task.status === 'Pending' ? 'In Progress' : 'Done'));
+  writeDb(db);
+  await flushPersistence();
+  io.to('superadmin').emit('company_team_updated', { action: 'task_updated', companyTeam: sct });
+  res.json({ ok: true, task, companyTeam: sct });
 });
 
 // Global Express error handler so malformed JSON or unhandled route errors never crash the server

@@ -32,10 +32,10 @@
         if (theme === 'dark') document.documentElement.classList.add('dark-mode');
         if (isSa) {
           document.documentElement.classList.add('boot-hide-website');
-          if (sess && sess.authenticated && sess.user && sess.user.role === 'Superadmin' && tok) {
+          if (sess && sess.authenticated && sess.user && (sess.user.role === 'Superadmin' || sess.user.role === 'PlatformTeam') && tok) {
             document.documentElement.classList.add('boot-hide-gates');
           }
-        } else if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin') {
+        } else if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin' && sess.user.role !== 'PlatformTeam') {
           document.documentElement.classList.add('boot-hide-website', 'boot-hide-gates');
         } else if (hasDeepLink && !isPublicStore) {
           document.documentElement.classList.add('boot-hide-website', 'boot-open-auth-gate');
@@ -1372,6 +1372,16 @@
           </div>
           <button id="btn-sa-reset-pass" type="button" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">Verify OTP &amp; Reset Password</button>
           <p id="sa-forgot-msg" class="hidden text-[11px] font-semibold"></p>
+        </div>
+        <div id="sa-force-pass-box" class="hidden space-y-2.5 rounded-xl border border-emerald-500/40 bg-slate-950 p-3.5 text-xs">
+          <div>
+            <p class="font-bold text-emerald-300">First Login: Set Permanent Password</p>
+            <p id="sa-fp-sub" class="text-[11px] text-slate-400 mt-0.5">Replace your temporary password with a permanent one (min 6 characters).</p>
+          </div>
+          <input id="sa-fp-new" type="password" placeholder="New permanent password (min 6 chars)" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-white" />
+          <input id="sa-fp-confirm" type="password" placeholder="Confirm new password" class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-white" />
+          <p id="sa-fp-err" class="hidden text-[11px] font-semibold text-rose-300"></p>
+          <button id="btn-sa-fp-save" type="button" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Set Password &amp; Enter Portal &rarr;</button>
         </div>
         <p id="sa-login-err" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/60 border border-rose-800 rounded-lg px-3 py-2"></p>
         <button id="btn-sa-gate-login" type="button" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition">
@@ -2892,14 +2902,17 @@
             </button>
           </div>
 
-          <!-- Inline Add / Edit Team Member Form Drawer -->
+          <!-- Inline Add Team Member + Auto Temp Password Email Drawer -->
           <div id="sct-member-form-box" class="hidden liquid-glass rounded-xl p-4 border border-slate-200 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 id="sct-form-title" class="text-sm font-bold text-slate-900">Add Internal Team Member</h3>
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <div>
+                <h3 id="sct-form-title" class="text-sm font-bold text-slate-900">Add Internal Team Member</h3>
+                <p class="text-[11px] text-slate-500">Generates a temporary login password automatically and emails portal access instructions.</p>
+              </div>
               <button id="btn-sct-close-form" type="button" class="text-xs text-slate-500 hover:text-slate-900 font-semibold">Close &times;</button>
             </div>
             <input type="hidden" id="sct-edit-id" value="" />
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Full Name *</label>
                 <input id="sct-in-name" type="text" placeholder="e.g., Rohan Khan" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
@@ -2907,6 +2920,14 @@
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Company Email *</label>
                 <input id="sct-in-email" type="email" placeholder="name@fitlite.pro" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile (Optional)</label>
+                <input id="sct-in-mobile" type="tel" maxlength="10" placeholder="10-digit mobile" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Monthly Salary (₹)</label>
+                <input id="sct-in-salary" type="number" min="0" value="45000" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Role</label>
@@ -2937,8 +2958,30 @@
                 </select>
               </div>
             </div>
+            <div class="rounded-lg border border-slate-200 bg-slate-50/80 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-slate-800">Module Access Permissions (Auto-filled from Role — customize anytime)</span>
+                <button type="button" id="btn-sct-in-select-all" class="text-[11px] font-semibold text-slate-700 hover:underline">Toggle All</button>
+              </div>
+              <div id="sct-in-perms-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs"></div>
+            </div>
             <div class="flex justify-end gap-2">
-              <button id="btn-sct-save-member" type="button" class="px-4 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save Member</button>
+              <button id="btn-sct-save-member" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save &amp; Send Temp Password Email</button>
+            </div>
+          </div>
+
+          <!-- Latest Temporary Credentials + Email Funnel Result Banner -->
+          <div id="sct-cred-banner" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-xs space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p id="sct-cred-title" class="font-bold text-emerald-950">Team Member Added &amp; Invite Email Sent</p>
+                <p id="sct-cred-sub" class="text-[11px] text-emerald-800 mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span id="sct-cred-pass-pill" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 font-mono-bill font-bold text-slate-900"></span>
+                <button id="btn-sct-copy-cred" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800">Copy Login</button>
+                <button id="btn-sct-dismiss-cred" type="button" class="px-2 py-1 text-slate-500 hover:text-slate-900 font-bold">&times;</button>
+              </div>
             </div>
           </div>
 
@@ -3149,6 +3192,102 @@
                 </thead>
                 <tbody id="sct-salary-tbody" class="divide-y divide-slate-100"></tbody>
               </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEAM MEMBER PROFILE, GRANULAR PERMISSIONS & TEMP PASSWORD RESEND MODAL -->
+        <div id="sct-member-profile-modal" class="hidden fixed inset-0 z-[115] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div id="sct-member-profile-card" class="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl my-auto">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="sct-prof-avatar" class="w-11 h-11 rounded-full bg-slate-900 text-white font-bold text-sm flex items-center justify-center shrink-0">TM</div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 id="sct-prof-heading" class="text-base font-bold text-slate-900 truncate">Team Member Profile</h3>
+                    <span id="sct-prof-pwd-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Temp Password Pending</span>
+                  </div>
+                  <p id="sct-prof-subheading" class="text-xs text-slate-500 truncate mt-0.5">Configure role details, module permissions &amp; login email credentials</p>
+                </div>
+              </div>
+              <button id="btn-sct-prof-close" type="button" class="w-8 h-8 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center shrink-0">&times;</button>
+            </div>
+            <input type="hidden" id="sct-prof-id" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Full Name</label>
+                <input id="sct-prof-name" type="text" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-medium" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Company Email</label>
+                <input id="sct-prof-email" type="email" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-medium" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile Number</label>
+                <input id="sct-prof-mobile" type="tel" maxlength="10" placeholder="10-digit mobile" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-medium" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Role</label>
+                <select id="sct-prof-role" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold">
+                  <option value="CEO">CEO</option>
+                  <option value="Admin">Admin</option>
+                  <option value="Team Lead">Team Lead</option>
+                  <option value="Support">Support</option>
+                  <option value="Developer">Developer</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Department</label>
+                <select id="sct-prof-dept" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold">
+                  <option value="Management">Management</option>
+                  <option value="Operations">Operations</option>
+                  <option value="Sales">Sales</option>
+                  <option value="Support">Support</option>
+                  <option value="Technology">Technology</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Account Status</label>
+                <select id="sct-prof-status" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold">
+                  <option value="Active">Active</option>
+                  <option value="On Leave">On Leave</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 class="text-xs font-bold text-slate-900">Portal Permissions &amp; Module Access</h4>
+                  <p class="text-[11px] text-slate-500">Choose which sections this member sees when signing in at /superadmin</p>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <button type="button" id="btn-sct-prof-preset" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 font-semibold text-slate-700">Role Default</button>
+                  <button type="button" id="btn-sct-prof-all" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 font-semibold text-slate-700">All On</button>
+                  <button type="button" id="btn-sct-prof-none" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 font-semibold text-slate-700">Clear</button>
+                </div>
+              </div>
+              <div id="sct-prof-perms-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+              <label class="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 pt-1">
+                <input id="sct-prof-notify-email" type="checkbox" class="rounded border-slate-300" />
+                <span>Send permission update confirmation email to member</span>
+              </label>
+            </div>
+            <div id="sct-prof-cred-alert" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p id="sct-prof-cred-msg" class="font-bold text-emerald-900"></p>
+                <p id="sct-prof-cred-sub" class="text-[11px] text-emerald-700 mt-0.5"></p>
+              </div>
+              <span id="sct-prof-cred-code" class="px-2.5 py-1 rounded bg-white border border-emerald-300 font-mono-bill font-bold text-slate-900"></span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+              <button id="btn-sct-prof-resend" type="button" class="px-3.5 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Send New Temp Password Email
+              </button>
+              <div class="flex items-center gap-2">
+                <button id="btn-sct-prof-cancel" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Close</button>
+                <button id="btn-sct-prof-save" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Save Profile &amp; Permissions</button>
+              </div>
             </div>
           </div>
         </div>
@@ -7069,14 +7208,60 @@
       m.classList.remove('flex');
     }
 
+    const SA_MODULE_DEFS = [
+      { key: 'superadmin', label: 'Platform Overview' },
+      { key: 'sa_restaurants', label: 'Restaurants & KYC' },
+      { key: 'sa_transactions', label: 'Payments & Billing' },
+      { key: 'sa_plans', label: 'Plans & Offers' },
+      { key: 'sa_support', label: 'Support & Tickets' },
+      { key: 'sa_company_team', label: 'Company Team & HR' },
+      { key: 'sa_email_marketing', label: 'Email Marketing' },
+      { key: 'sa_features', label: 'Features & Updates' },
+      { key: 'sa_versions', label: 'App Releases' },
+      { key: 'sa_maintenance', label: 'Maintenance & Banners' },
+      { key: 'sa_storage', label: 'Storage & Security' },
+      { key: 'sa_logs', label: 'Reports & Audit Logs' },
+      { key: 'sa_legal', label: 'Legal Policies' }
+    ];
+    const SCT_ROLE_DEFAULT_PERMS = {
+      CEO: Object.fromEntries(SA_MODULE_DEFS.map(m => [m.key, true])),
+      Admin: Object.fromEntries(SA_MODULE_DEFS.map(m => [m.key, m.key !== 'sa_storage'])),
+      'Team Lead': { superadmin: true, sa_restaurants: true, sa_support: true, sa_plans: true },
+      Support: { superadmin: true, sa_restaurants: true, sa_support: true },
+      Developer: { superadmin: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true, sa_storage: true }
+    };
+    window.isPlatformPortalUser = function(u) {
+      const r = (u || state?.user)?.role;
+      return r === 'Superadmin' || r === 'PlatformTeam';
+    };
+    window.hasSaModulePermission = function(viewKey) {
+      if (!state?.user) return false;
+      if (state.user.role === 'Superadmin') return true;
+      if (state.user.role !== 'PlatformTeam') return false;
+      const perms = state.user.permissions || {};
+      if (viewKey === 'sa_rest_detail') return Boolean(perms.sa_restaurants);
+      if (viewKey === 'sa_help') return Boolean(perms.sa_support || perms.superadmin);
+      return Boolean(perms[viewKey]);
+    };
+    window.getFirstAllowedSaView = function() {
+      if (state?.user?.role === 'Superadmin') return 'superadmin';
+      const perms = state?.user?.permissions || {};
+      const order = ['superadmin', 'sa_restaurants', 'sa_support', 'sa_transactions', 'sa_plans', 'sa_company_team', 'sa_email_marketing', 'sa_features', 'sa_versions', 'sa_maintenance', 'sa_logs', 'sa_storage', 'sa_legal'];
+      return order.find(k => perms[k]) || 'superadmin';
+    };
+
     function switchView(view) {
       const isSaView = view === 'superadmin' || view.startsWith('sa_');
       if (!state.authenticated && !window.__FITLITE_PREVIEW__) {
         if (typeof showToast === 'function') showToast('Please sign in first.');
         return;
       }
-      if (isSaView && state.user?.role !== 'Superadmin' && !window.__FITLITE_PREVIEW__) {
+      if (isSaView && !isPlatformPortalUser(state.user) && !window.__FITLITE_PREVIEW__) {
         if (typeof showToast === 'function') showToast('Superadmin access denied.');
+        return;
+      }
+      if (isSaView && state.user?.role === 'PlatformTeam' && !hasSaModulePermission(view) && !window.__FITLITE_PREVIEW__) {
+        if (typeof showToast === 'function') showToast('You do not have permission for this module. Ask Superadmin to enable it.', 'error');
         return;
       }
       closeUpgradePopup();
@@ -8612,7 +8797,8 @@
     }
 
     function applySidebarPermissions() {
-      const perms = state.rolePermissions[state.user.role] || state.rolePermissions['Restaurant Owner'];
+      const isPlatformUser = isPlatformPortalUser(state.user);
+      const perms = isPlatformUser ? state.rolePermissions['Superadmin'] : (state.rolePermissions[state.user.role] || state.rolePermissions['Restaurant Owner']);
       const waGlobalOn = !!state.globalFeatures.whatsappAutomation;
       const viewLocks = {
         customer: !hasPlanFeature('staticTableQr'),
@@ -8623,14 +8809,18 @@
 
       document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
         const v = btn.dataset.view;
-        if (v === 'whatsapp' && !waGlobalOn && state.user.role !== 'Superadmin') {
+        if (v === 'whatsapp' && !waGlobalOn && !isPlatformUser) {
           btn.classList.add('hidden');
           return;
         }
         const isSaOnlyView = (v === 'superadmin' || (v && v.startsWith('sa_')));
-        if (isSaOnlyView && (state.user.role !== 'Superadmin' || state.saInspecting)) {
+        if (isSaOnlyView && (!isPlatformUser || state.saInspecting)) {
+          btn.classList.add('hidden');
+        } else if (isSaOnlyView && state.user.role === 'PlatformTeam' && !hasSaModulePermission(v)) {
           btn.classList.add('hidden');
         } else if (v === 'whatsapp' && !waGlobalOn) {
+          btn.classList.add('hidden');
+        } else if (!isSaOnlyView && isPlatformUser && !state.saInspecting) {
           btn.classList.add('hidden');
         } else if (perms[v] === false) {
           btn.classList.add('hidden');
@@ -8640,7 +8830,7 @@
 
         const existingLock = btn.querySelector('.menu-lock-dot');
         if (existingLock) existingLock.remove();
-        if (viewLocks[v] && state.user.role !== 'Superadmin') {
+        if (viewLocks[v] && !isPlatformUser) {
           const span = document.createElement('span');
           span.className = 'menu-lock-dot text-amber-500 ml-auto inline-flex items-center';
           span.innerHTML = '<i data-lucide="lock" class="w-3 h-3"></i>';
@@ -8648,7 +8838,7 @@
         }
       });
 
-      if (state.user.role === 'Superadmin' && state.saInspecting) {
+      if (isPlatformUser && state.saInspecting) {
         document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
           const v = btn.dataset.view;
           if (v === 'whatsapp' && !waGlobalOn) { btn.classList.add('hidden'); return; }
@@ -8656,15 +8846,15 @@
         });
       }
       const backSaBtn = document.getElementById('btn-back-superadmin');
-      if (backSaBtn) backSaBtn.classList.toggle('hidden', !(state.user.role === 'Superadmin' && state.saInspecting));
+      if (backSaBtn) backSaBtn.classList.toggle('hidden', !(isPlatformUser && state.saInspecting));
 
-      const canEditTax = (state.user.role === 'Restaurant Owner' || state.user.role === 'Counter Manager') || (state.user.role === 'Superadmin' && state.saInspecting);
+      const canEditTax = (state.user.role === 'Restaurant Owner' || state.user.role === 'Counter Manager') || (isPlatformUser && state.saInspecting);
       const taxCtrl = document.getElementById('topbar-tax-control');
       const rolePill = document.getElementById('topbar-role-pill');
       if (taxCtrl) taxCtrl.classList.toggle('hidden', !canEditTax);
       if (rolePill) {
         rolePill.classList.toggle('hidden', canEditTax);
-        rolePill.textContent = state.user.role;
+        rolePill.textContent = state.user.role === 'PlatformTeam' ? (state.user.companyRole || 'Team') : state.user.role;
       }
     }
 
@@ -8672,10 +8862,10 @@
       const brandLogoEl = document.getElementById('sidebar-brand-logo');
       const brandNameEl = document.getElementById('sidebar-brand-name');
       const brandSubEl = document.getElementById('sidebar-brand-sub');
-      if (state.user && state.user.isSuperAdmin) {
+      if (state.user && (state.user.isSuperAdmin || isPlatformPortalUser(state.user))) {
         brandLogoEl.className = 'hidden';
         brandNameEl.innerHTML = '<span class="text-[20px] font-extrabold tracking-tight leading-none">FitLite.<span class="text-amber-500">pro</span></span>';
-        if (brandSubEl) brandSubEl.textContent = 'Super Admin Panel';
+        if (brandSubEl) brandSubEl.textContent = state.user.role === 'PlatformTeam' ? `${state.user.companyRole || 'Team'} Portal` : 'Super Admin Panel';
       } else {
         if (state.profile.logoDataUrl) {
           brandLogoEl.className = 'w-8 h-8 rounded-lg bg-white flex items-center justify-center overflow-hidden shrink-0 border border-zinc-700';
@@ -12393,6 +12583,15 @@
         _fitliteSocket.on('maintenance_updated', () => {
           if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(true);
         });
+        _fitliteSocket.on('company_team_updated', (ev) => {
+          if (!isPlatformPortalUser(state.user)) return;
+          if (ev?.companyTeam) {
+            state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, ev.companyTeam);
+            if (typeof renderSaCompanyTeamView === 'function' && state.activeView === 'sa_company_team') renderSaCompanyTeamView();
+          } else if (typeof hydrateFromBackend === 'function') {
+            hydrateFromBackend(false);
+          }
+        });
         const handleVerPush = () => {
           if (typeof loadVersionsView === 'function') loadVersionsView();
           if (state.user?.role !== 'Superadmin' && typeof showToast === 'function') {
@@ -12431,7 +12630,7 @@
       const tok = localStorage.getItem('fitlite_token');
       if (!tok || window.__FITLITE_PREVIEW__) return false;
       ensureSocketConnected();
-      const isLoginForce = forceSync === 'login' || state.user?.role === 'Superadmin';
+      const isLoginForce = forceSync === 'login' || isPlatformPortalUser(state.user);
       const seqBeforeFetch = _localMutationSeq;
       if (!isLoginForce && (_restSyncTimer || _restSyncInFlight || _restSyncQueued || (Date.now() - _lastRestMutationAt < 2500))) {
         return true;
@@ -12440,7 +12639,14 @@
         const r = await fetch('/api/state', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
         if (!r.ok) return false;
         const data = await r.json();
-        if (state.user?.role === 'Superadmin' && Array.isArray(data.restaurants)) {
+        if (isPlatformPortalUser(state.user) && Array.isArray(data.restaurants)) {
+          if (data.userPermissions && state.user?.role === 'PlatformTeam') {
+            state.user.permissions = data.userPermissions;
+            if (data.companyRole) state.user.companyRole = data.companyRole;
+          }
+          if (data.companyTeam && typeof data.companyTeam === 'object') {
+            state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, data.companyTeam);
+          }
           state.restaurants = data.restaurants.map(rest => ({
             ...rest,
             plan: rest.subscription?.planId || rest.plan || 'FREE',
@@ -13028,16 +13234,18 @@
       }
     });
 
+    let _pendingSaForcePass = null;
     document.getElementById('btn-sa-gate-login')?.addEventListener('click', async () => {
       const errEl = document.getElementById('sa-login-err');
       errEl.classList.add('hidden');
       const email = (document.getElementById('sa-login-email')?.value || '').trim().toLowerCase();
       const pass = (document.getElementById('sa-login-password')?.value || '').trim();
       if (!email.includes('@') || pass.length < 4) {
-        errEl.textContent = 'Enter Superadmin email and password.';
+        errEl.textContent = 'Enter Superadmin or Company Team email and password.';
         errEl.classList.remove('hidden');
         return;
       }
+      let loggedUser = { name: 'Superadmin', email, mobile: '', role: 'Superadmin', isSuperAdmin: true };
       if (!window.__FITLITE_PREVIEW__) {
         try {
           const r = await fetch('/api/auth/login', {
@@ -13047,16 +13255,35 @@
           });
           const data = await r.json();
           if (!r.ok) {
-            errEl.textContent = data.error || 'Invalid Superadmin email or password.';
+            errEl.textContent = data.error || 'Invalid email or password.';
             errEl.classList.remove('hidden');
             return;
           }
-          if (data.user?.role !== 'Superadmin') {
-            errEl.textContent = 'Superadmin account required.';
+          if (data.mustChangePassword && data.tempToken) {
+            _pendingSaForcePass = { tempToken: data.tempToken, email: data.email || email, name: data.name || 'Team Member', companyRole: data.companyRole || '' };
+            document.getElementById('sa-fp-err')?.classList.add('hidden');
+            const fpSub = document.getElementById('sa-fp-sub');
+            if (fpSub) fpSub.textContent = `Welcome ${data.name || ''}! Set your permanent password to enter Control Center.`;
+            document.getElementById('sa-force-pass-box')?.classList.remove('hidden');
+            document.getElementById('sa-fp-new')?.focus();
+            return;
+          }
+          if (data.user?.role !== 'Superadmin' && data.user?.role !== 'PlatformTeam') {
+            errEl.textContent = 'Superadmin or Internal Team account required.';
             errEl.classList.remove('hidden');
             return;
           }
           if (data.token) localStorage.setItem('fitlite_token', data.token);
+          loggedUser = {
+            name: data.user.name || 'Superadmin',
+            email: data.user.email || email,
+            mobile: data.user.mobile || '',
+            role: data.user.role,
+            companyRole: data.user.companyRole || '',
+            teamMemberId: data.user.teamMemberId || '',
+            permissions: data.user.permissions || null,
+            isSuperAdmin: true
+          };
         } catch (err) {
           errEl.textContent = 'Unable to connect to authentication server.';
           errEl.classList.remove('hidden');
@@ -13064,13 +13291,57 @@
         }
       }
       state.authenticated = true;
-      state.user = { name: 'Superadmin', email, mobile: '', role: 'Superadmin' };
+      state.user = loggedUser;
       state.saInspecting = false;
+      document.getElementById('sa-force-pass-box')?.classList.add('hidden');
       document.getElementById('superadmin-gate')?.classList.add('hidden');
       document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
-      await hydrateFromBackend();
+      await hydrateFromBackend('login');
       if (typeof saveTempTestState === 'function') saveTempTestState();
-      switchView('superadmin');
+      switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
+    });
+
+    document.getElementById('btn-sa-fp-save')?.addEventListener('click', async () => {
+      const p1 = (document.getElementById('sa-fp-new')?.value || '').trim();
+      const p2 = (document.getElementById('sa-fp-confirm')?.value || '').trim();
+      const fpErr = document.getElementById('sa-fp-err');
+      if (fpErr) fpErr.classList.add('hidden');
+      const showFpErr = (m) => { if (fpErr) { fpErr.textContent = m; fpErr.classList.remove('hidden'); } };
+      if (p1.length < 6) return showFpErr('Password must be at least 6 characters.');
+      if (p1 !== p2) return showFpErr('Passwords do not match.');
+      if (!_pendingSaForcePass?.tempToken) return showFpErr('Session expired. Please sign in again with your temporary password.');
+      try {
+        const r = await fetch('/api/auth/set-new-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tempToken: _pendingSaForcePass.tempToken, newPassword: p1 })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return showFpErr(d.error || 'Could not update password.');
+        if (d.token) localStorage.setItem('fitlite_token', d.token);
+        state.authenticated = true;
+        state.user = {
+          name: d.user?.name || _pendingSaForcePass.name,
+          email: d.user?.email || _pendingSaForcePass.email,
+          mobile: d.user?.mobile || '',
+          role: d.user?.role || 'PlatformTeam',
+          companyRole: d.user?.companyRole || _pendingSaForcePass.companyRole || '',
+          teamMemberId: d.user?.teamMemberId || '',
+          permissions: d.user?.permissions || {},
+          isSuperAdmin: true
+        };
+        state.saInspecting = false;
+        _pendingSaForcePass = null;
+        document.getElementById('sa-force-pass-box')?.classList.add('hidden');
+        document.getElementById('superadmin-gate')?.classList.add('hidden');
+        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+        await hydrateFromBackend('login');
+        if (typeof saveTempTestState === 'function') saveTempTestState();
+        switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
+        if (typeof showToast === 'function') showToast('Permanent password activated! Welcome to FitLite.Pro Team.', 'success');
+      } catch (e) {
+        showFpErr('Network error saving new password.');
+      }
     });
 
     // Production build: Zero hardcoded demo data.
@@ -15327,22 +15598,122 @@
       renderSaCompanyTeamView();
     };
 
+    function renderSctPermGridHtml(containerId, permsObj, clsName) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      const pMap = permsObj || {};
+      box.innerHTML = SA_MODULE_DEFS.map(m => `
+        <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-white hover:border-slate-300 cursor-pointer select-none">
+          <input type="checkbox" class="${clsName} rounded border-slate-300 text-slate-900" data-perm-key="${m.key}" ${pMap[m.key] ? 'checked' : ''} />
+          <span class="font-semibold text-slate-800 truncate">${escHtml(m.label)}</span>
+        </label>
+      `).join('');
+    }
+
+    function readSctPermGrid(clsName) {
+      const out = {};
+      document.querySelectorAll('.' + clsName).forEach(cb => {
+        if (cb.dataset.permKey) out[cb.dataset.permKey] = Boolean(cb.checked);
+      });
+      return out;
+    }
+
+    let _lastSctCredText = '';
+    function showSctCredentialBanner(member, tempPassword, emailSent, emailReason, isResend) {
+      const b = document.getElementById('sct-cred-banner');
+      if (!b || !member) return;
+      const tEl = document.getElementById('sct-cred-title');
+      const sEl = document.getElementById('sct-cred-sub');
+      const pEl = document.getElementById('sct-cred-pass-pill');
+      if (emailSent) {
+        b.className = 'rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-xs space-y-2';
+        if (tEl) tEl.textContent = `${isResend ? 'New Temporary Password Emailed' : 'Team Member Added & Welcome Email Sent'} (${member.name})`;
+        if (sEl) sEl.textContent = `Sent to ${member.email} with login link & assigned permissions. First login requires password change.`;
+      } else {
+        b.className = 'rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs space-y-2';
+        if (tEl) tEl.textContent = `${member.name} Saved — Copy Temporary Password Below`;
+        if (sEl) sEl.textContent = `Email not delivered (${emailReason || 'SMTP not configured on server'}). Share these credentials manually with ${member.email}.`;
+      }
+      if (pEl) pEl.textContent = tempPassword ? `Temp Password: ${tempPassword}` : 'Password Active';
+      _lastSctCredText = `FitLite.Pro Team Portal Login\nURL: ${window.location.origin}/superadmin\nEmail: ${member.email}\nTemporary Password: ${tempPassword}\nRole: ${member.role}`;
+      b.classList.remove('hidden');
+    }
+
     window.openSctMemberForm = function(memberId) {
-      const sct = ensureSctState();
+      if (memberId) {
+        window.openSctMemberProfileModal(memberId);
+        return;
+      }
       const box = document.getElementById('sct-member-form-box');
       if (!box) return;
       box.classList.remove('hidden');
-      const m = memberId ? sct.members.find(x => x.id === memberId) : null;
-      document.getElementById('sct-edit-id').value = m ? m.id : '';
-      document.getElementById('sct-form-title').textContent = m ? 'Edit Internal Team Member' : 'Add Internal Team Member';
-      document.getElementById('sct-in-name').value = m ? m.name : '';
-      document.getElementById('sct-in-email').value = m ? m.email : '';
-      document.getElementById('sct-in-role').value = m ? m.role : 'Support';
-      document.getElementById('sct-in-dept').value = m ? m.department : 'Support';
-      document.getElementById('sct-in-status').value = m ? m.status : 'Active';
+      document.getElementById('sct-edit-id').value = '';
+      document.getElementById('sct-form-title').textContent = 'Add Internal Team Member';
+      document.getElementById('sct-in-name').value = '';
+      document.getElementById('sct-in-email').value = '';
+      const mobEl = document.getElementById('sct-in-mobile');
+      if (mobEl) mobEl.value = '';
+      const salEl = document.getElementById('sct-in-salary');
+      if (salEl) salEl.value = '45000';
+      document.getElementById('sct-in-role').value = 'Support';
+      document.getElementById('sct-in-dept').value = 'Support';
+      document.getElementById('sct-in-status').value = 'Active';
+      renderSctPermGridHtml('sct-in-perms-grid', SCT_ROLE_DEFAULT_PERMS.Support, 'sct-in-perm-cb');
+      document.getElementById('sct-in-name')?.focus();
     };
 
-    window.deleteSctMember = function(id) {
+    window.closeSctMemberProfileModal = function() {
+      document.getElementById('sct-member-profile-modal')?.classList.add('hidden');
+    };
+
+    window.openSctMemberProfileModal = function(memberId) {
+      const sct = ensureSctState();
+      const m = (sct.members || []).find(x => x.id === memberId);
+      if (!m) return;
+      const initials = (m.name || 'TM').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('sct-prof-id').value = m.id;
+      document.getElementById('sct-prof-avatar').textContent = initials;
+      document.getElementById('sct-prof-heading').textContent = `${m.name} — Profile & Permissions`;
+      document.getElementById('sct-prof-subheading').textContent = `${m.email} • ${m.role} (${m.department})`;
+      const pwdBadge = document.getElementById('sct-prof-pwd-badge');
+      if (pwdBadge) {
+        if (m.mustChangePassword) {
+          pwdBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200';
+          pwdBadge.textContent = 'Temp Password Pending';
+        } else {
+          pwdBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          pwdBadge.textContent = 'Password Active';
+        }
+      }
+      document.getElementById('sct-prof-name').value = m.name || '';
+      document.getElementById('sct-prof-email').value = m.email || '';
+      document.getElementById('sct-prof-mobile').value = m.mobile || '';
+      document.getElementById('sct-prof-role').value = m.role || 'Support';
+      document.getElementById('sct-prof-dept').value = m.department || 'Support';
+      document.getElementById('sct-prof-status').value = m.status || 'Active';
+      const notifyCb = document.getElementById('sct-prof-notify-email');
+      if (notifyCb) notifyCb.checked = false;
+      document.getElementById('sct-prof-cred-alert')?.classList.add('hidden');
+      const curPerms = m.permissions && Object.keys(m.permissions).length ? m.permissions : (SCT_ROLE_DEFAULT_PERMS[m.role] || SCT_ROLE_DEFAULT_PERMS.Support);
+      renderSctPermGridHtml('sct-prof-perms-grid', curPerms, 'sct-prof-perm-cb');
+      document.getElementById('sct-member-profile-modal')?.classList.remove('hidden');
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+    };
+
+    window.deleteSctMember = async function(id) {
+      const tok = localStorage.getItem('fitlite_token');
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        const res = await fetch('/api/superadmin/company-team/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + tok }
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) { showToast(d.error || 'Could not remove member', 'error'); return; }
+        if (d.companyTeam) state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, d.companyTeam);
+        renderSaCompanyTeamView();
+        showToast('Team member removed cleanly.', 'success');
+        return;
+      }
       const sct = ensureSctState();
       const m = sct.members.find(x => x.id === id);
       sct.members = sct.members.filter(x => x.id !== id);
@@ -15350,7 +15721,21 @@
       renderSaCompanyTeamView();
     };
 
-    window.setSctMemberStatus = function(id, status) {
+    window.setSctMemberStatus = async function(id, status) {
+      const tok = localStorage.getItem('fitlite_token');
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        const res = await fetch('/api/superadmin/company-team/' + encodeURIComponent(id), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ status })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.companyTeam) {
+          state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, d.companyTeam);
+          renderSaCompanyTeamView();
+          return;
+        }
+      }
       const sct = ensureSctState();
       const m = sct.members.find(x => x.id === id);
       if (!m) return;
@@ -15360,7 +15745,21 @@
       renderSaCompanyTeamView();
     };
 
-    window.toggleSctTaskStatus = function(id) {
+    window.toggleSctTaskStatus = async function(id) {
+      const tok = localStorage.getItem('fitlite_token');
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        const res = await fetch('/api/superadmin/company-team/tasks/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({})
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.companyTeam) {
+          state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, d.companyTeam);
+          renderSaCompanyTeamView();
+          return;
+        }
+      }
       const sct = ensureSctState();
       const t = sct.tasks.find(x => x.id === id);
       if (!t) return;
@@ -15368,11 +15767,26 @@
       renderSaCompanyTeamView();
     };
 
-    window.toggleSctPayout = function(id) {
+    window.toggleSctPayout = async function(id) {
       const sct = ensureSctState();
       const m = sct.members.find(x => x.id === id);
       if (!m) return;
-      m.payoutStatus = m.payoutStatus === 'Paid' ? 'Pending' : 'Paid';
+      const nextStatus = m.payoutStatus === 'Paid' ? 'Pending' : 'Paid';
+      const tok = localStorage.getItem('fitlite_token');
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        const res = await fetch('/api/superadmin/company-team/' + encodeURIComponent(id), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ payoutStatus: nextStatus })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.companyTeam) {
+          state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, d.companyTeam);
+          renderSaCompanyTeamView();
+          return;
+        }
+      }
+      m.payoutStatus = nextStatus;
       sct.activities.unshift({ actor: 'Super Admin', action: 'marked salary ' + m.payoutStatus + ' for ' + m.name, time: 'Just now' });
       renderSaCompanyTeamView();
     };
@@ -15411,45 +15825,54 @@
       const tbody = document.getElementById('sct-members-tbody');
       const grid = document.getElementById('sct-members-grid');
       if (tbody) {
-        tbody.innerHTML = filtered.length ? filtered.map((m, idx) => `
-          <tr class="hover:bg-slate-50/70">
+        tbody.innerHTML = filtered.length ? filtered.map((m, idx) => {
+          const pCount = Object.values(m.permissions || {}).filter(Boolean).length;
+          const pwdTag = m.mustChangePassword
+            ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold">Temp Pending</span>'
+            : '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold">Active Login</span>';
+          return `
+          <tr class="hover:bg-slate-50/90 cursor-pointer transition" onclick="if(!event.target.closest('button')) openSctMemberProfileModal('${m.id}')">
             <td class="py-2.5 px-3 text-slate-500 font-mono-bill">${idx + 1}</td>
             <td class="py-2.5 px-3">
               <div class="flex items-center gap-2.5">
-                <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-800 text-[11px] font-bold flex items-center justify-center shrink-0">${m.name.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase()}</div>
+                <div class="w-8 h-8 rounded-full bg-slate-900 text-white text-[11px] font-bold flex items-center justify-center shrink-0">${escHtml(m.name.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase())}</div>
                 <div>
-                  <p class="font-semibold text-slate-900">${m.name}</p>
-                  <p class="text-[11px] text-slate-500">${m.email}</p>
+                  <p class="font-semibold text-slate-900 hover:underline">${escHtml(m.name)}${pwdTag}</p>
+                  <p class="text-[11px] text-slate-500">${escHtml(m.email)}${m.mobile ? ' • ' + escHtml(m.mobile) : ''}</p>
                 </div>
               </div>
             </td>
-            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-700">${m.role}</span></td>
-            <td class="py-2.5 px-3 text-slate-700">${m.department}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md border border-slate-200 bg-white text-[11px] font-semibold text-slate-700">${escHtml(m.role)}</span> <span class="text-[10px] text-slate-500 font-semibold">${pCount} Perms</span></td>
+            <td class="py-2.5 px-3 text-slate-700">${escHtml(m.department)}</td>
             <td class="py-2.5 px-3">${statusBadge(m.status)}</td>
-            <td class="py-2.5 px-3 text-slate-500">${m.lastActive || '—'}</td>
+            <td class="py-2.5 px-3 text-slate-500">${escHtml(m.lastActive || '—')}</td>
             <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
-              <button type="button" onclick="openSctMemberForm('${m.id}')" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Edit</button>
-              <button type="button" onclick="deleteSctMember('${m.id}')" class="px-2 py-1 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-semibold">Remove</button>
+              <button type="button" onclick="openSctMemberProfileModal('${m.id}')" class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-slate-900 text-[11px] font-semibold">Permissions</button>
+              <button type="button" onclick="deleteSctMember('${m.id}')" class="px-2 py-1 rounded-md border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-semibold">Remove</button>
             </td>
           </tr>
-        `).join('') : '<tr><td colspan="7" class="py-8 text-center text-slate-500">No internal company team members found. Click "+ Add Team Member" to add one.</td></tr>';
+        `;
+        }).join('') : '<tr><td colspan="7" class="py-8 text-center text-slate-500">No internal company team members found. Click "+ Add Team Member" to add one.</td></tr>';
       }
       if (grid) {
-        grid.innerHTML = filtered.map(m => `
-          <div class="liquid-glass rounded-xl p-3.5 space-y-2">
+        grid.innerHTML = filtered.map(m => {
+          const pCount = Object.values(m.permissions || {}).filter(Boolean).length;
+          return `
+          <div class="liquid-glass rounded-xl p-3.5 space-y-2 cursor-pointer hover:border-slate-400 transition" onclick="if(!event.target.closest('button')) openSctMemberProfileModal('${m.id}')">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <div class="w-8 h-8 rounded-full bg-slate-200 text-slate-800 text-xs font-bold flex items-center justify-center">${m.name.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase()}</div>
-                <div><p class="text-xs font-bold text-slate-900">${m.name}</p><p class="text-[11px] text-slate-500">${m.email}</p></div>
+                <div class="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">${escHtml(m.name.split(/\s+/).map(w => w[0]).join('').slice(0,2).toUpperCase())}</div>
+                <div><p class="text-xs font-bold text-slate-900">${escHtml(m.name)}</p><p class="text-[11px] text-slate-500">${escHtml(m.email)}</p></div>
               </div>
               ${statusBadge(m.status)}
             </div>
-            <div class="flex items-center justify-between text-[11px] text-slate-600 pt-1 border-t border-slate-100">
-              <span>${m.role} • ${m.department}</span>
-              <button type="button" onclick="openSctMemberForm('${m.id}')" class="font-semibold text-slate-900 hover:underline">Edit</button>
+            <div class="flex items-center justify-between text-[11px] text-slate-600 pt-1.5 border-t border-slate-100">
+              <span>${escHtml(m.role)} • ${pCount} Permissions</span>
+              <button type="button" onclick="openSctMemberProfileModal('${m.id}')" class="font-semibold text-slate-900 hover:underline">Profile &amp; Permissions</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
       const countEl = document.getElementById('sct-table-count');
       if (countEl) countEl.textContent = `Showing ${filtered.length} of ${members.length} members`;
@@ -15586,25 +16009,162 @@
     });
     document.getElementById('btn-sct-open-add')?.addEventListener('click', () => window.openSctMemberForm());
     document.getElementById('btn-sct-close-form')?.addEventListener('click', () => document.getElementById('sct-member-form-box')?.classList.add('hidden'));
-    document.getElementById('btn-sct-save-member')?.addEventListener('click', () => {
+    document.getElementById('sct-in-role')?.addEventListener('change', (e) => {
+      const defPerms = SCT_ROLE_DEFAULT_PERMS[e.target.value] || SCT_ROLE_DEFAULT_PERMS.Support;
+      renderSctPermGridHtml('sct-in-perms-grid', defPerms, 'sct-in-perm-cb');
+    });
+    document.getElementById('btn-sct-in-select-all')?.addEventListener('click', () => {
+      const cbs = Array.from(document.querySelectorAll('.sct-in-perm-cb'));
+      const nextVal = !cbs.every(c => c.checked);
+      cbs.forEach(c => { c.checked = nextVal; });
+    });
+    document.getElementById('btn-sct-dismiss-cred')?.addEventListener('click', () => document.getElementById('sct-cred-banner')?.classList.add('hidden'));
+    document.getElementById('btn-sct-copy-cred')?.addEventListener('click', () => {
+      if (!_lastSctCredText) return;
+      try { navigator.clipboard?.writeText(_lastSctCredText)?.catch?.(() => {}); } catch (e) {}
+      if (typeof showToast === 'function') showToast('Team login credentials copied!', 'success');
+    });
+    document.getElementById('btn-sct-save-member')?.addEventListener('click', async () => {
       const sct = ensureSctState();
-      const id = document.getElementById('sct-edit-id').value;
       const name = document.getElementById('sct-in-name').value.trim();
-      const email = document.getElementById('sct-in-email').value.trim();
-      if (!name || !email) return;
+      const email = document.getElementById('sct-in-email').value.trim().toLowerCase();
+      const mobile = (document.getElementById('sct-in-mobile')?.value || '').replace(/\D/g, '').slice(-10);
+      const salary = Number(document.getElementById('sct-in-salary')?.value || 45000);
       const role = document.getElementById('sct-in-role').value;
       const dept = document.getElementById('sct-in-dept').value;
       const status = document.getElementById('sct-in-status').value;
-      if (id) {
-        const m = sct.members.find(x => x.id === id);
-        if (m) { m.name = name; m.email = email; m.role = role; m.department = dept; m.status = status; m.lastActive = 'Just now'; }
-        sct.activities.unshift({ actor: 'Super Admin', action: 'updated ' + name, time: 'Just now' });
-      } else {
-        sct.members.unshift({ id: 'ct_' + Date.now(), name, email, role, department: dept, status, lastActive: 'Just now', salary: 45000, payoutStatus: 'Pending' });
-        sct.activities.unshift({ actor: 'Super Admin', action: 'added ' + name, time: 'Just now' });
+      const permissions = readSctPermGrid('sct-in-perm-cb');
+      if (!name || !email.includes('@')) {
+        if (typeof showToast === 'function') showToast('Enter valid Full Name and Company Email.', 'error');
+        return;
       }
+      const btn = document.getElementById('btn-sct-save-member');
+      const tok = localStorage.getItem('fitlite_token');
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        if (btn) { btn.disabled = true; btn.textContent = 'Adding & Sending Email...'; }
+        try {
+          const res = await fetch('/api/superadmin/company-team', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ name, email, mobile, role, department: dept, status, salary, permissions })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (typeof showToast === 'function') showToast(d.error || 'Could not add team member.', 'error');
+            return;
+          }
+          if (d.companyTeam) state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, d.companyTeam);
+          document.getElementById('sct-member-form-box')?.classList.add('hidden');
+          renderSaCompanyTeamView();
+          showSctCredentialBanner(d.member, d.tempPassword, d.emailSent, d.emailReason, false);
+          if (typeof showToast === 'function') {
+            showToast(d.emailSent ? `Added ${name} & emailed Temp Password!` : `Added ${name}! Temp password: ${d.tempPassword}`, d.emailSent ? 'success' : 'info');
+          }
+        } catch (err) {
+          if (typeof showToast === 'function') showToast('Network error adding team member.', 'error');
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Save & Send Temp Password Email'; }
+        }
+        return;
+      }
+      sct.members.unshift({ id: 'ct_' + Date.now(), name, email, mobile, role, department: dept, status, lastActive: 'Just now', salary, payoutStatus: 'Pending', permissions, mustChangePassword: true });
+      sct.activities.unshift({ actor: 'Super Admin', action: 'added ' + name, time: 'Just now' });
       document.getElementById('sct-member-form-box')?.classList.add('hidden');
       renderSaCompanyTeamView();
+    });
+
+    // Team Member Profile & Permissions Modal handlers
+    document.getElementById('btn-sct-prof-close')?.addEventListener('click', window.closeSctMemberProfileModal);
+    document.getElementById('btn-sct-prof-cancel')?.addEventListener('click', window.closeSctMemberProfileModal);
+    document.getElementById('sct-member-profile-modal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'sct-member-profile-modal') window.closeSctMemberProfileModal();
+    });
+    document.getElementById('btn-sct-prof-preset')?.addEventListener('click', () => {
+      const r = document.getElementById('sct-prof-role')?.value || 'Support';
+      renderSctPermGridHtml('sct-prof-perms-grid', SCT_ROLE_DEFAULT_PERMS[r] || SCT_ROLE_DEFAULT_PERMS.Support, 'sct-prof-perm-cb');
+    });
+    document.getElementById('btn-sct-prof-all')?.addEventListener('click', () => {
+      document.querySelectorAll('.sct-prof-perm-cb').forEach(c => { c.checked = true; });
+    });
+    document.getElementById('btn-sct-prof-none')?.addEventListener('click', () => {
+      document.querySelectorAll('.sct-prof-perm-cb').forEach(c => { c.checked = false; });
+    });
+    document.getElementById('btn-sct-prof-save')?.addEventListener('click', async () => {
+      const id = document.getElementById('sct-prof-id')?.value;
+      if (!id) return;
+      const payload = {
+        name: (document.getElementById('sct-prof-name')?.value || '').trim(),
+        email: (document.getElementById('sct-prof-email')?.value || '').trim().toLowerCase(),
+        mobile: (document.getElementById('sct-prof-mobile')?.value || '').replace(/\D/g, '').slice(-10),
+        role: document.getElementById('sct-prof-role')?.value || 'Support',
+        department: document.getElementById('sct-prof-dept')?.value || 'Support',
+        status: document.getElementById('sct-prof-status')?.value || 'Active',
+        permissions: readSctPermGrid('sct-prof-perm-cb'),
+        notifyPermissions: Boolean(document.getElementById('sct-prof-notify-email')?.checked)
+      };
+      if (!payload.name || !payload.email.includes('@')) {
+        if (typeof showToast === 'function') showToast('Valid name and email required.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-sct-prof-save');
+      const tok = localStorage.getItem('fitlite_token');
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+        try {
+          const res = await fetch('/api/superadmin/company-team/' + encodeURIComponent(id), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify(payload)
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) { showToast(d.error || 'Failed to update profile.', 'error'); return; }
+          if (d.companyTeam) state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, d.companyTeam);
+          renderSaCompanyTeamView();
+          window.closeSctMemberProfileModal();
+          showToast(payload.notifyPermissions && d.emailSent ? 'Profile & Permissions updated and emailed!' : 'Profile & Permissions updated!', 'success');
+        } catch (err) {
+          showToast('Network error saving profile.', 'error');
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Save Profile & Permissions'; }
+        }
+        return;
+      }
+      const sct = ensureSctState();
+      const m = sct.members.find(x => x.id === id);
+      if (m) Object.assign(m, payload);
+      renderSaCompanyTeamView();
+      window.closeSctMemberProfileModal();
+    });
+    document.getElementById('btn-sct-prof-resend')?.addEventListener('click', async () => {
+      const id = document.getElementById('sct-prof-id')?.value;
+      const tok = localStorage.getItem('fitlite_token');
+      if (!id || !tok || window.__FITLITE_PREVIEW__) return;
+      const btn = document.getElementById('btn-sct-prof-resend');
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending Temp Password...'; }
+      try {
+        const res = await fetch('/api/superadmin/company-team/' + encodeURIComponent(id) + '/resend-invite', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + tok }
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) { showToast(d.error || 'Could not resend temp password.', 'error'); return; }
+        if (d.companyTeam) state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, d.companyTeam);
+        renderSaCompanyTeamView();
+        showSctCredentialBanner(d.member, d.tempPassword, d.emailSent, d.emailReason, true);
+        const box = document.getElementById('sct-prof-cred-alert');
+        if (box) {
+          document.getElementById('sct-prof-cred-msg').textContent = d.emailSent ? 'Temporary password email sent cleanly!' : `Email not delivered (${d.emailReason || 'SMTP off'}) — copy temp password:`;
+          document.getElementById('sct-prof-cred-sub').textContent = `Login at /superadmin with ${d.member?.email}`;
+          document.getElementById('sct-prof-cred-code').textContent = d.tempPassword || '';
+          box.classList.remove('hidden');
+        }
+        showToast(d.emailSent ? 'New temporary password emailed!' : `New temp password: ${d.tempPassword}`, 'success');
+      } catch (err) {
+        showToast('Network error sending temp password email.', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i data-lucide="key-round" class="w-3.5 h-3.5"></i> Send New Temp Password Email'; }
+        if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+      }
     });
     ['sct-search', 'sct-filter-dept', 'sct-filter-role', 'sct-filter-status'].forEach(id => {
       document.getElementById(id)?.addEventListener('input', renderSaCompanyTeamView);
@@ -15618,12 +16178,27 @@
       document.getElementById('sct-members-table-wrap')?.classList.add('hidden');
       document.getElementById('sct-members-grid')?.classList.remove('hidden');
     });
-    document.getElementById('btn-sct-add-task')?.addEventListener('click', () => {
+    document.getElementById('btn-sct-add-task')?.addEventListener('click', async () => {
       const sct = ensureSctState();
       const title = document.getElementById('sct-task-title')?.value.trim();
       if (!title) return;
       const assignee = document.getElementById('sct-task-assignee')?.value || 'Unassigned';
       const priority = document.getElementById('sct-task-priority')?.value || 'Medium';
+      const tok = localStorage.getItem('fitlite_token');
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        const res = await fetch('/api/superadmin/company-team/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ title, assignee, priority })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.companyTeam) {
+          state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, d.companyTeam);
+          document.getElementById('sct-task-title').value = '';
+          renderSaCompanyTeamView();
+          return;
+        }
+      }
       sct.tasks.unshift({ id: 'tsk_' + Date.now(), title, assignee, priority, status: 'Pending' });
       document.getElementById('sct-task-title').value = '';
       sct.activities.unshift({ actor: 'Super Admin', action: 'assigned task to ' + assignee, time: 'Just now' });
@@ -19472,14 +20047,16 @@
             if (s.customLimits && typeof s.customLimits === 'object') state.customLimits = s.customLimits;
 
             const isSaRoute = typeof isSuperadminRoute === 'function' ? isSuperadminRoute() : false;
-            const isSaUser = state.user.role === 'Superadmin';
+            const isSaUser = state.user.role === 'Superadmin' || state.user.role === 'PlatformTeam';
             const tok = localStorage.getItem('fitlite_token');
             if ((isSaRoute && isSaUser && tok) || (!isSaRoute && !isSaUser)) {
               document.getElementById('auth-gate')?.classList.add('hidden');
               document.getElementById('superadmin-gate')?.classList.add('hidden');
               document.getElementById('public-website')?.classList.add('hidden');
-              let targetView = s.activeView || (isSaUser ? 'superadmin' : 'counter');
-              if (isSaUser && !targetView.startsWith('sa_') && targetView !== 'superadmin') targetView = 'superadmin';
+              let targetView = s.activeView || (isSaUser ? getFirstAllowedSaView() : 'counter');
+              if (isSaUser && (!targetView.startsWith('sa_') && targetView !== 'superadmin' || (state.user.role === 'PlatformTeam' && !hasSaModulePermission(targetView)))) {
+                targetView = getFirstAllowedSaView();
+              }
               if (!isSaUser && typeof VIEW_FEATURE_LOCKS !== 'undefined' && VIEW_FEATURE_LOCKS[targetView] && !hasPlanFeature(VIEW_FEATURE_LOCKS[targetView])) {
                 targetView = 'counter';
               }
@@ -20357,6 +20934,7 @@
 
       function handleCloseTopOverlay() {
         const order = [
+          ['sct-member-profile-modal', 'btn-sct-prof-close'],
           ['cf-qr-welcome-modal', 'btn-cf-qr-popup-close'],
           ['bill-qr-zoom-modal', ''],
           ['sah-ticket-modal', 'btn-sah-modal-close'],
@@ -20398,6 +20976,15 @@
         // 1. Superadmin Login & Forgot Gate
         const saGate = document.getElementById('superadmin-gate');
         if (isElVisible(saGate)) {
+          const saFp = document.getElementById('sa-force-pass-box');
+          if (saFp && !saFp.classList.contains('hidden')) {
+            if (target.id === 'sa-fp-new' && !(document.getElementById('sa-fp-confirm')?.value || '').trim()) {
+              document.getElementById('sa-fp-confirm')?.focus();
+            } else {
+              document.getElementById('btn-sa-fp-save')?.click();
+            }
+            return true;
+          }
           const saForgot = document.getElementById('sa-forgot-box');
           if (saForgot && !saForgot.classList.contains('hidden')) {
             if (target.id === 'sa-forgot-email' && !(document.getElementById('sa-forgot-otp')?.value || '').trim()) {
