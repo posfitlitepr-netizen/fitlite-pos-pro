@@ -21,6 +21,9 @@
     (function () {
       try {
         var p = (location.pathname || '').toLowerCase();
+        var sp = new URLSearchParams(location.search || '');
+        var hasDeepLink = !!(sp.get('claimOffer') || sp.get('go'));
+        var isPublicStore = /^\/(qr|store)\//i.test(p) || !!sp.get('qr');
         var isSa = p.endsWith('/superadmin') || p.indexOf('/superadmin/') !== -1 || location.hash === '#superadmin';
         var rawSess = localStorage.getItem('fitlite_session_v1');
         var sess = rawSess ? JSON.parse(rawSess) : null;
@@ -34,6 +37,8 @@
           }
         } else if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin') {
           document.documentElement.classList.add('boot-hide-website', 'boot-hide-gates');
+        } else if (hasDeepLink && !isPublicStore) {
+          document.documentElement.classList.add('boot-hide-website', 'boot-open-auth-gate');
         }
       } catch (e) {}
     })();
@@ -42,6 +47,7 @@
     html.boot-hide-website #public-website { display: none !important; }
     html.boot-hide-gates #auth-gate,
     html.boot-hide-gates #superadmin-gate { display: none !important; }
+    html.boot-open-auth-gate #auth-gate { display: flex !important; }
   </style>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -1415,6 +1421,16 @@
         <div class="text-2xl font-extrabold tracking-tight text-slate-900 leading-none">FitLite.<span class="text-amber-500">pro</span></div>
         <h2 id="gate-heading" class="text-lg font-bold text-slate-900 pt-1">Welcome Back</h2>
         <p id="gate-subheading" class="text-xs text-slate-500">Login to your account</p>
+      </div>
+
+      <!-- Contextual Email Deep-Link / Unlocked Offer Banner -->
+      <div id="gate-deeplink-banner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span id="gate-dl-badge" class="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">Email Link Unlocked</span>
+          <span id="gate-dl-code" class="hidden font-mono-bill text-[11px] font-extrabold text-amber-900 bg-white border border-amber-300 px-2 py-0.5 rounded"></span>
+        </div>
+        <p id="gate-dl-title" class="font-bold text-slate-900"></p>
+        <p id="gate-dl-desc" class="text-[11px] text-amber-900"></p>
       </div>
 
       <!-- Mode Pill Toggle (Email + Password | Desktop Link via Phone QR) -->
@@ -3751,7 +3767,7 @@
           <div id="plan-notifications-bar" class="hidden space-y-2"></div>
           <div id="plan-offer-banner" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3">
             <div class="space-y-0.5">
-              <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500 text-white">Festive Offer Claimed</span>
+              <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500 text-white">Offer Applied to Your Account</span>
               <h3 id="plan-offer-title" class="text-sm font-extrabold text-slate-900">Special Discount Applied!</h3>
               <p id="plan-offer-desc" class="text-xs text-amber-900"></p>
             </div>
@@ -3759,6 +3775,23 @@
               <button id="btn-plan-offer-checkout" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Pay &amp; Activate Now &rarr;</button>
               <button id="btn-plan-offer-clear" type="button" class="px-2.5 py-2 rounded-lg border border-amber-300 text-amber-900 text-xs font-semibold">Dismiss</button>
             </div>
+          </div>
+
+          <!-- Customer's Active Offers & Promo Code Redemption Funnel -->
+          <div id="plan-available-offers-section" class="liquid-glass rounded-xl p-4 space-y-3 border border-amber-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div>
+                <h3 class="text-sm font-bold text-gray-900 flex items-center gap-1.5">
+                  <span>🎁</span><span>Your Exclusive Offers &amp; Promo Codes</span>
+                </h3>
+                <p class="text-[11px] text-gray-500">Any offer sent to your restaurant appears here automatically — click Apply to unlock discounted pricing.</p>
+              </div>
+              <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                <input id="plan-coupon-code-input" type="text" placeholder="Enter coupon code (e.g. DIWALI25)" class="flex-1 sm:w-52 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill uppercase" />
+                <button id="btn-apply-plan-coupon" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Apply Code</button>
+              </div>
+            </div>
+            <div id="plan-available-offers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
           </div>
 
           <div class="liquid-glass rounded-lg p-5 space-y-4">
@@ -4850,6 +4883,44 @@
                   <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
                     <input id="et-test-email" type="email" placeholder="Enter test email (e.g. you@getfood.store)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
                     <button id="btn-et-send-test" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">Send Test Email</button>
+                  </div>
+
+                  <!-- Promo Offer Configuration (Auto-shown for Promotional / Coupon Offer templates so links & coupons auto-activate in DB!) -->
+                  <div id="et-offer-vars-box" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <p class="font-bold text-slate-900 text-[11.5px]">Live Coupon &amp; Offer Funnel Values (Auto-Activated on Send / Test)</p>
+                      <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Auto-Synced to DB &amp; Plan Dashboard</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                      <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Offer Code</label>
+                        <input id="et-var-offer-code" type="text" value="FITLITE25" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 font-mono-bill font-bold uppercase text-xs" />
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Target Plan</label>
+                        <select id="et-var-plan-name" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 font-semibold text-xs">
+                          <option value="STARTER">STARTER</option>
+                          <option value="GROWTH" selected>GROWTH</option>
+                          <option value="PRO">PRO</option>
+                          <option value="ENTERPRISE">ENTERPRISE</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Billing Cycle</label>
+                        <select id="et-var-billing-cycle" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 font-semibold text-xs">
+                          <option value="monthly" selected>Monthly</option>
+                          <option value="yearly">Yearly</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Discount Label</label>
+                        <input id="et-var-discount-label" type="text" value="25% OFF" placeholder="25% OFF or FLAT ₹200" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 font-semibold text-xs" />
+                      </div>
+                      <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Valid Until</label>
+                        <input id="et-var-valid-until" type="date" value="2026-12-31" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs" />
+                      </div>
+                    </div>
                   </div>
 
                   <!-- Marketing Manual Send & Schedule Panel (Auto-shown for Marketing templates) -->
@@ -7412,8 +7483,21 @@
       document.getElementById('btn-cycle-yearly').className = isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
 
       const activeOffList = [];
-      if (state.activeClaimedOffer) activeOffList.push(state.activeClaimedOffer);
-      if (Array.isArray(state.activeOffers)) state.activeOffers.forEach(o => activeOffList.push(o));
+      const seenCodes = new Set();
+      if (state.activeClaimedOffer && state.activeClaimedOffer.code) {
+        activeOffList.push(state.activeClaimedOffer);
+        seenCodes.add(String(state.activeClaimedOffer.code).toUpperCase());
+      }
+      if (Array.isArray(state.activeOffers)) {
+        state.activeOffers.forEach(o => {
+          const c = String(o?.code || '').toUpperCase();
+          if (c && !seenCodes.has(c)) {
+            activeOffList.push(o);
+            seenCodes.add(c);
+          }
+        });
+      }
+      if (typeof renderPlanAvailableOffers === 'function') renderPlanAvailableOffers(activeOffList);
       const findBestOffer = (planId) => activeOffList.find(o => {
         if (!o || o.active === false) return false;
         const oPlan = String(o.planId || '').toUpperCase();
@@ -8138,8 +8222,21 @@
       document.getElementById('btn-cycle-yearly').className = isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
 
       const activeOffList = [];
-      if (state.activeClaimedOffer) activeOffList.push(state.activeClaimedOffer);
-      if (Array.isArray(state.activeOffers)) state.activeOffers.forEach(o => activeOffList.push(o));
+      const seenCodes = new Set();
+      if (state.activeClaimedOffer && state.activeClaimedOffer.code) {
+        activeOffList.push(state.activeClaimedOffer);
+        seenCodes.add(String(state.activeClaimedOffer.code).toUpperCase());
+      }
+      if (Array.isArray(state.activeOffers)) {
+        state.activeOffers.forEach(o => {
+          const c = String(o?.code || '').toUpperCase();
+          if (c && !seenCodes.has(c)) {
+            activeOffList.push(o);
+            seenCodes.add(c);
+          }
+        });
+      }
+      if (typeof renderPlanAvailableOffers === 'function') renderPlanAvailableOffers(activeOffList);
       const findBestOffer = (planId) => activeOffList.find(o => {
         if (!o || o.active === false) return false;
         const oPlan = String(o.planId || '').toUpperCase();
@@ -9439,7 +9536,13 @@
               if (sd.restaurant?.name) state.profile.restaurantName = sd.restaurant.name;
               document.getElementById('auth-gate')?.classList.add('hidden');
               document.getElementById('public-website')?.classList.add('hidden');
-              switchView('counter');
+              document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+              if (typeof hydrateFromBackend === 'function') await hydrateFromBackend('login');
+              if (typeof window.consumePendingDeepLink === 'function') {
+                await window.consumePendingDeepLink('counter');
+              } else {
+                switchView('counter');
+              }
               if (typeof showToast === 'function') showToast('Desktop linked & logged in via Mobile QR!', 'success');
             } else if (sd.status === 'expired') {
               clearInterval(qrPollTimer);
@@ -9970,7 +10073,7 @@
     document.querySelectorAll('.site-start-free').forEach(el => el.addEventListener('click', () => openAuthGateFromSite('signup')));
     document.querySelectorAll('.site-open-login').forEach(el => el.addEventListener('click', () => openAuthGateFromSite('login')));
     document.getElementById('btn-back-to-website')?.addEventListener('click', () => {
-      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.remove('hidden');
     });
@@ -12219,14 +12322,18 @@
           if (Array.isArray(data.notifications)) state.inAppNotifications = data.notifications;
           if (Array.isArray(data.activeOffers)) {
             state.activeOffers = data.activeOffers;
-            if (state.activeClaimedOffer && !data.activeOffers.some(o => o.code === state.activeClaimedOffer.code)) {
+            if (state.activeClaimedOffer && !data.activeOffers.some(o => String(o.code || '').toUpperCase() === String(state.activeClaimedOffer.code || '').toUpperCase())) {
               state.activeClaimedOffer = null;
             }
-            if (!state.activeClaimedOffer && data.activeOffers.length > 0 && state.user?.role !== 'Superadmin') {
+            if (data.pendingOfferCode) {
+              const matchedPending = data.activeOffers.find(o => String(o.code || '').toUpperCase() === String(data.pendingOfferCode).toUpperCase());
+              if (matchedPending && typeof applyClaimedOfferToPlans === 'function') {
+                applyClaimedOfferToPlans(matchedPending, { skipRender: true });
+              }
+            } else if (!state.activeClaimedOffer && data.activeOffers.length > 0 && state.user?.role !== 'Superadmin') {
               const best = data.activeOffers.find(o => o.active !== false && String(o.planId || '').toUpperCase() !== nextPlanId) || data.activeOffers[0];
               if (best && typeof applyClaimedOfferToPlans === 'function') {
-                applyClaimedOfferToPlans(best);
-                if (typeof window.showOfferClaimPopup === 'function') window.showOfferClaimPopup(best);
+                applyClaimedOfferToPlans(best, { skipRender: true });
               }
             }
           }
@@ -12339,10 +12446,14 @@
       };
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.add('hidden');
-      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
       await hydrateFromBackend('login');
       if (typeof saveTempTestState === 'function') saveTempTestState(true);
-      switchView('counter');
+      if (typeof window.consumePendingDeepLink === 'function') {
+        await window.consumePendingDeepLink('counter');
+      } else {
+        switchView('counter');
+      }
       if (typeof showToast === 'function') showToast('Logged in to ' + (state.profile.restaurantName || 'FitLite.Pos'), 'success');
     });
 
@@ -17570,7 +17681,7 @@
       const valid = document.getElementById('em-valid-until')?.value || '';
       const pr = getEmCalculatedPricing();
       const baseOrigin = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'https://pos.getfood.store';
-      const claimUrl = `${baseOrigin}/?claimOffer=${encodeURIComponent(code)}&plan=${encodeURIComponent(pr.planId)}&cycle=${encodeURIComponent(pr.cycle)}&dtype=${encodeURIComponent(pr.discType)}&dval=${encodeURIComponent(pr.discVal)}`;
+      const claimUrl = `${baseOrigin}/?go=plans&claimOffer=${encodeURIComponent(code)}&plan=${encodeURIComponent(pr.planId)}&cycle=${encodeURIComponent(pr.cycle)}&dtype=${encodeURIComponent(pr.discType)}&dval=${encodeURIComponent(pr.discVal)}`;
 
       const linkEl = document.getElementById('em-claim-link');
       if (linkEl) linkEl.value = claimUrl;
@@ -17785,24 +17896,156 @@
       }
     });
 
-    // === CLAIM OFFER FLOW (Direct from Email Link ?claimOffer=CODE&plan=GROWTH&cycle=monthly) ===
-    function applyClaimedOfferToPlans(offer) {
+    // === CLAIM OFFER FUNNEL + PLAN OFFERS DASHBOARD + EMAIL DEEP-LINK ROUTER ===
+    const VALID_DEEPLINK_VIEWS = {
+      plans: 'plans', billing: 'plans', subscription: 'plans', upgrade: 'plans', offers: 'plans',
+      support: 'support', help: 'support', tickets: 'support',
+      devices: 'devices', security: 'devices',
+      profile: 'profile', settings: 'profile',
+      online_store: 'online_store', store: 'online_store',
+      counter: 'counter', dashboard: 'counter', pos: 'counter',
+      history: 'history', menu: 'menu', staff: 'staff', waitlist: 'waitlist', qr: 'qr', versions: 'versions'
+    };
+    const DEEPLINK_LABELS = {
+      plans: 'Subscription Plans & Offers',
+      support: 'Support & Tickets Desk',
+      devices: 'Linked Devices & Security',
+      profile: 'Restaurant Profile & Settings',
+      online_store: 'Direct Online Storefront',
+      counter: 'Counter POS Dashboard',
+      history: 'Billing & Transaction History',
+      menu: 'Food Menu & Items',
+      staff: 'Staff & Attendance',
+      waitlist: 'Table Waitlist',
+      qr: 'Table QR Ordering',
+      versions: 'App Versions & Updates'
+    };
+
+    function computeOfferFinalPrice(offer) {
+      if (!offer) return { orig: 499, finalAmt: 499, planObj: { id: 'GROWTH', name: 'Growth', price: 499, yearlyPrice: 4990 } };
+      const pId = String(offer.planId || 'GROWTH').toUpperCase();
+      const planObj = (state.plansCatalog || []).find(p => p.id === pId) || { id: pId, name: pId, price: 499, yearlyPrice: 4990 };
+      const cyc = String(offer.billingCycle || 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly';
+      const orig = cyc === 'yearly' ? Number(planObj.yearlyPrice || planObj.price * 10) : Number(planObj.price || 0);
+      const dv = Number(offer.discountValue || 0);
+      const finalAmt = orig <= 0 ? 0 : (offer.discountType === 'flat' ? Math.max(1, Math.round(orig - dv)) : Math.max(1, Math.round(orig * (1 - Math.min(90, dv) / 100))));
+      return { orig, finalAmt, planObj, cycle: cyc };
+    }
+
+    function applyClaimedOfferToPlans(offer, opts = {}) {
       if (!offer) return;
-      state.activeClaimedOffer = offer;
-      const planObj = (state.plansCatalog || []).find(p => p.id === offer.planId) || { id: offer.planId, name: offer.planId, price: 499, yearlyPrice: 4990 };
-      const orig = offer.billingCycle === 'yearly' ? Number(planObj.yearlyPrice || planObj.price * 10) : Number(planObj.price || 0);
-      const finalAmt = offer.discountType === 'flat' ? Math.max(0, orig - Number(offer.discountValue || 0)) : Math.max(0, Math.round(orig * (1 - Math.min(90, Number(offer.discountValue || 0)) / 100)));
-      offer.finalAmount = finalAmt;
+      const normalized = {
+        ...offer,
+        code: String(offer.code || '').toUpperCase().trim(),
+        planId: String(offer.planId || 'GROWTH').toUpperCase().trim(),
+        billingCycle: String(offer.billingCycle || 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
+      };
+      state.activeClaimedOffer = normalized;
+      if (Array.isArray(state.activeOffers) && normalized.code && !state.activeOffers.some(x => String(x.code || '').toUpperCase() === normalized.code)) {
+        state.activeOffers.unshift(normalized);
+      }
+      if (!opts.keepCycle && (normalized.billingCycle === 'yearly' || normalized.billingCycle === 'monthly')) {
+        state.billingCycleView = normalized.billingCycle;
+      }
+      const calc = computeOfferFinalPrice(normalized);
+      normalized.finalAmount = calc.finalAmt;
 
       const banner = document.getElementById('plan-offer-banner');
       const titleEl = document.getElementById('plan-offer-title');
       const descEl = document.getElementById('plan-offer-desc');
       if (banner && titleEl && descEl) {
-        titleEl.textContent = `${offer.title || 'Festive Offer'} — Code ${offer.code} Applied!`;
-        descEl.textContent = `${planObj.name} (${offer.billingCycle}): ₹${finalAmt.toLocaleString('en-IN')} instead of ₹${orig.toLocaleString('en-IN')}. Complete payment to unlock all features immediately.`;
+        const dvTxt = normalized.discountType === 'flat' ? `₹${normalized.discountValue} OFF` : `${normalized.discountValue}% OFF`;
+        titleEl.textContent = `${normalized.title || 'Special Offer'} — Code ${normalized.code} Applied (${dvTxt})!`;
+        descEl.textContent = `${calc.planObj.name} (${calc.cycle}): ₹${calc.finalAmt.toLocaleString('en-IN')} instead of ₹${calc.orig.toLocaleString('en-IN')}${normalized.validUntil ? ' • Valid until ' + normalized.validUntil : ''}. Complete payment to unlock immediately.`;
         banner.classList.remove('hidden');
       }
+      if (!opts.skipRender && typeof renderPlansView === 'function' && state.activeView === 'plans') {
+        renderPlansView();
+      }
     }
+
+    function renderPlanAvailableOffers(offersList) {
+      const box = document.getElementById('plan-available-offers-list');
+      if (!box) return;
+      const list = Array.isArray(offersList) ? offersList.filter(o => o && o.code && o.active !== false) : [];
+      if (!list.length) {
+        box.innerHTML = `<div class="col-span-full text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-200 rounded-lg p-3">No active promotional offers right now. Have a promo code? Enter it above and click Apply Code.</div>`;
+        return;
+      }
+      const activeCode = String(state.activeClaimedOffer?.code || '').toUpperCase();
+      box.innerHTML = list.map(o => {
+        const calc = computeOfferFinalPrice(o);
+        const dvTxt = o.discountType === 'flat' ? `FLAT ₹${o.discountValue} OFF` : `${o.discountValue}% OFF`;
+        const isApplied = activeCode && activeCode === String(o.code || '').toUpperCase();
+        return `
+          <div class="rounded-xl border ${isApplied ? 'border-amber-500 bg-amber-50/70 ring-1 ring-amber-400' : 'border-slate-200 bg-white'} p-3 flex flex-col justify-between gap-2.5">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950">${dvTxt}</span>
+                <span class="font-mono-bill text-[11px] font-extrabold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-dashed border-slate-300">${String(o.code || '').toUpperCase()}</span>
+              </div>
+              <p class="text-xs font-bold text-slate-900 pt-0.5">${String(o.title || 'Special Plan Offer').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))}</p>
+              <p class="text-[11px] text-slate-600">${calc.planObj.name} (${calc.cycle}) &bull; <span class="line-through text-slate-400">₹${calc.orig.toLocaleString('en-IN')}</span> <strong class="text-emerald-700">₹${calc.finalAmt.toLocaleString('en-IN')}</strong></p>
+              ${o.validUntil ? `<p class="text-[10px] text-slate-500">Valid until: ${o.validUntil}</p>` : ''}
+            </div>
+            <button type="button" data-apply-offer-code="${String(o.code || '').toUpperCase()}" class="btn-plan-apply-offer-card w-full py-1.5 rounded-lg text-[11px] font-bold transition ${isApplied ? 'bg-emerald-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+              ${isApplied ? '✓ Applied — Upgrade ₹' + calc.finalAmt.toLocaleString('en-IN') : 'Apply Offer & Upgrade ₹' + calc.finalAmt.toLocaleString('en-IN')}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+    window.renderPlanAvailableOffers = renderPlanAvailableOffers;
+
+    async function claimAndApplyOfferCode(code) {
+      const clean = String(code || '').toUpperCase().trim();
+      if (!clean) { if (typeof showToast === 'function') showToast('Enter an offer or coupon code.', 'error'); return false; }
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        const res = await fetch('/api/offers/claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ code: clean })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok || !d.offer) {
+          if (typeof showToast === 'function') showToast(d.error || 'Offer code is invalid or expired.', 'error');
+          return false;
+        }
+        applyClaimedOfferToPlans(d.offer);
+        renderPlansView();
+        if (typeof showToast === 'function') showToast(`Offer ${d.offer.code} applied to ${d.offer.planId}!`, 'success');
+        return true;
+      }
+      const localOff = (state.activeOffers || []).find(o => String(o.code || '').toUpperCase() === clean)
+        || (state.offers || []).find(o => String(o.code || '').toUpperCase() === clean);
+      if (!localOff) {
+        if (typeof showToast === 'function') showToast(`Offer code "${clean}" not found.`, 'error');
+        return false;
+      }
+      applyClaimedOfferToPlans(localOff);
+      renderPlansView();
+      if (typeof showToast === 'function') showToast(`Offer ${localOff.code} applied!`, 'success');
+      return true;
+    }
+
+    document.getElementById('btn-apply-plan-coupon')?.addEventListener('click', async () => {
+      const inp = document.getElementById('plan-coupon-code-input');
+      const ok = await claimAndApplyOfferCode(inp?.value || '');
+      if (ok && inp) inp.value = '';
+    });
+
+    document.getElementById('plan-available-offers-list')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.btn-plan-apply-offer-card');
+      if (!btn) return;
+      const code = btn.dataset.applyOfferCode || '';
+      const alreadyApplied = state.activeClaimedOffer && String(state.activeClaimedOffer.code || '').toUpperCase() === code;
+      if (alreadyApplied) {
+        document.getElementById('btn-plan-offer-checkout')?.click();
+        return;
+      }
+      await claimAndApplyOfferCode(code);
+    });
 
     document.getElementById('btn-em-test-claim')?.addEventListener('click', () => {
       const pr = getEmCalculatedPricing();
@@ -17811,11 +18054,18 @@
       state.saInspecting = true;
       switchView('plans');
       applyClaimedOfferToPlans({ code, title, planId: pr.planId, billingCycle: pr.cycle, discountType: pr.discType, discountValue: pr.discVal });
+      renderPlansView();
     });
 
     document.getElementById('btn-plan-offer-clear')?.addEventListener('click', () => {
       state.activeClaimedOffer = null;
       document.getElementById('plan-offer-banner')?.classList.add('hidden');
+      try { localStorage.removeItem('fitlite_pending_offer_v1'); } catch (e) {}
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        fetch('/api/offers/claim', { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok }, keepalive: true }).catch(() => {});
+      }
+      if (typeof renderPlansView === 'function') renderPlansView();
     });
 
     document.getElementById('btn-plan-offer-checkout')?.addEventListener('click', () => {
@@ -17843,17 +18093,17 @@
       }
     });
 
-    // === LIVE OFFER CLAIM POPUP (ON LOGIN / REFRESH / EMAIL LINK) + WEBSITE OFFER BANNER ===
+    // === LIVE OFFER CLAIM POPUP (ON WEB SOCKET PUSH) ===
     window.showOfferClaimPopup = function(offer, forceShow) {
       if (!offer || !offer.code) return;
       if (state.user?.role === 'Superadmin') return;
       const dismissKey = 'fitlite_offer_popup_seen_' + offer.code;
       if (!forceShow && sessionStorage.getItem(dismissKey) === '1') return;
 
-      const planObj = (state.plansCatalog || []).find(p => p.id === offer.planId) || { id: offer.planId, name: offer.planId || 'GROWTH', price: 499, yearlyPrice: 4990 };
-      const orig = offer.billingCycle === 'yearly' ? Number(planObj.yearlyPrice || planObj.price * 10) : Number(planObj.price || 0);
-      const dv = Number(offer.discountValue || 0);
-      const finalAmt = offer.discountType === 'flat' ? Math.max(1, Math.round(orig - dv)) : Math.max(1, Math.round(orig * (1 - Math.min(90, dv) / 100)));
+      const calc = computeOfferFinalPrice(offer);
+      const planObj = calc.planObj;
+      const orig = calc.orig;
+      const finalAmt = calc.finalAmt;
       offer.finalAmount = finalAmt;
 
       let modal = document.getElementById('fitlite-offer-claim-modal');
@@ -17879,7 +18129,7 @@
                 <p id="ocm-code" class="inline-block mt-2 px-3 py-1 rounded-md bg-white dark:bg-black border border-dashed border-amber-500 text-xs font-extrabold text-amber-700 dark:text-amber-400 font-mono-bill"></p>
               </div>
               <div class="flex flex-col gap-2 pt-1">
-                <button id="btn-ocm-claim" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm transition">Claim Offer &amp; Upgrade Now &rarr;</button>
+                <button id="btn-ocm-claim" type="button" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm transition">Claim Offer &amp; Open Plans &rarr;</button>
                 <button id="btn-ocm-later" type="button" class="w-full py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800">Maybe Later</button>
               </div>
             </div>
@@ -17903,56 +18153,170 @@
         applyClaimedOfferToPlans(offer);
         if (state.authenticated) {
           switchView('plans');
-          setTimeout(() => document.getElementById('btn-plan-offer-checkout')?.click(), 250);
+          renderPlansView();
         } else {
           try { localStorage.setItem('fitlite_pending_offer_v1', JSON.stringify(offer)); } catch (e) {}
-          document.getElementById('public-website')?.classList.add('hidden');
-          document.getElementById('auth-gate')?.classList.remove('hidden');
+          openAuthGateFromSite('login');
         }
       };
     };
 
-    // Auto-detect ?claimOffer=... URL parameter & fetch authoritative server-validated offer ONLY (zero client-trusted price fallback)
+    function setGateDeeplinkBanner({ badge, title, desc, code, isError } = {}) {
+      const el = document.getElementById('gate-deeplink-banner');
+      if (!el) return;
+      if (!title && !desc) { el.classList.add('hidden'); return; }
+      el.className = `rounded-xl border px-3.5 py-2.5 text-xs space-y-1 ${isError ? 'border-rose-300 bg-rose-50 text-rose-900' : 'border-amber-300 bg-amber-50 text-amber-950'}`;
+      const bEl = document.getElementById('gate-dl-badge');
+      if (bEl) {
+        bEl.textContent = badge || 'Email Link Unlocked';
+        bEl.className = `inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${isError ? 'bg-rose-600 text-white' : 'bg-amber-500 text-slate-950'}`;
+      }
+      const cEl = document.getElementById('gate-dl-code');
+      if (cEl) {
+        if (code) { cEl.textContent = String(code).toUpperCase(); cEl.classList.remove('hidden'); }
+        else cEl.classList.add('hidden');
+      }
+      const tEl = document.getElementById('gate-dl-title');
+      if (tEl) tEl.textContent = title || '';
+      const dEl = document.getElementById('gate-dl-desc');
+      if (dEl) dEl.textContent = desc || '';
+      el.classList.remove('hidden');
+    }
+
+    function readPendingDeepLink() {
+      try {
+        const raw = localStorage.getItem('fitlite_pending_deeplink_v1');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.ts && Date.now() - parsed.ts > 24 * 60 * 60 * 1000) {
+          localStorage.removeItem('fitlite_pending_deeplink_v1');
+          return null;
+        }
+        return parsed;
+      } catch (e) { return null; }
+    }
+
+    window.consumePendingDeepLink = async function(fallbackView = 'counter') {
+      const pending = readPendingDeepLink();
+      let savedOffer = null;
+      try {
+        const rawOff = localStorage.getItem('fitlite_pending_offer_v1');
+        if (rawOff) savedOffer = JSON.parse(rawOff);
+      } catch (e) {}
+
+      if (pending) localStorage.removeItem('fitlite_pending_deeplink_v1');
+      if (savedOffer) localStorage.removeItem('fitlite_pending_offer_v1');
+
+      if (!state.authenticated || state.user?.role === 'Superadmin') {
+        if (typeof switchView === 'function') switchView(fallbackView);
+        return false;
+      }
+
+      const offerCode = (pending?.claimOffer || savedOffer?.code || '').trim().toUpperCase();
+      let targetView = VALID_DEEPLINK_VIEWS[String(pending?.go || '').toLowerCase().trim()] || (offerCode ? 'plans' : fallbackView);
+      if (typeof VIEW_FEATURE_LOCKS !== 'undefined' && VIEW_FEATURE_LOCKS[targetView] && !hasPlanFeature(VIEW_FEATURE_LOCKS[targetView])) {
+        targetView = 'counter';
+      }
+
+      if (offerCode) {
+        await claimAndApplyOfferCode(offerCode);
+        targetView = 'plans';
+      }
+      if (typeof switchView === 'function') switchView(targetView);
+      if (targetView === 'plans' && typeof renderPlansView === 'function') {
+        renderPlansView();
+        document.getElementById('view-plans')?.scrollTo?.({ top: 0, behavior: 'smooth' });
+      }
+      if (targetView === 'support' && pending?.ticket) {
+        const trk = document.getElementById('rest-grv-track-input');
+        if (trk) trk.value = pending.ticket;
+        const matchTkt = (state.supportTickets || []).find(t => String(t.id || '') === String(pending.ticket));
+        if (matchTkt && typeof openRestSupportTicket === 'function') {
+          try { openRestSupportTicket(matchTkt.id); } catch (e) {}
+        }
+      }
+      try {
+        const curSp = new URLSearchParams(window.location.search || '');
+        if (curSp.has('claimOffer') || curSp.has('go') || curSp.has('plan') || curSp.has('cycle') || curSp.has('ticket')) {
+          window.history.replaceState({}, document.title, window.location.pathname || '/');
+        }
+      } catch (e) {}
+      return !!(pending || offerCode);
+    };
+
+    // Synchronously capture email deep links (?go=plans&claimOffer=... / ?go=support...) so Login opens directly without homepage trap!
     (async function checkUrlClaimOffer() {
       try {
-        const sp = new URLSearchParams(window.location.search);
-        const code = sp.get('claimOffer');
-        let offer = null;
-        if (code) {
-          const res = await fetch('/api/public/offer/' + encodeURIComponent(code), { cache: 'no-store' });
-          if (res.ok) {
-            const d = await res.json();
-            if (d && d.offer) offer = d.offer;
-          } else {
-            const errData = await res.json().catch(() => ({}));
-            if (typeof showToast === 'function') showToast(errData.error || 'Offer code is invalid or expired.');
-            try { localStorage.removeItem('fitlite_pending_offer_v1'); } catch (e) {}
-            return;
-          }
-          try { localStorage.setItem('fitlite_pending_offer_v1', JSON.stringify(offer)); } catch (e) {}
-        } else {
-          const saved = localStorage.getItem('fitlite_pending_offer_v1');
-          if (saved) {
-            const parsed = JSON.parse(saved);
-            if (parsed?.code) {
-              const res = await fetch('/api/public/offer/' + encodeURIComponent(parsed.code), { cache: 'no-store' }).catch(() => null);
-              if (res && res.ok) {
-                const d = await res.json().catch(() => ({}));
-                offer = d?.offer || null;
-              } else if (res && res.status >= 400) {
-                try { localStorage.removeItem('fitlite_pending_offer_v1'); } catch (e) {}
-              }
-            }
+        if (typeof isPublicStoreOrQrUrl === 'function' && isPublicStoreOrQrUrl()) return;
+        if (typeof isSuperadminRoute === 'function' && isSuperadminRoute()) return;
+
+        const sp = new URLSearchParams(window.location.search || '');
+        const code = (sp.get('claimOffer') || '').trim().toUpperCase();
+        const goRaw = (sp.get('go') || '').trim().toLowerCase();
+        const plan = (sp.get('plan') || '').trim().toUpperCase();
+        const cycle = (sp.get('cycle') || '').trim().toLowerCase();
+        const ticket = (sp.get('ticket') || '').trim();
+        const targetView = VALID_DEEPLINK_VIEWS[goRaw] || (code ? 'plans' : '');
+        const hasSavedAuth = (() => {
+          try {
+            const s = JSON.parse(localStorage.getItem('fitlite_session_v1') || 'null');
+            return Boolean(s && s.authenticated && s.user && localStorage.getItem('fitlite_token'));
+          } catch (e) { return false; }
+        })();
+
+        if (code || targetView) {
+          const dlObj = { go: targetView || 'plans', claimOffer: code, plan, cycle, ticket, ts: Date.now() };
+          try { localStorage.setItem('fitlite_pending_deeplink_v1', JSON.stringify(dlObj)); } catch (e) {}
+          if (!state.authenticated && !hasSavedAuth && typeof openAuthGateFromSite === 'function') {
+            openAuthGateFromSite('login');
+            document.documentElement.classList.add('boot-hide-website');
+            document.documentElement.classList.remove('boot-open-auth-gate');
+            const destLabel = DEEPLINK_LABELS[dlObj.go] || 'your FitLite.Pro Dashboard';
+            setGateDeeplinkBanner({
+              badge: code ? 'Special Offer Link' : 'Direct Email Link',
+              code,
+              title: code ? `Verifying Offer ${code}...` : `Sign in to open ${destLabel}`,
+              desc: code ? 'Checking live offer validity & discount pricing...' : `Log in below and we will take you straight to ${destLabel}.`
+            });
           }
         }
-        if (!offer) return;
-        applyClaimedOfferToPlans(offer);
-        if (state.authenticated && state.user?.role !== 'Superadmin') {
-          switchView('plans');
-          window.showOfferClaimPopup(offer, true);
-          try { localStorage.removeItem('fitlite_pending_offer_v1'); } catch (e) {}
-        } else if (code) {
-          window.showOfferClaimPopup(offer, true);
+
+        if (code) {
+          const res = await fetch('/api/public/offer/' + encodeURIComponent(code), { cache: 'no-store' }).catch(() => null);
+          const d = res ? await res.json().catch(() => ({})) : {};
+          if (res && res.ok && d && d.offer) {
+            const offer = d.offer;
+            try { localStorage.setItem('fitlite_pending_offer_v1', JSON.stringify(offer)); } catch (e) {}
+            const calc = computeOfferFinalPrice(offer);
+            const dvTxt = offer.discountType === 'flat' ? `₹${offer.discountValue} OFF` : `${offer.discountValue}% OFF`;
+            setGateDeeplinkBanner({
+              badge: 'Offer Unlocked • ' + dvTxt,
+              code: offer.code,
+              title: `${offer.title || 'Exclusive Plan Discount'} (${calc.planObj.name})`,
+              desc: `Pay ₹${calc.finalAmt.toLocaleString('en-IN')} instead of ₹${calc.orig.toLocaleString('en-IN')} (${calc.cycle}). Sign in to apply directly on your Plan Dashboard!`
+            });
+            if (state.authenticated && state.user?.role !== 'Superadmin') {
+              await window.consumePendingDeepLink('plans');
+            }
+          } else {
+            const errMsg = d?.error || `Offer code "${code}" is invalid or expired.`;
+            setGateDeeplinkBanner({
+              isError: true,
+              badge: d?.reason === 'expired' ? 'Offer Expired' : 'Offer Notice',
+              code,
+              title: errMsg,
+              desc: 'Sign in below to view all currently active offers & upgrades on your Plan Dashboard.'
+            });
+            if (typeof showToast === 'function') showToast(errMsg, 'error');
+            try { localStorage.removeItem('fitlite_pending_offer_v1'); } catch (e) {}
+            if (state.authenticated && state.user?.role !== 'Superadmin') {
+              try { localStorage.removeItem('fitlite_pending_deeplink_v1'); } catch (e) {}
+              switchView('plans');
+              renderPlansView();
+            }
+          }
+        } else if (targetView && state.authenticated && state.user?.role !== 'Superadmin') {
+          await window.consumePendingDeepLink(targetView);
         }
       } catch (e) {}
     })();
@@ -18374,13 +18738,17 @@
       const overlay = document.getElementById('setup-loading-overlay');
       if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }
     });
-    document.getElementById('btn-setup-open-dashboard')?.addEventListener('click', () => {
+    document.getElementById('btn-setup-open-dashboard')?.addEventListener('click', async () => {
       const overlay = document.getElementById('setup-loading-overlay');
       if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('flex'); }
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.add('hidden');
-      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
-      switchView('counter');
+      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+      if (typeof window.consumePendingDeepLink === 'function') {
+        await window.consumePendingDeepLink('counter');
+      } else {
+        switchView('counter');
+      }
       if (typeof renderAll === 'function') renderAll();
       if (typeof showToast === 'function') showToast('Welcome to FitLite.Pro!', 'success');
     });
@@ -18434,12 +18802,19 @@
             }
           }
         }
-        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
         // Hydrate live plan, overrides, outlets, socket & maintenance alerts from backend
         if (typeof ensureSocketConnected === 'function') ensureSocketConnected();
         if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
         if (typeof hydrateFromBackend === 'function') {
-          hydrateFromBackend('login');
+          hydrateFromBackend('login').then(() => {
+            if (state.authenticated && state.user?.role !== 'Superadmin' && typeof window.consumePendingDeepLink === 'function') {
+              const spCheck = new URLSearchParams(window.location.search || '');
+              if (spCheck.get('claimOffer') || spCheck.get('go') || localStorage.getItem('fitlite_pending_deeplink_v1')) {
+                window.consumePendingDeepLink(state.activeView || 'counter');
+              }
+            }
+          });
           window.addEventListener('focus', () => {
             if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
             if (state.authenticated) hydrateFromBackend();
@@ -18557,20 +18932,33 @@
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
+      function getEtOfferVars(tpl) {
+        if (!tpl || !Array.isArray(tpl.variables) || !tpl.variables.includes('offer_code')) return {};
+        return {
+          offer_code: (document.getElementById('et-var-offer-code')?.value || 'FITLITE25').trim().toUpperCase(),
+          plan_name: (document.getElementById('et-var-plan-name')?.value || 'GROWTH').trim().toUpperCase(),
+          billing_cycle: document.getElementById('et-var-billing-cycle')?.value || 'monthly',
+          discount_label: (document.getElementById('et-var-discount-label')?.value || '25% OFF').trim(),
+          valid_until: document.getElementById('et-var-valid-until')?.value || '2026-12-31',
+          offer_title: document.getElementById('et-ed-heading')?.value.trim() || tpl.name || 'Special Offer'
+        };
+      }
+
       function buildClientPreviewHtml(tpl) {
+        const dynOffer = getEtOfferVars(tpl);
         const sample = {
           user_name: 'Rahul',
           restaurant_name: 'Spice House Bistro',
           restaurant_id: 'FL-101',
-          plan_name: 'GROWTH',
-          billing_cycle: 'monthly',
+          plan_name: dynOffer.plan_name || 'GROWTH',
+          billing_cycle: dynOffer.billing_cycle || 'monthly',
           amount: '499',
           transaction_id: 'TXN-89421',
           invoice_id: 'INV-1042',
           otp_code: '482910',
-          offer_code: 'FITLITE25',
-          discount_label: '25% OFF',
-          valid_until: '31 Dec 2026',
+          offer_code: dynOffer.offer_code || 'FITLITE25',
+          discount_label: dynOffer.discount_label || '25% OFF',
+          valid_until: dynOffer.valid_until || '2026-12-31',
           expiry_date: '31 Dec 2026',
           ticket_id: 'SUP-2041',
           ticket_subject: 'Printer Setup Assistance',
@@ -18717,6 +19105,8 @@
         }
 
         document.getElementById('et-mkt-send-box')?.classList.toggle('hidden', !tpl.isMarketing);
+        const hasOfferVars = Array.isArray(tpl.variables) && tpl.variables.includes('offer_code');
+        document.getElementById('et-offer-vars-box')?.classList.toggle('hidden', !hasOfferVars);
 
         const histEl = document.getElementById('et-history-list');
         if (histEl) {
@@ -18760,8 +19150,9 @@
       });
 
       document.getElementById('et-search')?.addEventListener('input', renderList);
-      ['et-ed-subject', 'et-ed-heading', 'et-ed-body', 'et-ed-cta-text', 'et-ed-cta-url'].forEach(id => {
+      ['et-ed-subject', 'et-ed-heading', 'et-ed-body', 'et-ed-cta-text', 'et-ed-cta-url', 'et-var-offer-code', 'et-var-plan-name', 'et-var-billing-cycle', 'et-var-discount-label', 'et-var-valid-until'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', updateLivePreviewFromEditor);
+        document.getElementById(id)?.addEventListener('change', updateLivePreviewFromEditor);
       });
       document.getElementById('et-ed-enabled')?.addEventListener('change', (e) => {
         const lbl = document.getElementById('et-ed-enabled-lbl');
@@ -18828,17 +19219,23 @@
         const tok = localStorage.getItem('fitlite_token') || '';
         const to = (document.getElementById('et-test-email')?.value || '').trim();
         if (!to.includes('@')) { if (typeof showToast === 'function') showToast('Enter a valid test email address.'); return; }
+        const curTpl = etTemplates.find(t => t.id === etSelectedId);
+        const vars = getEtOfferVars(curTpl);
         const btn = document.getElementById('btn-et-send-test');
         if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
         try {
           const r = await fetch('/api/superadmin/email-templates/' + encodeURIComponent(etSelectedId) + '/test', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ to })
+            body: JSON.stringify({ to, vars })
           });
           const d = await r.json().catch(() => ({}));
+          if (d.offer && Array.isArray(state.offers)) {
+            const oi = state.offers.findIndex(x => x.code === d.offer.code);
+            if (oi >= 0) state.offers[oi] = d.offer; else state.offers.unshift(d.offer);
+          }
           if (r.ok && d.sent) {
-            if (typeof showToast === 'function') showToast('Test email sent to ' + to + '!', 'success');
+            if (typeof showToast === 'function') showToast(`Test email sent to ${to}!${d.offer ? ' Coupon ' + d.offer.code + ' activated.' : ''}`, 'success');
           } else {
             if (typeof showToast === 'function') showToast('Test email note: ' + (d.reason || d.error || 'Check SMTP config'));
           }
@@ -18851,12 +19248,19 @@
         const tok = localStorage.getItem('fitlite_token') || '';
         const audience = document.getElementById('et-mkt-audience')?.value || 'ALL';
         const scheduledAt = document.getElementById('et-mkt-schedule')?.value || '';
+        const curTpl = etTemplates.find(t => t.id === etSelectedId);
+        const vars = getEtOfferVars(curTpl);
         const r = await fetch('/api/superadmin/email-templates/' + encodeURIComponent(etSelectedId) + '/send-campaign', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-          body: JSON.stringify({ audience, scheduledAt: scheduledAt || null })
+          body: JSON.stringify({ audience, scheduledAt: scheduledAt || null, vars })
         });
         const d = await r.json().catch(() => ({}));
+        if (d.offer && Array.isArray(state.offers)) {
+          const oi = state.offers.findIndex(x => x.code === d.offer.code);
+          if (oi >= 0) state.offers[oi] = d.offer; else state.offers.unshift(d.offer);
+          if (typeof renderSaEmailMarketingView === 'function') renderSaEmailMarketingView();
+        }
         if (r.ok && d.ok) {
           if (typeof showToast === 'function') showToast(d.scheduled ? `Scheduled for ${d.job?.recipientCount || 0} outlets!` : `Sent to ${d.sentCount}/${d.totalRecipients} outlets!`, 'success');
         }

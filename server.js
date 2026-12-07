@@ -779,10 +779,21 @@ app.get('/api/state', authMiddleware, (req, res) => {
   const todayIst = getIstDateStr();
   const visibleOffers = (db.offers || []).filter(o => {
     if (!o || o.active === false) return false;
-    if (o.expiresAt && String(o.expiresAt).slice(0, 10) < todayIst) return false;
-    if (o.validUntil && /^\d{4}-\d{2}-\d{2}$/.test(String(o.validUntil)) && String(o.validUntil) < todayIst) return false;
+    if (isOfferExpired(o, todayIst)) return false;
     if (o.maxUses && Number(o.claimsCount || 0) >= Number(o.maxUses)) return false;
     if (Array.isArray(o.redeemedByRestIds) && o.redeemedByRestIds.includes(rest.id)) return false;
+    if (rest.pendingOfferCode && String(o.code || '').toUpperCase() === String(rest.pendingOfferCode || '').toUpperCase()) return true;
+    const oAud = String(o.audience || 'ALL').toUpperCase();
+    const restEmailLow = String(rest.email || '').trim().toLowerCase();
+    if (oAud === 'CUSTOM') {
+      const tEmails = Array.isArray(o.targetEmails) ? o.targetEmails.map(e => String(e).trim().toLowerCase()) : [];
+      const tIds = Array.isArray(o.targetRestIds) ? o.targetRestIds : [];
+      if (tIds.includes(rest.id) || (restEmailLow && tEmails.includes(restEmailLow))) return true;
+      return false;
+    }
+    const rPlan = String(rest.subscription?.planId || rest.plan || 'FREE').toUpperCase();
+    if (oAud === 'FREE' && rPlan !== 'FREE') return false;
+    if (oAud === 'PAID' && rPlan === 'FREE') return false;
     return true;
   });
   res.json({
@@ -802,6 +813,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
     receipts: db.receipts.filter(r => r.restId === rest.id),
     notifications: db.notifications.filter(n => n.restId === rest.id),
     activeOffers: visibleOffers,
+    pendingOfferCode: rest.pendingOfferCode || null,
     leaveRequests: (db.leaveRequests || []).filter(l => l.restId === rest.id),
     supportTickets: (db.supportTickets || []).filter(t => t.restId === rest.id)
   });
@@ -2157,18 +2169,33 @@ function getCashfreeConfig() {
   return { appId, secretKey, env, apiVersion, baseUrl };
 }
 
+function normalizeDateIso(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmy) {
+    const d = Number(dmy[1]), m = Number(dmy[2]), y = Number(dmy[3]);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+      return `${String(y).padStart(4, '0')}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+  const parsed = Date.parse(s);
+  if (Number.isFinite(parsed)) return getIstDateStr(parsed);
+  return '';
+}
+
 function isOfferExpired(offer, todayIst = getIstDateStr()) {
   if (!offer) return true;
   if (offer.active === false) return true;
   if (offer.expiresAt) {
-    const expDay = getIstDateStr(offer.expiresAt);
-    if (expDay < todayIst) return true;
+    const expDay = normalizeDateIso(offer.expiresAt) || getIstDateStr(offer.expiresAt);
+    if (expDay && expDay < todayIst) return true;
   }
   const vu = String(offer.validUntil || '').trim();
   if (vu) {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(vu) && vu < todayIst) return true;
-    const parsed = Date.parse(vu);
-    if (Number.isFinite(parsed) && getIstDateStr(parsed) < todayIst) return true;
+    const vuIso = normalizeDateIso(vu);
+    if (vuIso && vuIso < todayIst) return true;
   }
   return false;
 }
@@ -2319,6 +2346,9 @@ async function activateCashfreeOrderPayment({ orderId, restId, planId, billingCy
           off.redeemedByRestIds.push(rest.id);
           off.claimsCount = Number(off.claimsCount || 0) + 1;
         }
+      }
+      if (rest.pendingOfferCode && String(rest.pendingOfferCode).toUpperCase() === effCode) {
+        rest.pendingOfferCode = null;
       }
     }
 
@@ -4057,12 +4087,105 @@ app.post('/api/superadmin/email-templates/:id/restore', authMiddleware, requireS
   res.json({ ok: true, template: emailTpl.getTemplateById(db, def.id) });
 });
 
+const PROMO_OFFER_TEMPLATE_IDS = new Set([
+  'mkt_promo_offer', 'mkt_festival_offer', 'mkt_coupon_offer',
+  'mkt_special_discount', 'mkt_plan_upgrade_offer', 'mkt_offer_expiring'
+]);
+
+function ensureOfferRecordFromTemplate(db, tpl, vars = {}, meta = {}) {
+  const isOfferTpl = tpl && (PROMO_OFFER_TEMPLATE_IDS.has(tpl.id) || (Array.isArray(tpl.variables) && tpl.variables.includes('offer_code')));
+  if (!isOfferTpl && !vars?.offer_code) return null;
+  const offerCode = String(vars.offer_code || 'FITLITE25').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  if (!offerCode) return null;
+
+  const planId = String(vars.plan_name || 'GROWTH').toUpperCase().trim() || 'GROWTH';
+  const billingCycle = String(vars.billing_cycle || 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly';
+  const discLabel = String(vars.discount_label || '25% OFF').trim();
+  const isFlat = /(?:₹|rs\.?|inr|flat)/i.test(discLabel) && !discLabel.includes('%');
+  const numMatch = discLabel.match(/(\d+(?:\.\d+)?)/);
+  const discountType = isFlat ? 'flat' : 'percent';
+  const discountValue = Math.max(1, Number(numMatch ? numMatch[1] : 25));
+  const rawVu = String(vars.valid_until || '').trim();
+  const validUntil = normalizeDateIso(rawVu) || rawVu;
+  const audience = String(meta.audience || 'ALL').toUpperCase();
+  const extraTargets = Array.isArray(meta.targetEmails) ? meta.targetEmails.map(e => String(e).trim().toLowerCase()).filter(Boolean) : [];
+  const appBase = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  const claimUrl = `${appBase}/?go=plans&claimOffer=${encodeURIComponent(offerCode)}&plan=${encodeURIComponent(planId)}&cycle=${encodeURIComponent(billingCycle)}`;
+
+  db.offers = db.offers || [];
+  const existingIdx = db.offers.findIndex(o => String(o.code || '').toUpperCase() === offerCode);
+  const existing = existingIdx >= 0 ? db.offers[existingIdx] : null;
+  const mergedAudience = existing && existing.audience && existing.audience !== 'CUSTOM' && audience === 'CUSTOM'
+    ? existing.audience
+    : audience;
+  const mergedTargets = Array.from(new Set([...(existing?.targetEmails || []), ...extraTargets]));
+
+  const offerRecord = {
+    code: offerCode,
+    title: String(vars.offer_title || tpl?.name || `Special ${discountLabel(discountType, discountValue)} Offer`).trim(),
+    occasion: String(tpl?.id || 'promo'),
+    planId,
+    billingCycle,
+    discountType,
+    discountValue,
+    validUntil,
+    claimUrl,
+    audience: mergedAudience,
+    targetEmails: mergedTargets,
+    active: true,
+    claimsCount: Number(existing?.claimsCount || 0),
+    redeemedByRestIds: Array.isArray(existing?.redeemedByRestIds) ? existing.redeemedByRestIds : [],
+    createdAt: existing?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  if (existingIdx >= 0) db.offers[existingIdx] = offerRecord;
+  else db.offers.unshift(offerRecord);
+
+  // Notify matching restaurants inside POS notification bell + WebSocket live push
+  if (meta.notifyOutlets !== false) {
+    db.notifications = db.notifications || [];
+    (db.restaurants || []).forEach(matchRest => {
+      const restEmailLow = String(matchRest.email || '').trim().toLowerCase();
+      const rPlan = String(matchRest.subscription?.planId || matchRest.plan || 'FREE').toUpperCase();
+      if (audience === 'CUSTOM') {
+        if (!restEmailLow || !extraTargets.includes(restEmailLow)) return;
+      } else if (audience === 'FREE' && rPlan !== 'FREE') return;
+      else if (audience === 'PAID' && rPlan === 'FREE') return;
+      else if (audience === 'ACTIVE' && (matchRest.status || 'Active') !== 'Active') return;
+
+      const discTxt = discountType === 'flat' ? `₹${discountValue} OFF` : `${discountValue}% OFF`;
+      db.notifications.unshift({
+        id: 'ntf_off_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        restId: matchRest.id,
+        type: 'OFFER',
+        title: offerRecord.title || 'Special Plan Offer!',
+        message: `Use code ${offerRecord.code} for ${discTxt} on ${offerRecord.planId} (${offerRecord.billingCycle}).`,
+        offerCode: offerRecord.code,
+        time: new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }),
+        unread: true
+      });
+      io.to(`rest_${matchRest.id}`).emit('offer_published', offerRecord);
+    });
+  }
+  return offerRecord;
+}
+
+function discountLabel(type, val) {
+  return type === 'flat' ? `₹${val}` : `${val}%`;
+}
+
 app.post('/api/superadmin/email-templates/:id/test', authMiddleware, requireSuperadmin, async (req, res) => {
   const db = readDb();
   const tpl = emailTpl.getTemplateById(db, req.params.id);
   if (!tpl) return res.status(404).json({ error: 'Template not found' });
   const to = String(req.body?.to || req.user?.email || '').trim().toLowerCase();
   if (!to.includes('@')) return res.status(400).json({ error: 'Valid test email address required' });
+  const vars = { ...(req.body?.vars || {}) };
+  const createdOffer = ensureOfferRecordFromTemplate(db, tpl, vars, { audience: 'CUSTOM', targetEmails: [to] });
+  if (createdOffer) {
+    writeDb(db);
+    await flushPersistence();
+  }
   const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
   const unsubscribeUrl = tpl.isMarketing ? `${baseUrl}/api/public/unsubscribe?token=${encodeURIComponent(signUnsubscribeToken(to))}` : '';
   const rendered = emailTpl.renderOfficialEmailHtml(tpl, {
@@ -4070,7 +4193,7 @@ app.post('/api/superadmin/email-templates/:id/test', authMiddleware, requireSupe
     restaurant_name: 'FitLite Demo Kitchen',
     recipient_email: to,
     unsubscribe_url: unsubscribeUrl,
-    ...(req.body?.vars || {})
+    ...vars
   }, { unsubscribeUrl });
   const ch = tpl.isMarketing || tpl.category === 'account' ? 'customer' : 'partner';
   const result = await sendPlatformEmail({
@@ -4080,7 +4203,7 @@ app.post('/api/superadmin/email-templates/:id/test', authMiddleware, requireSupe
     html: rendered.html,
     text: rendered.text
   });
-  res.json({ ok: true, sent: !!result.sent, reason: result.reason || null, to });
+  res.json({ ok: true, sent: !!result.sent, reason: result.reason || null, to, offer: createdOffer || null });
 });
 
 app.post('/api/superadmin/email-templates/:id/send-campaign', authMiddleware, requireSuperadmin, async (req, res) => {
@@ -4101,6 +4224,9 @@ app.post('/api/superadmin/email-templates/:id/send-campaign', authMiddleware, re
     return true;
   }).filter(r => r.email && r.email.includes('@') && !unsubSet.has(String(r.email).trim().toLowerCase()));
 
+  const targetEmails = recipients.map(r => String(r.email).trim().toLowerCase());
+  const syncedOffer = ensureOfferRecordFromTemplate(db, tpl, vars, { audience, targetEmails, notifyOutlets: !(scheduledAt && new Date(scheduledAt).getTime() > Date.now() + 15000) });
+
   if (scheduledAt && new Date(scheduledAt).getTime() > Date.now() + 15000) {
     db.scheduledEmailCampaigns = db.scheduledEmailCampaigns || [];
     const job = {
@@ -4120,7 +4246,7 @@ app.post('/api/superadmin/email-templates/:id/send-campaign', authMiddleware, re
     db.scheduledEmailCampaigns.unshift(job);
     writeDb(db);
     await flushPersistence();
-    return res.status(201).json({ ok: true, scheduled: true, job });
+    return res.status(201).json({ ok: true, scheduled: true, job, offer: syncedOffer || null });
   }
 
   let sentCount = 0;
@@ -4135,7 +4261,9 @@ app.post('/api/superadmin/email-templates/:id/send-campaign', authMiddleware, re
     });
     if (rRes.sent) sentCount++;
   }
-  res.json({ ok: true, sentCount, totalRecipients: recipients.length });
+  writeDb(db);
+  await flushPersistence();
+  res.json({ ok: true, sentCount, totalRecipients: recipients.length, offer: syncedOffer || null });
 });
 
 // Distributed Atomic Scheduled Marketing Campaign Worker (safe across Render + Railway & restarts)
@@ -4179,6 +4307,15 @@ async function processScheduledEmailCampaigns() {
           if (job.audience === 'PAID') return p !== 'FREE';
           return true;
         }).filter(r => r.email && r.email.includes('@') && !unsubSet.has(String(r.email).trim().toLowerCase()));
+
+        const tplObj = emailTpl.getTemplateById(db, job.templateId);
+        if (tplObj) {
+          ensureOfferRecordFromTemplate(db, tplObj, job.vars || {}, {
+            audience: job.audience,
+            targetEmails: recs.map(x => String(x.email).trim().toLowerCase()),
+            notifyOutlets: true
+          });
+        }
 
         const failedList = [];
         for (const r of recs) {
@@ -4245,13 +4382,14 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
   const discountType = b.discountType === 'flat' ? 'flat' : 'percent';
   const discountValue = Math.max(0, Number(b.discountValue || 0));
   const offerCode = String(b.offerCode || ('FIT' + Math.floor(1000 + Math.random() * 9000))).toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-  const validUntil = String(b.validUntil || '').trim();
+  const rawValidUntil = String(b.validUntil || '').trim();
+  const validUntil = normalizeDateIso(rawValidUntil) || rawValidUntil;
   const audience = String(b.audience || 'ALL').toUpperCase();
-  const customEmails = Array.isArray(b.customEmails) ? b.customEmails : String(b.customEmails || '').split(/[,\n]+/).map(s => s.trim()).filter(s => s.includes('@'));
+  const customEmails = Array.isArray(b.customEmails) ? b.customEmails : String(b.customEmails || '').split(/[,\n]+/).map(s => s.trim().toLowerCase()).filter(s => s.includes('@'));
   const bannerDataUrl = typeof b.bannerDataUrl === 'string' && b.bannerDataUrl.startsWith('data:image/') ? b.bannerDataUrl : '';
   const bodyHtml = String(b.bodyHtml || '').trim();
   const appBase = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
-  const claimUrl = `${appBase}/?claimOffer=${encodeURIComponent(offerCode)}&plan=${encodeURIComponent(planId)}&cycle=${encodeURIComponent(billingCycle)}`;
+  const claimUrl = `${appBase}/?go=plans&claimOffer=${encodeURIComponent(offerCode)}&plan=${encodeURIComponent(planId)}&cycle=${encodeURIComponent(billingCycle)}`;
 
   // Resolve target recipient emails
   let recipients = [];
@@ -4270,9 +4408,12 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
       .filter(e => e && e.includes('@'));
     if (customEmails.length) recipients = Array.from(new Set([...recipients, ...customEmails]));
   }
+  const normTargetEmails = recipients.map(e => String(e).trim().toLowerCase()).filter(Boolean);
 
   // Save Offer in db.offers
   db.offers = db.offers || [];
+  const existingIdx = db.offers.findIndex(o => o.code === offerCode);
+  const existingOffer = existingIdx >= 0 ? db.offers[existingIdx] : null;
   const offerRecord = {
     code: offerCode,
     title,
@@ -4283,11 +4424,14 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
     discountValue,
     validUntil,
     claimUrl,
+    audience,
+    targetEmails: normTargetEmails,
     active: true,
-    claimsCount: 0,
-    createdAt: new Date().toISOString()
+    claimsCount: Number(existingOffer?.claimsCount || 0),
+    redeemedByRestIds: Array.isArray(existingOffer?.redeemedByRestIds) ? existingOffer.redeemedByRestIds : [],
+    createdAt: existingOffer?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   };
-  const existingIdx = db.offers.findIndex(o => o.code === offerCode);
   if (existingIdx >= 0) db.offers[existingIdx] = offerRecord;
   else db.offers.unshift(offerRecord);
 
@@ -4404,9 +4548,15 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: new Date().toISOString(), action: `Email Campaign "${title}" (${offerCode}) -> ${recipients.length} recipients (${smtpStatus})`, actor: req.user?.email || 'Superadmin' });
   db.notifications = db.notifications || [];
+  const customEmailSet = new Set(normTargetEmails);
   (db.restaurants || []).forEach(matchRest => {
-    if (audience === 'FREE' && (matchRest.subscription?.planId || matchRest.plan || 'FREE').toUpperCase() !== 'FREE') return;
-    if (audience === 'PAID' && (matchRest.subscription?.planId || matchRest.plan || 'FREE').toUpperCase() === 'FREE') return;
+    const restEmailLow = String(matchRest.email || '').trim().toLowerCase();
+    const rPlan = (matchRest.subscription?.planId || matchRest.plan || 'FREE').toUpperCase();
+    if (audience === 'CUSTOM') {
+      if (!restEmailLow || !customEmailSet.has(restEmailLow)) return;
+    } else if (audience === 'FREE' && rPlan !== 'FREE') return;
+    else if (audience === 'PAID' && rPlan === 'FREE') return;
+    else if (audience === 'ACTIVE' && (matchRest.status || 'Active') !== 'Active') return;
     const nItem = {
       id: 'ntf_off_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
       restId: matchRest.id,
@@ -4421,38 +4571,70 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
     io.to(`rest_${matchRest.id}`).emit('offer_published', offerRecord);
   });
   writeDb(db);
+  await flushPersistence();
   res.status(201).json({ ok: true, campaign, offer: offerRecord });
 });
 
 app.get('/api/public/offer/:code', (req, res) => {
   const code = String(req.params.code || '').toUpperCase().trim();
   const db = readDb();
-  const offer = (db.offers || []).find(o => o.code === code);
-  if (!offer || isOfferExpired(offer)) {
-    return res.status(404).json({ error: 'Offer code not found or expired' });
+  const offer = (db.offers || []).find(o => String(o.code || '').toUpperCase() === code);
+  if (!offer) {
+    return res.status(404).json({ ok: false, reason: 'not_found', error: `Offer code "${code}" was not found.` });
+  }
+  if (offer.active === false) {
+    return res.status(410).json({ ok: false, reason: 'inactive', error: `Offer "${code}" is no longer active.` });
+  }
+  if (isOfferExpired(offer)) {
+    return res.status(410).json({ ok: false, reason: 'expired', error: `Offer "${code}" expired${offer.validUntil ? ' on ' + offer.validUntil : ''}.` });
   }
   if (offer.maxUses && Number(offer.claimsCount || 0) >= Number(offer.maxUses)) {
-    return res.status(410).json({ error: 'Offer redemption limit has been reached' });
+    return res.status(410).json({ ok: false, reason: 'limit_reached', error: `Offer "${code}" redemption limit has been reached.` });
   }
-  const { redeemedByRestIds, ...safeOffer } = offer;
+  const { redeemedByRestIds, targetEmails, targetRestIds, ...safeOffer } = offer;
   res.json({ ok: true, offer: safeOffer });
 });
 
-app.post('/api/offers/claim', authMiddleware, (req, res) => {
+app.post('/api/offers/claim', authMiddleware, async (req, res) => {
   const code = String(req.body?.code || '').toUpperCase().trim();
+  if (!code) return res.status(400).json({ ok: false, error: 'Enter an offer / coupon code.' });
   const db = readDb();
-  const offer = (db.offers || []).find(o => o.code === code);
-  if (!offer || isOfferExpired(offer)) {
-    return res.status(404).json({ error: 'Invalid, inactive, or expired offer code' });
+  const offer = (db.offers || []).find(o => String(o.code || '').toUpperCase() === code);
+  if (!offer) {
+    return res.status(404).json({ ok: false, reason: 'not_found', error: `Offer code "${code}" was not found.` });
+  }
+  if (offer.active === false) {
+    return res.status(410).json({ ok: false, reason: 'inactive', error: `Offer "${code}" is no longer active.` });
+  }
+  if (isOfferExpired(offer)) {
+    return res.status(410).json({ ok: false, reason: 'expired', error: `Offer "${code}" expired${offer.validUntil ? ' on ' + offer.validUntil : ''}.` });
   }
   if (offer.maxUses && Number(offer.claimsCount || 0) >= Number(offer.maxUses)) {
-    return res.status(410).json({ error: 'Offer redemption limit reached' });
+    return res.status(410).json({ ok: false, reason: 'limit_reached', error: `Offer "${code}" redemption limit reached.` });
   }
   if (Array.isArray(offer.redeemedByRestIds) && offer.redeemedByRestIds.includes(req.user.restId)) {
-    return res.status(409).json({ error: 'Offer already redeemed by your restaurant' });
+    return res.status(409).json({ ok: false, reason: 'already_redeemed', error: `Offer "${code}" has already been redeemed by your restaurant.` });
   }
-  const { redeemedByRestIds, ...safeOffer } = offer;
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (rest) {
+    rest.pendingOfferCode = offer.code;
+    rest.pendingOfferClaimedAt = new Date().toISOString();
+    writeDb(db);
+    await flushPersistence();
+  }
+  const { redeemedByRestIds, targetEmails, targetRestIds, ...safeOffer } = offer;
   res.json({ ok: true, offer: safeOffer });
+});
+
+app.delete('/api/offers/claim', authMiddleware, async (req, res) => {
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (rest && rest.pendingOfferCode) {
+    rest.pendingOfferCode = null;
+    writeDb(db);
+    await flushPersistence();
+  }
+  res.json({ ok: true });
 });
 
 
