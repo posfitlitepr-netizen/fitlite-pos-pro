@@ -586,6 +586,9 @@
               <button type="button" class="site-open-login px-5 py-2.5 rounded-lg bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-sm font-semibold flex items-center gap-2 transition">
                 <i data-lucide="log-in" class="w-4 h-4 text-stone-600"></i> Open POS Login
               </button>
+              <a id="btn-site-download-apk" href="/downloads/fitlite-pos.apk" download class="hidden px-4 py-2.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-sm font-semibold items-center gap-2 transition">
+                <i data-lucide="smartphone" class="w-4 h-4 text-amber-400"></i> Download Android App (.apk)
+              </a>
             </div>
             <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-stone-500 font-medium">
               <span class="flex items-center gap-1.5"><i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> Made for Indian Businesses</span>
@@ -1081,6 +1084,7 @@
             <button type="button" data-site-page="contact" class="site-nav-trigger block hover:text-orange-600">Contact Us</button>
             <button type="button" data-site-page="partner-support" class="site-nav-trigger block hover:text-orange-600">Restaurant Partner Support</button>
             <button type="button" data-site-page="faq" class="site-nav-trigger block hover:text-orange-600">Frequently Asked Questions</button>
+            <a id="footer-download-apk-link" href="/downloads/fitlite-pos.apk" download class="hidden font-semibold text-orange-600 hover:underline">Download Android App (.apk)</a>
           </div>
           <div class="space-y-1.5">
             <p class="font-bold text-stone-900">Legal</p>
@@ -5108,6 +5112,10 @@
                   <textarea id="sa-rel-notes" rows="2" placeholder="What changed in this version..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2"></textarea>
                 </div>
                 <div>
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Android APK URL (Self-Hosted Website Update — Optional)</label>
+                  <input id="sa-rel-apk-url" type="text" placeholder="e.g. /downloads/fitlite-pos.apk or https://..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-bill" />
+                </div>
+                <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Rollout Audience</label>
                   <select id="sa-rel-audience" onchange="document.getElementById('sa-rel-outlets-wrap')?.classList.toggle('hidden', this.value!=='BETA_SELECTED')" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold">
                     <option value="BETA_SELECTED">Test: Selected Restaurants Only (Beta)</option>
@@ -5378,7 +5386,10 @@
               <p class="font-bold text-orange-950" id="ver-alert-title">New Version Available!</p>
               <p class="text-orange-800 mt-0.5" id="ver-alert-notes"></p>
             </div>
-            <button id="btn-ver-alert-go" type="button" class="px-3.5 py-2 rounded-lg bg-orange-600 text-white font-bold">Update Now</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <a id="btn-ver-alert-apk" href="#" download target="_blank" rel="noopener" class="hidden px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold inline-flex items-center gap-1.5">Download Android APK</a>
+              <button id="btn-ver-alert-go" type="button" class="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold">Update Now</button>
+            </div>
           </div>
 
           <div id="ver-releases-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -16101,6 +16112,17 @@
         const nEl = document.getElementById('ver-alert-notes');
         if (tEl) tEl.textContent = `New Update Available: ${latest} (${clientReleases[0].title})`;
         if (nEl) nEl.textContent = clientReleases[0].notes || '';
+        const apkAlertBtn = document.getElementById('btn-ver-alert-apk');
+        if (apkAlertBtn) {
+          if (clientReleases[0].apkUrl) {
+            apkAlertBtn.href = clientReleases[0].apkUrl;
+            apkAlertBtn.classList.remove('hidden');
+            apkAlertBtn.classList.add('inline-flex');
+          } else {
+            apkAlertBtn.classList.add('hidden');
+            apkAlertBtn.classList.remove('inline-flex');
+          }
+        }
       }
       const box = document.getElementById('ver-releases-list');
       if (!box) return;
@@ -16110,6 +16132,9 @@
         : clientReleases.filter(rel => !rel.audienceMode || rel.audienceMode === 'PUBLIC_ALL' || (Array.isArray(rel.allowedRestIds) && rel.allowedRestIds.includes(curRestId)));
       box.innerHTML = visibleReleases.map(rel => {
         const isCurrent = rel.version === currentAppVersion;
+        const apkBtn = rel.apkUrl
+          ? `<a href="${escHtml(rel.apkUrl)}" download target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 text-xs font-bold">Download APK</a>`
+          : '';
         return `
           <div class="liquid-glass rounded-xl p-4 space-y-3 border ${isCurrent ? 'border-emerald-400' : 'border-slate-200'}">
             <div class="flex items-center justify-between gap-2">
@@ -16120,14 +16145,17 @@
               ${isCurrent ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">ACTIVE NOW</span>' : ''}
             </div>
             <div>
-              <h4 class="text-xs font-bold text-slate-900">${rel.title}</h4>
-              <p class="text-[11px] text-slate-500 mt-1">${rel.notes || ''}</p>
+              <h4 class="text-xs font-bold text-slate-900">${escHtml(rel.title)}</h4>
+              <p class="text-[11px] text-slate-500 mt-1">${escHtml(rel.notes || '')}</p>
             </div>
-            <div class="flex items-center justify-between pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span class="text-[10px] text-slate-400">Released: ${String(rel.publishedAt || '').slice(0, 10)}</span>
-              ${isCurrent
-                ? '<button type="button" disabled class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold cursor-default">Currently Running</button>'
-                : `<button type="button" data-switch-ver="${rel.version}" class="btn-switch-ver px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Switch to ${rel.version}</button>`}
+              <div class="flex items-center gap-1.5">
+                ${apkBtn}
+                ${isCurrent
+                  ? '<button type="button" disabled class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold cursor-default">Currently Running</button>'
+                  : `<button type="button" data-switch-ver="${escHtml(rel.version)}" class="btn-switch-ver px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Update to ${escHtml(rel.version)}</button>`}
+              </div>
             </div>
           </div>`;
       }).join('');
@@ -16174,8 +16202,13 @@
       if (step) step.textContent = `${targetVer} dashboard ready!`;
 
       await new Promise(r => setTimeout(r, 350));
+      try {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
+        }
+      } catch (e) {}
       if (overlay) overlay.classList.add('hidden');
-      if (typeof showToast === 'function') showToast(`Switched to FitLite.Pro ${targetVer}!`, 'success');
+      if (typeof showToast === 'function') showToast(`Updated to FitLite.Pro ${targetVer}!`, 'success');
     }
 
     document.getElementById('btn-ver-update-latest')?.addEventListener('click', () => {
@@ -16323,6 +16356,7 @@
       const ver = document.getElementById('sa-rel-ver')?.value.trim();
       const title = document.getElementById('sa-rel-title')?.value.trim();
       const notes = document.getElementById('sa-rel-notes')?.value.trim();
+      const apkUrl = document.getElementById('sa-rel-apk-url')?.value.trim() || '';
       const audienceMode = document.getElementById('sa-rel-audience')?.value || 'BETA_SELECTED';
       const checkedIds = Array.from(document.querySelectorAll('.sa-rel-rest-chk:checked')).map(c => c.value);
       const manualIds = (document.getElementById('sa-rel-manual-ids')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -16339,7 +16373,7 @@
           await fetch('/api/superadmin/releases', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ version: norm, title: title || `FitLite.Pro ${norm}`, notes: notes || 'New Antigravity update published.', audienceMode, allowedRestIds })
+            body: JSON.stringify({ version: norm, title: title || `FitLite.Pro ${norm}`, notes: notes || 'New Antigravity update published.', apkUrl, audienceMode, allowedRestIds })
           });
         }
       } catch (e) {}
@@ -16347,6 +16381,7 @@
         version: norm,
         title: title || `FitLite.Pro ${norm}`,
         notes: notes || 'New Antigravity update published.',
+        apkUrl,
         publishedAt: new Date().toISOString(),
         channel: audienceMode === 'BETA_SELECTED' ? 'beta' : 'latest',
         audienceMode,
@@ -16360,6 +16395,28 @@
     });
 
     renderVersionsUI();
+
+    (async function syncPublicAndroidApkButtons() {
+      try {
+        const res = await fetch('/api/public/android-app', { cache: 'no-store' });
+        if (!res.ok) return;
+        const d = await res.json();
+        if (d && d.hasApk && d.apkUrl) {
+          const heroBtn = document.getElementById('btn-site-download-apk');
+          if (heroBtn) {
+            heroBtn.href = d.apkUrl;
+            heroBtn.classList.remove('hidden');
+            heroBtn.classList.add('inline-flex');
+          }
+          const footLink = document.getElementById('footer-download-apk-link');
+          if (footLink) {
+            footLink.href = d.apkUrl;
+            footLink.classList.remove('hidden');
+            footLink.classList.add('block');
+          }
+        }
+      } catch (e) {}
+    })();
 
     // === SUPERADMIN STORAGE & PLUGIN TELEMETRY (LIVE BACKEND CONNECTED) ===
     let sasSnapshot = null;

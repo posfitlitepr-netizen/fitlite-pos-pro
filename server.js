@@ -82,6 +82,14 @@ function recordLoginFail(key) {
 function clearLoginFail(key) {
   loginAttempts.delete(key);
 }
+app.use('/downloads', express.static(path.join(__dirname, 'public', 'downloads'), {
+  setHeaders: (res, filePath) => {
+    if (String(filePath).toLowerCase().endsWith('.apk')) {
+      res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+      res.setHeader('Content-Disposition', 'attachment; filename="FitLite-POS-Android.apk"');
+    }
+  }
+}));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get([
   '/superadmin', '/about', '/privacy-policy', '/refund-policy', '/terms-and-conditions',
@@ -3446,6 +3454,34 @@ app.get('/versions/:ver/*', (req, res) => {
   return res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+function sanitizeApkUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('/downloads/') && !s.includes('..')) return s;
+  if (/^https?:\/\//i.test(s)) return s;
+  return '';
+}
+
+app.get('/api/public/android-app', (req, res) => {
+  const db = readDb();
+  const releases = (db.releases || []).filter(r => !r.deprecated && (r.audienceMode || 'PUBLIC_ALL') === 'PUBLIC_ALL');
+  const latestRel = releases[0] || {};
+  const defaultDiskApk = fs.existsSync(path.join(__dirname, 'public', 'downloads', 'fitlite-pos.apk'))
+    ? '/downloads/fitlite-pos.apk'
+    : '';
+  const apkUrl = sanitizeApkUrl(latestRel.apkUrl) || sanitizeApkUrl((releases.find(r => sanitizeApkUrl(r.apkUrl)) || {}).apkUrl) || defaultDiskApk;
+  res.json({
+    ok: true,
+    appName: 'FitLite.Pro',
+    version: latestRel.version || 'v2.1.0',
+    title: latestRel.title || 'FitLite.Pro — Restaurant POS & Staff App',
+    notes: latestRel.notes || '',
+    publishedAt: latestRel.publishedAt || null,
+    apkUrl,
+    hasApk: Boolean(apkUrl)
+  });
+});
+
 app.get('/api/versions', authMiddleware, (req, res) => {
   const db = readDb();
   const isSa = req.user.role === 'Superadmin';
@@ -3493,8 +3529,8 @@ app.post('/api/restaurant/version/switch', authMiddleware, (req, res) => {
   res.json({ ok: true, activeVersion: rel.version, release: rel });
 });
 
-app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, (req, res) => {
-  const { version, title, notes, deprecated, audienceMode, allowedRestIds } = req.body || {};
+app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, async (req, res) => {
+  const { version, title, notes, deprecated, audienceMode, allowedRestIds, apkUrl } = req.body || {};
   const cleanVer = String(version || '').trim();
   if (!cleanVer || !/^v?\d+\.\d+\.\d+/.test(cleanVer)) {
     return res.status(400).json({ error: 'Valid semantic version required (e.g., v2.1.0).' });
@@ -3505,10 +3541,12 @@ app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, (req, re
   const mode = audienceMode === 'BETA_SELECTED' ? 'BETA_SELECTED' : 'PUBLIC_ALL';
   const allowIds = Array.isArray(allowedRestIds) ? allowedRestIds.map(String) : [];
   const existingIdx = db.releases.findIndex(r => r.version === normVer);
+  const cleanApkUrl = sanitizeApkUrl(apkUrl) || (existingIdx >= 0 ? sanitizeApkUrl(db.releases[existingIdx]?.apkUrl) : '');
   const entry = {
     version: normVer,
     title: String(title || `FitLite.Pro ${normVer}`).trim(),
     notes: String(notes || 'New Antigravity release deployed.').trim(),
+    apkUrl: cleanApkUrl,
     publishedAt: new Date().toISOString(),
     channel: mode === 'BETA_SELECTED' ? 'beta' : 'latest',
     audienceMode: mode,
@@ -3532,13 +3570,15 @@ app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, (req, re
       restId: r.id,
       type: 'VERSION_UPDATE',
       title: `New Update Available: ${normVer}`,
-      message: `${entry.title} — Open Versions & Updates to switch.`,
+      message: `${entry.title} — Open Versions & Updates to update.`,
       time: nowIso,
       read: false
     });
   });
   writeDb(db);
-  io.emit('new_version_available', { version: normVer, title: entry.title, notes: entry.notes });
+  await flushPersistence();
+  io.emit('new_version_available', { version: normVer, title: entry.title, notes: entry.notes, apkUrl: cleanApkUrl });
+  io.emit('release_published', entry);
   res.status(201).json({ ok: true, release: entry, releases: db.releases });
 });
 
@@ -4757,13 +4797,14 @@ app.post('/api/superadmin/restaurants/:id/regenerate-password', authMiddleware, 
 });
 
 
-app.patch('/api/superadmin/releases/:version/promote', authMiddleware, requireSuperadmin, (req, res) => {
+app.patch('/api/superadmin/releases/:version/promote', authMiddleware, requireSuperadmin, async (req, res) => {
   const targetVer = String(req.params.version || '').trim();
   const db = readDb();
   const rel = (db.releases || []).find(r => r.version === targetVer);
   if (!rel) return res.status(404).json({ error: 'Release not found' });
   const mode = req.body?.audienceMode === 'BETA_SELECTED' ? 'BETA_SELECTED' : 'PUBLIC_ALL';
   rel.audienceMode = mode;
+  if (req.body?.apkUrl !== undefined) rel.apkUrl = sanitizeApkUrl(req.body.apkUrl);
   if (Array.isArray(req.body?.allowedRestIds)) rel.allowedRestIds = req.body.allowedRestIds.map(String);
   if (mode === 'PUBLIC_ALL') {
     db.releases.forEach(r => { if (r.channel === 'latest') r.channel = 'previous'; });
@@ -4775,6 +4816,7 @@ app.patch('/api/superadmin/releases/:version/promote', authMiddleware, requireSu
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: new Date().toISOString(), actor: req.user?.email || 'Superadmin', action: `Updated release ${rel.version} rollout to ${mode}` });
   writeDb(db);
+  await flushPersistence();
   io.emit('release_published', rel);
   res.json({ ok: true, release: rel });
 });
