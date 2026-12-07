@@ -208,6 +208,7 @@ function hasSaPortalAccess(user, db, permKey) {
 
 function resolveSaRoutePermKey(urlPath) {
   const p = String(urlPath || '').toLowerCase();
+  if (p.includes('/api/superadmin/smtp-settings')) return '__SUPERADMIN_ONLY__';
   if (p.includes('/api/superadmin/company-team')) return 'sa_company_team';
   if (p.includes('/api/superadmin/restaurants')) return 'sa_restaurants';
   if (p.includes('/api/superadmin/payments') || p.includes('/api/superadmin/cashfree') || p.includes('/api/superadmin/company-payment')) return 'sa_transactions';
@@ -227,6 +228,9 @@ function requireSuperadmin(req, res, next) {
   if (req.user.role === 'PlatformTeam') {
     const db = readDb();
     const permKey = resolveSaRoutePermKey(req.originalUrl || req.path);
+    if (permKey === '__SUPERADMIN_ONLY__') {
+      return res.status(403).json({ error: 'Only main Superadmin can configure platform SMTP / Email credentials.' });
+    }
     if (hasSaPortalAccess(req.user, db, permKey)) return next();
     return res.status(403).json({ error: `Permission denied (${SA_MODULE_LABELS[permKey] || permKey || 'Platform Access'}). Ask Superadmin to enable this permission.` });
   }
@@ -916,6 +920,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
       auditLogs: db.auditLogs,
       supportTickets: mergedTkt,
       companyTeam: ensureCompanyTeamDb(db),
+      smtpSettings: req.user.role === 'Superadmin' ? getSafeSmtpSettings(db) : null,
       userPermissions: teamMemberRec ? (teamMemberRec.permissions || {}) : null,
       companyRole: teamMemberRec ? teamMemberRec.role : null
     });
@@ -4310,7 +4315,124 @@ function formatRfcFrom(displayEnv, fallbackEmail) {
   return `"FitLite.Pro" <${email}>`;
 }
 
+function getSafeSmtpSettings(db) {
+  const s = (db && db.smtpSettings && typeof db.smtpSettings === 'object') ? db.smtpSettings : {};
+  return {
+    provider: s.provider || 'auto',
+    senderName: s.senderName || 'FitLite.Pro',
+    senderEmail: s.senderEmail || '',
+    host: s.host || 'smtp.gmail.com',
+    port: Number(s.port || 465),
+    user: s.user || '',
+    hasApiKey: Boolean(s.apiKey),
+    hasPass: Boolean(s.pass),
+    updatedAt: s.updatedAt || null
+  };
+}
+
+async function sendViaConfiguredProvider(smtpCfg, { to, subject, html, text, attachments = [] }) {
+  if (!smtpCfg || !smtpCfg.provider || smtpCfg.provider === 'auto') return null;
+  const senderName = String(smtpCfg.senderName || 'FitLite.Pro').trim();
+  const senderEmail = String(smtpCfg.senderEmail || smtpCfg.user || '').trim();
+  const finalHtml = html || buildFitLiteEmailHtml({ badge: 'NOTIFICATION', title: subject, bodyHtml: escapeHtmlEmail(text || '') });
+
+  if (smtpCfg.provider === 'brevo') {
+    if (!smtpCfg.apiKey || !senderEmail.includes('@')) {
+      return { sent: false, reason: 'Brevo API Key and verified Sender Email are required.' };
+    }
+    try {
+      const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'api-key': String(smtpCfg.apiKey).trim() },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email: to }],
+          subject,
+          htmlContent: finalHtml,
+          ...(text ? { textContent: text } : {})
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.messageId) return { sent: true, messageId: d.messageId, via: 'brevo' };
+      return { sent: false, reason: d.message || `Brevo HTTP ${r.status}` };
+    } catch (e) {
+      return { sent: false, reason: `Brevo error: ${e.message}` };
+    }
+  }
+
+  if (smtpCfg.provider === 'resend') {
+    if (!smtpCfg.apiKey || !senderEmail.includes('@')) {
+      return { sent: false, reason: 'Resend API Key and verified Sender Email are required.' };
+    }
+    try {
+      const r = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + String(smtpCfg.apiKey).trim() },
+        body: JSON.stringify({
+          from: `${senderName} <${senderEmail}>`,
+          to: [to],
+          subject,
+          html: finalHtml,
+          ...(text ? { text } : {})
+        }),
+        signal: AbortSignal.timeout(15000)
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.id) return { sent: true, messageId: d.id, via: 'resend' };
+      return { sent: false, reason: d.message || `Resend HTTP ${r.status}` };
+    } catch (e) {
+      return { sent: false, reason: `Resend error: ${e.message}` };
+    }
+  }
+
+  if (smtpCfg.provider === 'custom_smtp') {
+    if (!_nodemailer || !smtpCfg.host || !smtpCfg.user || !smtpCfg.pass) {
+      return { sent: false, reason: 'Custom SMTP Host, Username, and Password/App Password are required.' };
+    }
+    const port = Number(smtpCfg.port || 465);
+    const fromAddr = `"${senderName.replace(/"/g, '')}" <${senderEmail || smtpCfg.user}>`;
+    const mailPayload = {
+      from: fromAddr,
+      replyTo: senderEmail || smtpCfg.user,
+      to,
+      subject,
+      html: finalHtml,
+      text,
+      ...(attachments.length ? { attachments } : {})
+    };
+    try {
+      const t = _nodemailer.createTransport({
+        host: String(smtpCfg.host).trim(),
+        port,
+        secure: port === 465,
+        auth: { user: String(smtpCfg.user).trim(), pass: String(smtpCfg.pass) },
+        connectionTimeout: 9000,
+        greetingTimeout: 9000,
+        socketTimeout: 12000
+      });
+      const info = await t.sendMail(mailPayload);
+      return { sent: true, messageId: info.messageId, via: 'custom_smtp' };
+    } catch (e) {
+      return { sent: false, reason: `Custom SMTP error: ${e.message}` };
+    }
+  }
+  return null;
+}
+
 async function sendPlatformEmail({ to, subject, html, text, channel = 'partner', attachments = [], _isFallback = false }) {
+  if (!_isFallback) {
+    try {
+      const dbSnap = readDb();
+      const customRes = await sendViaConfiguredProvider(dbSnap?.smtpSettings, { to, subject, html, text, attachments });
+      if (customRes && customRes.sent) return customRes;
+      if (customRes && !customRes.sent && dbSnap?.smtpSettings?.provider !== 'auto') {
+        // If custom provider failed AND env relay isn't configured, return clear provider error immediately
+        if (!isSmtpRelayConfigured() && !process.env.SMTP_PASS) return customRes;
+      }
+    } catch (e) {}
+  }
+
   const mt = getMailTransporter(channel);
   const altChannel = channel === 'customer' ? 'partner' : 'customer';
   if (!mt) {
@@ -6302,7 +6424,11 @@ app.post('/api/superadmin/company-team', authMiddleware, requireSuperadmin, asyn
   }
 
   const permissions = normalizeCompanyPermissions(role, b.permissions);
-  const tempPassword = 'Fit@' + crypto.randomInt(100000, 999999);
+  const customPass = String(b.tempPassword || '').trim();
+  if (customPass && (customPass.length < 6 || customPass.length > 64)) {
+    return res.status(400).json({ error: 'Temporary password must be 6 to 64 characters.' });
+  }
+  const tempPassword = customPass || ('Fit@' + crypto.randomInt(100000, 999999));
   const nowIso = new Date().toISOString();
   const staffId = 'tm_u_' + Date.now() + '_' + crypto.randomInt(100, 999);
   const memberId = 'ct_' + Date.now() + '_' + crypto.randomInt(100, 999);
@@ -6336,13 +6462,16 @@ app.post('/api/superadmin/company-team', authMiddleware, requireSuperadmin, asyn
     payoutStatus: 'Pending',
     permissions,
     mustChangePassword: true,
+    inviteEmailSent: false,
+    inviteEmailError: null,
+    inviteEmailVia: null,
     tempPasswordIssuedAt: nowIso,
     lastActive: 'Invited (Pending Login)',
     createdAt: nowIso,
     updatedAt: nowIso
   };
   sct.members.unshift(member);
-  sct.activities.unshift({ actor: req.user?.email || 'Superadmin', action: `added ${name} (${role}) & sent temp password email`, time: 'Just now' });
+  sct.activities.unshift({ actor: req.user?.email || 'Superadmin', action: `added ${name} (${role}) & initiated invite email`, time: 'Just now' });
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: nowIso, actor: req.user?.email || 'Superadmin', action: `Added Company Team member ${name} (${email}, ${role})` });
   writeDb(db);
@@ -6351,14 +6480,26 @@ app.post('/api/superadmin/company-team', authMiddleware, requireSuperadmin, asyn
   const mailRes = await sendCompanyTeamCredentialEmail(db, member, tempPassword, { isResend: false, actorEmail: req.user?.email || 'Superadmin' })
     .catch(err => ({ sent: false, reason: err?.message || 'EMAIL_FAILED' }));
 
-  io.to('superadmin').emit('company_team_updated', { action: 'added', memberId: member.id, companyTeam: sct });
+  const dbAfter = readDb();
+  const savedM = ensureCompanyTeamDb(dbAfter).members.find(x => x.id === member.id);
+  if (savedM) {
+    savedM.inviteEmailSent = Boolean(mailRes?.sent);
+    savedM.inviteEmailError = mailRes?.sent ? null : (mailRes?.reason || 'SMTP_FAILED');
+    savedM.inviteEmailVia = mailRes?.via || mailRes?.channel || null;
+    writeDb(dbAfter);
+    await flushPersistence();
+  }
+  const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  io.to('superadmin').emit('company_team_updated', { action: 'added', memberId: member.id, companyTeam: ensureCompanyTeamDb(dbAfter) });
   res.status(201).json({
     ok: true,
-    member,
+    member: savedM || member,
     tempPassword,
+    loginUrl: `${baseUrl}/superadmin`,
     emailSent: Boolean(mailRes?.sent),
+    emailVia: mailRes?.via || mailRes?.channel || null,
     emailReason: mailRes?.reason || null,
-    companyTeam: sct
+    companyTeam: ensureCompanyTeamDb(dbAfter)
   });
 });
 
@@ -6464,15 +6605,111 @@ app.post('/api/superadmin/company-team/:id/resend-invite', authMiddleware, requi
   const mailRes = await sendCompanyTeamCredentialEmail(db, member, tempPassword, { isResend: true, actorEmail: req.user?.email || 'Superadmin' })
     .catch(err => ({ sent: false, reason: err?.message || 'EMAIL_FAILED' }));
 
-  io.to('superadmin').emit('company_team_updated', { action: 'resent', memberId: member.id, companyTeam: sct });
+  const dbAfter = readDb();
+  const savedM = ensureCompanyTeamDb(dbAfter).members.find(x => x.id === member.id);
+  if (savedM) {
+    savedM.inviteEmailSent = Boolean(mailRes?.sent);
+    savedM.inviteEmailError = mailRes?.sent ? null : (mailRes?.reason || 'SMTP_FAILED');
+    savedM.inviteEmailVia = mailRes?.via || mailRes?.channel || null;
+    writeDb(dbAfter);
+    await flushPersistence();
+  }
+  const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  io.to('superadmin').emit('company_team_updated', { action: 'resent', memberId: member.id, companyTeam: ensureCompanyTeamDb(dbAfter) });
   res.json({
     ok: true,
-    member,
+    member: savedM || member,
     tempPassword,
+    loginUrl: `${baseUrl}/superadmin`,
     emailSent: Boolean(mailRes?.sent),
+    emailVia: mailRes?.via || mailRes?.channel || null,
     emailReason: mailRes?.reason || null,
-    companyTeam: sct
+    companyTeam: ensureCompanyTeamDb(dbAfter)
   });
+});
+
+app.post('/api/superadmin/company-team/retry-pending-invites', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  const sct = ensureCompanyTeamDb(db);
+  const pending = sct.members.filter(m => m.mustChangePassword && !m.inviteEmailSent && m.status !== 'Inactive');
+  if (!pending.length) {
+    return res.json({ ok: true, total: 0, sentCount: 0, companyTeam: sct });
+  }
+  let sentCount = 0;
+  let lastError = null;
+  for (const m of pending) {
+    const tempPwd = 'Fit@' + crypto.randomInt(100000, 999999);
+    const staffUser = (db.staff || []).find(u => u.id === m.staffId || u.teamMemberId === m.id);
+    if (staffUser) {
+      staffUser.mpinHash = bcrypt.hashSync(tempPwd, 10);
+      staffUser.mustChangePassword = true;
+    }
+    m.tempPasswordIssuedAt = new Date().toISOString();
+    const r = await sendCompanyTeamCredentialEmail(db, m, tempPwd, { isResend: true, actorEmail: req.user?.email || 'Superadmin' })
+      .catch(err => ({ sent: false, reason: err?.message || 'EMAIL_FAILED' }));
+    if (r?.sent) {
+      m.inviteEmailSent = true;
+      m.inviteEmailError = null;
+      m.inviteEmailVia = r.via || r.channel || null;
+      sentCount++;
+    } else {
+      m.inviteEmailSent = false;
+      m.inviteEmailError = r?.reason || 'SMTP_FAILED';
+      lastError = m.inviteEmailError;
+    }
+  }
+  if (sentCount > 0) {
+    sct.activities.unshift({ actor: req.user?.email || 'Superadmin', action: `auto-sent ${sentCount} pending team invite email(s)`, time: 'Just now' });
+  }
+  writeDb(db);
+  await flushPersistence();
+  io.to('superadmin').emit('company_team_updated', { action: 'retry_pending', companyTeam: sct });
+  res.json({ ok: true, total: pending.length, sentCount, lastError, companyTeam: sct });
+});
+
+app.get('/api/superadmin/smtp-settings', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  res.json({ ok: true, smtpSettings: getSafeSmtpSettings(db) });
+});
+
+app.put('/api/superadmin/smtp-settings', authMiddleware, requireSuperadmin, async (req, res) => {
+  const b = req.body || {};
+  const provider = ['auto', 'brevo', 'resend', 'custom_smtp'].includes(b.provider) ? b.provider : 'auto';
+  const db = readDb();
+  const prev = db.smtpSettings && typeof db.smtpSettings === 'object' ? db.smtpSettings : {};
+  db.smtpSettings = {
+    provider,
+    senderName: String(b.senderName || prev.senderName || 'FitLite.Pro').trim().slice(0, 60) || 'FitLite.Pro',
+    senderEmail: String(b.senderEmail !== undefined ? b.senderEmail : (prev.senderEmail || '')).trim().toLowerCase(),
+    host: String(b.host !== undefined ? b.host : (prev.host || 'smtp.gmail.com')).trim(),
+    port: Number(b.port || prev.port || 465),
+    user: String(b.user !== undefined ? b.user : (prev.user || '')).trim(),
+    apiKey: b.apiKey ? String(b.apiKey).trim() : (prev.apiKey || ''),
+    pass: b.pass ? String(b.pass) : (prev.pass || ''),
+    updatedAt: new Date().toISOString()
+  };
+  writeDb(db);
+  await flushPersistence();
+  res.json({ ok: true, smtpSettings: getSafeSmtpSettings(db) });
+});
+
+app.post('/api/superadmin/smtp-settings/test', authMiddleware, requireSuperadmin, async (req, res) => {
+  const to = String(req.body?.to || req.user?.email || '').trim().toLowerCase();
+  if (!to.includes('@')) return res.status(400).json({ error: 'Valid recipient email required.' });
+  const db = readDb();
+  const result = await sendPlatformEmail({
+    to,
+    channel: 'customer',
+    subject: 'FitLite.Pro Email Delivery Test Successful',
+    html: buildFitLiteEmailHtml({
+      badge: 'SMTP TEST',
+      title: 'Email Automation Ready!',
+      subtitle: 'Your FitLite.Pro Control Center email sender is live and ready to deliver team login credentials, restaurant invites, and OTP emails.',
+      details: [['Recipient', to], ['Tested At IST', new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })]]
+    }),
+    text: `FitLite.Pro email test succeeded for ${to}.`
+  });
+  res.json({ ok: true, sent: Boolean(result?.sent), via: result?.via || result?.channel || null, reason: result?.reason || null, smtpSettings: getSafeSmtpSettings(db) });
 });
 
 app.delete('/api/superadmin/company-team/:id', authMiddleware, requireSuperadmin, async (req, res) => {

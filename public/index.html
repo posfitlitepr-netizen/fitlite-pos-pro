@@ -2894,40 +2894,54 @@
               </div>
               <div>
                 <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Company Team Management</h2>
-                <p class="text-xs text-slate-500">Manage your company's internal team, departments, roles, tasks and performance.</p>
+                <p class="text-xs text-slate-500">Create team accounts, assign module permissions &amp; auto-email login credentials.</p>
               </div>
             </div>
-            <button id="btn-sct-open-add" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition">
-              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Team Member
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btn-sct-retry-pending" type="button" class="hidden px-3 py-2 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i> Retry Pending Emails (<span id="sct-pending-mail-count">0</span>)
+              </button>
+              <button id="btn-sct-open-smtp" type="button" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="mail-check" class="w-3.5 h-3.5 text-emerald-600"></i> Email / SMTP Setup
+              </button>
+              <button id="btn-sct-open-add" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Team Member
+              </button>
+            </div>
           </div>
 
-          <!-- Inline Add Team Member + Auto Temp Password Email Drawer -->
+          <!-- Inline Add Team Member + Automated Onboarding Funnel Drawer -->
           <div id="sct-member-form-box" class="hidden liquid-glass rounded-xl p-4 border border-slate-200 space-y-3">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2">
               <div>
                 <h3 id="sct-form-title" class="text-sm font-bold text-slate-900">Add Internal Team Member</h3>
-                <p class="text-[11px] text-slate-500">Generates a temporary login password automatically and emails portal access instructions.</p>
+                <p class="text-[11px] text-slate-500">Works with any email (Gmail, Outlook, company domain). Automatically sets permissions &amp; emails login details.</p>
               </div>
               <button id="btn-sct-close-form" type="button" class="text-xs text-slate-500 hover:text-slate-900 font-semibold">Close &times;</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <div class="font-semibold text-slate-700"><span class="text-slate-900 font-bold">1.</span> Save Member Account</div>
+              <div class="font-semibold text-slate-700"><span class="text-slate-900 font-bold">2.</span> Set Temp Password</div>
+              <div class="font-semibold text-slate-700"><span class="text-slate-900 font-bold">3.</span> Apply Permissions</div>
+              <div class="font-semibold text-emerald-700"><span class="font-bold">4.</span> Email Link &amp; Credentials</div>
             </div>
             <input type="hidden" id="sct-edit-id" value="" />
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Full Name *</label>
-                <input id="sct-in-name" type="text" placeholder="e.g., Rohan Khan" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
+                <input id="sct-in-name" type="text" placeholder="e.g., Imam Shaikh" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Company Email *</label>
-                <input id="sct-in-email" type="email" placeholder="name@fitlite.pro" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Login Email ID (Any Email) *</label>
+                <input id="sct-in-email" type="email" placeholder="teammate@gmail.com" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile (Optional)</label>
-                <input id="sct-in-mobile" type="tel" maxlength="10" placeholder="10-digit mobile" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Mobile / WhatsApp (Optional)</label>
+                <input id="sct-in-mobile" type="tel" maxlength="10" placeholder="10-digit number" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Monthly Salary (₹)</label>
-                <input id="sct-in-salary" type="number" min="0" value="45000" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Temp Password (Optional)</label>
+                <input id="sct-in-temp-pass" type="text" maxlength="32" placeholder="Auto (e.g. Fit@123456)" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono-bill" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Role</label>
@@ -2948,6 +2962,10 @@
                   <option value="Support" selected>Support</option>
                   <option value="Technology">Technology</option>
                 </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Monthly Salary (₹)</label>
+                <input id="sct-in-salary" type="number" min="0" value="45000" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Status</label>
@@ -2972,14 +2990,17 @@
 
           <!-- Latest Temporary Credentials + Email Funnel Result Banner -->
           <div id="sct-cred-banner" class="hidden rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-xs space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p id="sct-cred-title" class="font-bold text-emerald-950">Team Member Added &amp; Invite Email Sent</p>
-                <p id="sct-cred-sub" class="text-[11px] text-emerald-800 mt-0.5"></p>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <p id="sct-cred-title" class="font-bold text-emerald-950">Team Member Added &amp; Welcome Email Sent</p>
+                <p id="sct-cred-sub" class="text-[11px] text-emerald-800"></p>
+                <p id="sct-cred-tech" class="hidden text-[10px] text-slate-600 font-mono-bill break-all bg-white/70 border border-amber-200 rounded px-2 py-1"></p>
               </div>
-              <div class="flex items-center gap-2">
-                <span id="sct-cred-pass-pill" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 font-mono-bill font-bold text-slate-900"></span>
-                <button id="btn-sct-copy-cred" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800">Copy Login</button>
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <span id="sct-cred-pass-pill" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 font-mono-bill font-bold text-slate-900"></span>
+                <button id="btn-sct-copy-cred" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800">Copy Invite</button>
+                <a id="btn-sct-wa-cred" href="#" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700">WhatsApp</a>
+                <button id="btn-sct-banner-fix-smtp" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-bold hover:bg-amber-400">Fix Email / SMTP</button>
                 <button id="btn-sct-dismiss-cred" type="button" class="px-2 py-1 text-slate-500 hover:text-slate-900 font-bold">&times;</button>
               </div>
             </div>
@@ -3287,6 +3308,77 @@
               <div class="flex items-center gap-2">
                 <button id="btn-sct-prof-cancel" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Close</button>
                 <button id="btn-sct-prof-save" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Save Profile &amp; Permissions</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUPERADMIN EMAIL AUTOMATION / SMTP PROVIDER CONFIGURATION MODAL -->
+        <div id="sa-smtp-config-modal" class="hidden fixed inset-0 z-[116] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+          <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl my-auto text-xs">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Email Automation &amp; Sender Setup</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Configure a working sender so automatic Team Invite, Temp Password &amp; Offer emails deliver instantly.</p>
+              </div>
+              <button id="btn-sa-smtp-close" type="button" class="w-8 h-8 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center shrink-0">&times;</button>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-900 space-y-1">
+              <p class="font-bold">Why did Hostinger reject <span class="font-mono-bill">customer@</span> / <span class="font-mono-bill">patner@getfood.store</span>?</p>
+              <p>Hostinger mail server returned <span class="font-mono-bill font-semibold">553 Sender address rejected</span>. You can either enable outbound SMTP in Hostinger hPanel OR plug in a free <strong>Brevo API Key</strong> (300 emails/day, works immediately over HTTPS) or <strong>Gmail App Password</strong> below.</p>
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Email Sending Provider</label>
+                <select id="sa-smtp-provider" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold">
+                  <option value="auto">Default Server Relay (Hostinger Env)</option>
+                  <option value="brevo">Brevo API (Recommended • Free 300/day HTTPS)</option>
+                  <option value="resend">Resend API (HTTPS)</option>
+                  <option value="custom_smtp">Custom SMTP (Gmail App Password / Hostinger / Zoho)</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Sender Display Name</label>
+                  <input id="sa-smtp-sender-name" type="text" value="FitLite.Pro" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">Verified Sender Email *</label>
+                  <input id="sa-smtp-sender-email" type="email" placeholder="you@gmail.com or admin@getfood.store" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2" />
+                </div>
+              </div>
+              <div id="sa-smtp-api-wrap" class="hidden">
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">API Key <span id="sa-smtp-key-status" class="text-emerald-700 font-normal"></span></label>
+                <input id="sa-smtp-apikey" type="password" placeholder="Paste API key (leave blank to keep existing)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-bill" />
+              </div>
+              <div id="sa-smtp-custom-wrap" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">SMTP Host</label>
+                  <input id="sa-smtp-host" type="text" value="smtp.gmail.com" placeholder="smtp.gmail.com" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">SMTP Port</label>
+                  <select id="sa-smtp-port" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold">
+                    <option value="465">465 (SSL)</option>
+                    <option value="587">587 (TLS)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">SMTP Username (Full Email)</label>
+                  <input id="sa-smtp-user" type="email" placeholder="yourgmail@gmail.com" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-700 mb-1">App Password <span id="sa-smtp-pass-status" class="text-emerald-700 font-normal"></span></label>
+                  <input id="sa-smtp-pass" type="password" placeholder="16-char App Password" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-bill" />
+                </div>
+              </div>
+              <p id="sa-smtp-test-msg" class="hidden text-[11px] font-semibold rounded-lg px-3 py-2"></p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+              <button id="btn-sa-smtp-test" type="button" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-slate-800">Send Test Email</button>
+              <div class="flex items-center gap-2">
+                <button id="btn-sa-smtp-save" type="button" class="px-3.5 py-2 rounded-lg border border-slate-900 text-slate-900 hover:bg-slate-100 font-bold">Save Only</button>
+                <button id="btn-sa-smtp-save-retry" type="button" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Save &amp; Email Pending Team</button>
               </div>
             </div>
           </div>
@@ -12647,6 +12739,9 @@
           if (data.companyTeam && typeof data.companyTeam === 'object') {
             state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, data.companyTeam);
           }
+          if (data.smtpSettings && typeof data.smtpSettings === 'object') {
+            state.smtpSettings = data.smtpSettings;
+          }
           state.restaurants = data.restaurants.map(rest => ({
             ...rest,
             plan: rest.subscription?.planId || rest.plan || 'FREE',
@@ -15624,18 +15719,35 @@
       if (!b || !member) return;
       const tEl = document.getElementById('sct-cred-title');
       const sEl = document.getElementById('sct-cred-sub');
+      const techEl = document.getElementById('sct-cred-tech');
       const pEl = document.getElementById('sct-cred-pass-pill');
+      const waBtn = document.getElementById('btn-sct-wa-cred');
+      const fixBtn = document.getElementById('btn-sct-banner-fix-smtp');
+      const loginUrl = `${window.location.origin}/superadmin`;
+      const activePermNames = Object.entries(member.permissions || {}).filter(([, v]) => Boolean(v)).map(([k]) => (SA_MODULE_DEFS.find(x => x.key === k)?.label || k));
+      _lastSctCredText = `Welcome to FitLite.Pro Team (${member.role})!\nLogin Link: ${loginUrl}\nEmail: ${member.email}\nTemporary Password: ${tempPassword}\nPermissions: ${activePermNames.join(', ') || 'Platform Overview'}\n\n(First login par aap naya permanent password set kar payenge.)`;
+      if (waBtn) {
+        const cleanMob = String(member.mobile || '').replace(/\D/g, '');
+        const waBase = cleanMob.length === 10 ? `https://wa.me/91${cleanMob}?text=` : `https://wa.me/?text=`;
+        waBtn.href = waBase + encodeURIComponent(_lastSctCredText);
+      }
       if (emailSent) {
         b.className = 'rounded-xl border border-emerald-300 bg-emerald-50 p-3.5 text-xs space-y-2';
         if (tEl) tEl.textContent = `${isResend ? 'New Temporary Password Emailed' : 'Team Member Added & Welcome Email Sent'} (${member.name})`;
-        if (sEl) sEl.textContent = `Sent to ${member.email} with login link & assigned permissions. First login requires password change.`;
+        if (sEl) sEl.textContent = `Sent automatically to ${member.email} with Portal Link (${loginUrl}) & assigned permissions.`;
+        if (techEl) techEl.classList.add('hidden');
+        if (fixBtn) fixBtn.classList.add('hidden');
       } else {
         b.className = 'rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs space-y-2';
-        if (tEl) tEl.textContent = `${member.name} Saved — Copy Temporary Password Below`;
-        if (sEl) sEl.textContent = `Email not delivered (${emailReason || 'SMTP not configured on server'}). Share these credentials manually with ${member.email}.`;
+        if (tEl) tEl.textContent = `${member.name} Account Created — Auto Email Blocked by Mail Server`;
+        if (sEl) sEl.textContent = `Account is active (${member.email}), but outgoing mail server rejected delivery. Copy or WhatsApp the invite below, or click "Fix Email / SMTP" to connect Brevo / Gmail.`;
+        if (techEl) {
+          techEl.textContent = emailReason || 'SMTP not configured';
+          techEl.classList.remove('hidden');
+        }
+        if (fixBtn && state.user?.role === 'Superadmin') fixBtn.classList.remove('hidden');
       }
       if (pEl) pEl.textContent = tempPassword ? `Temp Password: ${tempPassword}` : 'Password Active';
-      _lastSctCredText = `FitLite.Pro Team Portal Login\nURL: ${window.location.origin}/superadmin\nEmail: ${member.email}\nTemporary Password: ${tempPassword}\nRole: ${member.role}`;
       b.classList.remove('hidden');
     }
 
@@ -15653,6 +15765,8 @@
       document.getElementById('sct-in-email').value = '';
       const mobEl = document.getElementById('sct-in-mobile');
       if (mobEl) mobEl.value = '';
+      const tpEl = document.getElementById('sct-in-temp-pass');
+      if (tpEl) tpEl.value = '';
       const salEl = document.getElementById('sct-in-salary');
       if (salEl) salEl.value = '45000';
       document.getElementById('sct-in-role').value = 'Support';
@@ -15802,6 +15916,13 @@
       document.getElementById('sct-kpi-active').textContent = activeCount;
       document.getElementById('sct-kpi-leave').textContent = leaveCount;
       document.getElementById('sct-kpi-inactive').textContent = inactiveCount;
+      const pendingMailMembers = members.filter(m => m.mustChangePassword && m.inviteEmailSent === false && m.status !== 'Inactive');
+      const retryBtn = document.getElementById('btn-sct-retry-pending');
+      const retryCnt = document.getElementById('sct-pending-mail-count');
+      if (retryCnt) retryCnt.textContent = String(pendingMailMembers.length);
+      if (retryBtn) retryBtn.classList.toggle('hidden', pendingMailMembers.length === 0);
+      const openSmtpBtn = document.getElementById('btn-sct-open-smtp');
+      if (openSmtpBtn) openSmtpBtn.classList.toggle('hidden', state.user?.role !== 'Superadmin');
 
       const q = (document.getElementById('sct-search')?.value || '').toLowerCase().trim();
       const fd = document.getElementById('sct-filter-dept')?.value || 'ALL';
@@ -15827,9 +15948,11 @@
       if (tbody) {
         tbody.innerHTML = filtered.length ? filtered.map((m, idx) => {
           const pCount = Object.values(m.permissions || {}).filter(Boolean).length;
-          const pwdTag = m.mustChangePassword
-            ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold">Temp Pending</span>'
-            : '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold">Active Login</span>';
+          const pwdTag = !m.mustChangePassword
+            ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold">Active Login</span>'
+            : (m.inviteEmailSent
+              ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-800 text-[10px] font-semibold">Invite Emailed</span>'
+              : '<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-semibold">Email Pending</span>');
           return `
           <tr class="hover:bg-slate-50/90 cursor-pointer transition" onclick="if(!event.target.closest('button')) openSctMemberProfileModal('${m.id}')">
             <td class="py-2.5 px-3 text-slate-500 font-mono-bill">${idx + 1}</td>
@@ -16029,13 +16152,18 @@
       const name = document.getElementById('sct-in-name').value.trim();
       const email = document.getElementById('sct-in-email').value.trim().toLowerCase();
       const mobile = (document.getElementById('sct-in-mobile')?.value || '').replace(/\D/g, '').slice(-10);
+      const customTempPassword = (document.getElementById('sct-in-temp-pass')?.value || '').trim();
       const salary = Number(document.getElementById('sct-in-salary')?.value || 45000);
       const role = document.getElementById('sct-in-role').value;
       const dept = document.getElementById('sct-in-dept').value;
       const status = document.getElementById('sct-in-status').value;
       const permissions = readSctPermGrid('sct-in-perm-cb');
       if (!name || !email.includes('@')) {
-        if (typeof showToast === 'function') showToast('Enter valid Full Name and Company Email.', 'error');
+        if (typeof showToast === 'function') showToast('Enter valid Full Name and Email ID.', 'error');
+        return;
+      }
+      if (customTempPassword && customTempPassword.length < 6) {
+        if (typeof showToast === 'function') showToast('Custom temporary password must be at least 6 characters.', 'error');
         return;
       }
       const btn = document.getElementById('btn-sct-save-member');
@@ -16046,7 +16174,7 @@
           const res = await fetch('/api/superadmin/company-team', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ name, email, mobile, role, department: dept, status, salary, permissions })
+            body: JSON.stringify({ name, email, mobile, role, department: dept, status, salary, permissions, tempPassword: customTempPassword || undefined })
           });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) {
@@ -16153,18 +16281,141 @@
         showSctCredentialBanner(d.member, d.tempPassword, d.emailSent, d.emailReason, true);
         const box = document.getElementById('sct-prof-cred-alert');
         if (box) {
-          document.getElementById('sct-prof-cred-msg').textContent = d.emailSent ? 'Temporary password email sent cleanly!' : `Email not delivered (${d.emailReason || 'SMTP off'}) — copy temp password:`;
-          document.getElementById('sct-prof-cred-sub').textContent = `Login at /superadmin with ${d.member?.email}`;
+          document.getElementById('sct-prof-cred-msg').textContent = d.emailSent ? 'Temporary password email sent cleanly!' : 'Email blocked by SMTP — Share Temp Password or Fix Email Setup:';
+          document.getElementById('sct-prof-cred-sub').textContent = `Login: ${window.location.origin}/superadmin • Email: ${d.member?.email}`;
           document.getElementById('sct-prof-cred-code').textContent = d.tempPassword || '';
           box.classList.remove('hidden');
         }
-        showToast(d.emailSent ? 'New temporary password emailed!' : `New temp password: ${d.tempPassword}`, 'success');
+        showToast(d.emailSent ? 'New temporary password emailed!' : `Temp password ready (${d.tempPassword}) — see Email/SMTP setup`, d.emailSent ? 'success' : 'info');
       } catch (err) {
         showToast('Network error sending temp password email.', 'error');
       } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i data-lucide="key-round" class="w-3.5 h-3.5"></i> Send New Temp Password Email'; }
         if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
       }
+    });
+
+    // Retry Pending Team Invites + Superadmin SMTP / Email Provider Setup Modal
+    async function triggerRetryPendingTeamInvites() {
+      const tok = localStorage.getItem('fitlite_token');
+      if (!tok || window.__FITLITE_PREVIEW__) return;
+      const btn = document.getElementById('btn-sct-retry-pending');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/superadmin/company-team/retry-pending-invites', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + tok }
+        });
+        const d = await res.json().catch(() => ({}));
+        if (d.companyTeam) state.saCompanyTeam = Object.assign({}, state.saCompanyTeam || {}, d.companyTeam);
+        renderSaCompanyTeamView();
+        if (res.ok && d.sentCount > 0) {
+          showToast(`Sent temporary password emails to ${d.sentCount}/${d.total} pending member(s)!`, 'success');
+        } else if (d.total === 0) {
+          showToast('All active team invites are already delivered.', 'info');
+        } else {
+          showToast(`Email still blocked: ${d.lastError || 'Check Email/SMTP setup'}`, 'error');
+        }
+      } catch (e) {
+        showToast('Network error retrying team invites.', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+    document.getElementById('btn-sct-retry-pending')?.addEventListener('click', triggerRetryPendingTeamInvites);
+
+    function toggleSaSmtpProviderFields() {
+      const p = document.getElementById('sa-smtp-provider')?.value || 'auto';
+      document.getElementById('sa-smtp-api-wrap')?.classList.toggle('hidden', p !== 'brevo' && p !== 'resend');
+      document.getElementById('sa-smtp-custom-wrap')?.classList.toggle('hidden', p !== 'custom_smtp');
+    }
+
+    async function openSaSmtpConfigModal() {
+      const m = document.getElementById('sa-smtp-config-modal');
+      if (!m) return;
+      document.getElementById('sa-smtp-test-msg')?.classList.add('hidden');
+      const tok = localStorage.getItem('fitlite_token');
+      let cfg = state.smtpSettings || {};
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          const r = await fetch('/api/superadmin/smtp-settings', { headers: { Authorization: 'Bearer ' + tok } });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && d.smtpSettings) { cfg = d.smtpSettings; state.smtpSettings = cfg; }
+        } catch (e) {}
+      }
+      document.getElementById('sa-smtp-provider').value = cfg.provider || 'auto';
+      document.getElementById('sa-smtp-sender-name').value = cfg.senderName || 'FitLite.Pro';
+      document.getElementById('sa-smtp-sender-email').value = cfg.senderEmail || '';
+      document.getElementById('sa-smtp-apikey').value = '';
+      document.getElementById('sa-smtp-key-status').textContent = cfg.hasApiKey ? '(Key saved)' : '';
+      document.getElementById('sa-smtp-host').value = cfg.host || 'smtp.gmail.com';
+      document.getElementById('sa-smtp-port').value = String(cfg.port || 465);
+      document.getElementById('sa-smtp-user').value = cfg.user || '';
+      document.getElementById('sa-smtp-pass').value = '';
+      document.getElementById('sa-smtp-pass-status').textContent = cfg.hasPass ? '(Saved)' : '';
+      toggleSaSmtpProviderFields();
+      m.classList.remove('hidden');
+    }
+
+    async function saveSaSmtpConfig() {
+      const tok = localStorage.getItem('fitlite_token');
+      if (!tok || window.__FITLITE_PREVIEW__) return true;
+      const payload = {
+        provider: document.getElementById('sa-smtp-provider').value,
+        senderName: document.getElementById('sa-smtp-sender-name').value.trim() || 'FitLite.Pro',
+        senderEmail: document.getElementById('sa-smtp-sender-email').value.trim().toLowerCase(),
+        apiKey: document.getElementById('sa-smtp-apikey').value.trim(),
+        host: document.getElementById('sa-smtp-host').value.trim(),
+        port: Number(document.getElementById('sa-smtp-port').value || 465),
+        user: document.getElementById('sa-smtp-user').value.trim(),
+        pass: document.getElementById('sa-smtp-pass').value
+      };
+      const res = await fetch('/api/superadmin/smtp-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify(payload)
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) { showToast(d.error || 'Could not save email settings.', 'error'); return false; }
+      if (d.smtpSettings) state.smtpSettings = d.smtpSettings;
+      return true;
+    }
+
+    document.getElementById('btn-sct-open-smtp')?.addEventListener('click', openSaSmtpConfigModal);
+    document.getElementById('btn-sct-banner-fix-smtp')?.addEventListener('click', openSaSmtpConfigModal);
+    document.getElementById('btn-sa-smtp-close')?.addEventListener('click', () => document.getElementById('sa-smtp-config-modal')?.classList.add('hidden'));
+    document.getElementById('sa-smtp-config-modal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'sa-smtp-config-modal') document.getElementById('sa-smtp-config-modal')?.classList.add('hidden');
+    });
+    document.getElementById('sa-smtp-provider')?.addEventListener('change', toggleSaSmtpProviderFields);
+    document.getElementById('btn-sa-smtp-save')?.addEventListener('click', async () => {
+      if (await saveSaSmtpConfig()) {
+        showToast('Email sender settings saved!', 'success');
+        document.getElementById('sa-smtp-config-modal')?.classList.add('hidden');
+      }
+    });
+    document.getElementById('btn-sa-smtp-test')?.addEventListener('click', async () => {
+      if (!(await saveSaSmtpConfig())) return;
+      const msgEl = document.getElementById('sa-smtp-test-msg');
+      if (msgEl) { msgEl.className = 'text-[11px] font-semibold rounded-lg px-3 py-2 bg-slate-100 text-slate-700'; msgEl.textContent = 'Testing email delivery...'; msgEl.classList.remove('hidden'); }
+      const tok = localStorage.getItem('fitlite_token');
+      const r = await fetch('/api/superadmin/smtp-settings/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ to: state.user?.email || '' })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (msgEl) {
+        msgEl.className = d.sent
+          ? 'text-[11px] font-semibold rounded-lg px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800'
+          : 'text-[11px] font-semibold rounded-lg px-3 py-2 bg-rose-50 border border-rose-200 text-rose-800';
+        msgEl.textContent = d.sent ? `Test email sent via ${d.via || 'SMTP'}!` : `Failed: ${d.reason || d.error || 'Unknown error'}`;
+      }
+    });
+    document.getElementById('btn-sa-smtp-save-retry')?.addEventListener('click', async () => {
+      if (!(await saveSaSmtpConfig())) return;
+      document.getElementById('sa-smtp-config-modal')?.classList.add('hidden');
+      await triggerRetryPendingTeamInvites();
     });
     ['sct-search', 'sct-filter-dept', 'sct-filter-role', 'sct-filter-status'].forEach(id => {
       document.getElementById(id)?.addEventListener('input', renderSaCompanyTeamView);
@@ -20934,6 +21185,7 @@
 
       function handleCloseTopOverlay() {
         const order = [
+          ['sa-smtp-config-modal', 'btn-sa-smtp-close'],
           ['sct-member-profile-modal', 'btn-sct-prof-close'],
           ['cf-qr-welcome-modal', 'btn-cf-qr-popup-close'],
           ['bill-qr-zoom-modal', ''],
