@@ -1214,7 +1214,10 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
     method,
     taxLabel,
     total: Number(grandTotal),
-    items: seat.items
+    items: seat.items,
+    customerQrDeviceId: seat.qrDeviceId || null,
+    customerQrIp: seat.qrIp || null,
+    customerQrUa: seat.qrUa || null
   };
   rest.billHistory.unshift(bill);
   seat.items = [];
@@ -1222,6 +1225,8 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
   seat.booked = false;
   delete seat.bookedAt;
   delete seat.qrDeviceId;
+  delete seat.qrIp;
+  delete seat.qrUa;
   if (tableKey !== 'ONLINE') seat.guest = `Seat ${seat.seatNo}`;
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
   rest.updatedAt = new Date().toISOString();
@@ -2896,6 +2901,38 @@ app.get('/api/public/store', (req, res) => {
   return res.json({ ok: true, store: sanitizePublicStore(db, rest) });
 });
 
+function parseCookieVal(cookieHeader, key) {
+  const parts = String(cookieHeader || '').split(';');
+  for (const part of parts) {
+    const idx = part.indexOf('=');
+    if (idx > 0 && part.slice(0, idx).trim() === key) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return '';
+}
+
+function getQrClientIp(req) {
+  const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const raw = xff || req.ip || req.socket?.remoteAddress || '';
+  return raw.replace(/^::ffff:/i, '').trim().slice(0, 64);
+}
+
+function getQrUaSig(req) {
+  return String(req.headers['user-agent'] || '').trim().toLowerCase().slice(0, 160);
+}
+
+function isSameQrPhoneSeat(seat, deviceId, cookieDid, reqIp, reqUa) {
+  if (!seat) return false;
+  if (deviceId && seat.qrDeviceId && seat.qrDeviceId === deviceId) return true;
+  if (cookieDid && seat.qrDeviceId && seat.qrDeviceId === cookieDid) return true;
+  // Catch repeated QR scans from in-app QR scanners / incognito on the exact same phone (same IP + same phone UA)
+  if (!cookieDid && reqIp && reqUa && seat.qrIp === reqIp && seat.qrUa === reqUa) {
+    if (seat.booked || (Array.isArray(seat.items) && seat.items.length > 0)) return true;
+  }
+  return false;
+}
+
 // Dine-In Table QR Menu Loader (No customer registration required, works even if delivery storefront is unpublished)
 app.get('/api/public/qr-table', (req, res) => {
   const db = readDb();
@@ -2912,8 +2949,16 @@ app.get('/api/public/qr-table', (req, res) => {
   if (rest.status === 'Banned' || rest.status === 'Suspended') {
     return res.status(403).json({ error: 'This restaurant is currently unavailable.' });
   }
+
   const reqTable = String(req.query?.table || 'T1').trim().toUpperCase();
-  const deviceId = String(req.query?.deviceId || '').trim().slice(0, 80);
+  const cookieDid = parseCookieVal(req.headers.cookie, 'fitlite_qr_did').slice(0, 80);
+  const queryDid = String(req.query?.deviceId || '').trim().slice(0, 80);
+  const deviceId = cookieDid || queryDid;
+  const reqIp = getQrClientIp(req);
+  const reqUa = getQrUaSig(req);
+  if (deviceId && !cookieDid) {
+    res.setHeader('Set-Cookie', `fitlite_qr_did=${encodeURIComponent(deviceId)}; Path=/; Max-Age=86400; SameSite=Lax`);
+  }
   const tables = rest.tables || {};
   const matchedKey = Object.keys(tables).find(k => k.toUpperCase() === reqTable) || reqTable;
   const tbl = tables[matchedKey] || (matchedKey === 'ONLINE' ? { label: 'Online / Takeaway', seats: [{ seatNo: 1, guest: 'Takeaway' }] } : null);
@@ -2927,7 +2972,7 @@ app.get('/api/public/qr-table', (req, res) => {
     const items = Array.isArray(s.items) ? s.items : [];
     const itemCount = items.reduce((acc, it) => acc + Number(it.qty || 1), 0);
     const subtotal = items.reduce((acc, it) => acc + Number(it.price || 0) * Number(it.qty || 1), 0);
-    const isMine = Boolean(deviceId && s.qrDeviceId && s.qrDeviceId === deviceId);
+    const isMine = isSameQrPhoneSeat(s, deviceId, cookieDid, reqIp, reqUa);
     const isOccupied = Boolean(items.length > 0 || s.booked || (s.qrDeviceId && !isMine));
     return {
       seatNo: s.seatNo || (i + 1),
@@ -2941,26 +2986,72 @@ app.get('/api/public/qr-table', (req, res) => {
       myItems: isMine ? items.map(it => ({ id: it.id, name: it.name, qty: it.qty, price: Number(it.price || 0) })) : undefined
     };
   });
-  let recommendedSeatIdx = mappedSeats.findIndex(s => s.isMine);
+  let mySeatIdx = mappedSeats.findIndex(s => s.isMine);
+  // Also prevent same phone from occupying multiple tables at once in the same restaurant
+  let activeOtherTable = null;
+  if (mySeatIdx < 0 && matchedKey !== 'ONLINE') {
+    for (const [tKey, tVal] of Object.entries(tables)) {
+      if (tKey === matchedKey || tKey === 'ONLINE' || !Array.isArray(tVal?.seats)) continue;
+      const hitIdx = tVal.seats.findIndex(s => (s.booked || (Array.isArray(s.items) && s.items.length > 0)) && isSameQrPhoneSeat(s, deviceId, cookieDid, reqIp, reqUa));
+      if (hitIdx >= 0) {
+        activeOtherTable = { tableKey: tKey, tableLabel: tVal.label || tKey, seatNo: tVal.seats[hitIdx].seatNo || (hitIdx + 1) };
+        break;
+      }
+    }
+  }
+  let recommendedSeatIdx = mySeatIdx;
   if (recommendedSeatIdx < 0) recommendedSeatIdx = mappedSeats.findIndex(s => !s.isOccupied);
   if (recommendedSeatIdx < 0) recommendedSeatIdx = matchedKey === 'ONLINE' ? 0 : mappedSeats.length;
+
+  // Fetch past settled bills ONLY belonging to this customer's IP + Phone/Device signature
+  const pastBills = (rest.billHistory || [])
+    .filter(b => {
+      if (!b) return false;
+      if (deviceId && b.customerQrDeviceId && b.customerQrDeviceId === deviceId) return true;
+      if (reqIp && b.customerQrIp && b.customerQrIp === reqIp && (!b.customerQrUa || !reqUa || b.customerQrUa === reqUa)) return true;
+      return false;
+    })
+    .slice(0, 15)
+    .map(b => ({
+      id: b.id,
+      date: b.date,
+      time: b.time,
+      table: b.table,
+      method: b.method,
+      taxLabel: b.taxLabel,
+      total: Number(b.total || 0),
+      items: Array.isArray(b.items) ? b.items.map(it => ({ name: it.name, qty: it.qty, price: Number(it.price || 0) })) : []
+    }));
 
   return res.json({
     ok: true,
     tableKey: matchedKey,
     tableLabel: tbl?.label || (matchedKey === 'ONLINE' ? 'Takeaway / Online' : `Table ${matchedKey.replace(/\D+/g, '') || matchedKey}`),
     recommendedSeatIdx,
+    mySeatIdx,
+    activeLocked: mySeatIdx >= 0 || Boolean(activeOtherTable),
+    activeOtherTable,
+    resolvedDeviceId: (mySeatIdx >= 0 && rawSeats[mySeatIdx]?.qrDeviceId) ? rawSeats[mySeatIdx].qrDeviceId : deviceId,
     seats: mappedSeats,
+    pastBills,
     store: storePayload
   });
 });
 
-// Preserve existing Dine-In Table QR Ordering with Per-Phone Seat Isolation (prevents 4 guests on 1 table QR merging into 1 bill)
+// Strict Dine-In Table QR Ordering:
+// 1) Busy seats belonging to another customer are STRICTLY blocked (no stranger can enter).
+// 2) One phone (deviceId cookie OR IP+Phone signature) gets max 1 active unpaid seat until settled.
 app.post('/api/public/qr-order', async (req, res) => {
-  const { restId, slug, tableKey, seatIdx, items, guestName, deviceId, allowShared } = req.body || {};
+  const { restId, slug, tableKey, seatIdx, items, guestName, deviceId, explicitSeat } = req.body || {};
   const snapDb = readDb();
   const snapRest = snapDb.restaurants.find(r => (restId && r.id === restId) || (slug && r.slug === normalizeSlug(slug)));
   if (!snapRest || snapRest.status !== 'Active') return res.status(404).json({ error: 'Restaurant not available' });
+
+  const cookieDid = parseCookieVal(req.headers.cookie, 'fitlite_qr_did').slice(0, 80);
+  const bodyDid = String(deviceId || '').trim().slice(0, 80);
+  const effectiveDeviceId = cookieDid || bodyDid;
+  const reqIp = getQrClientIp(req);
+  const reqUa = getQrUaSig(req);
 
   const lockKey = `rest_sync:${snapRest.id}`;
   const lock = await acquireDistributedLock(lockKey, 10000, { op: 'qr_order' });
@@ -2975,35 +3066,67 @@ app.post('/api/public/qr-order', async (req, res) => {
     const table = rest.tables?.[matchedTKey];
     if (!table || !Array.isArray(table.seats)) return res.status(400).json({ error: 'Invalid table' });
 
-    const cleanDeviceId = String(deviceId || '').trim().slice(0, 80);
     const reqIdx = Math.max(0, Number(seatIdx || 0));
     let finalIdx = reqIdx;
 
     if (matchedTKey !== 'ONLINE') {
+      // Block if this phone already has an unpaid active seat at ANOTHER table in this restaurant
+      for (const [tKey, tVal] of Object.entries(rest.tables || {})) {
+        if (tKey === matchedTKey || tKey === 'ONLINE' || !Array.isArray(tVal?.seats)) continue;
+        const otherHit = tVal.seats.find(s => (s.booked || (Array.isArray(s.items) && s.items.length > 0)) && isSameQrPhoneSeat(s, effectiveDeviceId, cookieDid, reqIp, reqUa));
+        if (otherHit) {
+          return res.status(409).json({
+            ok: false,
+            blocked: 'ONE_SEAT_PER_PHONE',
+            error: `Your phone already has an active unpaid bill at ${tVal.label || tKey} (Seat ${otherHit.seatNo}). Please settle that bill first.`
+          });
+        }
+      }
+
+      const ownIdx = table.seats.findIndex(s => (s.booked || (Array.isArray(s.items) && s.items.length > 0)) && isSameQrPhoneSeat(s, effectiveDeviceId, cookieDid, reqIp, reqUa));
+      if (ownIdx >= 0 && reqIdx !== ownIdx) {
+        return res.status(409).json({
+          ok: false,
+          blocked: 'ONE_SEAT_PER_PHONE',
+          activeSeatIdx: ownIdx,
+          activeSeatNo: table.seats[ownIdx].seatNo || (ownIdx + 1),
+          error: `One phone can only order on 1 active seat at a time. Your phone is active on Seat ${table.seats[ownIdx].seatNo || (ownIdx + 1)} until bill settlement.`
+        });
+      }
+
       if (finalIdx >= table.seats.length && table.seats.length < 12) {
         while (table.seats.length <= finalIdx && table.seats.length < 12) {
           const nextNo = table.seats.length + 1;
           table.seats.push({ seatNo: nextNo, guest: `Seat ${nextNo}`, items: [], discount: 0, booked: false });
         }
       }
+
       const targetSeat = table.seats[finalIdx];
-      const occupiedByOther = targetSeat && (
-        (targetSeat.qrDeviceId && cleanDeviceId && targetSeat.qrDeviceId !== cleanDeviceId) ||
-        (cleanDeviceId && targetSeat.qrDeviceId !== cleanDeviceId && (targetSeat.booked || (Array.isArray(targetSeat.items) && targetSeat.items.length > 0)))
+      const targetMine = isSameQrPhoneSeat(targetSeat, effectiveDeviceId, cookieDid, reqIp, reqUa);
+      const targetOccupiedByOther = targetSeat && !targetMine && (
+        Boolean(targetSeat.booked) ||
+        Boolean(Array.isArray(targetSeat.items) && targetSeat.items.length > 0) ||
+        Boolean(targetSeat.qrDeviceId)
       );
-      if (occupiedByOther && !allowShared) {
-        const ownIdx = cleanDeviceId ? table.seats.findIndex(s => s.qrDeviceId === cleanDeviceId) : -1;
-        if (ownIdx >= 0) {
-          finalIdx = ownIdx;
+
+      if (targetOccupiedByOther) {
+        if (explicitSeat) {
+          return res.status(409).json({
+            ok: false,
+            blocked: 'SEAT_BUSY',
+            error: `Seat ${targetSeat.seatNo || (finalIdx + 1)} is already occupied by another customer. Choose a free seat.`
+          });
+        }
+        // Concurrent race protection: move unseated phone cleanly to next free seat
+        const freeIdx = table.seats.findIndex(s => !s.booked && (!Array.isArray(s.items) || s.items.length === 0) && !s.qrDeviceId);
+        if (freeIdx >= 0) {
+          finalIdx = freeIdx;
+        } else if (table.seats.length < 12) {
+          const nextNo = table.seats.length + 1;
+          table.seats.push({ seatNo: nextNo, guest: `Seat ${nextNo}`, items: [], discount: 0, booked: false });
+          finalIdx = table.seats.length - 1;
         } else {
-          const freeIdx = table.seats.findIndex(s => !s.booked && (!Array.isArray(s.items) || s.items.length === 0) && !s.qrDeviceId);
-          if (freeIdx >= 0) {
-            finalIdx = freeIdx;
-          } else if (table.seats.length < 12) {
-            const nextNo = table.seats.length + 1;
-            table.seats.push({ seatNo: nextNo, guest: `Seat ${nextNo}`, items: [], discount: 0, booked: false });
-            finalIdx = table.seats.length - 1;
-          }
+          return res.status(409).json({ ok: false, blocked: 'TABLE_FULL', error: 'All seats on this table are currently occupied.' });
         }
       }
     }
@@ -3028,9 +3151,17 @@ app.post('/api/public/qr-order', async (req, res) => {
     const cleanGuest = String(guestName || '').trim().slice(0, 40);
     if (cleanGuest) seat.guest = cleanGuest;
     else if (!seat.guest || /^Seat\s*\d+$/i.test(String(seat.guest))) seat.guest = `Seat ${seat.seatNo || (finalIdx + 1)}`;
-    if (cleanDeviceId) seat.qrDeviceId = cleanDeviceId;
+
+    const boundDeviceId = seat.qrDeviceId || effectiveDeviceId || (`qrd_${Date.now().toString(36)}`);
+    seat.qrDeviceId = boundDeviceId;
+    if (reqIp) seat.qrIp = reqIp;
+    if (reqUa) seat.qrUa = reqUa;
     seat.booked = true;
     seat.bookedAt = seat.bookedAt || new Date().toISOString();
+
+    if (!cookieDid || cookieDid !== boundDeviceId) {
+      res.setHeader('Set-Cookie', `fitlite_qr_did=${encodeURIComponent(boundDeviceId)}; Path=/; Max-Age=86400; SameSite=Lax`);
+    }
 
     rest.syncVersion = Number(rest.syncVersion || 1) + 1;
     rest.updatedAt = new Date().toISOString();
@@ -3039,7 +3170,7 @@ app.post('/api/public/qr-order', async (req, res) => {
 
     const mappedSeats = table.seats.map((s, i) => {
       const sItems = Array.isArray(s.items) ? s.items : [];
-      const isMine = Boolean(cleanDeviceId && s.qrDeviceId && s.qrDeviceId === cleanDeviceId) || i === finalIdx;
+      const isMine = (i === finalIdx) || isSameQrPhoneSeat(s, boundDeviceId, cookieDid, reqIp, reqUa);
       return {
         seatNo: s.seatNo || (i + 1),
         guest: s.guest || `Seat ${i + 1}`,
@@ -3062,6 +3193,9 @@ app.post('/api/public/qr-order', async (req, res) => {
       seatNo: seat.seatNo || (finalIdx + 1),
       guest: seat.guest,
       reassigned: finalIdx !== reqIdx,
+      mySeatIdx: finalIdx,
+      activeLocked: true,
+      resolvedDeviceId: boundDeviceId,
       added,
       seats: mappedSeats,
       syncVersion: rest.syncVersion,

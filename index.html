@@ -5923,16 +5923,32 @@
       <div id="cf-dinein-banner" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 space-y-2.5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Dine-In Table Ordering &bull; Separate Seat Billing</p>
+            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Dine-In Table Ordering &bull; Strict 1-Phone Seat Lock</p>
             <h3 id="cf-dinein-title" class="text-sm font-extrabold text-slate-900">Table 1 • Live Menu</h3>
           </div>
-          <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-600 text-white">Your Own Separate Bill</span>
+          <span id="cf-qr-lock-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-600 text-white">Your Own Separate Bill</span>
         </div>
+        <div id="cf-qr-other-table-alert" class="hidden rounded-xl bg-rose-50 border border-rose-300 px-3 py-2 text-[11px] font-bold text-rose-800"></div>
         <div class="flex flex-wrap items-center gap-2">
           <div id="cf-dinein-seats" class="flex flex-wrap gap-1.5"></div>
           <input id="cf-dinein-guest" type="text" maxlength="32" placeholder="Your name (e.g. Rahul)" class="flex-1 min-w-[140px] rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs" />
         </div>
         <div id="cf-my-seat-bill-summary" class="hidden rounded-xl bg-white border border-indigo-200 px-3 py-2 text-[11px] text-slate-700 flex items-center justify-between gap-2"></div>
+      </div>
+
+      <!-- Old Order / Bill History for This Phone / IP (Future Visits When Scanning Table QR) -->
+      <div id="cf-qr-history-section" class="hidden rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm">🧾</span>
+            <div>
+              <p class="text-xs font-extrabold text-slate-900">Old Bill History <span id="cf-qr-history-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px]">0</span></p>
+              <p class="text-[10px] text-slate-500">Completed bills detected for your phone / IP on previous scans</p>
+            </div>
+          </div>
+          <button id="btn-cf-toggle-history" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700">Show / Hide</button>
+        </div>
+        <div id="cf-qr-history-list" class="hidden space-y-2 pt-1 border-t border-slate-100"></div>
       </div>
 
       <!-- Store Unavailable Notice (if slug unpublished or not found) -->
@@ -8689,6 +8705,8 @@
       seat.booked = false;
       delete seat.bookedAt;
       delete seat.qrDeviceId;
+      delete seat.qrIp;
+      delete seat.qrUa;
       seat.guest = `Seat ${seat.seatNo}`;
       const gInp = document.getElementById('seat-guest-input');
       if (gInp) gInp.value = '';
@@ -8731,6 +8749,8 @@
           st.booked = false;
           delete st.bookedAt;
           delete st.qrDeviceId;
+          delete st.qrIp;
+          delete st.qrUa;
           st.guest = `Seat ${st.seatNo}`;
         }
       });
@@ -8843,7 +8863,10 @@
         discount: totals.discount,
         tax: totals.tax,
         total: grandTotal,
-        items: seat.items.map(it => ({ name: it.name, qty: it.qty, price: it.price }))
+        items: seat.items.map(it => ({ name: it.name, qty: it.qty, price: it.price })),
+        customerQrDeviceId: seat.qrDeviceId || null,
+        customerQrIp: seat.qrIp || null,
+        customerQrUa: seat.qrUa || null
       };
       state.billHistory.unshift(settledBill);
       state.lastSettledBill = settledBill;
@@ -8861,6 +8884,8 @@
       seat.booked = false;
       delete seat.bookedAt;
       delete seat.qrDeviceId;
+      delete seat.qrIp;
+      delete seat.qrUa;
       seat.visitReserved = false;
       seat.visitCompleted = false;
       if (tableKey !== 'ONLINE') seat.guest = `Seat ${seat.seatNo}`;
@@ -13083,12 +13108,65 @@
       try {
         let id = localStorage.getItem('fitlite_qr_device_id');
         if (!id) {
-          id = 'qrd_' + ((window.crypto && crypto.randomUUID) ? crypto.randomUUID().slice(0, 12) : (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)));
-          localStorage.setItem('fitlite_qr_device_id', id);
+          const m = document.cookie.match(/(?:^|;\s*)fitlite_qr_did=([^;]+)/);
+          if (m && m[1]) id = decodeURIComponent(m[1]);
         }
+        if (!id) {
+          id = 'qrd_' + ((window.crypto && crypto.randomUUID) ? crypto.randomUUID().slice(0, 12) : (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)));
+        }
+        localStorage.setItem('fitlite_qr_device_id', id);
+        document.cookie = `fitlite_qr_did=${encodeURIComponent(id)}; path=/; max-age=86400; SameSite=Lax`;
         return id;
       } catch (e) {
         return 'qrd_temp_' + Math.random().toString(36).slice(2, 8);
+      }
+    }
+
+    function syncQrActiveLocalSession(ctx, data) {
+      if (!ctx || !ctx.restId) return;
+      const sessKey = 'fitlite_qr_active_sess_' + ctx.restId;
+      const histKey = 'fitlite_qr_past_bills_' + ctx.restId;
+      if (data?.resolvedDeviceId) {
+        try {
+          localStorage.setItem('fitlite_qr_device_id', data.resolvedDeviceId);
+          document.cookie = `fitlite_qr_did=${encodeURIComponent(data.resolvedDeviceId)}; path=/; max-age=86400; SameSite=Lax`;
+        } catch (e) {}
+      }
+      if (Array.isArray(data?.pastBills)) {
+        ctx.pastBills = data.pastBills;
+        try { localStorage.setItem(histKey, JSON.stringify(data.pastBills.slice(0, 15))); } catch (e) {}
+      } else {
+        try {
+          const cachedHist = localStorage.getItem(histKey);
+          if (cachedHist && !Array.isArray(ctx.pastBills)) ctx.pastBills = JSON.parse(cachedHist);
+        } catch (e) {}
+      }
+      const hadActiveBefore = (() => {
+        try { return Boolean(localStorage.getItem(sessKey)); } catch (e) { return false; }
+      })();
+      if (data && Number.isInteger(data.mySeatIdx) && data.mySeatIdx >= 0) {
+        ctx.activeLocked = true;
+        ctx.mySeatIdx = data.mySeatIdx;
+        ctx.seatIdx = data.mySeatIdx;
+        ctx.userClickedSeat = false;
+        try {
+          localStorage.setItem(sessKey, JSON.stringify({ tableKey: ctx.tableKey, seatIdx: data.mySeatIdx, updatedAt: Date.now() }));
+        } catch (e) {}
+      } else if (data && data.activeOtherTable) {
+        ctx.activeLocked = true;
+        ctx.activeOtherTable = data.activeOtherTable;
+      } else if (hadActiveBefore && data && data.mySeatIdx === -1 && !data.activeOtherTable) {
+        // Bill was settled & table/seat cleared! Delete temporary dining session data from customer's phone automatically
+        ctx.activeLocked = false;
+        ctx.mySeatIdx = -1;
+        ctx.activeOtherTable = null;
+        try {
+          localStorage.removeItem(sessKey);
+          localStorage.removeItem('fitlite_qr_guest_name');
+        } catch (e) {}
+        const gEl = document.getElementById('cf-dinein-guest');
+        if (gEl) gEl.value = '';
+        if (typeof showToast === 'function') showToast('Your previous table bill is settled! Old receipt saved to Bill History — you can scan & order fresh anytime.', 'success');
       }
     }
 
@@ -13099,15 +13177,21 @@
         const d = await res.json().catch(() => ({}));
         if (res.ok && d.ok && Array.isArray(d.seats)) {
           activeQrTableContext.seats = d.seats;
+          activeQrTableContext.activeOtherTable = d.activeOtherTable || null;
+          syncQrActiveLocalSession(activeQrTableContext, d);
           const curIdx = activeQrTableContext.seatIdx || 0;
           const curSeat = d.seats[curIdx];
-          if (curSeat && curSeat.isOccupied && !curSeat.isMine && !activeQrTableContext.allowShared && Number.isInteger(d.recommendedSeatIdx)) {
+          if ((!Number.isInteger(d.mySeatIdx) || d.mySeatIdx < 0) && curSeat && curSeat.isOccupied && !curSeat.isMine && Number.isInteger(d.recommendedSeatIdx)) {
             activeQrTableContext.seatIdx = d.recommendedSeatIdx;
           }
           renderCustomerStorefront();
         }
       } catch (e) {}
     }
+
+    document.getElementById('btn-cf-toggle-history')?.addEventListener('click', () => {
+      document.getElementById('cf-qr-history-list')?.classList.toggle('hidden');
+    });
 
     async function openCustomerStorefront(slugArg) {
       const slug = typeof slugArg === 'string' && slugArg.trim() ? slugArg.trim() : '';
@@ -13151,13 +13235,35 @@
       stPill.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
 
       const dineBanner = document.getElementById('cf-dinein-banner');
+      const qrHistBox = document.getElementById('cf-qr-history-section');
       if (dineBanner) {
         if (activeQrTableContext) {
           dineBanner.classList.remove('hidden');
           const curIdx = Number(activeQrTableContext.seatIdx || 0);
           const seatArr = Array.isArray(activeQrTableContext.seats) ? activeQrTableContext.seats : [];
-          const curSeatObj = seatArr[curIdx];
-          const curSeatNum = curSeatObj?.seatNo || (curIdx + 1);
+          const myActiveIdx = seatArr.findIndex(s => s && s.isMine);
+          const curSeatObj = seatArr[myActiveIdx >= 0 ? myActiveIdx : curIdx];
+          const curSeatNum = curSeatObj?.seatNo || ((myActiveIdx >= 0 ? myActiveIdx : curIdx) + 1);
+          const otherAlertEl = document.getElementById('cf-qr-other-table-alert');
+          if (otherAlertEl) {
+            if (activeQrTableContext.activeOtherTable) {
+              const ot = activeQrTableContext.activeOtherTable;
+              otherAlertEl.textContent = `🔒 One Phone Limit: You already have an active unpaid bill on ${ot.tableLabel} (Seat ${ot.seatNo}). Wait until that bill is settled before ordering here.`;
+              otherAlertEl.classList.remove('hidden');
+            } else {
+              otherAlertEl.classList.add('hidden');
+            }
+          }
+          const lockBadge = document.getElementById('cf-qr-lock-badge');
+          if (lockBadge) {
+            if (myActiveIdx >= 0) {
+              lockBadge.textContent = `🔒 Locked to Seat ${curSeatNum} (Until Paid)`;
+              lockBadge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white';
+            } else {
+              lockBadge.textContent = '1 Phone = 1 Seat Protected';
+              lockBadge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-600 text-white';
+            }
+          }
           document.getElementById('cf-dinein-title').textContent = activeQrTableContext.tableKey === 'ONLINE'
             ? `${activeQrTableContext.tableLabel || 'Takeaway'} • Scan & Order`
             : `${activeQrTableContext.tableLabel || activeQrTableContext.tableKey} • Your Seat: Seat ${curSeatNum}`;
@@ -13167,29 +13273,35 @@
             if (activeQrTableContext.tableKey === 'ONLINE') {
               seatsBox.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">Takeaway / Online</span>`;
             } else {
+              const phoneAlreadyLocked = myActiveIdx >= 0 || Boolean(activeQrTableContext.activeOtherTable);
               let btnsHtml = Array.from({ length: seatCount }, (_, i) => {
                 const sObj = seatArr[i] || { seatNo: i + 1, guest: `Seat ${i + 1}` };
-                const act = i === curIdx;
+                const act = i === (myActiveIdx >= 0 ? myActiveIdx : curIdx);
                 const sNo = sObj.seatNo || (i + 1);
                 const isMine = !!sObj.isMine;
                 const isBusyOther = Boolean(sObj.isOccupied && !isMine);
+                const isLockedOut = isBusyOther || (phoneAlreadyLocked && !isMine);
                 let label = `Seat ${sNo} (Free)`;
                 if (isMine && sObj.subtotal > 0) label = `✓ Seat ${sNo} (₹${Number(sObj.subtotal).toFixed(0)})`;
                 else if (isMine) label = `✓ Seat ${sNo} (Yours)`;
                 else if (isBusyOther) {
                   const gShort = sObj.guest && !/^Seat\s*\d+$/i.test(sObj.guest) ? sObj.guest.slice(0, 12) : 'Busy';
-                  label = `🔒 Seat ${sNo} • ${gShort}`;
+                  label = `🔒 Seat ${sNo} (${gShort})`;
+                } else if (phoneAlreadyLocked) {
+                  label = `🔒 Seat ${sNo}`;
                 }
                 const cls = act
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                   : isBusyOther
-                    ? 'bg-amber-50 text-amber-800 border-amber-300 opacity-85 hover:bg-amber-100'
-                    : isMine
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                      : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50';
-                return `<button type="button" data-qr-seat="${i}" class="cf-dinein-seat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cls}">${escHtml(label)}</button>`;
+                    ? 'bg-amber-50 text-amber-800 border-amber-200 opacity-60 cursor-not-allowed'
+                    : isLockedOut
+                      ? 'bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed'
+                      : isMine
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                        : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50';
+                return `<button type="button" data-qr-seat="${i}" ${isLockedOut ? 'disabled aria-disabled="true"' : ''} class="cf-dinein-seat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cls}">${escHtml(label)}</button>`;
               }).join('');
-              if (seatCount < 12 && seatArr.length > 0 && seatArr.every(s => s.isOccupied && !s.isMine)) {
+              if (!phoneAlreadyLocked && seatCount < 12 && seatArr.length > 0 && seatArr.every(s => s.isOccupied && !s.isMine)) {
                 btnsHtml += `<button type="button" data-qr-seat="${seatCount}" class="cf-dinein-seat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${curIdx === seatCount ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-emerald-50 text-emerald-800 border-emerald-300'}">+ Seat ${seatCount + 1} (New Bill)</button>`;
               }
               seatsBox.innerHTML = btnsHtml;
@@ -13207,9 +13319,32 @@
               mySumEl.classList.add('hidden');
             }
           }
+          if (qrHistBox) {
+            const pBills = Array.isArray(activeQrTableContext.pastBills) ? activeQrTableContext.pastBills : [];
+            if (pBills.length > 0) {
+              qrHistBox.classList.remove('hidden');
+              const cntEl = document.getElementById('cf-qr-history-count');
+              if (cntEl) cntEl.textContent = String(pBills.length);
+              const listEl = document.getElementById('cf-qr-history-list');
+              if (listEl) {
+                listEl.innerHTML = pBills.map(b => `
+                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] space-y-1">
+                    <div class="flex items-center justify-between gap-2 font-bold text-slate-900">
+                      <span>#${escHtml(b.id)} &bull; ${escHtml(b.table || '')}</span>
+                      <span class="text-emerald-700">₹${Number(b.total || 0).toFixed(0)} (${escHtml(b.method || 'Paid')})</span>
+                    </div>
+                    <p class="text-[10px] text-slate-500">${escHtml(b.date || '')} ${escHtml(b.time || '')} &bull; ${escHtml((b.items || []).map(it => `${it.qty}x ${it.name}`).join(', '))}</p>
+                  </div>
+                `).join('');
+              }
+            } else {
+              qrHistBox.classList.add('hidden');
+            }
+          }
           document.getElementById('cf-customer-auth-btn')?.classList.add('hidden');
         } else {
           dineBanner.classList.add('hidden');
+          if (qrHistBox) qrHistBox.classList.add('hidden');
           document.getElementById('cf-my-seat-bill-summary')?.classList.add('hidden');
           document.getElementById('cf-customer-auth-btn')?.classList.remove('hidden');
         }
@@ -13301,18 +13436,21 @@
 
     document.getElementById('cf-dinein-seats')?.addEventListener('click', (e) => {
       const btn = e.target.closest('.cf-dinein-seat-btn');
-      if (!btn || !activeQrTableContext) return;
+      if (!btn || btn.disabled || !activeQrTableContext) return;
+      const seatArr = Array.isArray(activeQrTableContext.seats) ? activeQrTableContext.seats : [];
+      const myActiveIdx = seatArr.findIndex(s => s && s.isMine);
+      if (myActiveIdx >= 0 || activeQrTableContext.activeOtherTable) {
+        if (typeof showToast === 'function') showToast('One phone can stay on 1 active seat only until the bill is settled.', 'error');
+        return;
+      }
       const nextIdx = Number(btn.dataset.qrSeat || 0);
-      const seatObj = (activeQrTableContext.seats || [])[nextIdx];
+      const seatObj = seatArr[nextIdx];
       if (seatObj && seatObj.isOccupied && !seatObj.isMine) {
-        const gLabel = seatObj.guest || `Seat ${seatObj.seatNo || (nextIdx + 1)}`;
-        const okJoin = window.confirm(`Seat ${seatObj.seatNo || (nextIdx + 1)} (${gLabel}) already has an active bill.\n\nPress OK only if you want to combine your order onto Seat ${seatObj.seatNo || (nextIdx + 1)}'s single bill, or Cancel to stay on your own separate seat.`);
-        if (!okJoin) return;
-        activeQrTableContext.allowShared = true;
-      } else {
-        activeQrTableContext.allowShared = false;
+        if (typeof showToast === 'function') showToast(`Seat ${seatObj.seatNo || (nextIdx + 1)} is occupied by another customer. Choose a free seat.`, 'error');
+        return;
       }
       activeQrTableContext.seatIdx = nextIdx;
+      activeQrTableContext.userClickedSeat = true;
       renderCustomerStorefront();
     });
 
@@ -13474,22 +13612,26 @@
               tableKey: activeQrTableContext.tableKey,
               seatIdx: activeQrTableContext.seatIdx || 0,
               deviceId: getQrDeviceId(),
-              allowShared: Boolean(activeQrTableContext.allowShared),
+              explicitSeat: Boolean(activeQrTableContext.userClickedSeat),
               guestName,
               items: entries
             })
           });
           const data = await res.json().catch(() => ({}));
-          if (!res.ok) { showToast(data.error || 'Could not send QR order.'); return; }
+          if (!res.ok) {
+            showToast(data.error || 'Could not send QR order.', 'error');
+            await refreshQrTableSeatStatus();
+            return;
+          }
           if (Number.isInteger(data.seatIdx)) activeQrTableContext.seatIdx = data.seatIdx;
           if (Array.isArray(data.seats)) activeQrTableContext.seats = data.seats;
-          activeQrTableContext.allowShared = false;
+          syncQrActiveLocalSession(activeQrTableContext, data);
           state.cfCart = {};
           renderCustomerStorefront();
           const finalSeatNum = data.seatNo || ((activeQrTableContext.seatIdx || 0) + 1);
           const msg = data.reassigned
             ? `Seat was occupied — your separate order was placed on ${activeQrTableContext.tableLabel} • Seat ${finalSeatNum}!`
-            : `Order sent to ${activeQrTableContext.tableLabel} • Seat ${finalSeatNum} (Separate Bill)!`;
+            : `Order sent to ${activeQrTableContext.tableLabel} • Seat ${finalSeatNum} (Locked to Your Phone)!`;
           showToast(msg, 'success');
         } catch (e) {
           showToast('Network error sending Table QR order.');
@@ -16361,8 +16503,13 @@
               tableLabel: data.tableLabel || qrTable,
               seats: data.seats || [],
               seatIdx: Number.isInteger(data.recommendedSeatIdx) ? data.recommendedSeatIdx : 0,
-              allowShared: false
+              mySeatIdx: Number.isInteger(data.mySeatIdx) ? data.mySeatIdx : -1,
+              activeLocked: Boolean(data.activeLocked),
+              activeOtherTable: data.activeOtherTable || null,
+              pastBills: Array.isArray(data.pastBills) ? data.pastBills : [],
+              userClickedSeat: false
             };
+            if (typeof syncQrActiveLocalSession === 'function') syncQrActiveLocalSession(activeQrTableContext, data);
             try {
               const savedG = localStorage.getItem('fitlite_qr_guest_name') || '';
               const gEl = document.getElementById('cf-dinein-guest');
