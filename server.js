@@ -2965,9 +2965,13 @@ app.get('/api/public/qr-table', (req, res) => {
   const storePayload = sanitizePublicStore(db, rest);
   storePayload.orderingAllowed = rest.status === 'Active';
   storePayload.pauseReason = '';
-  const rawSeats = Array.isArray(tbl?.seats)
-    ? tbl.seats
-    : [1, 2, 3, 4].map(n => ({ seatNo: n, guest: `Seat ${n}`, items: [], booked: false }));
+  const rawSeats = (matchedKey === 'ONLINE'
+    ? (Array.isArray(tbl?.seats) ? tbl.seats.slice(0, 1) : [{ seatNo: 1, guest: 'Takeaway', items: [], booked: false }])
+    : (Array.isArray(tbl?.seats) ? tbl.seats.slice(0, 4) : [1, 2, 3, 4].map(n => ({ seatNo: n, guest: `Seat ${n}`, items: [], booked: false }))));
+  while (matchedKey !== 'ONLINE' && rawSeats.length < 4) {
+    const n = rawSeats.length + 1;
+    rawSeats.push({ seatNo: n, guest: `Seat ${n}`, items: [], booked: false });
+  }
   const mappedSeats = rawSeats.map((s, i) => {
     const items = Array.isArray(s.items) ? s.items : [];
     const itemCount = items.reduce((acc, it) => acc + Number(it.qty || 1), 0);
@@ -3001,7 +3005,8 @@ app.get('/api/public/qr-table', (req, res) => {
   }
   let recommendedSeatIdx = mySeatIdx;
   if (recommendedSeatIdx < 0) recommendedSeatIdx = mappedSeats.findIndex(s => !s.isOccupied);
-  if (recommendedSeatIdx < 0) recommendedSeatIdx = matchedKey === 'ONLINE' ? 0 : mappedSeats.length;
+  const tableFull = matchedKey !== 'ONLINE' && mySeatIdx < 0 && recommendedSeatIdx < 0;
+  if (recommendedSeatIdx < 0 && matchedKey === 'ONLINE') recommendedSeatIdx = 0;
 
   // Fetch past settled bills ONLY belonging to this customer's IP + Phone/Device signature
   const pastBills = (rest.billHistory || [])
@@ -3029,6 +3034,7 @@ app.get('/api/public/qr-table', (req, res) => {
     tableLabel: tbl?.label || (matchedKey === 'ONLINE' ? 'Takeaway / Online' : `Table ${matchedKey.replace(/\D+/g, '') || matchedKey}`),
     recommendedSeatIdx,
     mySeatIdx,
+    tableFull,
     activeLocked: mySeatIdx >= 0 || Boolean(activeOtherTable),
     activeOtherTable,
     resolvedDeviceId: (mySeatIdx >= 0 && rawSeats[mySeatIdx]?.qrDeviceId) ? rawSeats[mySeatIdx].qrDeviceId : deviceId,
@@ -3070,10 +3076,16 @@ app.post('/api/public/qr-order', async (req, res) => {
     let finalIdx = reqIdx;
 
     if (matchedTKey !== 'ONLINE') {
+      // Strictly keep 4 seats max per table for Dine-In QR ordering
+      if (table.seats.length > 4) table.seats = table.seats.slice(0, 4);
+      while (table.seats.length < 4) {
+        const nextNo = table.seats.length + 1;
+        table.seats.push({ seatNo: nextNo, guest: `Seat ${nextNo}`, items: [], discount: 0, booked: false });
+      }
       // Block if this phone already has an unpaid active seat at ANOTHER table in this restaurant
       for (const [tKey, tVal] of Object.entries(rest.tables || {})) {
         if (tKey === matchedTKey || tKey === 'ONLINE' || !Array.isArray(tVal?.seats)) continue;
-        const otherHit = tVal.seats.find(s => (s.booked || (Array.isArray(s.items) && s.items.length > 0)) && isSameQrPhoneSeat(s, effectiveDeviceId, cookieDid, reqIp, reqUa));
+        const otherHit = tVal.seats.slice(0, 4).find(s => (s.booked || (Array.isArray(s.items) && s.items.length > 0)) && isSameQrPhoneSeat(s, effectiveDeviceId, cookieDid, reqIp, reqUa));
         if (otherHit) {
           return res.status(409).json({
             ok: false,
@@ -3083,7 +3095,7 @@ app.post('/api/public/qr-order', async (req, res) => {
         }
       }
 
-      const ownIdx = table.seats.findIndex(s => (s.booked || (Array.isArray(s.items) && s.items.length > 0)) && isSameQrPhoneSeat(s, effectiveDeviceId, cookieDid, reqIp, reqUa));
+      const ownIdx = table.seats.slice(0, 4).findIndex(s => (s.booked || (Array.isArray(s.items) && s.items.length > 0)) && isSameQrPhoneSeat(s, effectiveDeviceId, cookieDid, reqIp, reqUa));
       if (ownIdx >= 0 && reqIdx !== ownIdx) {
         return res.status(409).json({
           ok: false,
@@ -3094,11 +3106,11 @@ app.post('/api/public/qr-order', async (req, res) => {
         });
       }
 
-      if (finalIdx >= table.seats.length && table.seats.length < 12) {
-        while (table.seats.length <= finalIdx && table.seats.length < 12) {
-          const nextNo = table.seats.length + 1;
-          table.seats.push({ seatNo: nextNo, guest: `Seat ${nextNo}`, items: [], discount: 0, booked: false });
+      if (finalIdx >= 4) {
+        if (explicitSeat) {
+          return res.status(409).json({ ok: false, blocked: 'TABLE_FULL', error: 'All 4 seats on this table are currently occupied. Please ask staff or scan another table.' });
         }
+        finalIdx = 0;
       }
 
       const targetSeat = table.seats[finalIdx];
@@ -3117,16 +3129,12 @@ app.post('/api/public/qr-order', async (req, res) => {
             error: `Seat ${targetSeat.seatNo || (finalIdx + 1)} is already occupied by another customer. Choose a free seat.`
           });
         }
-        // Concurrent race protection: move unseated phone cleanly to next free seat
-        const freeIdx = table.seats.findIndex(s => !s.booked && (!Array.isArray(s.items) || s.items.length === 0) && !s.qrDeviceId);
+        // Concurrent race protection across the 4 seats ONLY (strictly no 5th seat creation)
+        const freeIdx = table.seats.slice(0, 4).findIndex(s => !s.booked && (!Array.isArray(s.items) || s.items.length === 0) && !s.qrDeviceId);
         if (freeIdx >= 0) {
           finalIdx = freeIdx;
-        } else if (table.seats.length < 12) {
-          const nextNo = table.seats.length + 1;
-          table.seats.push({ seatNo: nextNo, guest: `Seat ${nextNo}`, items: [], discount: 0, booked: false });
-          finalIdx = table.seats.length - 1;
         } else {
-          return res.status(409).json({ ok: false, blocked: 'TABLE_FULL', error: 'All seats on this table are currently occupied.' });
+          return res.status(409).json({ ok: false, blocked: 'TABLE_FULL', error: 'All 4 seats on this table are currently occupied. Please ask staff or scan another table.' });
         }
       }
     }
@@ -3168,7 +3176,7 @@ app.post('/api/public/qr-order', async (req, res) => {
     writeDb(db);
     await flushPersistence();
 
-    const mappedSeats = table.seats.map((s, i) => {
+    const mappedSeats = (matchedTKey === 'ONLINE' ? table.seats.slice(0, 1) : table.seats.slice(0, 4)).map((s, i) => {
       const sItems = Array.isArray(s.items) ? s.items : [];
       const isMine = (i === finalIdx) || isSameQrPhoneSeat(s, boundDeviceId, cookieDid, reqIp, reqUa);
       return {

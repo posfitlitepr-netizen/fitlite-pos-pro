@@ -5891,8 +5891,8 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <span id="cf-header-table-pill" class="hidden px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold whitespace-nowrap"></span>
-          <button id="cf-customer-auth-btn" type="button" class="cf-tap px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold whitespace-nowrap">
+          <span id="cf-header-table-pill" class="hidden px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-800 text-[11px] font-semibold whitespace-nowrap"></span>
+          <button id="cf-customer-auth-btn" type="button" class="cf-tap px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-semibold whitespace-nowrap">
             Login
           </button>
           <button id="cf-customer-logout-btn" type="button" class="hidden cf-tap px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-600 text-xs font-semibold">
@@ -5903,21 +5903,21 @@
     </header>
 
     <div class="max-w-lg mx-auto px-3.5 pt-3.5 pb-40 space-y-3.5">
-      <!-- Dine-In Table QR Seat Selector App Card (Focused directly on table + seat lock) -->
-      <div id="cf-dinein-banner" class="hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-3.5 space-y-2.5 shadow-md">
+      <!-- Dine-In Table QR Seat Selector Card (Clean native Android/iOS Matte Card, Strictly 4 Seats) -->
+      <div id="cf-dinein-banner" class="hidden rounded-2xl bg-white border border-slate-200/90 text-slate-900 p-3.5 space-y-3 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-200">Table QR Ordering &bull; Separate Seat Billing</p>
-            <h3 id="cf-dinein-title" class="text-[15px] font-extrabold text-white truncate mt-0.5">Table 1 • Your Seat: Seat 1</h3>
+            <p class="text-[11px] font-medium text-slate-500">Dine-In Table</p>
+            <h3 id="cf-dinein-title" class="text-[16px] font-bold tracking-tight text-slate-900 truncate mt-0.5">Table 1 &bull; Seat 1</h3>
           </div>
-          <span id="cf-qr-lock-badge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-white shrink-0">1 Phone = 1 Seat</span>
+          <span id="cf-qr-lock-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 shrink-0">Select seat</span>
         </div>
-        <div id="cf-qr-other-table-alert" class="hidden rounded-xl bg-rose-500/20 border border-rose-300/60 px-3 py-2 text-[11px] font-bold text-white"></div>
-        <div class="space-y-2">
-          <div id="cf-dinein-seats" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-          <input id="cf-dinein-guest" type="text" maxlength="32" placeholder="Your name (e.g. Rahul — optional)" class="w-full rounded-xl border border-white/25 bg-white/95 text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        <div id="cf-qr-other-table-alert" class="hidden rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[11px] font-medium text-amber-900"></div>
+        <div class="space-y-2.5">
+          <div id="cf-dinein-seats" class="grid grid-cols-4 gap-2"></div>
+          <input id="cf-dinein-guest" type="text" maxlength="32" placeholder="Your name (optional)" class="w-full rounded-xl border border-slate-200 bg-slate-50/70 text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs font-medium focus:outline-none focus:bg-white focus:border-slate-400 transition" />
         </div>
-        <div id="cf-my-seat-bill-summary" class="hidden rounded-xl bg-white/95 text-slate-800 px-3 py-2 text-[11px] flex items-center justify-between gap-2 shadow-sm"></div>
+        <div id="cf-my-seat-bill-summary" class="hidden rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-slate-800 px-3 py-2 text-[11px] flex items-center justify-between gap-2"></div>
       </div>
 
       <!-- Store Unavailable Notice (if slug unpublished or not found) -->
@@ -5928,19 +5928,19 @@
         <div class="flex items-center gap-2">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input id="cf-search" type="text" placeholder="Search dishes, paneer, biryani..." class="w-full rounded-2xl border border-slate-200 bg-white pl-9 pr-3.5 py-2.5 text-xs font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            <input id="cf-search" type="text" placeholder="Search menu..." class="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3.5 py-2.5 text-xs font-medium shadow-[0_1px_2px_rgba(15,23,42,0.03)] focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-400" />
           </div>
-          <button id="btn-cf-veg-only" type="button" class="cf-tap shrink-0 px-3 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-sm">
+          <button id="btn-cf-veg-only" type="button" class="cf-tap shrink-0 px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold flex items-center gap-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
             <span>Veg</span>
           </button>
         </div>
         <div id="cf-cat-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar text-xs font-semibold pb-0.5">
-          <button data-cf-cat="ALL" class="cf-cat-btn px-3.5 py-2 rounded-full bg-slate-900 text-white shrink-0">All</button>
-          <button data-cf-cat="Starters" class="cf-cat-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Starters</button>
-          <button data-cf-cat="Main Course" class="cf-cat-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Main Course</button>
-          <button data-cf-cat="Breads" class="cf-cat-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Breads</button>
-          <button data-cf-cat="Beverages" class="cf-cat-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Beverages</button>
+          <button data-cf-cat="ALL" class="cf-cat-btn px-3.5 py-1.5 rounded-full bg-slate-900 text-white shrink-0">All</button>
+          <button data-cf-cat="Starters" class="cf-cat-btn px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Starters</button>
+          <button data-cf-cat="Main Course" class="cf-cat-btn px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Main Course</button>
+          <button data-cf-cat="Breads" class="cf-cat-btn px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Breads</button>
+          <button data-cf-cat="Beverages" class="cf-cat-btn px-3.5 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Beverages</button>
         </div>
       </div>
 
@@ -5948,18 +5948,18 @@
       <div id="cf-menu-grid" class="space-y-2.5"></div>
 
       <!-- Old Bill History Card (Visible in Menu summary + History tab when customer has past IP/Phone settled bills) -->
-      <div id="cf-qr-history-section" class="hidden rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2 shadow-sm">
+      <div id="cf-qr-history-section" class="hidden rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-7 h-7 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-sm">🧾</span>
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0"><i data-lucide="receipt" class="w-4 h-4"></i></span>
             <div>
-              <p class="text-xs font-extrabold text-slate-900">Old Bill History <span id="cf-qr-history-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-900 text-white text-[10px]">0</span></p>
-              <p class="text-[10px] text-slate-500">Past completed bills for your phone / IP</p>
+              <p class="text-xs font-bold text-slate-900">Old Bill History <span id="cf-qr-history-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-semibold">0</span></p>
+              <p class="text-[11px] text-slate-500">Previous completed bills on this device</p>
             </div>
           </div>
-          <button id="btn-cf-toggle-history" type="button" class="cf-tap px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700">Hide / Show</button>
+          <button id="btn-cf-toggle-history" type="button" class="cf-tap px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700">Hide / Show</button>
         </div>
-        <div id="cf-qr-history-list" class="space-y-2 pt-1.5 border-t border-slate-100"></div>
+        <div id="cf-qr-history-list" class="space-y-2 pt-2 border-t border-slate-100"></div>
       </div>
 
       <!-- Customer Active Orders & Dine-In Live Seat Bill Panel -->
@@ -5983,7 +5983,7 @@
               <h3 class="text-sm font-extrabold text-slate-900">Your Live Table Seat Bill</h3>
               <p id="cf-live-bill-sub" class="text-[11px] text-slate-500">Orders placed from your phone</p>
             </div>
-            <span id="cf-live-bill-total" class="text-base font-extrabold text-indigo-700 font-mono-bill">₹0</span>
+            <span id="cf-live-bill-total" class="text-base font-bold text-emerald-700 font-mono-bill">₹0</span>
           </div>
           <div id="cf-live-bill-items" class="space-y-2 text-xs"></div>
           <button type="button" onclick="document.querySelector('.cf-nav-tab[data-cf-tab=&quot;menu&quot;]')?.click()" class="cf-tap w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">+ Add More Items from Menu</button>
@@ -6066,21 +6066,21 @@
 
     <!-- Floating Sticky App Cart Bar (Positioned cleanly above Bottom Navigation Bar) -->
     <div id="cf-cart-bar" class="hidden fixed cf-cart-bottom left-3 right-3 max-w-lg mx-auto z-30">
-      <div class="rounded-2xl bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-[0_10px_25px_-5px_rgba(225,29,72,0.45)] px-4 py-3 flex items-center justify-between gap-3">
+      <div class="rounded-2xl bg-slate-900 text-white shadow-[0_8px_24px_rgba(15,23,42,0.22)] px-4 py-3 flex items-center justify-between gap-3">
         <div>
-          <p id="cf-cart-summary" class="text-xs font-extrabold">0 Items • ₹0</p>
-          <p id="cf-cart-sub" class="text-[10px] text-rose-100">Tap to send order to kitchen</p>
+          <p id="cf-cart-summary" class="text-xs font-bold">0 Items • ₹0</p>
+          <p id="cf-cart-sub" class="text-[11px] text-slate-300">Ready to send to kitchen</p>
         </div>
-        <button id="btn-cf-checkout" type="button" class="cf-tap px-4 py-2.5 rounded-xl bg-white text-rose-700 font-extrabold text-xs shadow-sm hover:bg-rose-50 shrink-0">
+        <button id="btn-cf-checkout" type="button" class="cf-tap px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-sm shrink-0">
           Proceed to Order →
         </button>
       </div>
     </div>
 
     <!-- Real Native Bottom Mobile Navigation Bar (Android & iOS) -->
-    <nav id="cf-mobile-bottom-nav" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200/90 cf-safe-bottom shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+    <nav id="cf-mobile-bottom-nav" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200/90 cf-safe-bottom shadow-[0_-4px_20px_rgba(15,23,42,0.04)]">
       <div class="max-w-lg mx-auto grid grid-cols-4 gap-1 px-2 pt-1.5">
-        <button type="button" data-cf-tab="menu" class="cf-nav-tab cf-tap flex flex-col items-center justify-center py-1.5 rounded-2xl text-rose-600 bg-rose-50/90 font-extrabold">
+        <button type="button" data-cf-tab="menu" class="cf-nav-tab cf-tap flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-900 bg-slate-100 font-bold">
           <i data-lucide="utensils" class="w-5 h-5"></i>
           <span class="text-[10px] mt-0.5 leading-none">Menu</span>
         </button>
@@ -13305,10 +13305,14 @@
             hdrTablePill.classList.remove('hidden');
           }
           const otherAlertEl = document.getElementById('cf-qr-other-table-alert');
+          const allFourOccupied = activeQrTableContext.tableKey !== 'ONLINE' && seatArr.slice(0, 4).length === 4 && seatArr.slice(0, 4).every(s => s && s.isOccupied && !s.isMine);
           if (otherAlertEl) {
             if (activeQrTableContext.activeOtherTable) {
               const ot = activeQrTableContext.activeOtherTable;
-              otherAlertEl.textContent = `🔒 One Phone Limit: Active unpaid bill at ${ot.tableLabel} (Seat ${ot.seatNo}). Settle before ordering here.`;
+              otherAlertEl.textContent = `You have an open bill at ${ot.tableLabel} (Seat ${ot.seatNo}). Settle that bill before ordering here.`;
+              otherAlertEl.classList.remove('hidden');
+            } else if (allFourOccupied) {
+              otherAlertEl.textContent = 'All 4 seats on this table are currently occupied. Please ask staff or scan another table.';
               otherAlertEl.classList.remove('hidden');
             } else {
               otherAlertEl.classList.add('hidden');
@@ -13317,53 +13321,64 @@
           const lockBadge = document.getElementById('cf-qr-lock-badge');
           if (lockBadge) {
             if (myActiveIdx >= 0) {
-              lockBadge.textContent = `🔒 Locked to Seat ${curSeatNum}`;
-              lockBadge.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500 text-white shrink-0';
+              lockBadge.textContent = `Active • Seat ${curSeatNum}`;
+              lockBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 shrink-0';
             } else {
-              lockBadge.textContent = '1 Phone = 1 Seat';
-              lockBadge.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-white shrink-0';
+              lockBadge.textContent = allFourOccupied ? 'Table Full' : 'Select seat';
+              lockBadge.className = allFourOccupied
+                ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 shrink-0'
+                : 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-600 shrink-0';
             }
           }
           document.getElementById('cf-dinein-title').textContent = activeQrTableContext.tableKey === 'ONLINE'
-            ? `${activeQrTableContext.tableLabel || 'Takeaway'} • Scan & Order`
-            : `${activeQrTableContext.tableLabel || activeQrTableContext.tableKey} • Your Seat: Seat ${curSeatNum}`;
+            ? `${activeQrTableContext.tableLabel || 'Takeaway'} • Order`
+            : `${activeQrTableContext.tableLabel || activeQrTableContext.tableKey} • Seat ${curSeatNum}`;
           const seatsBox = document.getElementById('cf-dinein-seats');
-          const seatCount = activeQrTableContext.tableKey === 'ONLINE' ? 1 : Math.max(1, seatArr.length || 4);
+          const seatCount = activeQrTableContext.tableKey === 'ONLINE' ? 1 : 4;
           if (seatsBox) {
             if (activeQrTableContext.tableKey === 'ONLINE') {
-              seatsBox.innerHTML = `<span class="px-3 py-1.5 rounded-full bg-white text-indigo-900 text-[11px] font-extrabold">Takeaway / Online</span>`;
+              seatsBox.className = 'flex items-center';
+              seatsBox.innerHTML = `<span class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-semibold">Takeaway / Online</span>`;
             } else {
+              seatsBox.className = 'grid grid-cols-4 gap-2';
               const phoneAlreadyLocked = myActiveIdx >= 0 || Boolean(activeQrTableContext.activeOtherTable);
-              let btnsHtml = Array.from({ length: seatCount }, (_, i) => {
+              const btnsHtml = Array.from({ length: 4 }, (_, i) => {
                 const sObj = seatArr[i] || { seatNo: i + 1, guest: `Seat ${i + 1}` };
-                const act = i === (myActiveIdx >= 0 ? myActiveIdx : curIdx);
+                const act = !allFourOccupied && (i === (myActiveIdx >= 0 ? myActiveIdx : curIdx));
                 const sNo = sObj.seatNo || (i + 1);
                 const isMine = !!sObj.isMine;
                 const isBusyOther = Boolean(sObj.isOccupied && !isMine);
                 const isLockedOut = isBusyOther || (phoneAlreadyLocked && !isMine);
-                let label = `Seat ${sNo} (Free)`;
-                if (isMine && sObj.subtotal > 0) label = `✓ Seat ${sNo} (₹${Number(sObj.subtotal).toFixed(0)})`;
-                else if (isMine) label = `✓ Seat ${sNo} (Yours)`;
-                else if (isBusyOther) {
-                  const gShort = sObj.guest && !/^Seat\s*\d+$/i.test(sObj.guest) ? sObj.guest.slice(0, 10) : 'Busy';
-                  label = `🔒 Seat ${sNo} (${gShort})`;
+                let subLabel = 'Available';
+                let subCls = 'text-emerald-600';
+                if (isMine && sObj.subtotal > 0) {
+                  subLabel = `₹${Number(sObj.subtotal).toFixed(0)}`;
+                  subCls = act ? 'text-emerald-300' : 'text-emerald-700';
+                } else if (isMine) {
+                  subLabel = 'Yours';
+                  subCls = act ? 'text-emerald-300' : 'text-emerald-700';
+                } else if (isBusyOther) {
+                  const gShort = sObj.guest && !/^Seat\s*\d+$/i.test(sObj.guest) ? sObj.guest.slice(0, 8) : 'Busy';
+                  subLabel = gShort;
+                  subCls = 'text-slate-400';
                 } else if (phoneAlreadyLocked) {
-                  label = `🔒 Seat ${sNo}`;
+                  subLabel = 'Locked';
+                  subCls = 'text-slate-300';
+                } else if (act) {
+                  subLabel = 'Selected';
+                  subCls = 'text-slate-300';
                 }
                 const cls = act
-                  ? 'bg-white text-indigo-900 border-white shadow-sm'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
                   : isBusyOther
-                    ? 'bg-amber-400/20 text-amber-100 border-amber-300/30 opacity-75 cursor-not-allowed'
+                    ? 'bg-slate-100 text-slate-400 border-slate-200/80 cursor-not-allowed'
                     : isLockedOut
-                      ? 'bg-white/10 text-white/50 border-white/10 opacity-60 cursor-not-allowed'
+                      ? 'bg-slate-50 text-slate-300 border-slate-200/60 cursor-not-allowed'
                       : isMine
-                        ? 'bg-emerald-500 text-white border-emerald-400'
-                        : 'bg-white/15 text-white border-white/25 hover:bg-white/25';
-                return `<button type="button" data-qr-seat="${i}" ${isLockedOut ? 'disabled aria-disabled="true"' : ''} class="cf-dinein-seat-btn cf-tap shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${cls}">${escHtml(label)}</button>`;
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 hover:border-slate-300';
+                return `<button type="button" data-qr-seat="${i}" ${isLockedOut ? 'disabled aria-disabled="true"' : ''} class="cf-dinein-seat-btn cf-tap min-w-0 py-2 px-1.5 rounded-xl border transition flex flex-col items-center justify-center gap-0.5 text-center ${cls}"><span class="text-[11px] font-bold leading-tight truncate w-full">Seat ${sNo}</span><span class="text-[10px] font-medium leading-tight truncate w-full ${subCls}">${escHtml(subLabel)}</span></button>`;
               }).join('');
-              if (!phoneAlreadyLocked && seatCount < 12 && seatArr.length > 0 && seatArr.every(s => s.isOccupied && !s.isMine)) {
-                btnsHtml += `<button type="button" data-qr-seat="${seatCount}" class="cf-dinein-seat-btn cf-tap shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${curIdx === seatCount ? 'bg-white text-indigo-900 border-white' : 'bg-emerald-500 text-white border-emerald-400'}">+ Seat ${seatCount + 1}</button>`;
-              }
               seatsBox.innerHTML = btnsHtml;
             }
           }
@@ -13373,7 +13388,7 @@
               const itemsPreview = Array.isArray(curSeatObj.myItems) && curSeatObj.myItems.length
                 ? curSeatObj.myItems.map(it => `${it.qty}x ${escHtml(it.name)}`).join(', ')
                 : `${curSeatObj.itemCount || 0} item(s) ordered`;
-              mySumEl.innerHTML = `<span class="truncate"><strong>Seat ${curSeatNum} Bill:</strong> ${itemsPreview}</span><strong class="text-indigo-700 shrink-0 font-mono-bill">₹${Number(curSeatObj.subtotal || 0).toFixed(0)}</strong>`;
+              mySumEl.innerHTML = `<span class="truncate"><strong>Seat ${curSeatNum}:</strong> ${itemsPreview}</span><strong class="text-emerald-700 shrink-0 font-mono-bill">₹${Number(curSeatObj.subtotal || 0).toFixed(0)}</strong>`;
               mySumEl.classList.remove('hidden');
             } else {
               mySumEl.classList.add('hidden');
@@ -13501,29 +13516,29 @@
         grid.innerHTML = items.map(m => {
           const qty = state.cfCart[m.id] || 0;
           return `
-            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 flex items-center justify-between gap-3 shadow-sm">
-              <div class="flex items-center gap-3 min-w-0">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
                 ${m.imageUrl
-                  ? `<img src="${escHtml(m.imageUrl)}" alt="${escHtml(m.name)}" class="w-[70px] h-[70px] rounded-2xl object-cover border border-slate-200 shrink-0" />`
-                  : `<div class="w-[70px] h-[70px] rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-200/70 flex items-center justify-center text-2xl shrink-0">${m.veg !== false ? '🥗' : '🍖'}</div>`}
-                <div class="space-y-1 min-w-0">
+                  ? `<img src="${escHtml(m.imageUrl)}" alt="${escHtml(m.name)}" class="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0" />`
+                  : ''}
+                <div class="space-y-1 min-w-0 flex-1">
                   <div class="flex items-center gap-1.5">
-                    <span class="w-3.5 h-3.5 rounded-sm border shrink-0 ${m.veg !== false ? 'border-emerald-600' : 'border-rose-600'} flex items-center justify-center bg-white"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-600' : 'bg-rose-600'}"></span></span>
-                    <h4 class="text-[14px] font-extrabold text-slate-900 truncate">${escHtml(m.name)}</h4>
+                    <span class="w-3.5 h-3.5 rounded-[3px] border shrink-0 ${m.veg !== false ? 'border-emerald-600' : 'border-rose-600'} flex items-center justify-center bg-white"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-600' : 'bg-rose-600'}"></span></span>
+                    <span class="text-[11px] font-medium text-slate-500 truncate">${escHtml(m.cat || 'Dish')}</span>
                   </div>
-                  <p class="text-[13px] font-extrabold text-slate-900 font-mono-bill">₹${m.price}</p>
-                  <p class="text-[11px] font-medium text-slate-500 truncate">${escHtml(m.cat || 'Chef Special')}</p>
+                  <h4 class="text-[14px] font-semibold text-slate-900 leading-snug truncate">${escHtml(m.name)}</h4>
+                  <p class="text-[13px] font-bold text-slate-900 font-mono-bill">₹${m.price}</p>
                 </div>
               </div>
               <div class="shrink-0">
                 ${qty > 0 ? `
-                  <div class="inline-flex items-center gap-2.5 bg-rose-600 text-white rounded-full px-3 py-2 font-extrabold text-xs shadow-sm">
-                    <button data-cf-act="dec" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-full bg-white/20">-</button>
+                  <div class="inline-flex items-center gap-2 bg-slate-900 text-white rounded-xl px-2.5 py-1.5 font-bold text-xs shadow-sm">
+                    <button data-cf-act="dec" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-lg bg-white/15 hover:bg-white/25">-</button>
                     <span class="min-w-[14px] text-center">${qty}</span>
-                    <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-full bg-white/20">+</button>
+                    <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-lg bg-white/15 hover:bg-white/25">+</button>
                   </div>
                 ` : `
-                  <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap px-4 py-2 rounded-full bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-100 font-extrabold text-xs shadow-sm">ADD +</button>
+                  <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap min-w-[74px] px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-300 font-bold text-xs shadow-[0_1px_2px_rgba(15,23,42,0.05)]">Add</button>
                 `}
               </div>
             </div>
@@ -16479,9 +16494,9 @@
         state.cfActiveNavTab = tab;
         document.querySelectorAll('.cf-nav-tab').forEach(b => {
           const isAct = b === btn;
-          b.classList.toggle('text-rose-600', isAct);
-          b.classList.toggle('bg-rose-50/90', isAct);
-          b.classList.toggle('font-extrabold', isAct);
+          b.classList.toggle('text-slate-900', isAct);
+          b.classList.toggle('bg-slate-100', isAct);
+          b.classList.toggle('font-bold', isAct);
           b.classList.toggle('text-slate-500', !isAct);
           b.classList.toggle('font-semibold', !isAct);
         });
