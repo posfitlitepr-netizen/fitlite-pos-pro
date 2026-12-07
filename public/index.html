@@ -9839,11 +9839,7 @@
       showToast('Monthly cycle reset! Visits counter reset to 0.', 'success');
     });
 
-    document.getElementById('btn-sa-save-comp-upi')?.addEventListener('click', () => {
-      state.companyPayment.name = document.getElementById('sa-cfg-comp-name').value.trim();
-      state.companyPayment.upiId = document.getElementById('sa-cfg-comp-upi').value.trim();
-      showToast(state.companyPayment.upiId ? 'Company UPI updated!' : 'Company UPI cleared (submissions disabled).', 'success');
-    });
+    // (Duplicate legacy Company UPI handler removed — unified with backend-persisted handler below)
 
     document.getElementById('sa-payment-requests-list')?.addEventListener('click', (e) => {
       const btn = e.target.closest('.sa-pay-act-btn');
@@ -10570,6 +10566,19 @@
       const nextName = document.getElementById('sam-name')?.value.trim() || r.name;
       const nextMobile = (document.getElementById('sam-mobile')?.value.trim() || '').replace(/\D/g, '');
       const nextEmail = document.getElementById('sam-email')?.value.trim().toLowerCase() || '';
+      if (!nextEmail && r.email) {
+        if (typeof showToast === 'function') showToast('Owner email cannot be empty — enter a valid email address.', 'error');
+        return;
+      }
+      if (nextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        if (typeof showToast === 'function') showToast('Please enter a valid owner email address.', 'error');
+        return;
+      }
+      if (nextMobile && !/^\d{10}$/.test(nextMobile)) {
+        if (typeof showToast === 'function') showToast('Owner mobile must be 10 digits.', 'error');
+        return;
+      }
+      const prevEmail = String(r.email || '').trim().toLowerCase();
       const nextGstin = document.getElementById('sam-gstin')?.value.trim().toUpperCase() || '';
       const nextUpi = document.getElementById('sam-upi')?.value.trim() || '';
       const nextCity = document.getElementById('sam-city')?.value.trim() || r.city || 'Pune';
@@ -10647,8 +10656,10 @@
         renderSaOutletsWireframe();
         renderSuperadminView();
         renderSaPlansWireframe();
+        if (typeof renderSaTransactionsWireframe === 'function') renderSaTransactionsWireframe();
+        if (typeof renderSaHelpWireframe === 'function') renderSaHelpWireframe(true);
         if (typeof renderSaDetailView === 'function' && state.activeView === 'sa_rest_detail') renderSaDetailView();
-        if (typeof showToast === 'function') showToast(`Saved ${r.name} — Plan: ${r.plan} synced live!`, 'success');
+        if (typeof showToast === 'function') showToast(nextEmail && nextEmail !== prevEmail ? `Saved ${r.name} — Email updated to ${nextEmail}!` : `Saved ${r.name} — Plan: ${r.plan} synced live!`, 'success');
       } catch (err) {
         if (typeof showToast === 'function') showToast(err.message || 'Failed to save changes', 'error');
       } finally {
@@ -11249,6 +11260,18 @@
           pSettings?.classList.remove('hidden');
           if (document.getElementById('sa-cfg-comp-name')) document.getElementById('sa-cfg-comp-name').value = state.companyPayment?.name || 'fitlite.pro';
           if (document.getElementById('sa-cfg-comp-upi')) document.getElementById('sa-cfg-comp-upi').value = state.companyPayment?.upiId || '';
+          const freePlan = typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog('FREE') : null;
+          const growthPlan = typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog('GROWTH') : null;
+          const proPlan = typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog('PRO') : null;
+          if (document.getElementById('sa-cfg-free-limit') && freePlan?.limits?.monthlyVisits) {
+            document.getElementById('sa-cfg-free-limit').value = freePlan.limits.monthlyVisits;
+          }
+          if (document.getElementById('sa-cfg-growth-price') && growthPlan) {
+            document.getElementById('sa-cfg-growth-price').value = growthPlan.price ?? growthPlan.monthlyPrice ?? 499;
+          }
+          if (document.getElementById('sa-cfg-pro-price') && proPlan) {
+            document.getElementById('sa-cfg-pro-price').value = proPlan.price ?? proPlan.monthlyPrice ?? 999;
+          }
         } else {
           pSettings?.classList.add('hidden');
           pPlans?.classList.remove('hidden');
@@ -12081,11 +12104,16 @@
             state.plansCatalog = state.plansCatalog.map(p => {
               const s = srvMap[p.id];
               if (!s) return p;
+              const nextLimits = { ...(p.limits || {}) };
+              if (s.limits && Number.isFinite(Number(s.limits.monthlyVisits)) && s.limits.monthlyVisits !== null) {
+                nextLimits.monthlyVisits = Number(s.limits.monthlyVisits);
+              }
               return {
                 ...p,
                 price: s.monthlyPrice ?? s.price ?? p.price,
                 monthlyPrice: s.monthlyPrice ?? s.price ?? p.monthlyPrice ?? p.price,
-                yearlyPrice: s.yearlyPrice ?? p.yearlyPrice
+                yearlyPrice: s.yearlyPrice ?? p.yearlyPrice,
+                limits: nextLimits
               };
             });
           }
@@ -12096,6 +12124,7 @@
           if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
           if (data.companyPayment) state.companyPayment = Object.assign({}, state.companyPayment, data.companyPayment);
+          if (data.legalSettings) state.legalSettings = Object.assign({}, state.legalSettings || {}, data.legalSettings);
           joinRestaurantSocketRoom();
           if (typeof saveTempTestState === 'function') saveTempTestState(true);
           if (typeof renderAll === 'function') renderAll();
@@ -12139,6 +12168,28 @@
             createdAt: rest.createdAt || state.profile?.createdAt || null,
             updatedAt: rest.updatedAt || state.profile?.updatedAt || null
           });
+          if (state.user && state.user.role === 'Restaurant Owner') {
+            if (rest.email) state.user.email = rest.email;
+            if (rest.mobile) state.user.mobile = rest.mobile;
+          }
+          if (data.plansCatalog && Array.isArray(state.plansCatalog)) {
+            const srvMap = Array.isArray(data.plansCatalog) ? Object.fromEntries(data.plansCatalog.map(x => [x.id, x])) : data.plansCatalog;
+            state.plansCatalog = state.plansCatalog.map(p => {
+              const s = srvMap[p.id];
+              if (!s) return p;
+              const nextLimits = { ...(p.limits || {}) };
+              if (s.limits && Number.isFinite(Number(s.limits.monthlyVisits)) && s.limits.monthlyVisits !== null) {
+                nextLimits.monthlyVisits = Number(s.limits.monthlyVisits);
+              }
+              return {
+                ...p,
+                price: s.monthlyPrice ?? s.price ?? p.price,
+                monthlyPrice: s.monthlyPrice ?? s.price ?? p.monthlyPrice ?? p.price,
+                yearlyPrice: s.yearlyPrice ?? p.yearlyPrice,
+                limits: nextLimits
+              };
+            });
+          }
           if (rest.taxMode) state.taxMode = rest.taxMode;
           if (rest.customGstRate !== undefined) state.customGstRate = Number(rest.customGstRate);
           if (rest.billTheme) state.billTheme = rest.billTheme;
@@ -12180,6 +12231,8 @@
             }
           }
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
+          if (data.companyPayment) state.companyPayment = Object.assign({}, state.companyPayment, data.companyPayment);
+          if (data.legalSettings) state.legalSettings = Object.assign({}, state.legalSettings || {}, data.legalSettings);
           if (Array.isArray(data.paymentRequests)) state.paymentRequests = data.paymentRequests;
           if (Array.isArray(data.receipts)) state.receipts = data.receipts;
           if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
@@ -15168,29 +15221,45 @@
       if (typeof renderSaRecentOutletsAndDonut === 'function') renderSaRecentOutletsAndDonut();
     });
 
-    document.getElementById('btn-sao-reset')?.addEventListener('click', () => {
-      const _saoS = document.getElementById('sao-search'); if (_saoS) _saoS.value = '';
-      ['sao-filter-plan', 'sao-filter-status', 'sao-filter-loc'].forEach(id => {
-        const el = document.getElementById(id); if (el) el.value = 'ALL';
-      });
-      if (typeof renderSaOutletsWireframe === 'function') renderSaOutletsWireframe();
-      if (typeof renderSaRestaurantsView === 'function') renderSaRestaurantsView();
-    });
-    ['sao-search', 'sao-filter-plan', 'sao-filter-status', 'sao-filter-loc'].forEach(id => {
-      document.getElementById(id)?.addEventListener('input', () => {
-        if (typeof renderSaOutletsWireframe === 'function') renderSaOutletsWireframe();
-      });
-      document.getElementById(id)?.addEventListener('change', () => {
-        if (typeof renderSaOutletsWireframe === 'function') renderSaOutletsWireframe();
-      });
-    });
-
-    document.getElementById('btn-sa-save-pricing')?.addEventListener('click', (e) => {
+    document.getElementById('btn-sa-save-pricing')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       const orig = btn.textContent;
-      btn.textContent = '✓ Global Pricing Saved';
-      if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: 'Updated global subscription pricing', actor: 'Super Admin' });
-      setTimeout(() => { btn.textContent = orig; }, 1800);
+      const freeLimit = Number(document.getElementById('sa-cfg-free-limit')?.value || 100);
+      const growthPrice = Number(document.getElementById('sa-cfg-growth-price')?.value ?? 499);
+      const proPrice = Number(document.getElementById('sa-cfg-pro-price')?.value ?? 999);
+      const tok = localStorage.getItem('fitlite_token') || '';
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const res = await fetch('/api/superadmin/pricing', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ freeLimit, growthPrice, proPrice })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || 'Failed to save global pricing');
+        }
+        if (Array.isArray(state.plansCatalog)) {
+          state.plansCatalog = state.plansCatalog.map(p => {
+            if (p.id === 'FREE') return { ...p, limits: { ...(p.limits || {}), monthlyVisits: freeLimit } };
+            if (p.id === 'GROWTH') return { ...p, price: growthPrice, monthlyPrice: growthPrice, yearlyPrice: growthPrice * 10 };
+            if (p.id === 'PRO') return { ...p, price: proPrice, monthlyPrice: proPrice, yearlyPrice: proPrice * 10 };
+            return p;
+          });
+        }
+        if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: `Updated Global Pricing (Free: ${freeLimit}, Growth: ₹${growthPrice}, Pro: ₹${proPrice})`, actor: 'Superadmin' });
+        if (typeof renderSaPlansWireframe === 'function') renderSaPlansWireframe();
+        if (typeof saveTempTestState === 'function') saveTempTestState();
+        btn.textContent = '✓ Global Pricing Saved';
+        if (typeof showToast === 'function') showToast('Global pricing & limits saved live!', 'success');
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      } catch (err) {
+        btn.textContent = orig;
+        if (typeof showToast === 'function') showToast(err.message || 'Pricing save failed', 'error');
+      } finally {
+        btn.disabled = false;
+      }
     });
 
 
@@ -15221,12 +15290,39 @@
       }
     });
 
-    document.getElementById('btn-sas-save-general')?.addEventListener('click', (e) => {
+    document.getElementById('btn-sas-save-general')?.addEventListener('click', async (e) => {
       const btn = e.currentTarget;
       const orig = btn.textContent;
-      btn.textContent = '✓ Settings Saved';
-      if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: 'Saved platform general settings', actor: 'Super Admin' });
-      setTimeout(() => { btn.textContent = orig; }, 1800);
+      const chks = Array.from(document.querySelectorAll('#sas-panel-general input[type="checkbox"]'));
+      const gfPayload = {};
+      if (chks[0]) gfPayload.allowNewOutlet = chks[0].checked;
+      if (chks[1]) gfPayload.autoActivateOutlet = chks[1].checked;
+      if (chks[2]) gfPayload.showPlansPublic = chks[2].checked;
+      if (chks[3]) gfPayload.enableFreePlan = chks[3].checked;
+      const tok = localStorage.getItem('fitlite_token') || '';
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const res = await fetch('/api/superadmin/global-features', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify(gfPayload)
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || 'Failed to save platform settings');
+          if (d.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, d.globalFeatures);
+        }
+        if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: 'Saved platform general settings', actor: 'Superadmin' });
+        btn.textContent = '✓ Settings Saved';
+        if (typeof showToast === 'function') showToast('Platform settings saved to database!', 'success');
+        setTimeout(() => { btn.textContent = orig; }, 1800);
+      } catch (err) {
+        btn.textContent = orig;
+        if (typeof showToast === 'function') showToast(err.message || 'Could not save settings', 'error');
+      } finally {
+        btn.disabled = false;
+      }
     });
 
   
@@ -15430,11 +15526,37 @@
       lookupComplaintByRef(document.getElementById('grv-track-input')?.value, document.getElementById('grv-track-result'));
     });
 
-    document.getElementById('btn-sal-save')?.addEventListener('click', () => {
-      if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: 'Updated Legal & Business Settings (Draft)', actor: 'Superadmin' });
-      const list = document.getElementById('sal-records-list');
-      if (list) list.innerHTML = `<p class="text-emerald-700 font-semibold">✓ Saved Legal &amp; Business Settings (${new Date().toLocaleTimeString()})</p>` + list.innerHTML;
-      if (typeof showToast === 'function') showToast('Legal & Business Settings saved!', 'success');
+    document.getElementById('btn-sal-save')?.addEventListener('click', async () => {
+      const payload = {
+        brandName: document.getElementById('sal-brand')?.value.trim() || 'FitLite.Pro',
+        poweredBy: document.getElementById('sal-powered')?.value.trim() || 'Powered by GetFood.store',
+        ceoName: document.getElementById('sal-ceo')?.value.trim() || 'Md Shabab Anwar',
+        phone: document.getElementById('sal-phone')?.value.trim() || '+91 7821960307',
+        customerEmail: document.getElementById('sal-cust-email')?.value.trim() || 'customer@getfood.store',
+        partnerEmail: document.getElementById('sal-part-email')?.value.trim() || 'Patner@getfood.store',
+        legalEntity: document.getElementById('sal-entity')?.value.trim() || '',
+        gstin: document.getElementById('sal-gstin')?.value.trim() || '',
+        grievanceOfficer: document.getElementById('sal-grievance-off')?.value.trim() || '',
+        address: document.getElementById('sal-address')?.value.trim() || ''
+      };
+      const tok = localStorage.getItem('fitlite_token') || '';
+      try {
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const res = await fetch('/api/superadmin/legal', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify(payload)
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || 'Failed to save legal settings');
+        }
+        if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: 'Updated Legal & Business Settings', actor: 'Superadmin' });
+        const list = document.getElementById('sal-records-list');
+        if (list) list.innerHTML = `<p class="text-emerald-700 font-semibold">✓ Saved Legal &amp; Business Settings (${new Date().toLocaleTimeString()})</p>` + list.innerHTML;
+        if (typeof showToast === 'function') showToast('Legal & Business Settings saved to server!', 'success');
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Could not save legal settings', 'error');
+      }
     });
 
   
@@ -17223,11 +17345,21 @@
         if (!chk.checked && def) nextRestrictions[k] = true;
       });
 
+      const nextEmail = getVal('sad-email').toLowerCase();
+      if (!nextEmail && r.email) {
+        if (typeof showToast === 'function') showToast('Owner login email cannot be blank — enter a valid email address.', 'error');
+        return;
+      }
+      if (nextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        if (typeof showToast === 'function') showToast('Please enter a valid owner email address.', 'error');
+        return;
+      }
+      const prevEmail = String(r.email || '').trim().toLowerCase();
       const payload = {
         name: getVal('sad-name') || r.name,
         ownerName: getVal('sad-owner-name') || r.ownerName || (r.name + ' Owner'),
         mobile: getVal('sad-mobile') || r.mobile,
-        email: getVal('sad-email'),
+        email: nextEmail,
         city: getVal('sad-city') || r.city || 'Pune',
         gstin: getVal('sad-gstin'),
         upiId: getVal('sad-upi'),
@@ -17307,7 +17439,7 @@
         if (typeof renderSaOutletsWireframe === 'function') renderSaOutletsWireframe();
         if (typeof renderSuperadminView === 'function') renderSuperadminView();
         if (typeof renderSaPlansWireframe === 'function') renderSaPlansWireframe();
-        if (typeof showToast === 'function') showToast(`Saved all changes for ${r.name} (${r.plan})`, 'success');
+        if (typeof showToast === 'function') showToast(nextEmail && nextEmail !== prevEmail ? `Saved ${r.name} — Owner login email updated to ${nextEmail}!` : `Saved all changes for ${r.name} (${r.plan})`, 'success');
       } catch (e) {
         if (typeof showToast === 'function') showToast('Network error saving outlet plan', 'error');
       } finally {

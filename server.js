@@ -759,6 +759,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
       addonsCatalog: ent.ADDONS,
       globalFeatures: db.globalFeatures,
       companyPayment: db.companyPayment,
+      legalSettings: db.legalSettings,
       paymentRequests: db.paymentRequests,
       cashfreeOrders: cashfreeOrdersList,
       receipts: db.receipts,
@@ -796,6 +797,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
     addonsCatalog: ent.ADDONS,
     globalFeatures: db.globalFeatures,
     companyPayment: db.companyPayment,
+    legalSettings: db.legalSettings,
     paymentRequests: db.paymentRequests.filter(p => p.restId === rest.id),
     receipts: db.receipts.filter(r => r.restId === rest.id),
     notifications: db.notifications.filter(n => n.restId === rest.id),
@@ -1714,15 +1716,43 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
   }
 });
 
-app.put('/api/superadmin/global-features', authMiddleware, requireSuperadmin, (req, res) => {
+app.put('/api/superadmin/global-features', authMiddleware, requireSuperadmin, async (req, res) => {
   const db = readDb();
   db.globalFeatures = { ...db.globalFeatures, ...req.body };
-  db.auditLogs.unshift({ time: new Date().toISOString(), actor: 'Superadmin', action: `Updated global features: ${JSON.stringify(db.globalFeatures)}` });
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: new Date().toISOString(), actor: req.user?.email || 'Superadmin', action: `Updated global features: ${JSON.stringify(db.globalFeatures)}` });
   writeDb(db);
+  await flushPersistence();
+  io.emit('restaurant_updated', { restId: 'ALL', action: 'global_features_updated' });
   res.json({ ok: true, globalFeatures: db.globalFeatures });
 });
 
-app.put('/api/superadmin/company-payment', authMiddleware, requireSuperadmin, (req, res) => {
+app.put('/api/superadmin/pricing', authMiddleware, requireSuperadmin, async (req, res) => {
+  const b = req.body || {};
+  const freeLimit = Number(b.freeLimit);
+  const growthPrice = Number(b.growthPrice);
+  const proPrice = Number(b.proPrice);
+  if (!Number.isFinite(freeLimit) || freeLimit < 10 || !Number.isFinite(growthPrice) || growthPrice < 0 || !Number.isFinite(proPrice) || proPrice < 0) {
+    return res.status(400).json({ error: 'Valid positive values required for Free visit limit (>=10), Growth price, and Pro price.' });
+  }
+  const db = readDb();
+  db.planOverrides = db.planOverrides && typeof db.planOverrides === 'object' ? db.planOverrides : {};
+  db.planOverrides.FREE = { ...(db.planOverrides.FREE || {}), limits: { ...((db.planOverrides.FREE && db.planOverrides.FREE.limits) || {}), monthlyVisits: Math.round(freeLimit) } };
+  db.planOverrides.GROWTH = { ...(db.planOverrides.GROWTH || {}), monthlyPrice: Math.round(growthPrice), yearlyPrice: Math.round(growthPrice * 10) };
+  db.planOverrides.PRO = { ...(db.planOverrides.PRO || {}), monthlyPrice: Math.round(proPrice), yearlyPrice: Math.round(proPrice * 10) };
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: new Date().toISOString(),
+    actor: req.user?.email || 'Superadmin',
+    action: `Updated Global Pricing (Free: ${Math.round(freeLimit)} visits, Growth: ₹${Math.round(growthPrice)}, Pro: ₹${Math.round(proPrice)})`
+  });
+  writeDb(db);
+  await flushPersistence();
+  io.emit('restaurant_updated', { restId: 'ALL', action: 'pricing_updated' });
+  res.json({ ok: true, plansCatalog: ent.getPlanCatalog(db), planOverrides: db.planOverrides });
+});
+
+app.put('/api/superadmin/company-payment', authMiddleware, requireSuperadmin, async (req, res) => {
   const db = readDb();
   const b = req.body || {};
   db.companyPayment = {
@@ -1732,6 +1762,7 @@ app.put('/api/superadmin/company-payment', authMiddleware, requireSuperadmin, (r
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: new Date().toISOString(), actor: req.user?.email || 'Superadmin', action: `Updated Company UPI (${db.companyPayment.upiId || 'Cleared'})` });
   writeDb(db);
+  await flushPersistence();
   res.json({ ok: true, companyPayment: db.companyPayment });
 });
 
@@ -2097,7 +2128,7 @@ app.put('/api/superadmin/grievance/:refId', authMiddleware, requireSuperadmin, (
   res.json({ ok: true, item });
 });
 
-app.put('/api/superadmin/legal', authMiddleware, requireSuperadmin, (req, res) => {
+app.put('/api/superadmin/legal', authMiddleware, requireSuperadmin, async (req, res) => {
   const db = readDb();
   const prev = db.legalSettings || {};
   const next = { ...prev, ...(req.body || {}) };
@@ -2108,8 +2139,10 @@ app.put('/api/superadmin/legal', authMiddleware, requireSuperadmin, (req, res) =
     note: req.body?.changeNote || 'Updated legal & business settings by Superadmin'
   });
   db.legalSettings = next;
-  db.auditLogs.unshift({ time: new Date().toISOString(), actor: 'Superadmin', action: `Updated Legal & Business Settings (${next.policyVersion})` });
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({ time: new Date().toISOString(), actor: req.user?.email || 'Superadmin', action: `Updated Legal & Business Settings (${next.policyVersion})` });
   writeDb(db);
+  await flushPersistence();
   res.json({ ok: true, legalSettings: db.legalSettings });
 });
 
@@ -5321,13 +5354,20 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, as
   const b = req.body || {};
   // Permanent rest.id and rest.createdAt are strictly immutable
   const prevStatus = rest.status;
+  const prevEmail = String(rest.email || '').trim().toLowerCase();
   const prevPlan = String(rest.subscription?.planId || rest.plan || 'FREE').toUpperCase();
   const nextEmail = b.email !== undefined ? String(b.email || '').trim().toLowerCase() : undefined;
   const nextMobile = b.mobile !== undefined ? String(b.mobile || '').replace(/\D/g, '') : undefined;
+  if (nextEmail !== undefined && !nextEmail && prevEmail) {
+    return res.status(400).json({ error: 'Owner login email cannot be blank — enter a valid email address.' });
+  }
   if (nextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
     return res.status(400).json({ error: 'Invalid email address format.' });
   }
-  if (nextEmail && (db.staff || []).some(u => String(u.email || '').toLowerCase() === nextEmail && u.restId !== rest.id)) {
+  if (nextEmail && (
+    (db.staff || []).some(u => String(u.email || '').toLowerCase() === nextEmail && u.restId !== rest.id) ||
+    (db.restaurants || []).some(other => other.id !== rest.id && String(other.email || '').toLowerCase() === nextEmail)
+  )) {
     return res.status(409).json({ error: 'This email address is already registered to another account.' });
   }
   if (nextMobile && !/^\d{10}$/.test(nextMobile)) {
@@ -5391,24 +5431,68 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, as
   }
   if (b.overrides && typeof b.overrides === 'object') rest.overrides = b.overrides;
   if (b.restrictions && typeof b.restrictions === 'object') rest.restrictions = b.restrictions;
-  const ownerStaff = (db.staff || []).find(s => s.restId === rest.id && s.role === 'Restaurant Owner');
-  if (ownerStaff) {
+  const ownerRoles = new Set(['Restaurant Owner', 'Owner']);
+  const matchedOwners = (db.staff || []).filter(s =>
+    s.restId === rest.id && (
+      ownerRoles.has(s.role) ||
+      (prevEmail && String(s.email || '').trim().toLowerCase() === prevEmail)
+    )
+  );
+  matchedOwners.forEach((ownerStaff) => {
     if (b.ownerName && String(b.ownerName).trim()) ownerStaff.name = String(b.ownerName).trim().slice(0, 120);
-    if (nextEmail !== undefined) ownerStaff.email = nextEmail;
+    if (nextEmail !== undefined && nextEmail) ownerStaff.email = nextEmail;
     if (nextMobile !== undefined && nextMobile) ownerStaff.mobile = nextMobile;
-    if (b.ownerMpin && /^\d{4,6}$/.test(String(b.ownerMpin).trim())) {
+    if (ownerRoles.has(ownerStaff.role) && b.ownerMpin && /^\d{4,6}$/.test(String(b.ownerMpin).trim())) {
       const cleanPin = String(b.ownerMpin).trim();
       ownerStaff.mpinHash = bcrypt.hashSync(cleanPin, 10);
       recordOwnerSupportPassword(rest, cleanPin, 'temp_reset');
     }
+  });
+  const emailChanged = Boolean(nextEmail && nextEmail !== prevEmail);
+  if (emailChanged) {
+    rest.verificationStatus = 'Verified';
+    (db.supportTickets || []).forEach(t => { if (t.restId === rest.id) t.email = nextEmail; });
   }
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
   rest.updatedAt = new Date().toISOString();
   db.auditLogs = db.auditLogs || [];
-  db.auditLogs.unshift({ time: rest.updatedAt, action: `Updated outlet ${rest.name} (${rest.id}) -> ${rest.subscription?.planId || rest.plan || 'FREE'}`, actor: req.user?.email || 'Superadmin' });
+  db.auditLogs.unshift({
+    time: rest.updatedAt,
+    action: emailChanged
+      ? `Updated outlet email for ${rest.name} (${rest.id}): ${prevEmail || 'none'} -> ${nextEmail}`
+      : `Updated outlet ${rest.name} (${rest.id}) -> ${rest.subscription?.planId || rest.plan || 'FREE'}`,
+    actor: req.user?.email || 'Superadmin'
+  });
   writeDb(db);
   await flushPersistence();
-  io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', { restId: rest.id, planId: rest.subscription?.planId || rest.plan || 'FREE', updatedAt: rest.updatedAt, source: 'superadmin_update' });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', {
+    restId: rest.id,
+    planId: rest.subscription?.planId || rest.plan || 'FREE',
+    emailChanged,
+    updatedAt: rest.updatedAt,
+    source: 'superadmin_update'
+  });
+
+  if (emailChanged && nextEmail.includes('@')) {
+    sendPlatformEmail({
+      to: nextEmail,
+      channel: 'partner',
+      subject: `Account Email Updated — ${rest.name} (FitLite.Pro)`,
+      html: buildFitLiteEmailHtml({
+        badge: 'ACCOUNT UPDATED',
+        accent: '#0f172a',
+        title: 'Owner Login Email Updated',
+        subtitle: `Hello ${rest.name} Partner, your FitLite.Pro login & notification email was updated by Platform Support.`,
+        bodyHtml: `You can now sign in and receive password resets, invoices, and support replies at <strong>${escapeHtmlEmail(nextEmail)}</strong>.`,
+        details: [
+          ['Restaurant', `${rest.name} (${rest.id})`],
+          ['New Email', nextEmail],
+          ['Updated At', new Date(rest.updatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST']
+        ]
+      }),
+      text: `Your FitLite.Pro login email for ${rest.name} (${rest.id}) was updated to ${nextEmail}.`
+    }).catch(() => {});
+  }
 
   if (rest.email && rest.email.includes('@')) {
     if ((rest.status === 'Suspended' || rest.status === 'Banned') && prevStatus !== rest.status) {
