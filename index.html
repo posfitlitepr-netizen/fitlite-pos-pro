@@ -12374,8 +12374,14 @@
       if (errEl) errEl.classList.add('hidden');
       const email = (document.getElementById('gate-login-email')?.value || '').trim().toLowerCase();
       const password = (document.getElementById('gate-login-password')?.value || '').trim();
-      if (!email.includes('@') || password.length < 4) {
-        if (errEl) { errEl.textContent = 'Enter a valid email address and password.'; errEl.classList.remove('hidden'); }
+      if (!email.includes('@')) {
+        if (errEl) { errEl.textContent = 'Please enter a valid email address.'; errEl.classList.remove('hidden'); }
+        document.getElementById('gate-login-email')?.focus();
+        return;
+      }
+      if (password.length < 4) {
+        if (errEl) { errEl.textContent = 'Please enter your password (minimum 4 characters).'; errEl.classList.remove('hidden'); }
+        document.getElementById('gate-login-password')?.focus();
         return;
       }
       let serverUser = null;
@@ -12383,7 +12389,7 @@
       if (window.FitLiteSupabase?.loginWithPassword) {
         const res = await window.FitLiteSupabase.loginWithPassword(email, password);
         if (!res.ok) {
-          if (errEl) { errEl.textContent = res.error || 'Invalid email or password.'; errEl.classList.remove('hidden'); }
+          if (errEl) { errEl.textContent = res.error || 'Incorrect email or password.'; errEl.classList.remove('hidden'); }
           return;
         }
       } else if (!window.__FITLITE_PREVIEW__) {
@@ -12395,7 +12401,9 @@
           });
           const data = await r.json();
           if (!r.ok) {
-            if (errEl) { errEl.textContent = data.error || 'Invalid email or password.'; errEl.classList.remove('hidden'); }
+            if (errEl) { errEl.textContent = data.error || 'Incorrect email or password.'; errEl.classList.remove('hidden'); }
+            if (data.field === 'email') document.getElementById('gate-login-email')?.focus();
+            else if (data.field === 'password') document.getElementById('gate-login-password')?.focus();
             return;
           }
           if (data.mustChangePassword) {

@@ -667,6 +667,7 @@ app.post('/api/auth/signup', async (req, res) => {
 app.post('/api/auth/login', (req, res) => {
   const cleanMob = String(req.body?.email || req.body?.mobile || '').trim().toLowerCase();
   const cleanPin = String(req.body?.password || req.body?.mpin || '').trim();
+  const isEmailLogin = Boolean(req.body?.email !== undefined || cleanMob.includes('@') || !req.body?.mobile);
   const lockKey = `${req.ip}:${cleanMob}`;
   const lock = checkLoginLock(lockKey);
   if (lock.locked) {
@@ -674,13 +675,26 @@ app.post('/api/auth/login', (req, res) => {
   }
   if (!cleanMob || cleanPin.length < 4) {
     recordLoginFail(lockKey);
-    return res.status(400).json({ error: 'Valid mobile and 4-6 digit MPIN required' });
+    return res.status(400).json({
+      error: isEmailLogin ? 'Please enter a valid email address and password.' : 'Valid mobile and 4-6 digit MPIN required.',
+      field: !cleanMob ? (isEmailLogin ? 'email' : 'mobile') : (isEmailLogin ? 'password' : 'mpin')
+    });
   }
   const db = readDb();
   const user = db.staff.find(u => String(u.email || '').toLowerCase() === cleanMob || u.mobile === cleanMob);
-  if (!user || !bcrypt.compareSync(cleanPin, user.mpinHash)) {
+  if (!user) {
     recordLoginFail(lockKey);
-    return res.status(401).json({ error: 'Invalid mobile or MPIN' });
+    return res.status(401).json({
+      error: isEmailLogin ? 'No account found with this email address. Please check your email or Sign Up.' : 'No account found with this mobile number.',
+      field: isEmailLogin ? 'email' : 'mobile'
+    });
+  }
+  if (!user.mpinHash || !bcrypt.compareSync(cleanPin, user.mpinHash)) {
+    recordLoginFail(lockKey);
+    return res.status(401).json({
+      error: isEmailLogin ? 'Incorrect password. Please try again or click Forgot Password.' : 'Incorrect MPIN. Please try again.',
+      field: isEmailLogin ? 'password' : 'mpin'
+    });
   }
   if (user.status === 'On Hold') return res.status(403).json({ error: 'Account is On Hold' });
   clearLoginFail(lockKey);
