@@ -1217,7 +1217,8 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
     items: seat.items,
     customerQrDeviceId: seat.qrDeviceId || null,
     customerQrIp: seat.qrIp || null,
-    customerQrUa: seat.qrUa || null
+    customerQrUa: seat.qrUa || null,
+    customerPhone: seat.guestPhone || null
   };
   rest.billHistory.unshift(bill);
   seat.items = [];
@@ -1227,6 +1228,7 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
   delete seat.qrDeviceId;
   delete seat.qrIp;
   delete seat.qrUa;
+  delete seat.guestPhone;
   if (tableKey !== 'ONLINE') seat.guest = `Seat ${seat.seatNo}`;
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
   rest.updatedAt = new Date().toISOString();
@@ -2987,6 +2989,7 @@ app.get('/api/public/qr-table', (req, res) => {
       booked: !!s.booked,
       isMine,
       isOccupied,
+      guestPhone: isMine ? (s.guestPhone || '') : undefined,
       myItems: isMine ? items.map(it => ({ id: it.id, name: it.name, qty: it.qty, price: Number(it.price || 0) })) : undefined
     };
   });
@@ -3048,7 +3051,7 @@ app.get('/api/public/qr-table', (req, res) => {
 // 1) Busy seats belonging to another customer are STRICTLY blocked (no stranger can enter).
 // 2) One phone (deviceId cookie OR IP+Phone signature) gets max 1 active unpaid seat until settled.
 app.post('/api/public/qr-order', async (req, res) => {
-  const { restId, slug, tableKey, seatIdx, items, guestName, deviceId, explicitSeat } = req.body || {};
+  const { restId, slug, tableKey, seatIdx, items, guestName, guestPhone, deviceId, explicitSeat } = req.body || {};
   const snapDb = readDb();
   const snapRest = snapDb.restaurants.find(r => (restId && r.id === restId) || (slug && r.slug === normalizeSlug(slug)));
   if (!snapRest || snapRest.status !== 'Active') return res.status(404).json({ error: 'Restaurant not available' });
@@ -3160,6 +3163,9 @@ app.post('/api/public/qr-order', async (req, res) => {
     if (cleanGuest) seat.guest = cleanGuest;
     else if (!seat.guest || /^Seat\s*\d+$/i.test(String(seat.guest))) seat.guest = `Seat ${seat.seatNo || (finalIdx + 1)}`;
 
+    const cleanPhone = String(guestPhone || '').replace(/\D/g, '').slice(-10);
+    if (cleanPhone.length === 10) seat.guestPhone = cleanPhone;
+
     const boundDeviceId = seat.qrDeviceId || effectiveDeviceId || (`qrd_${Date.now().toString(36)}`);
     seat.qrDeviceId = boundDeviceId;
     if (reqIp) seat.qrIp = reqIp;
@@ -3187,6 +3193,7 @@ app.post('/api/public/qr-order', async (req, res) => {
         subtotal: sItems.reduce((acc, it) => acc + Number(it.price || 0) * Number(it.qty || 1), 0),
         booked: !!s.booked,
         isMine,
+        guestPhone: isMine ? (s.guestPhone || '') : undefined,
         isOccupied: Boolean(sItems.length > 0 || s.booked || (s.qrDeviceId && !isMine)),
         myItems: isMine ? sItems.map(it => ({ id: it.id, name: it.name, qty: it.qty, price: Number(it.price || 0) })) : undefined
       };
