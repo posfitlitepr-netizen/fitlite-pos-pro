@@ -4,7 +4,15 @@
 
 const BASE_URL = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
 const SUPPORT_PHONE = '+91 7821960307';
-const SUPPORT_EMAIL = String(process.env.CUSTOMER_EMAIL || process.env.PARTNER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'posfitlite.pr@gmail.com').trim();
+const LEGACY_EXPIRED_EMAIL_RE = /^(?:customer|patner|partner|admin|you)@getfood\.store$/i;
+const pickActiveEmail = (...vals) => {
+  for (const v of vals) {
+    const clean = String(v || '').trim();
+    if (clean && clean.includes('@') && !LEGACY_EXPIRED_EMAIL_RE.test(clean)) return clean;
+  }
+  return 'posfitlite.pr@gmail.com';
+};
+const SUPPORT_EMAIL = pickActiveEmail(process.env.BREVO_SENDER_EMAIL, process.env.CUSTOMER_EMAIL, process.env.PARTNER_EMAIL);
 const WELCOME_GUIDE_HTML = `
   <div style="margin:0 0 16px;color:#334155;font-size:14px;line-height:1.65;">
     Your workspace for <strong>{{restaurant_name}}</strong> (ID: <strong>{{restaurant_id}}</strong>) is now live and ready for counter POS billing, kitchen KOTs, and table QR ordering.

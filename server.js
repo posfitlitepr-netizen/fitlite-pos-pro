@@ -265,7 +265,15 @@ function requireFeature(featureKey) {
 
 // Email Verification Code Store (Sender: posfitlite.pr@gmail.com)
 const emailOtpStore = new Map();
-const SMTP_FROM = process.env.SMTP_FROM || 'posfitlite.pr@gmail.com';
+const LEGACY_EXPIRED_EMAIL_RE = /^(?:customer|patner|partner|admin|you)@getfood\.store$/i;
+function pickActivePlatformEmail(...candidates) {
+  for (const raw of candidates) {
+    const clean = String(raw || '').trim();
+    if (clean && clean.includes('@') && !LEGACY_EXPIRED_EMAIL_RE.test(clean)) return clean;
+  }
+  return 'posfitlite.pr@gmail.com';
+}
+const SMTP_FROM = pickActivePlatformEmail(process.env.BREVO_SENDER_EMAIL, process.env.SMTP_FROM);
 
 function generateUniqueRestaurantId(db) {
   const usedIds = new Set();
@@ -4279,7 +4287,7 @@ function escapeHtmlEmail(str) {
 
 function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon = '', title = '', subtitle = '', greeting = '', bodyHtml = '', codeLabel = '', codeBox = '', details = [], ctaText = '', ctaUrl = '', bannerCid = '', bannerUrl = '', footerNote = '', unsubscribeUrl = '', preferencesUrl = '' }) {
   const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
-  const supportEmail = String(process.env.CUSTOMER_EMAIL || process.env.PARTNER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'posfitlite.pr@gmail.com').trim();
+  const supportEmail = pickActivePlatformEmail(process.env.BREVO_SENDER_EMAIL, process.env.CUSTOMER_EMAIL, process.env.PARTNER_EMAIL);
   const upperBadge = String(badge || '').toUpperCase();
   const resolvedIcon = icon || (
     upperBadge.includes('OTP') || upperBadge.includes('PASS') || upperBadge.includes('AUTH') ? '🔐' :
@@ -4522,7 +4530,9 @@ async function sendPlatformEmail({ to, subject, html, text, channel = 'partner',
     if (!_isFallback) return sendPlatformEmail({ to, subject, html, text, channel: altChannel, attachments, _isFallback: true });
     return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
   }
-  const replyTo = channel === 'customer' ? (process.env.CUSTOMER_EMAIL || 'posfitlite.pr@gmail.com') : (process.env.PARTNER_EMAIL || 'posfitlite.pr@gmail.com');
+  const replyTo = channel === 'customer'
+    ? pickActivePlatformEmail(process.env.BREVO_SENDER_EMAIL, process.env.CUSTOMER_EMAIL)
+    : pickActivePlatformEmail(process.env.BREVO_SENDER_EMAIL, process.env.PARTNER_EMAIL);
   const from = formatRfcFrom(channel === 'partner' ? process.env.SMTP_FROM : '', mt.user);
   const finalHtml = html || buildFitLiteEmailHtml({ badge: 'NOTIFICATION', title: subject, bodyHtml: escapeHtmlEmail(text || '') });
 
