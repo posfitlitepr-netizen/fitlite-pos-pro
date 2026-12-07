@@ -67,6 +67,15 @@
     .font-serif-royal { font-family: 'Playfair Display', serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #customer-storefront {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .cf-safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+    .cf-safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+    .cf-cart-bottom { bottom: calc(4.85rem + env(safe-area-inset-bottom)); }
+    .cf-tap { transition: transform 110ms ease, background-color 140ms ease; }
+    .cf-tap:active { transform: scale(0.96); }
 
     /* Clean Developer-Grade Enterprise POS Surfaces — GPU Composited 60fps */
     .liquid-glass {
@@ -5864,128 +5873,122 @@
   </div>
 
 
-  <!-- ZOMATO-STYLE CUSTOMER ONLINE STOREFRONT OVERLAY -->
+  <!-- MOBILE-APP STYLE CUSTOMER DINE-IN QR & ONLINE STOREFRONT (Android Material 3 + iOS Safe Area) -->
   <div id="customer-storefront" class="fixed inset-0 z-[105] bg-slate-50 overflow-y-auto hidden">
-    <!-- Top Sticky Storefront Bar -->
-    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-lg border-b border-slate-200 px-4 py-3">
-      <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+    <!-- Native Sticky Top App Bar -->
+    <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-xl border-b border-slate-200/80 px-3.5 pb-2.5 cf-safe-top shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
+      <div class="max-w-lg mx-auto flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button id="btn-close-storefront" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">← Back</button>
+          <button id="btn-close-storefront" type="button" title="Back" class="cf-tap w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center shrink-0 border border-slate-200/70">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h2 id="cf-store-name" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Restaurant Store</h2>
-              <span id="cf-store-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">OPEN</span>
+            <div class="flex items-center gap-1.5">
+              <h2 id="cf-store-name" class="text-[15px] font-extrabold text-slate-900 truncate leading-tight">Restaurant Store</h2>
+              <span id="cf-store-status" class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">OPEN</span>
             </div>
-            <p id="cf-store-meta" class="text-[11px] text-slate-500 truncate">Freshly prepared • 25 mins</p>
+            <p id="cf-store-meta" class="text-[11px] text-slate-500 truncate mt-0.5">Freshly prepared • 25 mins</p>
           </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="cf-customer-auth-btn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-            Login / Signup
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="cf-header-table-pill" class="hidden px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold whitespace-nowrap"></span>
+          <button id="cf-customer-auth-btn" type="button" class="cf-tap px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold whitespace-nowrap">
+            Login
           </button>
-          <button id="cf-customer-logout-btn" type="button" class="hidden px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">
+          <button id="cf-customer-logout-btn" type="button" class="hidden cf-tap px-2.5 py-1.5 rounded-full border border-slate-200 text-slate-600 text-xs font-semibold">
             Logout
           </button>
         </div>
       </div>
-      <div class="max-w-3xl mx-auto flex gap-1.5 overflow-x-auto pt-2.5 text-xs font-semibold">
-        <button type="button" data-cf-tab="menu" class="cf-nav-tab px-3 py-1.5 rounded-lg bg-rose-600 text-white shrink-0">Home &amp; Menu</button>
-        <button type="button" data-cf-tab="tracking" class="cf-nav-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 shrink-0">Active Orders</button>
-        <button type="button" data-cf-tab="history" class="cf-nav-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 shrink-0">Previous Orders &amp; Bills</button>
-        <button type="button" data-cf-tab="profile" class="cf-nav-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 shrink-0">Profile &amp; Addresses</button>
-      </div>
     </header>
 
-    <div class="max-w-3xl mx-auto p-4 pb-28 space-y-4">
-      <!-- Restaurant Location & Google Map (from Settings) -->
-      <div id="cf-location-bar" class="hidden rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2.5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <i data-lucide="map-pin" class="w-4 h-4 text-rose-600 shrink-0"></i>
-            <div class="min-w-0">
-              <p class="text-xs font-bold text-slate-900 truncate">Restaurant Location</p>
-              <p id="cf-loc-address" class="text-[11px] text-slate-500 truncate"></p>
-            </div>
+    <div class="max-w-lg mx-auto px-3.5 pt-3.5 pb-40 space-y-3.5">
+      <!-- Dine-In Table QR Seat Selector App Card (Focused directly on table + seat lock) -->
+      <div id="cf-dinein-banner" class="hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-slate-900 text-white p-3.5 space-y-2.5 shadow-md">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-200">Table QR Ordering &bull; Separate Seat Billing</p>
+            <h3 id="cf-dinein-title" class="text-[15px] font-extrabold text-white truncate mt-0.5">Table 1 • Your Seat: Seat 1</h3>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btn-cf-toggle-map" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold">Show Map</button>
-            <a id="cf-maps-ext-link" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold inline-flex items-center gap-1">
-              Directions <i data-lucide="external-link" class="w-3 h-3"></i>
-            </a>
-          </div>
+          <span id="cf-qr-lock-badge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-white shrink-0">1 Phone = 1 Seat</span>
         </div>
-        <div id="cf-map-embed-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-          <iframe id="cf-map-iframe" class="w-full h-44 border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <div id="cf-qr-other-table-alert" class="hidden rounded-xl bg-rose-500/20 border border-rose-300/60 px-3 py-2 text-[11px] font-bold text-white"></div>
+        <div class="space-y-2">
+          <div id="cf-dinein-seats" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <input id="cf-dinein-guest" type="text" maxlength="32" placeholder="Your name (e.g. Rahul — optional)" class="w-full rounded-xl border border-white/25 bg-white/95 text-slate-900 placeholder:text-slate-400 px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
-      </div>
-
-      <!-- Dine-In Table QR Context Banner (Visible when opened via Table QR scan) -->
-      <div id="cf-dinein-banner" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 space-y-2.5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">Dine-In Table Ordering &bull; Strict 1-Phone Seat Lock</p>
-            <h3 id="cf-dinein-title" class="text-sm font-extrabold text-slate-900">Table 1 • Live Menu</h3>
-          </div>
-          <span id="cf-qr-lock-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-600 text-white">Your Own Separate Bill</span>
-        </div>
-        <div id="cf-qr-other-table-alert" class="hidden rounded-xl bg-rose-50 border border-rose-300 px-3 py-2 text-[11px] font-bold text-rose-800"></div>
-        <div class="flex flex-wrap items-center gap-2">
-          <div id="cf-dinein-seats" class="flex flex-wrap gap-1.5"></div>
-          <input id="cf-dinein-guest" type="text" maxlength="32" placeholder="Your name (e.g. Rahul)" class="flex-1 min-w-[140px] rounded-xl border border-indigo-200 bg-white px-2.5 py-1.5 text-xs" />
-        </div>
-        <div id="cf-my-seat-bill-summary" class="hidden rounded-xl bg-white border border-indigo-200 px-3 py-2 text-[11px] text-slate-700 flex items-center justify-between gap-2"></div>
-      </div>
-
-      <!-- Old Order / Bill History for This Phone / IP (Future Visits When Scanning Table QR) -->
-      <div id="cf-qr-history-section" class="hidden rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2 shadow-sm">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="text-sm">🧾</span>
-            <div>
-              <p class="text-xs font-extrabold text-slate-900">Old Bill History <span id="cf-qr-history-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px]">0</span></p>
-              <p class="text-[10px] text-slate-500">Completed bills detected for your phone / IP on previous scans</p>
-            </div>
-          </div>
-          <button id="btn-cf-toggle-history" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700">Show / Hide</button>
-        </div>
-        <div id="cf-qr-history-list" class="hidden space-y-2 pt-1 border-t border-slate-100"></div>
+        <div id="cf-my-seat-bill-summary" class="hidden rounded-xl bg-white/95 text-slate-800 px-3 py-2 text-[11px] flex items-center justify-between gap-2 shadow-sm"></div>
       </div>
 
       <!-- Store Unavailable Notice (if slug unpublished or not found) -->
       <div id="cf-store-notice" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-900 font-semibold"></div>
 
-      <!-- Active Customer Order Tracker (Zomato-style) -->
-      <div id="cf-order-tracker" class="hidden rounded-2xl bg-white border border-emerald-200 shadow-sm p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold text-emerald-800" id="cf-track-id">Order #...</span>
-          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800" id="cf-track-status">Pending</span>
+      <!-- Search + Veg Only Filter + Scrollable Category Pills (App Menu Controls) -->
+      <div id="cf-menu-controls" class="space-y-2.5">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="cf-search" type="text" placeholder="Search dishes, paneer, biryani..." class="w-full rounded-2xl border border-slate-200 bg-white pl-9 pr-3.5 py-2.5 text-xs font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+          <button id="btn-cf-veg-only" type="button" class="cf-tap shrink-0 px-3 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+            <span>Veg</span>
+          </button>
         </div>
-        <div class="grid grid-cols-4 gap-1.5 text-center text-[10px] font-semibold">
-          <div id="cf-step-1" class="p-1.5 rounded-lg bg-emerald-600 text-white">1. Placed</div>
-          <div id="cf-step-2" class="p-1.5 rounded-lg bg-slate-100 text-slate-500">2. Accepted</div>
-          <div id="cf-step-3" class="p-1.5 rounded-lg bg-slate-100 text-slate-500">3. Preparing</div>
-          <div id="cf-step-4" class="p-1.5 rounded-lg bg-slate-100 text-slate-500">4. Ready</div>
-        </div>
-      </div>
-
-      <!-- Search & Category Pills -->
-      <div class="flex flex-col sm:flex-row gap-2">
-        <input id="cf-search" type="text" placeholder="Search for dishes..." class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
-        <div id="cf-cat-pills" class="flex gap-1.5 overflow-x-auto text-xs font-semibold">
-          <button data-cf-cat="ALL" class="cf-cat-btn px-3 py-2 rounded-xl bg-rose-600 text-white shrink-0">All</button>
-          <button data-cf-cat="Starters" class="cf-cat-btn px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 shrink-0">Starters</button>
-          <button data-cf-cat="Main Course" class="cf-cat-btn px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 shrink-0">Main Course</button>
-          <button data-cf-cat="Breads" class="cf-cat-btn px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 shrink-0">Breads</button>
-          <button data-cf-cat="Beverages" class="cf-cat-btn px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 shrink-0">Beverages</button>
+        <div id="cf-cat-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar text-xs font-semibold pb-0.5">
+          <button data-cf-cat="ALL" class="cf-cat-btn px-3.5 py-2 rounded-full bg-slate-900 text-white shrink-0">All</button>
+          <button data-cf-cat="Starters" class="cf-cat-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Starters</button>
+          <button data-cf-cat="Main Course" class="cf-cat-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Main Course</button>
+          <button data-cf-cat="Breads" class="cf-cat-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Breads</button>
+          <button data-cf-cat="Beverages" class="cf-cat-btn px-3.5 py-2 rounded-full bg-white border border-slate-200 text-slate-700 shrink-0">Beverages</button>
         </div>
       </div>
 
       <!-- Menu Cards -->
-      <div id="cf-menu-grid" class="space-y-3"></div>
+      <div id="cf-menu-grid" class="space-y-2.5"></div>
 
-      <!-- Customer Active Orders & Live Tracking Panel -->
+      <!-- Old Bill History Card (Visible in Menu summary + History tab when customer has past IP/Phone settled bills) -->
+      <div id="cf-qr-history-section" class="hidden rounded-2xl bg-white border border-slate-200 p-3.5 space-y-2 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-sm">🧾</span>
+            <div>
+              <p class="text-xs font-extrabold text-slate-900">Old Bill History <span id="cf-qr-history-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-900 text-white text-[10px]">0</span></p>
+              <p class="text-[10px] text-slate-500">Past completed bills for your phone / IP</p>
+            </div>
+          </div>
+          <button id="btn-cf-toggle-history" type="button" class="cf-tap px-2.5 py-1 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-bold text-slate-700">Hide / Show</button>
+        </div>
+        <div id="cf-qr-history-list" class="space-y-2 pt-1.5 border-t border-slate-100"></div>
+      </div>
+
+      <!-- Customer Active Orders & Dine-In Live Seat Bill Panel -->
       <div id="cf-panel-tracking" class="hidden space-y-3">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+        <!-- Active Customer Order Tracker (Zomato-style) -->
+        <div id="cf-order-tracker" class="hidden rounded-2xl bg-white border border-emerald-200 shadow-sm p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-emerald-800" id="cf-track-id">Order #...</span>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800" id="cf-track-status">Pending</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[10px] font-semibold">
+            <div id="cf-step-1" class="p-1.5 rounded-lg bg-emerald-600 text-white">1. Placed</div>
+            <div id="cf-step-2" class="p-1.5 rounded-lg bg-slate-100 text-slate-500">2. Accepted</div>
+            <div id="cf-step-3" class="p-1.5 rounded-lg bg-slate-100 text-slate-500">3. Preparing</div>
+            <div id="cf-step-4" class="p-1.5 rounded-lg bg-slate-100 text-slate-500">4. Ready</div>
+          </div>
+        </div>
+        <div id="cf-dinein-live-bill-panel" class="hidden rounded-2xl bg-white border border-slate-200 p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Your Live Table Seat Bill</h3>
+              <p id="cf-live-bill-sub" class="text-[11px] text-slate-500">Orders placed from your phone</p>
+            </div>
+            <span id="cf-live-bill-total" class="text-base font-extrabold text-indigo-700 font-mono-bill">₹0</span>
+          </div>
+          <div id="cf-live-bill-items" class="space-y-2 text-xs"></div>
+          <button type="button" onclick="document.querySelector('.cf-nav-tab[data-cf-tab=&quot;menu&quot;]')?.click()" class="cf-tap w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">+ Add More Items from Menu</button>
+        </div>
+        <div id="cf-online-tracking-header" class="bg-white rounded-2xl border border-slate-200 p-4">
           <h3 class="text-sm font-extrabold text-slate-900">Active Orders &amp; Live Tracking</h3>
           <p class="text-xs text-slate-500 mt-0.5">Real-time status updates from the restaurant kitchen</p>
         </div>
@@ -5995,18 +5998,42 @@
       <!-- Customer Previous Orders & Downloadable Bills Panel -->
       <div id="cf-panel-history" class="hidden space-y-3">
         <div class="bg-white rounded-2xl border border-slate-200 p-4">
-          <h3 class="text-sm font-extrabold text-slate-900">Previous Orders &amp; Downloadable Bills</h3>
-          <p class="text-xs text-slate-500 mt-0.5">View past orders and download itemized tax invoices</p>
+          <h3 class="text-sm font-extrabold text-slate-900">Previous Orders &amp; Bills</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Your past completed orders &amp; receipts on this device</p>
         </div>
+        <div id="cf-dinein-history-mirror" class="space-y-2.5"></div>
         <div id="cf-past-orders-list" class="space-y-3 text-xs"></div>
       </div>
 
-      <!-- Customer Profile, Saved Delivery Addresses & MPIN Reset Panel -->
+      <!-- Customer Info / Location & Online Store Profile Panel -->
       <div id="cf-panel-profile" class="hidden space-y-3">
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
+        <!-- Restaurant Location & Google Map (Cleanly inside Info tab for Dine-In App view!) -->
+        <div id="cf-location-bar" class="hidden rounded-2xl bg-white border border-slate-200 p-4 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+                <i data-lucide="map-pin" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-slate-900 truncate">Restaurant Location</p>
+                <p id="cf-loc-address" class="text-[11px] text-slate-500 truncate"></p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btn-cf-toggle-map" type="button" class="cf-tap px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold">Show Map</button>
+              <a id="cf-maps-ext-link" href="#" target="_blank" rel="noopener noreferrer" class="cf-tap px-3 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-bold inline-flex items-center gap-1">
+                Directions <i data-lucide="external-link" class="w-3 h-3"></i>
+              </a>
+            </div>
+          </div>
+          <div id="cf-map-embed-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+            <iframe id="cf-map-iframe" class="w-full h-44 border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+        </div>
+        <div id="cf-profile-account-card" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 text-xs">
           <h3 class="text-sm font-extrabold text-slate-900">Customer Profile &amp; Saved Addresses</h3>
           <div id="cf-profile-guest-msg" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
-            Please login with your verified +91 mobile number and 6-digit MPIN to manage saved delivery addresses and orders.
+            Login with your verified +91 mobile number and 6-digit MPIN for delivery orders and saved addresses.
           </div>
           <div id="cf-profile-logged-in" class="hidden space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -6037,18 +6064,42 @@
       </div>
     </div>
 
-    <!-- Sticky Bottom Cart Bar -->
-    <div id="cf-cart-bar" class="hidden fixed bottom-4 left-4 right-4 max-w-3xl mx-auto z-30">
-      <div class="rounded-2xl bg-rose-600 text-white shadow-2xl px-4 py-3 flex items-center justify-between gap-3">
+    <!-- Floating Sticky App Cart Bar (Positioned cleanly above Bottom Navigation Bar) -->
+    <div id="cf-cart-bar" class="hidden fixed cf-cart-bottom left-3 right-3 max-w-lg mx-auto z-30">
+      <div class="rounded-2xl bg-gradient-to-r from-rose-600 to-rose-700 text-white shadow-[0_10px_25px_-5px_rgba(225,29,72,0.45)] px-4 py-3 flex items-center justify-between gap-3">
         <div>
-          <p id="cf-cart-summary" class="text-xs font-bold">0 Items • ₹0</p>
-          <p class="text-[10px] text-rose-100">Plus applicable GST</p>
+          <p id="cf-cart-summary" class="text-xs font-extrabold">0 Items • ₹0</p>
+          <p id="cf-cart-sub" class="text-[10px] text-rose-100">Tap to send order to kitchen</p>
         </div>
-        <button id="btn-cf-checkout" type="button" class="px-4 py-2 rounded-xl bg-white text-rose-700 font-extrabold text-xs shadow-sm hover:bg-rose-50">
+        <button id="btn-cf-checkout" type="button" class="cf-tap px-4 py-2.5 rounded-xl bg-white text-rose-700 font-extrabold text-xs shadow-sm hover:bg-rose-50 shrink-0">
           Proceed to Order →
         </button>
       </div>
     </div>
+
+    <!-- Real Native Bottom Mobile Navigation Bar (Android & iOS) -->
+    <nav id="cf-mobile-bottom-nav" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200/90 cf-safe-bottom shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+      <div class="max-w-lg mx-auto grid grid-cols-4 gap-1 px-2 pt-1.5">
+        <button type="button" data-cf-tab="menu" class="cf-nav-tab cf-tap flex flex-col items-center justify-center py-1.5 rounded-2xl text-rose-600 bg-rose-50/90 font-extrabold">
+          <i data-lucide="utensils" class="w-5 h-5"></i>
+          <span class="text-[10px] mt-0.5 leading-none">Menu</span>
+        </button>
+        <button type="button" data-cf-tab="tracking" class="cf-nav-tab cf-tap relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 font-semibold hover:bg-slate-50">
+          <i data-lucide="receipt" class="w-5 h-5"></i>
+          <span id="cf-nav-lbl-tracking" class="text-[10px] mt-0.5 leading-none">My Bill</span>
+          <span id="cf-nav-badge-tracking" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-emerald-500"></span>
+        </button>
+        <button type="button" data-cf-tab="history" class="cf-nav-tab cf-tap relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 font-semibold hover:bg-slate-50">
+          <i data-lucide="history" class="w-5 h-5"></i>
+          <span class="text-[10px] mt-0.5 leading-none">History</span>
+          <span id="cf-nav-badge-history" class="hidden absolute top-0.5 right-3 px-1 min-w-[14px] h-[14px] rounded-full bg-slate-900 text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        </button>
+        <button type="button" data-cf-tab="profile" class="cf-nav-tab cf-tap flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 font-semibold hover:bg-slate-50">
+          <i data-lucide="map-pin" class="w-5 h-5"></i>
+          <span id="cf-nav-lbl-profile" class="text-[10px] mt-0.5 leading-none">Info</span>
+        </button>
+      </div>
+    </nav>
 
     <!-- Customer Login / Signup Modal (Mobile + MPIN) -->
     <div id="cf-auth-modal" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -13225,30 +13276,39 @@
       const pub = (typeof activePublicStore !== 'undefined' && activePublicStore) ? activePublicStore : null;
       const isFreeStore = pub ? false : ((state.subscription?.planId || 'FREE') === 'FREE');
       const sName = pub?.name || (isFreeStore ? 'FitLite.Pos Store' : (state.storeConfig?.name || state.profile?.restaurantName || 'Restaurant Store'));
-      const sDesc = pub ? `${pub.description || 'Freshly prepared'} • ${pub.prepTimeMins ?? 25} mins • Min ₹${pub.minOrderAmount ?? 0}` : `${state.storeConfig.tagline} • ${state.storeConfig.prepMins} mins • Min ₹${state.storeConfig.minOrder}`;
+      const cityHint = (pub?.city || pub?.address || '').split(',')[0].trim();
+      const sDesc = activeQrTableContext
+        ? `${cityHint ? cityHint + ' • ' : ''}Dine-In Table Menu`
+        : (pub ? `${pub.description || 'Freshly prepared'} • ${pub.prepTimeMins ?? 25} mins • Min ₹${pub.minOrderAmount ?? 0}` : `${state.storeConfig.tagline} • ${state.storeConfig.prepMins} mins • Min ₹${state.storeConfig.minOrder}`);
       const isOpen = pub ? (pub.orderingAllowed !== false) : Boolean(state.storeConfig?.isOpen);
 
       document.getElementById('cf-store-name').textContent = sName;
       document.getElementById('cf-store-meta').textContent = sDesc;
       const stPill = document.getElementById('cf-store-status');
       stPill.textContent = isOpen ? 'OPEN' : 'PAUSED';
-      stPill.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+      stPill.className = `text-[9px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
 
       const dineBanner = document.getElementById('cf-dinein-banner');
       const qrHistBox = document.getElementById('cf-qr-history-section');
+      const hdrTablePill = document.getElementById('cf-header-table-pill');
+      const curTab = state.cfActiveNavTab || 'menu';
       if (dineBanner) {
         if (activeQrTableContext) {
-          dineBanner.classList.remove('hidden');
+          dineBanner.classList.toggle('hidden', curTab !== 'menu');
           const curIdx = Number(activeQrTableContext.seatIdx || 0);
           const seatArr = Array.isArray(activeQrTableContext.seats) ? activeQrTableContext.seats : [];
           const myActiveIdx = seatArr.findIndex(s => s && s.isMine);
           const curSeatObj = seatArr[myActiveIdx >= 0 ? myActiveIdx : curIdx];
           const curSeatNum = curSeatObj?.seatNo || ((myActiveIdx >= 0 ? myActiveIdx : curIdx) + 1);
+          if (hdrTablePill) {
+            hdrTablePill.textContent = `${activeQrTableContext.tableLabel || activeQrTableContext.tableKey} • Seat ${curSeatNum}`;
+            hdrTablePill.classList.remove('hidden');
+          }
           const otherAlertEl = document.getElementById('cf-qr-other-table-alert');
           if (otherAlertEl) {
             if (activeQrTableContext.activeOtherTable) {
               const ot = activeQrTableContext.activeOtherTable;
-              otherAlertEl.textContent = `🔒 One Phone Limit: You already have an active unpaid bill on ${ot.tableLabel} (Seat ${ot.seatNo}). Wait until that bill is settled before ordering here.`;
+              otherAlertEl.textContent = `🔒 One Phone Limit: Active unpaid bill at ${ot.tableLabel} (Seat ${ot.seatNo}). Settle before ordering here.`;
               otherAlertEl.classList.remove('hidden');
             } else {
               otherAlertEl.classList.add('hidden');
@@ -13257,11 +13317,11 @@
           const lockBadge = document.getElementById('cf-qr-lock-badge');
           if (lockBadge) {
             if (myActiveIdx >= 0) {
-              lockBadge.textContent = `🔒 Locked to Seat ${curSeatNum} (Until Paid)`;
-              lockBadge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white';
+              lockBadge.textContent = `🔒 Locked to Seat ${curSeatNum}`;
+              lockBadge.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500 text-white shrink-0';
             } else {
-              lockBadge.textContent = '1 Phone = 1 Seat Protected';
-              lockBadge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-indigo-600 text-white';
+              lockBadge.textContent = '1 Phone = 1 Seat';
+              lockBadge.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-white shrink-0';
             }
           }
           document.getElementById('cf-dinein-title').textContent = activeQrTableContext.tableKey === 'ONLINE'
@@ -13271,7 +13331,7 @@
           const seatCount = activeQrTableContext.tableKey === 'ONLINE' ? 1 : Math.max(1, seatArr.length || 4);
           if (seatsBox) {
             if (activeQrTableContext.tableKey === 'ONLINE') {
-              seatsBox.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">Takeaway / Online</span>`;
+              seatsBox.innerHTML = `<span class="px-3 py-1.5 rounded-full bg-white text-indigo-900 text-[11px] font-extrabold">Takeaway / Online</span>`;
             } else {
               const phoneAlreadyLocked = myActiveIdx >= 0 || Boolean(activeQrTableContext.activeOtherTable);
               let btnsHtml = Array.from({ length: seatCount }, (_, i) => {
@@ -13285,24 +13345,24 @@
                 if (isMine && sObj.subtotal > 0) label = `✓ Seat ${sNo} (₹${Number(sObj.subtotal).toFixed(0)})`;
                 else if (isMine) label = `✓ Seat ${sNo} (Yours)`;
                 else if (isBusyOther) {
-                  const gShort = sObj.guest && !/^Seat\s*\d+$/i.test(sObj.guest) ? sObj.guest.slice(0, 12) : 'Busy';
+                  const gShort = sObj.guest && !/^Seat\s*\d+$/i.test(sObj.guest) ? sObj.guest.slice(0, 10) : 'Busy';
                   label = `🔒 Seat ${sNo} (${gShort})`;
                 } else if (phoneAlreadyLocked) {
                   label = `🔒 Seat ${sNo}`;
                 }
                 const cls = act
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  ? 'bg-white text-indigo-900 border-white shadow-sm'
                   : isBusyOther
-                    ? 'bg-amber-50 text-amber-800 border-amber-200 opacity-60 cursor-not-allowed'
+                    ? 'bg-amber-400/20 text-amber-100 border-amber-300/30 opacity-75 cursor-not-allowed'
                     : isLockedOut
-                      ? 'bg-slate-100 text-slate-400 border-slate-200 opacity-60 cursor-not-allowed'
+                      ? 'bg-white/10 text-white/50 border-white/10 opacity-60 cursor-not-allowed'
                       : isMine
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                        : 'bg-white text-slate-700 border-indigo-200 hover:bg-indigo-50';
-                return `<button type="button" data-qr-seat="${i}" ${isLockedOut ? 'disabled aria-disabled="true"' : ''} class="cf-dinein-seat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${cls}">${escHtml(label)}</button>`;
+                        ? 'bg-emerald-500 text-white border-emerald-400'
+                        : 'bg-white/15 text-white border-white/25 hover:bg-white/25';
+                return `<button type="button" data-qr-seat="${i}" ${isLockedOut ? 'disabled aria-disabled="true"' : ''} class="cf-dinein-seat-btn cf-tap shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${cls}">${escHtml(label)}</button>`;
               }).join('');
               if (!phoneAlreadyLocked && seatCount < 12 && seatArr.length > 0 && seatArr.every(s => s.isOccupied && !s.isMine)) {
-                btnsHtml += `<button type="button" data-qr-seat="${seatCount}" class="cf-dinein-seat-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${curIdx === seatCount ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-emerald-50 text-emerald-800 border-emerald-300'}">+ Seat ${seatCount + 1} (New Bill)</button>`;
+                btnsHtml += `<button type="button" data-qr-seat="${seatCount}" class="cf-dinein-seat-btn cf-tap shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border transition ${curIdx === seatCount ? 'bg-white text-indigo-900 border-white' : 'bg-emerald-500 text-white border-emerald-400'}">+ Seat ${seatCount + 1}</button>`;
               }
               seatsBox.innerHTML = btnsHtml;
             }
@@ -13313,38 +13373,81 @@
               const itemsPreview = Array.isArray(curSeatObj.myItems) && curSeatObj.myItems.length
                 ? curSeatObj.myItems.map(it => `${it.qty}x ${escHtml(it.name)}`).join(', ')
                 : `${curSeatObj.itemCount || 0} item(s) ordered`;
-              mySumEl.innerHTML = `<span class="truncate"><strong>Seat ${curSeatNum} Active Bill:</strong> ${itemsPreview}</span><strong class="text-indigo-700 shrink-0">₹${Number(curSeatObj.subtotal || 0).toFixed(0)}</strong>`;
+              mySumEl.innerHTML = `<span class="truncate"><strong>Seat ${curSeatNum} Bill:</strong> ${itemsPreview}</span><strong class="text-indigo-700 shrink-0 font-mono-bill">₹${Number(curSeatObj.subtotal || 0).toFixed(0)}</strong>`;
               mySumEl.classList.remove('hidden');
             } else {
               mySumEl.classList.add('hidden');
             }
           }
+          // Sync Bottom Nav Badges & Dine-In "My Bill" Panel + History Mirror
+          document.getElementById('cf-nav-badge-tracking')?.classList.toggle('hidden', !(curSeatObj && curSeatObj.itemCount > 0));
+          const liveBillPanel = document.getElementById('cf-dinein-live-bill-panel');
+          const onlineTrkHdr = document.getElementById('cf-online-tracking-header');
+          if (liveBillPanel) {
+            liveBillPanel.classList.remove('hidden');
+            if (onlineTrkHdr) onlineTrkHdr.classList.add('hidden');
+            const subEl = document.getElementById('cf-live-bill-sub');
+            const totEl = document.getElementById('cf-live-bill-total');
+            const itBox = document.getElementById('cf-live-bill-items');
+            if (subEl) subEl.textContent = `${activeQrTableContext.tableLabel || 'Table'} • Seat ${curSeatNum}${curSeatObj?.guest && !/^Seat\s*\d+$/i.test(curSeatObj.guest) ? ' (' + curSeatObj.guest + ')' : ''}`;
+            if (totEl) totEl.textContent = `₹${Number(curSeatObj?.subtotal || 0).toFixed(0)}`;
+            if (itBox) {
+              const mItems = Array.isArray(curSeatObj?.myItems) ? curSeatObj.myItems : [];
+              itBox.innerHTML = mItems.length
+                ? mItems.map(it => `<div class="flex items-center justify-between py-1.5 border-b border-slate-100"><span><strong>${it.qty}x</strong> ${escHtml(it.name)}</span><span class="font-bold font-mono-bill">₹${(Number(it.price || 0) * Number(it.qty || 1)).toFixed(0)}</span></div>`).join('')
+                : `<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 p-4 text-center text-slate-500">No items ordered yet on Seat ${curSeatNum}. Pick dishes from Menu to send directly to the kitchen!</div>`;
+            }
+          }
+          const pBills = Array.isArray(activeQrTableContext.pastBills) ? activeQrTableContext.pastBills : [];
+          const histBadge = document.getElementById('cf-nav-badge-history');
+          if (histBadge) {
+            histBadge.textContent = String(pBills.length);
+            histBadge.classList.toggle('hidden', pBills.length === 0);
+          }
+          const cardsHtml = pBills.map(b => `
+            <div class="rounded-2xl border border-slate-200 bg-white p-3.5 text-xs space-y-1.5 shadow-sm">
+              <div class="flex items-center justify-between gap-2 font-extrabold text-slate-900">
+                <span>#${escHtml(b.id)} &bull; ${escHtml(b.table || '')}</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-mono-bill">₹${Number(b.total || 0).toFixed(0)}</span>
+              </div>
+              <p class="text-[11px] text-slate-600">${escHtml((b.items || []).map(it => `${it.qty}× ${it.name}`).join(', '))}</p>
+              <p class="text-[10px] text-slate-400">${escHtml(b.date || '')} ${escHtml(b.time || '')} &bull; Paid via ${escHtml(b.method || 'Counter')}</p>
+            </div>
+          `).join('');
           if (qrHistBox) {
-            const pBills = Array.isArray(activeQrTableContext.pastBills) ? activeQrTableContext.pastBills : [];
-            if (pBills.length > 0) {
+            if (pBills.length > 0 && curTab === 'menu') {
               qrHistBox.classList.remove('hidden');
               const cntEl = document.getElementById('cf-qr-history-count');
               if (cntEl) cntEl.textContent = String(pBills.length);
               const listEl = document.getElementById('cf-qr-history-list');
-              if (listEl) {
-                listEl.innerHTML = pBills.map(b => `
-                  <div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-[11px] space-y-1">
-                    <div class="flex items-center justify-between gap-2 font-bold text-slate-900">
-                      <span>#${escHtml(b.id)} &bull; ${escHtml(b.table || '')}</span>
-                      <span class="text-emerald-700">₹${Number(b.total || 0).toFixed(0)} (${escHtml(b.method || 'Paid')})</span>
-                    </div>
-                    <p class="text-[10px] text-slate-500">${escHtml(b.date || '')} ${escHtml(b.time || '')} &bull; ${escHtml((b.items || []).map(it => `${it.qty}x ${it.name}`).join(', '))}</p>
-                  </div>
-                `).join('');
-              }
+              if (listEl) listEl.innerHTML = cardsHtml;
             } else {
               qrHistBox.classList.add('hidden');
             }
           }
+          const histMirror = document.getElementById('cf-dinein-history-mirror');
+          if (histMirror) {
+            histMirror.innerHTML = pBills.length
+              ? cardsHtml
+              : `<div class="rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-400">No completed bills found for your phone / IP yet.</div>`;
+          }
+          const navTrackLbl = document.getElementById('cf-nav-lbl-tracking');
+          if (navTrackLbl) navTrackLbl.textContent = 'My Bill';
+          const navProfLbl = document.getElementById('cf-nav-lbl-profile');
+          if (navProfLbl) navProfLbl.textContent = 'Info';
+          document.getElementById('cf-profile-account-card')?.classList.add('hidden');
           document.getElementById('cf-customer-auth-btn')?.classList.add('hidden');
         } else {
           dineBanner.classList.add('hidden');
+          if (hdrTablePill) hdrTablePill.classList.add('hidden');
           if (qrHistBox) qrHistBox.classList.add('hidden');
+          document.getElementById('cf-dinein-live-bill-panel')?.classList.add('hidden');
+          document.getElementById('cf-online-tracking-header')?.classList.remove('hidden');
+          document.getElementById('cf-profile-account-card')?.classList.remove('hidden');
+          const navTrackLbl = document.getElementById('cf-nav-lbl-tracking');
+          if (navTrackLbl) navTrackLbl.textContent = 'Orders';
+          const navProfLbl = document.getElementById('cf-nav-lbl-profile');
+          if (navProfLbl) navProfLbl.textContent = 'Profile';
           document.getElementById('cf-my-seat-bill-summary')?.classList.add('hidden');
           document.getElementById('cf-customer-auth-btn')?.classList.remove('hidden');
         }
@@ -13379,46 +13482,55 @@
         if (!dynCats.includes(state.cfCat)) state.cfCat = 'ALL';
         catsWrap.innerHTML = dynCats.map(c => {
           const act = state.cfCat === c;
-          return `<button data-cf-cat="${escHtml(c)}" class="cf-cat-btn px-3 py-2 rounded-xl shrink-0 ${act ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-700'}">${c === 'ALL' ? 'All' : escHtml(c)}</button>`;
+          return `<button data-cf-cat="${escHtml(c)}" class="cf-cat-btn cf-tap px-3.5 py-2 rounded-full shrink-0 text-xs font-bold transition ${act ? 'bg-slate-900 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-700'}">${c === 'ALL' ? 'All' : escHtml(c)}</button>`;
         }).join('');
+      }
+      const vegBtn = document.getElementById('btn-cf-veg-only');
+      if (vegBtn) {
+        vegBtn.className = state.cfVegOnly
+          ? 'cf-tap shrink-0 px-3 py-2.5 rounded-2xl border border-emerald-600 bg-emerald-50 text-emerald-800 text-xs font-extrabold flex items-center gap-1.5 shadow-sm'
+          : 'cf-tap shrink-0 px-3 py-2.5 rounded-2xl border border-slate-200 bg-white text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-sm';
       }
 
       const q = (document.getElementById('cf-search')?.value || '').toLowerCase();
-      const items = MENU.filter(m => m.inStock !== false && m.available !== false && (state.cfCat === 'ALL' || m.cat === state.cfCat) && (!q || m.name.toLowerCase().includes(q)));
+      const items = MENU.filter(m => m.inStock !== false && m.available !== false && (!state.cfVegOnly || m.veg !== false) && (state.cfCat === 'ALL' || m.cat === state.cfCat) && (!q || m.name.toLowerCase().includes(q)));
       const grid = document.getElementById('cf-menu-grid');
       if (!items.length) {
-        grid.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No dishes available right now. Add dishes in Menu &amp; Pricing or Online Store.</div>';
+        grid.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-400">No dishes match your filter. Try clearing search or selecting All.</div>';
       } else {
         grid.innerHTML = items.map(m => {
           const qty = state.cfCart[m.id] || 0;
           return `
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3 shadow-sm">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 flex items-center justify-between gap-3 shadow-sm">
               <div class="flex items-center gap-3 min-w-0">
-                ${m.imageUrl ? `<img src="${escHtml(m.imageUrl)}" alt="${escHtml(m.name)}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0" />` : ''}
+                ${m.imageUrl
+                  ? `<img src="${escHtml(m.imageUrl)}" alt="${escHtml(m.name)}" class="w-[70px] h-[70px] rounded-2xl object-cover border border-slate-200 shrink-0" />`
+                  : `<div class="w-[70px] h-[70px] rounded-2xl bg-gradient-to-br from-amber-50 to-orange-100 border border-amber-200/70 flex items-center justify-center text-2xl shrink-0">${m.veg !== false ? '🥗' : '🍖'}</div>`}
                 <div class="space-y-1 min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <span class="w-3 h-3 rounded-sm border shrink-0 ${m.veg !== false ? 'border-emerald-600' : 'border-rose-600'} flex items-center justify-center"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-600' : 'bg-rose-600'}"></span></span>
-                    <h4 class="text-sm font-bold text-slate-900 truncate">${escHtml(m.name)}</h4>
+                    <span class="w-3.5 h-3.5 rounded-sm border shrink-0 ${m.veg !== false ? 'border-emerald-600' : 'border-rose-600'} flex items-center justify-center bg-white"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-600' : 'bg-rose-600'}"></span></span>
+                    <h4 class="text-[14px] font-extrabold text-slate-900 truncate">${escHtml(m.name)}</h4>
                   </div>
-                  <p class="text-xs font-bold text-slate-800">₹${m.price}</p>
-                  <p class="text-[11px] text-slate-500">${escHtml(m.cat || 'Special')}</p>
+                  <p class="text-[13px] font-extrabold text-slate-900 font-mono-bill">₹${m.price}</p>
+                  <p class="text-[11px] font-medium text-slate-500 truncate">${escHtml(m.cat || 'Chef Special')}</p>
                 </div>
               </div>
               <div class="shrink-0">
                 ${qty > 0 ? `
-                  <div class="inline-flex items-center gap-2 bg-rose-50 border border-rose-300 rounded-xl px-2.5 py-1.5 text-rose-700 font-extrabold text-xs">
-                    <button data-cf-act="dec" data-id="${m.id}" class="cf-qty-btn px-1">-</button>
-                    <span>${qty}</span>
-                    <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn px-1">+</button>
+                  <div class="inline-flex items-center gap-2.5 bg-rose-600 text-white rounded-full px-3 py-2 font-extrabold text-xs shadow-sm">
+                    <button data-cf-act="dec" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-full bg-white/20">-</button>
+                    <span class="min-w-[14px] text-center">${qty}</span>
+                    <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-full bg-white/20">+</button>
                   </div>
                 ` : `
-                  <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn px-4 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-600 hover:bg-rose-50 font-extrabold text-xs shadow-sm">ADD +</button>
+                  <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap px-4 py-2 rounded-full bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-100 font-extrabold text-xs shadow-sm">ADD +</button>
                 `}
               </div>
             </div>
           `;
         }).join('');
       }
+      if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
 
       const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0);
       const totalItems = entries.reduce((s, [, q]) => s + q, 0);
@@ -16355,21 +16467,35 @@
     }
     document.getElementById('btn-refresh-online-orders')?.addEventListener('click', () => loadLiveOnlineOrders(true));
 
-    // Customer Storefront Navigation Tabs
+    document.getElementById('btn-cf-veg-only')?.addEventListener('click', () => {
+      state.cfVegOnly = !state.cfVegOnly;
+      renderCustomerStorefront();
+    });
+
+    // Customer Storefront Mobile Bottom App Navigation Tabs
     document.querySelectorAll('.cf-nav-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         const tab = btn.dataset.cfTab;
+        state.cfActiveNavTab = tab;
         document.querySelectorAll('.cf-nav-tab').forEach(b => {
-          b.className = b === btn
-            ? 'cf-nav-tab px-3 py-1.5 rounded-lg bg-rose-600 text-white shrink-0'
-            : 'cf-nav-tab px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 shrink-0';
+          const isAct = b === btn;
+          b.classList.toggle('text-rose-600', isAct);
+          b.classList.toggle('bg-rose-50/90', isAct);
+          b.classList.toggle('font-extrabold', isAct);
+          b.classList.toggle('text-slate-500', !isAct);
+          b.classList.toggle('font-semibold', !isAct);
         });
+        document.getElementById('cf-menu-controls')?.classList.toggle('hidden', tab !== 'menu');
         document.getElementById('cf-menu-grid')?.classList.toggle('hidden', tab !== 'menu');
         document.getElementById('cf-panel-tracking')?.classList.toggle('hidden', tab !== 'tracking');
         document.getElementById('cf-panel-history')?.classList.toggle('hidden', tab !== 'history');
         document.getElementById('cf-panel-profile')?.classList.toggle('hidden', tab !== 'profile');
-        if (tab === 'tracking' || tab === 'history') loadCustomerOrdersDashboard();
-        if (tab === 'profile') loadCustomerProfileDashboard();
+        renderCustomerStorefront();
+        if (tab === 'tracking' || tab === 'history') {
+          if (!activeQrTableContext || customerJwt) loadCustomerOrdersDashboard();
+        }
+        if (tab === 'profile' && !activeQrTableContext) loadCustomerProfileDashboard();
+        document.getElementById('customer-storefront')?.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
 
