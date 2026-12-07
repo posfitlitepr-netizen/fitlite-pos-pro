@@ -1202,11 +1202,14 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
 
   ent.completeVisit(rest, seat);
   const now = new Date();
+  const billLabel = tableKey === 'ONLINE'
+    ? `${tbl.label} • ${seat.guest}`
+    : `${tbl.label} • Seat ${seat.seatNo || (seatIdx + 1)}${seat.guest && !/^Seat\s*\d+$/i.test(seat.guest) ? ' (' + seat.guest + ')' : ''}`;
   const bill = {
     id: 'INV-' + (1049 + rest.billHistory.length),
     date: getIstDateStr(now),
     time: now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }),
-    table: `${tbl.label} • ${seat.guest}`,
+    table: billLabel,
     duration: duration || '30 min',
     method,
     taxLabel,
@@ -1218,6 +1221,7 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
   seat.discount = 0;
   seat.booked = false;
   delete seat.bookedAt;
+  delete seat.qrDeviceId;
   if (tableKey !== 'ONLINE') seat.guest = `Seat ${seat.seatNo}`;
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
   rest.updatedAt = new Date().toISOString();
@@ -2909,55 +2913,163 @@ app.get('/api/public/qr-table', (req, res) => {
     return res.status(403).json({ error: 'This restaurant is currently unavailable.' });
   }
   const reqTable = String(req.query?.table || 'T1').trim().toUpperCase();
+  const deviceId = String(req.query?.deviceId || '').trim().slice(0, 80);
   const tables = rest.tables || {};
   const matchedKey = Object.keys(tables).find(k => k.toUpperCase() === reqTable) || reqTable;
   const tbl = tables[matchedKey] || (matchedKey === 'ONLINE' ? { label: 'Online / Takeaway', seats: [{ seatNo: 1, guest: 'Takeaway' }] } : null);
   const storePayload = sanitizePublicStore(db, rest);
   storePayload.orderingAllowed = rest.status === 'Active';
   storePayload.pauseReason = '';
+  const rawSeats = Array.isArray(tbl?.seats)
+    ? tbl.seats
+    : [1, 2, 3, 4].map(n => ({ seatNo: n, guest: `Seat ${n}`, items: [], booked: false }));
+  const mappedSeats = rawSeats.map((s, i) => {
+    const items = Array.isArray(s.items) ? s.items : [];
+    const itemCount = items.reduce((acc, it) => acc + Number(it.qty || 1), 0);
+    const subtotal = items.reduce((acc, it) => acc + Number(it.price || 0) * Number(it.qty || 1), 0);
+    const isMine = Boolean(deviceId && s.qrDeviceId && s.qrDeviceId === deviceId);
+    const isOccupied = Boolean(items.length > 0 || s.booked || (s.qrDeviceId && !isMine));
+    return {
+      seatNo: s.seatNo || (i + 1),
+      guest: s.guest || `Seat ${i + 1}`,
+      hasItems: items.length > 0,
+      itemCount,
+      subtotal,
+      booked: !!s.booked,
+      isMine,
+      isOccupied,
+      myItems: isMine ? items.map(it => ({ id: it.id, name: it.name, qty: it.qty, price: Number(it.price || 0) })) : undefined
+    };
+  });
+  let recommendedSeatIdx = mappedSeats.findIndex(s => s.isMine);
+  if (recommendedSeatIdx < 0) recommendedSeatIdx = mappedSeats.findIndex(s => !s.isOccupied);
+  if (recommendedSeatIdx < 0) recommendedSeatIdx = matchedKey === 'ONLINE' ? 0 : mappedSeats.length;
+
   return res.json({
     ok: true,
     tableKey: matchedKey,
     tableLabel: tbl?.label || (matchedKey === 'ONLINE' ? 'Takeaway / Online' : `Table ${matchedKey.replace(/\D+/g, '') || matchedKey}`),
-    seats: Array.isArray(tbl?.seats) ? tbl.seats.map((s, i) => ({
-      seatNo: s.seatNo || (i + 1),
-      guest: s.guest || `Seat ${i + 1}`,
-      hasItems: Array.isArray(s.items) && s.items.length > 0
-    })) : [1, 2, 3, 4].map(n => ({ seatNo: n, guest: `Seat ${n}`, hasItems: false })),
+    recommendedSeatIdx,
+    seats: mappedSeats,
     store: storePayload
   });
 });
 
-// Preserve existing Dine-In Table QR Ordering (No mandatory customer registration)
-app.post('/api/public/qr-order', (req, res) => {
-  const { restId, slug, tableKey, seatIdx, items, guestName } = req.body || {};
-  const db = readDb();
-  const rest = db.restaurants.find(r => (restId && r.id === restId) || (slug && r.slug === normalizeSlug(slug)));
-  if (!rest || rest.status !== 'Active') return res.status(404).json({ error: 'Restaurant not available' });
-  const table = rest.tables?.[tableKey || 'T1'];
-  if (!table) return res.status(400).json({ error: 'Invalid table' });
-  const seat = table.seats?.[Number(seatIdx || 0)];
-  if (!seat) return res.status(400).json({ error: 'Invalid seat' });
-  const added = [];
-  (Array.isArray(items) ? items : []).forEach(reqItem => {
-    const m = (rest.menu || []).find(x => x.id === reqItem.id && x.available !== false);
-    const qty = Math.max(1, Math.min(50, Number(reqItem.qty || 1)));
-    if (m) {
-      const existing = seat.items.find(i => i.id === m.id && i.source === 'QR');
-      if (existing) existing.qty += qty;
-      else seat.items.push({ id: m.id, name: m.name, price: Number(m.price), qty, source: 'QR' });
-      added.push({ id: m.id, name: m.name, qty, price: Number(m.price) });
+// Preserve existing Dine-In Table QR Ordering with Per-Phone Seat Isolation (prevents 4 guests on 1 table QR merging into 1 bill)
+app.post('/api/public/qr-order', async (req, res) => {
+  const { restId, slug, tableKey, seatIdx, items, guestName, deviceId, allowShared } = req.body || {};
+  const snapDb = readDb();
+  const snapRest = snapDb.restaurants.find(r => (restId && r.id === restId) || (slug && r.slug === normalizeSlug(slug)));
+  if (!snapRest || snapRest.status !== 'Active') return res.status(404).json({ error: 'Restaurant not available' });
+
+  const lockKey = `rest_sync:${snapRest.id}`;
+  const lock = await acquireDistributedLock(lockKey, 10000, { op: 'qr_order' });
+  if (!lock?.acquired) return res.status(409).json({ error: 'Please tap Send Order again.' });
+
+  try {
+    const db = readDb();
+    const rest = db.restaurants.find(r => r.id === snapRest.id);
+    if (!rest || rest.status !== 'Active') return res.status(404).json({ error: 'Restaurant not available' });
+    const cleanTKey = String(tableKey || 'T1').trim().toUpperCase();
+    const matchedTKey = Object.keys(rest.tables || {}).find(k => k.toUpperCase() === cleanTKey) || cleanTKey;
+    const table = rest.tables?.[matchedTKey];
+    if (!table || !Array.isArray(table.seats)) return res.status(400).json({ error: 'Invalid table' });
+
+    const cleanDeviceId = String(deviceId || '').trim().slice(0, 80);
+    const reqIdx = Math.max(0, Number(seatIdx || 0));
+    let finalIdx = reqIdx;
+
+    if (matchedTKey !== 'ONLINE') {
+      if (finalIdx >= table.seats.length && table.seats.length < 12) {
+        while (table.seats.length <= finalIdx && table.seats.length < 12) {
+          const nextNo = table.seats.length + 1;
+          table.seats.push({ seatNo: nextNo, guest: `Seat ${nextNo}`, items: [], discount: 0, booked: false });
+        }
+      }
+      const targetSeat = table.seats[finalIdx];
+      const occupiedByOther = targetSeat && (
+        (targetSeat.qrDeviceId && cleanDeviceId && targetSeat.qrDeviceId !== cleanDeviceId) ||
+        (cleanDeviceId && targetSeat.qrDeviceId !== cleanDeviceId && (targetSeat.booked || (Array.isArray(targetSeat.items) && targetSeat.items.length > 0)))
+      );
+      if (occupiedByOther && !allowShared) {
+        const ownIdx = cleanDeviceId ? table.seats.findIndex(s => s.qrDeviceId === cleanDeviceId) : -1;
+        if (ownIdx >= 0) {
+          finalIdx = ownIdx;
+        } else {
+          const freeIdx = table.seats.findIndex(s => !s.booked && (!Array.isArray(s.items) || s.items.length === 0) && !s.qrDeviceId);
+          if (freeIdx >= 0) {
+            finalIdx = freeIdx;
+          } else if (table.seats.length < 12) {
+            const nextNo = table.seats.length + 1;
+            table.seats.push({ seatNo: nextNo, guest: `Seat ${nextNo}`, items: [], discount: 0, booked: false });
+            finalIdx = table.seats.length - 1;
+          }
+        }
+      }
     }
-  });
-  if (!added.length) return res.status(400).json({ error: 'No valid available menu items selected' });
-  if (guestName) seat.guest = String(guestName).slice(0, 40);
-  seat.booked = true;
-  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
-  rest.updatedAt = new Date().toISOString();
-  writeDb(db);
-  io.to(`rest_${rest.id}`).emit('dinein_qr_order', { restId: rest.id, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), added, guest: seat.guest, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
-  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
-  res.json({ ok: true, tableKey: tableKey || 'T1', seatIdx: Number(seatIdx || 0), added, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+
+    const seat = table.seats[finalIdx];
+    if (!seat) return res.status(400).json({ error: 'Invalid seat' });
+    seat.items = Array.isArray(seat.items) ? seat.items : [];
+
+    const added = [];
+    (Array.isArray(items) ? items : []).forEach(reqItem => {
+      const m = (rest.menu || []).find(x => x.id === reqItem.id && x.available !== false);
+      const qty = Math.max(1, Math.min(50, Number(reqItem.qty || 1)));
+      if (m) {
+        const existing = seat.items.find(i => i.id === m.id && i.source === 'QR');
+        if (existing) existing.qty += qty;
+        else seat.items.push({ id: m.id, name: m.name, price: Number(m.price), qty, source: 'QR' });
+        added.push({ id: m.id, name: m.name, qty, price: Number(m.price) });
+      }
+    });
+    if (!added.length) return res.status(400).json({ error: 'No valid available menu items selected' });
+
+    const cleanGuest = String(guestName || '').trim().slice(0, 40);
+    if (cleanGuest) seat.guest = cleanGuest;
+    else if (!seat.guest || /^Seat\s*\d+$/i.test(String(seat.guest))) seat.guest = `Seat ${seat.seatNo || (finalIdx + 1)}`;
+    if (cleanDeviceId) seat.qrDeviceId = cleanDeviceId;
+    seat.booked = true;
+    seat.bookedAt = seat.bookedAt || new Date().toISOString();
+
+    rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+    rest.updatedAt = new Date().toISOString();
+    writeDb(db);
+    await flushPersistence();
+
+    const mappedSeats = table.seats.map((s, i) => {
+      const sItems = Array.isArray(s.items) ? s.items : [];
+      const isMine = Boolean(cleanDeviceId && s.qrDeviceId && s.qrDeviceId === cleanDeviceId) || i === finalIdx;
+      return {
+        seatNo: s.seatNo || (i + 1),
+        guest: s.guest || `Seat ${i + 1}`,
+        hasItems: sItems.length > 0,
+        itemCount: sItems.reduce((acc, it) => acc + Number(it.qty || 1), 0),
+        subtotal: sItems.reduce((acc, it) => acc + Number(it.price || 0) * Number(it.qty || 1), 0),
+        booked: !!s.booked,
+        isMine,
+        isOccupied: Boolean(sItems.length > 0 || s.booked || (s.qrDeviceId && !isMine)),
+        myItems: isMine ? sItems.map(it => ({ id: it.id, name: it.name, qty: it.qty, price: Number(it.price || 0) })) : undefined
+      };
+    });
+
+    io.to(`rest_${rest.id}`).emit('dinein_qr_order', { restId: rest.id, tableKey: matchedTKey, seatIdx: finalIdx, seatNo: seat.seatNo, added, guest: seat.guest, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+    io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey: matchedTKey, seatIdx: finalIdx, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+    res.json({
+      ok: true,
+      tableKey: matchedTKey,
+      seatIdx: finalIdx,
+      seatNo: seat.seatNo || (finalIdx + 1),
+      guest: seat.guest,
+      reassigned: finalIdx !== reqIdx,
+      added,
+      seats: mappedSeats,
+      syncVersion: rest.syncVersion,
+      updatedAt: rest.updatedAt
+    });
+  } finally {
+    if (lock?.acquired) await releaseDistributedLock(lockKey, lock.lockToken);
+  }
 });
 
 // Restaurant Store Builder Endpoints (Strictly scoped to req.user.restId)
