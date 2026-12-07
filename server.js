@@ -4299,16 +4299,29 @@ function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon
 </html>`;
 }
 
-async function sendPlatformEmail({ to, subject, html, text, channel = 'partner', attachments = [] }) {
+function formatRfcFrom(displayEnv, fallbackEmail) {
+  const email = String(fallbackEmail || '').trim();
+  const raw = String(displayEnv || '').trim();
+  // Never pass broken outer-quoted `"FitLite.Pro <user>"` strings to SMTP relays/servers
+  const m = raw.match(/^"?([^"<]+?)"?\s*<([^>]+)>"?$/);
+  if (m && m[2].trim().toLowerCase() === email.toLowerCase()) {
+    return `"${m[1].trim().replace(/"/g, '')}" <${email}>`;
+  }
+  return `"FitLite.Pro" <${email}>`;
+}
+
+async function sendPlatformEmail({ to, subject, html, text, channel = 'partner', attachments = [], _isFallback = false }) {
   const mt = getMailTransporter(channel);
-  if (!mt) return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
+  const altChannel = channel === 'customer' ? 'partner' : 'customer';
+  if (!mt) {
+    if (!_isFallback) return sendPlatformEmail({ to, subject, html, text, channel: altChannel, attachments, _isFallback: true });
+    return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
+  }
   const replyTo = channel === 'customer' ? (process.env.CUSTOMER_EMAIL || 'customer@getfood.store') : (process.env.PARTNER_EMAIL || 'patner@getfood.store');
-  const envFrom = (process.env.SMTP_FROM || '').trim();
-  const from = (channel === 'partner' && envFrom && envFrom.toLowerCase().includes(mt.user.toLowerCase()))
-    ? envFrom
-    : `"FitLite.Pro" <${mt.user}>`;
+  const from = formatRfcFrom(channel === 'partner' ? process.env.SMTP_FROM : '', mt.user);
   const finalHtml = html || buildFitLiteEmailHtml({ badge: 'NOTIFICATION', title: subject, bodyHtml: escapeHtmlEmail(text || '') });
 
+  let failReason = null;
   if (mt.relay) {
     let lastReason = 'Relay failure';
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -4324,33 +4337,42 @@ async function sendPlatformEmail({ to, subject, html, text, channel = 'partner',
         });
         const relayData = await relayRes.json().catch(() => ({}));
         if (relayRes.ok && relayData.ok) {
-          return { sent: true, messageId: relayData.messageId, via: 'vercel-relay' };
+          return { sent: true, messageId: relayData.messageId, via: 'vercel-relay', channel };
         }
         lastReason = relayData.error || `Relay HTTP ${relayRes.status}`;
       } catch (err) {
         lastReason = `Relay error: ${err.message}`;
       }
-      if (attempt < 2) await new Promise(w => setTimeout(w, 700));
+      if (attempt < 2) await new Promise(w => setTimeout(w, 500));
     }
-    return { sent: false, reason: lastReason };
-  }
-
-  const mailPayload = { from, replyTo, to, subject, html: finalHtml, text, ...(attachments.length ? { attachments } : {}) };
-  try {
-    const info = await mt.transporter.sendMail(mailPayload);
-    return { sent: true, messageId: info.messageId };
-  } catch (err) {
-    if (mt.port === 465 && /timeout|ECONNREFUSED|ETIMEDOUT|ENETUNREACH/i.test(err.message || '')) {
-      try {
-        const mt587 = getMailTransporter(channel, 587);
-        const info = await mt587.transporter.sendMail(mailPayload);
-        return { sent: true, messageId: info.messageId };
-      } catch (err587) {
-        return { sent: false, reason: err587.message };
+    failReason = lastReason;
+  } else {
+    const mailPayload = { from, replyTo, to, subject, html: finalHtml, text, ...(attachments.length ? { attachments } : {}) };
+    try {
+      const info = await mt.transporter.sendMail(mailPayload);
+      return { sent: true, messageId: info.messageId, channel };
+    } catch (err) {
+      if (mt.port === 465 && /timeout|ECONNREFUSED|ETIMEDOUT|ENETUNREACH/i.test(err.message || '')) {
+        try {
+          const mt587 = getMailTransporter(channel, 587);
+          const info = await mt587.transporter.sendMail(mailPayload);
+          return { sent: true, messageId: info.messageId, channel };
+        } catch (err587) {
+          failReason = err587.message;
+        }
+      } else {
+        failReason = err.message;
       }
     }
-    return { sent: false, reason: err.message };
   }
+
+  // Automatic cross-channel recovery (e.g. if partner SMTP returns 553/auth error, retry cleanly on customer SMTP)
+  if (!_isFallback) {
+    const fbRes = await sendPlatformEmail({ to, subject, html, text, channel: altChannel, attachments, _isFallback: true });
+    if (fbRes?.sent) return fbRes;
+    return { sent: false, reason: `${failReason || 'Primary channel failed'} | fallback(${altChannel}): ${fbRes?.reason || 'failed'}` };
+  }
+  return { sent: false, reason: failReason || 'EMAIL_SEND_FAILED' };
 }
 
 // === SUPERADMIN EMAIL MARKETING & FESTIVE OFFERS ===
@@ -6210,7 +6232,7 @@ async function sendCompanyTeamCredentialEmail(db, member, tempPassword, { isRese
   const text = `Hi ${member.name},\n\nLogin Email: ${member.email}\nTemporary Password: ${tempPassword}\nRole: ${member.role} (${member.department})\nPermissions: ${permSummary}\nSign in at: ${loginUrl}\n`;
   return sendPlatformEmail({
     to: member.email,
-    channel: 'partner',
+    channel: 'customer',
     subject,
     html,
     text
@@ -6239,7 +6261,7 @@ async function sendCompanyTeamPermissionsEmail(member, actorEmail = 'Superadmin'
   });
   return sendPlatformEmail({
     to: member.email,
-    channel: 'partner',
+    channel: 'customer',
     subject: `FitLite.Pro Team Access Updated (${member.role})`,
     html,
     text: `Hi ${member.name},\nYour Role: ${member.role} (${member.department})\nStatus: ${member.status}\nPermissions: ${permSummary}\nOpen: ${loginUrl}\n`
