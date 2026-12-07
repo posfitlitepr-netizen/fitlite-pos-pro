@@ -261,11 +261,11 @@ function requireFeature(featureKey) {
   };
 }
 
-// 1. Email Code Auth (Sender: patner@getfood.store)
+// 1. Email Code Auth (Sender: posfitlite.pr@gmail.com)
 
-// Email Verification Code Store (Sender: patner@getfood.store)
+// Email Verification Code Store (Sender: posfitlite.pr@gmail.com)
 const emailOtpStore = new Map();
-const SMTP_FROM = process.env.SMTP_FROM || 'patner@getfood.store';
+const SMTP_FROM = process.env.SMTP_FROM || 'posfitlite.pr@gmail.com';
 
 function generateUniqueRestaurantId(db) {
   const usedIds = new Set();
@@ -2652,7 +2652,7 @@ app.post('/api/payments/cashfree/order', authMiddleware, async (req, res) => {
 
   try {
     const cleanPhone = String(customerPhone || rest?.mobile || '9999999999').replace(/\D/g, '').slice(-10) || '9999999999';
-    const cleanEmail = String(customerEmail || rest?.email || req.user.email || 'customer@getfood.store').trim();
+    const cleanEmail = String(customerEmail || rest?.email || req.user.email || 'posfitlite.pr@gmail.com').trim();
     const cleanName = String(customerName || rest?.name || req.user.name || 'FitLite Merchant').trim();
     const custId = String(req.user.restId || 'cust_' + Date.now()).replace(/[^a-zA-Z0-9_-]/g, '_');
     const fwdProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim().toLowerCase();
@@ -4196,14 +4196,17 @@ function getMailTransporter(channel = 'partner', overridePort) {
   const isCust = channel === 'customer';
   if (isSmtpRelayConfigured()) {
     const user = isCust
-      ? (process.env.SMTP_CUSTOMER_USER || 'customer@getfood.store')
-      : (process.env.SMTP_USER || 'patner@getfood.store');
+      ? (process.env.SMTP_CUSTOMER_USER || 'posfitlite.pr@gmail.com')
+      : (process.env.SMTP_USER || 'posfitlite.pr@gmail.com');
     return { relay: true, user, port: 443, transporter: null };
   }
   if (!_nodemailer) return null;
-  const host = process.env.SMTP_HOST || 'smtp.hostinger.com';
+  const user = (isCust && process.env.SMTP_CUSTOMER_USER) ? process.env.SMTP_CUSTOMER_USER : (process.env.SMTP_USER || 'posfitlite.pr@gmail.com');
+  const configuredHost = String(process.env.SMTP_HOST || '').trim();
+  const host = (/@(gmail|googlemail)\.com$/i.test(user) && (!configuredHost || /hostinger/i.test(configuredHost)))
+    ? 'smtp.gmail.com'
+    : (configuredHost || 'smtp.gmail.com');
   const port = Number(overridePort || process.env.SMTP_PORT || 465);
-  const user = (isCust && process.env.SMTP_CUSTOMER_USER) ? process.env.SMTP_CUSTOMER_USER : (process.env.SMTP_USER || 'patner@getfood.store');
   const pass = (isCust && process.env.SMTP_CUSTOMER_PASS) ? process.env.SMTP_CUSTOMER_PASS : (process.env.SMTP_PASS || '');
   if (!user || !pass) return null;
   return {
@@ -4449,7 +4452,7 @@ async function sendPlatformEmail({ to, subject, html, text, channel = 'partner',
     if (!_isFallback) return sendPlatformEmail({ to, subject, html, text, channel: altChannel, attachments, _isFallback: true });
     return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
   }
-  const replyTo = channel === 'customer' ? (process.env.CUSTOMER_EMAIL || 'customer@getfood.store') : (process.env.PARTNER_EMAIL || 'patner@getfood.store');
+  const replyTo = channel === 'customer' ? (process.env.CUSTOMER_EMAIL || 'posfitlite.pr@gmail.com') : (process.env.PARTNER_EMAIL || 'posfitlite.pr@gmail.com');
   const from = formatRfcFrom(channel === 'partner' ? process.env.SMTP_FROM : '', mt.user);
   const finalHtml = html || buildFitLiteEmailHtml({ badge: 'NOTIFICATION', title: subject, bodyHtml: escapeHtmlEmail(text || '') });
 

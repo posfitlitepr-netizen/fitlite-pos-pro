@@ -99,8 +99,8 @@ function createInitialData() {
       officialUrl: 'https://pos.getfood.store',
       parentUrl: 'https://getfood.store',
       ceoName: 'Md Shabab Anwar',
-      customerEmail: 'customer@getfood.store',
-      partnerEmail: 'patner@getfood.store',
+      customerEmail: 'posfitlite.pr@gmail.com',
+      partnerEmail: 'posfitlite.pr@gmail.com',
       supportPhone: '+91 7821960307',
       address: 'Ground Floor 05, Sasar Market, Chande Village, Nande-Chande Road, Mulshi Taluka, District Pune, Maharashtra – 412115, India.',
       registeredEntity: 'Pending Owner Confirmation (Draft)',
@@ -592,6 +592,14 @@ function normalizeSchema(parsed) {
   if (!parsed.emailDedupeLog || typeof parsed.emailDedupeLog !== 'object') parsed.emailDedupeLog = {};
   if (parsed.legalSettings && parsed.legalSettings.supportPhone === '+916287554686') {
     parsed.legalSettings.supportPhone = '+91 7821960307';
+  }
+  if (parsed.legalSettings) {
+    if (!parsed.legalSettings.customerEmail || /^(customer|patner|partner)@getfood\.store$/i.test(String(parsed.legalSettings.customerEmail).trim())) {
+      parsed.legalSettings.customerEmail = 'posfitlite.pr@gmail.com';
+    }
+    if (!parsed.legalSettings.partnerEmail || /^(customer|patner|partner)@getfood\.store$/i.test(String(parsed.legalSettings.partnerEmail).trim())) {
+      parsed.legalSettings.partnerEmail = 'posfitlite.pr@gmail.com';
+    }
   }
   parsed.restaurants.forEach(r => {
     if (!r.slug) r.slug = String(r.name || r.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || r.id.toLowerCase();
