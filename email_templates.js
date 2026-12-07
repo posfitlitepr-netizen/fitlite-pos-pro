@@ -4,6 +4,66 @@
 
 const BASE_URL = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
 const SUPPORT_PHONE = '+91 7821960307';
+const SUPPORT_EMAIL = String(process.env.CUSTOMER_EMAIL || process.env.PARTNER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'posfitlite.pr@gmail.com').trim();
+const WELCOME_GUIDE_HTML = `
+  <div style="margin:0 0 16px;color:#334155;font-size:14px;line-height:1.65;">
+    Your workspace for <strong>{{restaurant_name}}</strong> (ID: <strong>{{restaurant_id}}</strong>) is now live and ready for counter POS billing, kitchen KOTs, and table QR ordering.
+  </div>
+  <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:0 0 16px;">
+    <div style="font-size:12px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;color:#b45309;margin:0 0 12px;">
+      🚀 Complete New Owner Quick-Start Guide (4 Easy Steps)
+    </div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #e2e8f0;vertical-align:top;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td width="76" style="vertical-align:top;padding-right:12px;"><img src="${BASE_URL}/step-1-menu.jpg" alt="Setup Menu" width="72" height="54" style="display:block;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;" /></td>
+            <td style="vertical-align:top;">
+              <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:3px;">Step 1: Add Your Menu, Prices &amp; GST Slabs</div>
+              <div style="font-size:12.5px;color:#475569;line-height:1.5;">Open <strong>Menu Builder</strong> to add Veg/Non-Veg items, categories, dish images, and select Non-GST, 5%, 12%, or 18% tax. <a href="${BASE_URL}/?go=menu" style="color:#d97706;font-weight:700;text-decoration:none;">Open Menu &rarr;</a></div>
+            </td>
+          </tr></table>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #e2e8f0;vertical-align:top;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td width="76" style="vertical-align:top;padding-right:12px;"><img src="${BASE_URL}/format-fine-dine.png" alt="Table QR Ordering" width="72" height="54" style="display:block;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;" /></td>
+            <td style="vertical-align:top;">
+              <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:3px;">Step 2: Print Table QR Codes (Seat 1–4 Separate Billing)</div>
+              <div style="font-size:12.5px;color:#475569;line-height:1.5;">Download permanent QRs for every table. Each guest picks their own seat so stranger bills never mix. <a href="${BASE_URL}/?go=tables" style="color:#d97706;font-weight:700;text-decoration:none;">Manage Tables &amp; QR &rarr;</a></div>
+            </td>
+          </tr></table>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0;border-bottom:1px solid #e2e8f0;vertical-align:top;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td width="76" style="vertical-align:top;padding-right:12px;"><img src="${BASE_URL}/step-2-billing.jpg" alt="Counter POS & UPI" width="72" height="54" style="display:block;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;" /></td>
+            <td style="vertical-align:top;">
+              <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:3px;">Step 3: Setup Business Profile, UPI QR &amp; Counter POS</div>
+              <div style="font-size:12.5px;color:#475569;line-height:1.5;">Add your GSTIN, Address, Logo, and Merchant UPI ID to print scannable UPI QRs on 80mm thermal &amp; WhatsApp bills. <a href="${BASE_URL}/?go=profile" style="color:#d97706;font-weight:700;text-decoration:none;">Complete Profile &rarr;</a></div>
+            </td>
+          </tr></table>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:10px 0 2px;vertical-align:top;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+            <td width="76" style="vertical-align:top;padding-right:12px;"><img src="${BASE_URL}/step-3-staff.jpg" alt="Staff & Kitchen KOT" width="72" height="54" style="display:block;border-radius:8px;object-fit:cover;border:1px solid #cbd5e1;" /></td>
+            <td style="vertical-align:top;">
+              <div style="font-size:13.5px;font-weight:700;color:#0f172a;margin-bottom:3px;">Step 4: Add Waiters, Kitchen Chef, Cashier &amp; CA</div>
+              <div style="font-size:12.5px;color:#475569;line-height:1.5;">Create role-based MPIN logins for your team and share the Staff App (<a href="${BASE_URL}/staff" style="color:#d97706;font-weight:700;text-decoration:none;">pos.getfood.store/staff</a>) for live KOT &amp; attendance. <a href="${BASE_URL}/?go=staff" style="color:#d97706;font-weight:700;text-decoration:none;">Add Staff &rarr;</a></div>
+            </td>
+          </tr></table>
+        </td>
+      </tr>
+    </table>
+  </div>
+  <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#78350f;line-height:1.55;">
+    <strong>Need 1-on-1 Onboarding Help?</strong> Email <a href="mailto:${SUPPORT_EMAIL}" style="color:#92400e;font-weight:700;">${SUPPORT_EMAIL}</a> or call <strong>${SUPPORT_PHONE}</strong>. Visit our <a href="${BASE_URL}/faq" style="color:#92400e;font-weight:700;">Quick Help &amp; FAQs</a> anytime.
+  </div>
+`;
 
 const CATEGORIES = [
   { id: 'account', label: '01. Account & Authentication', count: 12 },
@@ -37,10 +97,10 @@ function t(id, category, name, icon, active, eventKey, subject, heading, bodyHtm
 const OFFICIAL_EMAIL_TEMPLATES = [
   // === 01. ACCOUNT & AUTHENTICATION — 12 TEMPLATES ===
   t('acc_welcome', 'account', 'Welcome Email', '🎉', true, 'AUTH_SIGNUP',
-    'Welcome to FitLite.Pro — {{restaurant_name}} is Ready!',
+    'Welcome to FitLite.Pro — {{restaurant_name}} Setup & Quick-Start Guide!',
     'Welcome to FitLite.Pro!',
-    'Your restaurant management journey starts here. Your workspace for <strong>{{restaurant_name}}</strong> is now active with counter POS billing, menu management, and QR ordering.',
-    'Get Started', `${BASE_URL}/?go=counter`, ['restaurant_id']),
+    WELCOME_GUIDE_HTML,
+    'Open Your POS Dashboard', `${BASE_URL}/?go=counter`, ['restaurant_id']),
   t('acc_email_verify', 'account', 'Email Verification', '✉️', true, 'AUTH_SEND_CODE',
     'Verify Your Email Address — FitLite.Pro',
     'Verify Your Email Address',
@@ -352,10 +412,10 @@ const OFFICIAL_EMAIL_TEMPLATES = [
     'Awesome! <strong>{{restaurant_name}}</strong> is now configured and ready for live counter billing, KOT printing, and table management.',
     'Start Billing Now', `${BASE_URL}/`, ['restaurant_id']),
   t('rest_new_outlet', 'restaurant', 'New Outlet Created', '🏬', true, 'REST_OUTLET_CREATED',
-    'New Outlet Added: {{restaurant_name}} — FitLite.Pro',
-    'New Outlet Created!',
-    'A new outlet <strong>{{restaurant_name}}</strong> (ID: <strong>{{restaurant_id}}</strong>) has been onboarded on the <strong>{{plan_name}}</strong> plan.',
-    'Manage Outlet', `${BASE_URL}/`, ['restaurant_id', 'plan_name']),
+    'New Outlet Onboarded: {{restaurant_name}} — FitLite.Pro Guide',
+    'New Outlet Ready — Quick-Start Guide!',
+    `<div style="margin:0 0 12px;color:#334155;font-size:14px;">Outlet <strong>{{restaurant_name}}</strong> (ID: <strong>{{restaurant_id}}</strong>) is active on the <strong>{{plan_name}}</strong> plan.</div>${WELCOME_GUIDE_HTML}`,
+    'Open Outlet Dashboard', `${BASE_URL}/?go=counter`, ['restaurant_id', 'plan_name']),
   t('rest_outlet_suspended', 'restaurant', 'Outlet Suspended', '⛔', true, 'REST_OUTLET_SUSPENDED',
     'Outlet Suspended: {{restaurant_name}} — FitLite.Pro',
     'Outlet Suspended',
@@ -494,8 +554,12 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
   }, false);
 
   const unsubHref = extra.unsubscribeUrl || safeVars.unsubscribe_url || '';
-  const unsubscribeRow = (tpl.isMarketing && unsubHref)
-    ? `<p style="margin:8px 0 0;font-size:11px;color:#94a3b8;">Receiving promotional emails from FitLite.Pro &middot; <a href="${escapeHtmlEmailVar(unsubHref)}" style="color:#64748b;text-decoration:underline;">Unsubscribe</a></p>`
+  const prefHref = extra.preferencesUrl || safeVars.preferences_url || '';
+  const prefLinks = [];
+  if (prefHref) prefLinks.push(`<a href="${escapeHtmlEmailVar(prefHref)}" style="color:#475569;text-decoration:underline;font-weight:600;">Manage Email Preferences</a>`);
+  if (tpl.isMarketing && unsubHref) prefLinks.push(`<a href="${escapeHtmlEmailVar(unsubHref)}" style="color:#64748b;text-decoration:underline;">Unsubscribe</a>`);
+  const unsubscribeRow = prefLinks.length
+    ? `<p style="margin:10px 0 0;font-size:11px;color:#64748b;">${tpl.isMarketing ? 'Receiving promotional emails from FitLite.Pro' : 'Email updates from FitLite.Pro'} &middot; ${prefLinks.join(' &middot; ')}</p>`
     : '';
 
   const details = Array.isArray(extra.details) && extra.details.length
@@ -509,9 +573,12 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
         <div style="font-size:24px;font-weight:800;letter-spacing:3px;color:#0f172a;font-family:monospace;">${escapeHtmlEmailVar(extra.codeBox)}</div>
       </div>`
     : '';
-  const bannerHtml = extra.bannerCid
-    ? `<tr><td style="padding:0;"><img src="cid:${escapeHtmlEmailVar(extra.bannerCid)}" alt="${heading}" style="width:100%;max-width:600px;display:block;border:0;" /></td></tr>`
-    : '';
+  const resolvedBannerUrl = extra.bannerUrl || ((tpl.isMarketing || tpl.id === 'acc_welcome' || tpl.id === 'rest_new_outlet') ? `${BASE_URL}/hero-preview.jpg` : '');
+  const bannerHtml = resolvedBannerUrl
+    ? `<tr><td style="padding:0;background:#0f172a;"><img src="${escapeHtmlEmailVar(resolvedBannerUrl)}" alt="${heading}" style="width:100%;max-width:600px;max-height:240px;object-fit:cover;display:block;border:0;" /></td></tr>`
+    : (extra.bannerCid
+      ? `<tr><td style="padding:0;"><img src="cid:${escapeHtmlEmailVar(extra.bannerCid)}" alt="${heading}" style="width:100%;max-width:600px;display:block;border:0;" /></td></tr>`
+      : '');
   const footerNoteHtml = extra.footerNote
     ? `<p style="margin:0 0 14px;color:#b45309;font-size:12.5px;font-weight:600;">${escapeHtmlEmailVar(extra.footerNote)}</p>`
     : '';
@@ -520,11 +587,19 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
 <html>
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
 <body style="margin:0;padding:20px 12px;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1e293b;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
     <tr>
-      <td style="padding:24px 24px 16px;text-align:center;background-color:#ffffff;">
-        <div style="font-size:26px;font-weight:800;letter-spacing:-0.4px;color:#0f172a;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
-        <div style="font-size:12px;color:#64748b;margin-top:5px;">Powered by GetFood.store</div>
+      <td style="padding:18px 24px;background-color:#0f172a;text-align:left;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+          <td width="48" style="vertical-align:middle;"><img src="${BASE_URL}/icon-192.png" alt="FitLite.Pro" width="40" height="40" style="display:block;border-radius:10px;border:1px solid rgba(255,255,255,0.18);" /></td>
+          <td style="vertical-align:middle;padding-left:10px;">
+            <div style="font-size:21px;font-weight:800;letter-spacing:-0.3px;color:#ffffff;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Restaurant &amp; Hotel Management Platform</div>
+          </td>
+          <td style="vertical-align:middle;text-align:right;">
+            <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:11px;font-weight:700;">Live Cloud POS</span>
+          </td>
+        </tr></table>
       </td>
     </tr>
     <tr>
@@ -532,11 +607,11 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
     </tr>
     ${bannerHtml}
     <tr>
-      <td style="padding:28px 28px 24px;background-color:#ffffff;">
-        <div style="text-align:center;margin-bottom:16px;">
-          <div style="display:inline-block;width:56px;height:56px;line-height:56px;border-radius:50%;background-color:#fef3c7;font-size:24px;text-align:center;">${tpl.icon || '✉️'}</div>
+      <td style="padding:26px 26px 22px;background-color:#ffffff;">
+        <div style="text-align:center;margin-bottom:14px;">
+          <div style="display:inline-block;width:52px;height:52px;line-height:52px;border-radius:50%;background-color:#fef3c7;font-size:24px;text-align:center;">${tpl.icon || '✉️'}</div>
         </div>
-        <h1 style="margin:0 0 18px;text-align:center;font-size:20px;font-weight:800;color:#0f172a;line-height:1.3;">${heading}</h1>
+        <h1 style="margin:0 0 16px;text-align:center;font-size:21px;font-weight:800;color:#0f172a;line-height:1.3;">${heading}</h1>
         <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f172a;">${greeting}</p>
         <div style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#475569;">${bodyHtml}</div>
         ${codeBoxHtml}
@@ -545,18 +620,18 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
           <a href="${escapeHtmlEmailVar(ctaUrl)}" style="display:block;width:100%;box-sizing:border-box;background-color:#f59e0b;color:#111827;text-decoration:none;font-weight:700;font-size:15px;padding:14px 20px;border-radius:8px;text-align:center;">${ctaText}</a>
         </div>` : ''}
         ${footerNoteHtml}
-        <p style="margin:0 0 16px;font-size:13.5px;line-height:1.6;color:#64748b;">If you need any assistance, our support team is always here to help.</p>
+        <p style="margin:0 0 14px;font-size:13.5px;line-height:1.6;color:#64748b;">If you need any assistance, reply to this email or contact our team at <a href="mailto:${escapeHtmlEmailVar(SUPPORT_EMAIL)}" style="color:#d97706;font-weight:600;text-decoration:none;">${escapeHtmlEmailVar(SUPPORT_EMAIL)}</a>.</p>
         <p style="margin:0;font-size:13.5px;line-height:1.6;color:#334155;">Best regards,<br/><strong style="color:#0f172a;">FitLite.Pro Support Team</strong></p>
       </td>
     </tr>
     <tr>
-      <td style="padding:22px 24px 24px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+      <td style="padding:20px 24px 22px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
         <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#0f172a;">Need help?</p>
-        <p style="margin:0 0 4px;font-size:13px;color:#475569;">${SUPPORT_PHONE}</p>
-        <p style="margin:0 0 14px;font-size:13px;"><a href="${BASE_URL}" style="color:#475569;text-decoration:none;">pos.getfood.store</a></p>
+        <p style="margin:0 0 4px;font-size:13px;color:#475569;"><a href="mailto:${escapeHtmlEmailVar(SUPPORT_EMAIL)}" style="color:#0f172a;font-weight:600;text-decoration:none;">${escapeHtmlEmailVar(SUPPORT_EMAIL)}</a> &middot; ${SUPPORT_PHONE}</p>
+        <p style="margin:0 0 12px;font-size:13px;"><a href="${BASE_URL}" style="color:#475569;text-decoration:none;">${BASE_URL.replace(/^https?:\/\//, '')}</a></p>
         <div style="border-top:1px solid #e2e8f0;margin:0 0 12px;"></div>
         <p style="margin:0 0 8px;font-size:11.5px;color:#64748b;">
-          <a href="${BASE_URL}/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="${BASE_URL}/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a>
+          <a href="${BASE_URL}/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="${BASE_URL}/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a> &middot; <a href="${BASE_URL}/faq" style="color:#64748b;text-decoration:none;">Help &amp; FAQ</a>
         </p>
         <p style="margin:0;font-size:11px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
         ${unsubscribeRow}
@@ -566,7 +641,7 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
 </body>
 </html>`;
 
-  const plainText = `${heading}\n\n${greeting}\n\n${bodyHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}\n\n${ctaText ? `${ctaText}: ${ctaUrl}\n\n` : ''}Best regards,\nFitLite.Pro Support Team\nSupport: ${SUPPORT_PHONE} | ${BASE_URL}`;
+  const plainText = `${heading}\n\n${greeting}\n\n${bodyHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}\n\n${ctaText ? `${ctaText}: ${ctaUrl}\n\n` : ''}${prefHref ? `Manage Email Preferences / Subscribe or Unsubscribe: ${prefHref}\n\n` : ''}Best regards,\nFitLite.Pro Support Team\nEmail: ${SUPPORT_EMAIL} | Phone: ${SUPPORT_PHONE} | ${BASE_URL}`;
   return { subject, html, text: plainText };
 }
 

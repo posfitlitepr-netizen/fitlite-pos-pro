@@ -749,7 +749,9 @@ app.post('/api/auth/signup', async (req, res) => {
           ['Restaurant', name],
           ['Outlet ID', restId],
           ['Registered Email', email],
-          ['Current Plan', 'Free Forever (₹0, No Expiry)']
+          ['Current Plan', 'Free Forever (₹0, No Expiry)'],
+          ['POS Portal', (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '')],
+          ['Staff App Link', `${(process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '')}/staff`]
         ]
       }
     }).catch(() => {});
@@ -1313,6 +1315,45 @@ app.post('/api/restaurant/profile/change-email', authMiddleware, async (req, res
   } finally {
     if (lock?.acquired) await releaseDistributedLock(restLockKey, lock.lockToken);
   }
+});
+
+app.get('/api/restaurant/email-preferences', authMiddleware, (req, res) => {
+  if (req.user.role === 'Superadmin' || req.user.tokenScope === 'CUSTOMER') {
+    return res.status(403).json({ error: 'Use restaurant session' });
+  }
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  const email = String(rest?.email || req.user.email || '').trim().toLowerCase();
+  const unsubSet = new Set((db.unsubscribedEmails || []).map(e => String(e).trim().toLowerCase()));
+  res.json({
+    ok: true,
+    email,
+    marketingSubscribed: email ? !unsubSet.has(email) : true
+  });
+});
+
+app.put('/api/restaurant/email-preferences', authMiddleware, async (req, res) => {
+  if (req.user.role === 'Superadmin' || req.user.tokenScope === 'CUSTOMER') {
+    return res.status(403).json({ error: 'Use restaurant session' });
+  }
+  const subscribed = req.body?.marketingSubscribed !== false;
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  const emails = Array.from(new Set([
+    String(rest?.email || '').trim().toLowerCase(),
+    String(req.user.email || '').trim().toLowerCase()
+  ].filter(e => e.includes('@'))));
+  if (!emails.length) return res.status(400).json({ error: 'No verified email found on this restaurant account.' });
+
+  const set = new Set((db.unsubscribedEmails || []).map(e => String(e).trim().toLowerCase()).filter(Boolean));
+  for (const em of emails) {
+    if (subscribed) set.delete(em);
+    else set.add(em);
+  }
+  db.unsubscribedEmails = Array.from(set);
+  writeDb(db);
+  await flushPersistence();
+  res.json({ ok: true, email: emails[0], marketingSubscribed: subscribed });
 });
 
 // 3. Protected Orders & Visit Reservation
@@ -1895,7 +1936,9 @@ app.post('/api/superadmin/restaurants', authMiddleware, requireSuperadmin, async
             ['Outlet Name', `${newRest.name} (${restId})`],
             ['Active Plan', chosenPlan],
             ['Login Email', cleanEmail],
-            ['Registered Mobile', `+91 ${newRest.mobile}`]
+            ['Registered Mobile', `+91 ${newRest.mobile}`],
+            ['POS Portal', (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '')],
+            ['Staff App Link', `${(process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '')}/staff`]
           ],
           footerNote: 'For security, passwords are never emailed. Sign in using OTP verification or credentials provided securely by your onboarding administrator.'
         }
@@ -4234,8 +4277,9 @@ function escapeHtmlEmail(str) {
     .replace(/\n/g, '<br/>');
 }
 
-function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon = '', title = '', subtitle = '', greeting = '', bodyHtml = '', codeLabel = '', codeBox = '', details = [], ctaText = '', ctaUrl = '', bannerCid = '', footerNote = '', unsubscribeUrl = '' }) {
+function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon = '', title = '', subtitle = '', greeting = '', bodyHtml = '', codeLabel = '', codeBox = '', details = [], ctaText = '', ctaUrl = '', bannerCid = '', bannerUrl = '', footerNote = '', unsubscribeUrl = '', preferencesUrl = '' }) {
   const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  const supportEmail = String(process.env.CUSTOMER_EMAIL || process.env.PARTNER_EMAIL || process.env.BREVO_SENDER_EMAIL || 'posfitlite.pr@gmail.com').trim();
   const upperBadge = String(badge || '').toUpperCase();
   const resolvedIcon = icon || (
     upperBadge.includes('OTP') || upperBadge.includes('PASS') || upperBadge.includes('AUTH') ? '🔐' :
@@ -4259,23 +4303,34 @@ function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon
         <a href="${ctaUrl}" style="display:block;width:100%;box-sizing:border-box;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;padding:14px 20px;border-radius:8px;font-size:15px;text-align:center;">${escapeHtmlEmail(ctaText)}</a>
       </div>`
     : '';
-  const bannerHtml = bannerCid
-    ? `<tr><td style="padding:0;"><img src="cid:${bannerCid}" alt="${escapeHtmlEmail(title)}" style="width:100%;max-width:560px;display:block;border:0;" /></td></tr>`
-    : '';
-  const unsubHtml = unsubscribeUrl
-    ? `<p style="margin:8px 0 0;font-size:11px;color:#94a3b8;">Receiving promotional emails from FitLite.Pro &middot; <a href="${unsubscribeUrl}" style="color:#64748b;text-decoration:underline;">Unsubscribe</a></p>`
+  const bannerHtml = bannerUrl
+    ? `<tr><td style="padding:0;background:#0f172a;"><img src="${escapeHtmlEmail(bannerUrl)}" alt="${escapeHtmlEmail(title || 'FitLite.Pro')}" style="width:100%;max-width:600px;max-height:250px;object-fit:cover;display:block;border:0;" /></td></tr>`
+    : (bannerCid
+      ? `<tr><td style="padding:0;"><img src="cid:${bannerCid}" alt="${escapeHtmlEmail(title)}" style="width:100%;max-width:560px;display:block;border:0;" /></td></tr>`
+      : '');
+  const prefParts = [];
+  if (preferencesUrl) prefParts.push(`<a href="${escapeHtmlEmail(preferencesUrl)}" style="color:#475569;text-decoration:underline;font-weight:600;">Manage Email Preferences</a>`);
+  if (unsubscribeUrl) prefParts.push(`<a href="${escapeHtmlEmail(unsubscribeUrl)}" style="color:#64748b;text-decoration:underline;">Unsubscribe</a>`);
+  const unsubHtml = prefParts.length
+    ? `<p style="margin:10px 0 0;font-size:11px;color:#64748b;">Receiving emails from FitLite.Pro &middot; ${prefParts.join(' &middot; ')}</p>`
     : '';
   return `<!DOCTYPE html>
 <html>
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
 <body style="margin:0;padding:24px 12px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Arial,sans-serif;color:#1e293b;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
     <tr>
-      <td style="padding:24px 24px 16px;text-align:center;background:#ffffff;">
-        <div style="font-size:26px;font-weight:800;letter-spacing:-0.02em;color:#1e293b;line-height:1.1;">
-          FitLite.<span style="color:#f59e0b;">Pro</span>
-        </div>
-        <div style="font-size:12px;color:#64748b;margin-top:5px;">Powered by GetFood.store</div>
+      <td style="padding:18px 24px;background:#0f172a;text-align:left;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+          <td width="48" style="vertical-align:middle;"><img src="${baseUrl}/icon-192.png" alt="FitLite.Pro" width="40" height="40" style="display:block;border-radius:10px;border:1px solid rgba(255,255,255,0.18);" /></td>
+          <td style="vertical-align:middle;padding-left:10px;">
+            <div style="font-size:21px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Restaurant &amp; Hotel Management Platform</div>
+          </td>
+          <td style="vertical-align:middle;text-align:right;">
+            <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:11px;font-weight:700;">${escapeHtmlEmail(badge)}</span>
+          </td>
+        </tr></table>
       </td>
     </tr>
     <tr>
@@ -4283,11 +4338,11 @@ function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon
     </tr>
     ${bannerHtml}
     <tr>
-      <td style="padding:28px 28px 24px;background:#ffffff;">
-        <div style="text-align:center;margin-bottom:16px;">
-          <div style="display:inline-block;width:56px;height:56px;line-height:56px;border-radius:50%;background:#fef3c7;font-size:25px;text-align:center;">${resolvedIcon}</div>
+      <td style="padding:26px 26px 22px;background:#ffffff;">
+        <div style="text-align:center;margin-bottom:14px;">
+          <div style="display:inline-block;width:52px;height:52px;line-height:52px;border-radius:50%;background:#fef3c7;font-size:24px;text-align:center;">${resolvedIcon}</div>
         </div>
-        ${title ? `<h1 style="margin:0 0 18px;text-align:center;color:#1e293b;font-size:21px;font-weight:800;line-height:1.3;">${escapeHtmlEmail(title)}</h1>` : ''}
+        ${title ? `<h1 style="margin:0 0 16px;text-align:center;color:#0f172a;font-size:21px;font-weight:800;line-height:1.3;">${escapeHtmlEmail(title)}</h1>` : ''}
         ${greeting ? `<p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f172a;">${escapeHtmlEmail(greeting)}</p>` : ''}
         ${subtitle ? `<p style="margin:0 0 14px;color:#475569;font-size:14px;line-height:1.6;">${escapeHtmlEmail(subtitle)}</p>` : ''}
         ${bodyHtml ? `<div style="color:#475569;font-size:14px;line-height:1.65;margin-bottom:14px;">${bodyHtml}</div>` : ''}
@@ -4295,18 +4350,18 @@ function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon
         ${detailRows}
         ${ctaHtml}
         ${footerNote ? `<p style="margin:12px 0 14px;color:#b45309;font-size:12.5px;font-weight:600;">${escapeHtmlEmail(footerNote)}</p>` : ''}
-        <p style="margin:0 0 16px;font-size:13.5px;line-height:1.6;color:#64748b;">If you need any assistance, our support team is always here to help.</p>
+        <p style="margin:0 0 14px;font-size:13.5px;line-height:1.6;color:#64748b;">Need help? Reply or write to <a href="mailto:${escapeHtmlEmail(supportEmail)}" style="color:#d97706;font-weight:600;text-decoration:none;">${escapeHtmlEmail(supportEmail)}</a>.</p>
         <p style="margin:0;font-size:13.5px;line-height:1.6;color:#334155;">Best regards,<br/><strong style="color:#0f172a;">FitLite.Pro Team</strong></p>
       </td>
     </tr>
     <tr>
-      <td style="padding:22px 24px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+      <td style="padding:20px 24px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
         <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#1e293b;">Need help?</p>
-        <p style="margin:0 0 4px;font-size:13px;color:#475569;">+91 7821960307</p>
-        <p style="margin:0 0 14px;font-size:13px;"><a href="${baseUrl}" style="color:#475569;text-decoration:none;">pos.getfood.store</a></p>
+        <p style="margin:0 0 4px;font-size:13px;color:#475569;"><a href="mailto:${escapeHtmlEmail(supportEmail)}" style="color:#0f172a;font-weight:600;text-decoration:none;">${escapeHtmlEmail(supportEmail)}</a> &middot; +91 7821960307</p>
+        <p style="margin:0 0 12px;font-size:13px;"><a href="${baseUrl}" style="color:#475569;text-decoration:none;">${baseUrl.replace(/^https?:\/\//, '')}</a></p>
         <div style="border-top:1px solid #e2e8f0;margin:0 0 12px;"></div>
-        <p style="margin:0 0 10px;font-size:11.5px;color:#64748b;">
-          <a href="${baseUrl}/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="${baseUrl}/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a>
+        <p style="margin:0 0 8px;font-size:11.5px;color:#64748b;">
+          <a href="${baseUrl}/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="${baseUrl}/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a> &middot; <a href="${baseUrl}/faq" style="color:#64748b;text-decoration:none;">Help &amp; FAQ</a>
         </p>
         <p style="margin:0;font-size:11px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
         ${unsubHtml}
@@ -4354,6 +4409,9 @@ async function sendViaConfiguredProvider(smtpCfg, { to, subject, html, text, att
       return { sent: false, reason: 'Brevo API Key and verified Sender Email are required.' };
     }
     try {
+      const brevoAttachments = Array.isArray(attachments)
+        ? attachments.filter(a => a && a.content && a.filename && !a.cid).map(a => ({ name: String(a.filename), content: String(a.content) }))
+        : [];
       const r = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'api-key': String(smtpCfg.apiKey).trim() },
@@ -4362,7 +4420,8 @@ async function sendViaConfiguredProvider(smtpCfg, { to, subject, html, text, att
           to: [{ email: to }],
           subject,
           htmlContent: finalHtml,
-          ...(text ? { textContent: text } : {})
+          ...(text ? { textContent: text } : {}),
+          ...(brevoAttachments.length ? { attachment: brevoAttachments } : {})
         }),
         signal: AbortSignal.timeout(15000)
       });
@@ -4541,8 +4600,15 @@ async function sendOfficialTemplateEmail(db, templateId, { to, vars = {}, channe
   }
 
   const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
-  const unsubscribeUrl = tpl.isMarketing ? `${baseUrl}/api/public/unsubscribe?token=${encodeURIComponent(signUnsubscribeToken(cleanTo))}` : '';
-  const rendered = emailTpl.renderOfficialEmailHtml(tpl, { ...vars, recipient_email: cleanTo, unsubscribe_url: unsubscribeUrl }, { ...extra, unsubscribeUrl });
+  const prefToken = encodeURIComponent(signUnsubscribeToken(cleanTo));
+  const unsubscribeUrl = tpl.isMarketing ? `${baseUrl}/api/public/unsubscribe?token=${prefToken}` : '';
+  const preferencesUrl = `${baseUrl}/api/public/email-preferences?token=${prefToken}`;
+  const rendered = emailTpl.renderOfficialEmailHtml(tpl, {
+    ...vars,
+    recipient_email: cleanTo,
+    unsubscribe_url: unsubscribeUrl,
+    preferences_url: preferencesUrl
+  }, { ...extra, unsubscribeUrl, preferencesUrl });
   const targetChannel = channel || (tpl.isMarketing || tpl.category === 'account' ? 'customer' : 'partner');
   let sendRes;
   try {
@@ -4564,32 +4630,130 @@ async function sendOfficialTemplateEmail(db, templateId, { to, vars = {}, channe
   return sendRes;
 }
 
-app.get('/api/public/unsubscribe', (req, res) => {
+function renderEmailPreferencesPage({ title, heading, statusLabel, badgeBg, badgeFg, message, email, subscribed, token, baseUrl }) {
+  const safeEmail = escapeHtmlEmail(email || '');
+  const encTok = encodeURIComponent(String(token || ''));
+  const actionHref = subscribed
+    ? `${baseUrl}/api/public/unsubscribe?token=${encTok}`
+    : `${baseUrl}/api/public/resubscribe?token=${encTok}`;
+  const actionLabel = subscribed ? 'Unsubscribe from Promotional Emails' : 'Re-Subscribe to Offers & Product Updates';
+  const actionStyle = subscribed
+    ? 'background:#ffffff;color:#be123c;border:1px solid #fecdd3;'
+    : 'background:#059669;color:#ffffff;border:1px solid #059669;';
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${escapeHtmlEmail(title)} — FitLite.Pro</title></head>
+<body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f1f5f9;padding:40px 16px;text-align:center;color:#0f172a;margin:0;">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,0.08);">
+    <div style="background:#0f172a;padding:18px 24px;text-align:center;">
+      <div style="font-size:22px;font-weight:800;color:#ffffff;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+      <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">Restaurant &amp; Hotel Management Platform</div>
+    </div>
+    <div style="padding:28px 24px;">
+      <span style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;background:${badgeBg};color:${badgeFg};margin-bottom:12px;">${escapeHtmlEmail(statusLabel)}</span>
+      <h2 style="font-size:20px;margin:0 0 10px;color:#0f172a;">${escapeHtmlEmail(heading)}</h2>
+      <p style="font-size:13.5px;color:#475569;line-height:1.6;margin:0 0 18px;"><strong>${safeEmail}</strong> — ${escapeHtmlEmail(message)}</p>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;font-size:12px;color:#64748b;margin-bottom:20px;text-align:left;">
+        <strong>Essential Account &amp; Security Emails:</strong> Always enabled (login OTPs, password resets, billing receipts &amp; support tickets).
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <a href="${actionHref}" style="display:block;padding:12px 18px;border-radius:10px;font-weight:700;font-size:13.5px;text-decoration:none;${actionStyle}">${escapeHtmlEmail(actionLabel)}</a>
+        <a href="${baseUrl}" style="display:block;padding:11px 18px;border-radius:10px;font-weight:700;font-size:13.5px;text-decoration:none;background:#f59e0b;color:#111827;">Return to FitLite.Pro</a>
+      </div>
+    </div>
+  </div>
+</body></html>`;
+}
+
+function renderInvalidPrefLinkPage(baseUrl) {
+  return `<!DOCTYPE html><html><body style="font-family:Inter,Arial,sans-serif;background:#f8fafc;padding:40px 16px;text-align:center;color:#0f172a;">
+    <div style="max-width:440px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;">
+      <div style="font-size:22px;font-weight:800;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+      <h2 style="font-size:18px;margin:16px 0 8px;">Invalid or Missing Preference Link</h2>
+      <p style="font-size:13px;color:#475569;line-height:1.6;">Please open this link directly from an email sent by FitLite.Pro, or manage email preferences inside your restaurant Profile settings.</p>
+      <a href="${baseUrl}" style="display:inline-block;margin-top:14px;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:8px;font-size:13px;">Open FitLite.Pro</a>
+    </div></body></html>`;
+}
+
+app.get('/api/public/unsubscribe', async (req, res) => {
+  const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
   const token = String(req.query?.token || '').trim();
   const verifiedEmail = token ? verifyUnsubscribeToken(token) : null;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  if (!verifiedEmail) {
-    return res.status(400).send(`<!DOCTYPE html><html><body style="font-family:Inter,Arial,sans-serif;background:#f8fafc;padding:40px 16px;text-align:center;color:#0f172a;">
-      <div style="max-width:440px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;">
-        <div style="font-size:22px;font-weight:800;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
-        <h2 style="font-size:18px;margin:16px 0 8px;">Invalid or Missing Unsubscribe Link</h2>
-        <p style="font-size:13px;color:#475569;line-height:1.6;">Please click the signed unsubscribe link inside a promotional email sent by FitLite.Pro.</p>
-      </div></body></html>`);
-  }
+  if (!verifiedEmail) return res.status(400).send(renderInvalidPrefLinkPage(baseUrl));
+
   const db = readDb();
-  db.unsubscribedEmails = db.unsubscribedEmails || [];
+  db.unsubscribedEmails = Array.isArray(db.unsubscribedEmails) ? db.unsubscribedEmails : [];
   if (!db.unsubscribedEmails.includes(verifiedEmail)) {
     db.unsubscribedEmails.push(verifiedEmail);
     writeDb(db);
+    await flushPersistence().catch(() => {});
   }
-  const safeEmail = escapeHtmlEmail(verifiedEmail);
-  res.send(`<!DOCTYPE html><html><body style="font-family:Inter,Arial,sans-serif;background:#f8fafc;padding:40px 16px;text-align:center;color:#0f172a;">
-    <div style="max-width:440px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;">
-      <div style="font-size:22px;font-weight:800;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
-      <h2 style="font-size:18px;margin:16px 0 8px;">Unsubscribed from Marketing Emails</h2>
-      <p style="font-size:13px;color:#475569;line-height:1.6;"><strong>${safeEmail}</strong> has been removed from promotional emails. You will still receive essential transactional, payment, and security emails.</p>
-      <a href="${process.env.APP_PUBLIC_URL || 'https://pos.getfood.store'}" style="display:inline-block;margin-top:14px;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;padding:10px 20px;border-radius:8px;font-size:13px;">Return to FitLite.Pro</a>
-    </div></body></html>`);
+  res.send(renderEmailPreferencesPage({
+    title: 'Unsubscribed',
+    heading: 'Unsubscribed from Promotional Emails',
+    statusLabel: 'PROMOTIONAL EMAILS: OFF',
+    badgeBg: '#fff1f2',
+    badgeFg: '#be123c',
+    message: 'has been removed from promotional offers & newsletter emails. Changed your mind? You can re-subscribe anytime with one click below.',
+    email: verifiedEmail,
+    subscribed: false,
+    token,
+    baseUrl
+  }));
+});
+
+app.get('/api/public/resubscribe', async (req, res) => {
+  const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  const token = String(req.query?.token || '').trim();
+  const verifiedEmail = token ? verifyUnsubscribeToken(token) : null;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (!verifiedEmail) return res.status(400).send(renderInvalidPrefLinkPage(baseUrl));
+
+  const db = readDb();
+  const prev = Array.isArray(db.unsubscribedEmails) ? db.unsubscribedEmails : [];
+  const next = prev.filter(e => String(e).trim().toLowerCase() !== verifiedEmail);
+  if (next.length !== prev.length) {
+    db.unsubscribedEmails = next;
+    writeDb(db);
+    await flushPersistence().catch(() => {});
+  }
+  res.send(renderEmailPreferencesPage({
+    title: 'Subscribed Again',
+    heading: "You're Subscribed Again!",
+    statusLabel: 'PROMOTIONAL EMAILS: ON',
+    badgeBg: '#ecfdf5',
+    badgeFg: '#047857',
+    message: 'is now subscribed to FitLite.Pro product updates, festive discounts, and partner announcements.',
+    email: verifiedEmail,
+    subscribed: true,
+    token,
+    baseUrl
+  }));
+});
+
+app.get('/api/public/email-preferences', (req, res) => {
+  const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  const token = String(req.query?.token || '').trim();
+  const verifiedEmail = token ? verifyUnsubscribeToken(token) : null;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (!verifiedEmail) return res.status(400).send(renderInvalidPrefLinkPage(baseUrl));
+
+  const db = readDb();
+  const unsubSet = new Set((db.unsubscribedEmails || []).map(e => String(e).trim().toLowerCase()));
+  const isSubscribed = !unsubSet.has(verifiedEmail);
+  res.send(renderEmailPreferencesPage({
+    title: 'Email Preferences',
+    heading: isSubscribed ? 'Subscribed to FitLite.Pro Updates' : 'Currently Unsubscribed from Promotions',
+    statusLabel: isSubscribed ? 'PROMOTIONAL EMAILS: ON' : 'PROMOTIONAL EMAILS: OFF',
+    badgeBg: isSubscribed ? '#ecfdf5' : '#fff1f2',
+    badgeFg: isSubscribed ? '#047857' : '#be123c',
+    message: isSubscribed
+      ? 'is currently receiving FitLite.Pro festive offers, release updates, and tips.'
+      : 'is currently unsubscribed from promotional offers. Click below to start receiving them again.',
+    email: verifiedEmail,
+    subscribed: isSubscribed,
+    token,
+    baseUrl
+  }));
 });
 
 app.get('/api/superadmin/email-templates', authMiddleware, requireSuperadmin, (req, res) => {
@@ -4769,14 +4933,17 @@ app.post('/api/superadmin/email-templates/:id/test', authMiddleware, requireSupe
     await flushPersistence();
   }
   const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
-  const unsubscribeUrl = tpl.isMarketing ? `${baseUrl}/api/public/unsubscribe?token=${encodeURIComponent(signUnsubscribeToken(to))}` : '';
+  const prefTok = encodeURIComponent(signUnsubscribeToken(to));
+  const unsubscribeUrl = tpl.isMarketing ? `${baseUrl}/api/public/unsubscribe?token=${prefTok}` : '';
+  const preferencesUrl = `${baseUrl}/api/public/email-preferences?token=${prefTok}`;
   const rendered = emailTpl.renderOfficialEmailHtml(tpl, {
     user_name: 'Rahul',
     restaurant_name: 'FitLite Demo Kitchen',
     recipient_email: to,
     unsubscribe_url: unsubscribeUrl,
+    preferences_url: preferencesUrl,
     ...vars
-  }, { unsubscribeUrl });
+  }, { unsubscribeUrl, preferencesUrl });
   const ch = tpl.isMarketing || tpl.category === 'account' ? 'customer' : 'partner';
   const result = await sendPlatformEmail({
     to,
@@ -4953,6 +5120,21 @@ app.get('/api/superadmin/email-campaigns', authMiddleware, requireSuperadmin, (r
   });
 });
 
+app.get('/api/public/offer-banner/:code', (req, res) => {
+  const rawCode = String(req.params.code || '').replace(/\.(png|jpg|jpeg|webp)$/i, '').trim().toUpperCase();
+  const db = readDb();
+  const offer = (db.offers || []).find(o => String(o.code || '').toUpperCase() === rawCode);
+  if (offer && typeof offer.bannerDataUrl === 'string') {
+    const m = offer.bannerDataUrl.match(/^data:image\/([a-zA-Z0-9+.-]+);base64,(.+)$/);
+    if (m) {
+      res.setHeader('Content-Type', `image/${m[1]}`);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.send(Buffer.from(m[2], 'base64'));
+    }
+  }
+  return res.sendFile(path.join(__dirname, 'public', 'hero-preview.jpg'));
+});
+
 app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadmin, async (req, res) => {
   const b = req.body || {};
   const db = readDb();
@@ -5008,6 +5190,7 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
     claimUrl,
     audience,
     targetEmails: normTargetEmails,
+    bannerDataUrl: bannerDataUrl || existingOffer?.bannerDataUrl || '',
     active: true,
     claimsCount: Number(existingOffer?.claimsCount || 0),
     redeemedByRestIds: Array.isArray(existingOffer?.redeemedByRestIds) ? existingOffer.redeemedByRestIds : [],
@@ -5034,6 +5217,10 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
     }
   }
 
+  const bannerUrl = bannerDataUrl
+    ? `${appBase}/api/public/offer-banner/${encodeURIComponent(offerCode)}.png?v=${Date.now()}`
+    : `${appBase}/hero-preview.jpg`;
+
   const formattedBody = bodyHtml
     ? (/<[a-z][\s\S]*>/i.test(bodyHtml) ? bodyHtml : escapeHtmlEmail(bodyHtml))
     : `Unlock <strong>${planId}</strong> (${billingCycle}) with exclusive festive code <strong>${offerCode}</strong>.`;
@@ -5042,6 +5229,7 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
     badge: String(occasion || 'FESTIVE OFFER').toUpperCase(),
     accent: '#ea580c',
     bannerCid,
+    bannerUrl,
     title,
     subtitle: `${discountType === 'flat' ? 'FLAT ₹' + discountValue : discountValue + '%'} OFF on FitLite.Pro ${planId} (${billingCycle})`,
     bodyHtml: formattedBody,
@@ -5063,11 +5251,14 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
   const failedRecipients = [];
   for (const email of recipients) {
     const cleanRec = String(email).trim().toLowerCase();
-    const unsubUrl = `${appBase}/api/public/unsubscribe?token=${encodeURIComponent(signUnsubscribeToken(cleanRec))}`;
+    const recTok = encodeURIComponent(signUnsubscribeToken(cleanRec));
+    const unsubUrl = `${appBase}/api/public/unsubscribe?token=${recTok}`;
+    const prefUrl = `${appBase}/api/public/email-preferences?token=${recTok}`;
     const perUserHtml = buildFitLiteEmailHtml({
       badge: String(occasion || 'FESTIVE OFFER').toUpperCase(),
       accent: '#f59e0b',
       bannerCid,
+      bannerUrl,
       title,
       subtitle: `${discountType === 'flat' ? 'FLAT ₹' + discountValue : discountValue + '%'} OFF on FitLite.Pro ${planId} (${billingCycle})`,
       bodyHtml: formattedBody,
@@ -5080,7 +5271,8 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
       ],
       ctaText: `Claim Offer & Activate ${planId}`,
       ctaUrl: claimUrl,
-      unsubscribeUrl: unsubUrl
+      unsubscribeUrl: unsubUrl,
+      preferencesUrl: prefUrl
     });
     const claimed = await claimEmailDedupeKey(`festive:${offerCode}:${getIstDateStr()}:${cleanRec}`, { templateId: 'festive_campaign', recipient: cleanRec });
     if (!claimed) continue;

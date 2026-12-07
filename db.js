@@ -63,7 +63,7 @@ function defaultStoreConfig(rest) {
 }
 
 function createInitialData() {
-  const saEmail = process.env.SUPERADMIN_EMAIL || 'admin@getfood.store';
+  const saEmail = process.env.SUPERADMIN_EMAIL || 'posfitlite.pr@gmail.com';
   const saMobile = process.env.SUPERADMIN_MOBILE || '9999999999';
   const saSecret = process.env.SUPERADMIN_PASSWORD || process.env.SUPERADMIN_MPIN || '562000';
   const saPinHash = bcrypt.hashSync(String(saSecret), 10);
@@ -589,7 +589,22 @@ function normalizeSchema(parsed) {
   if (!parsed.emailTemplates || typeof parsed.emailTemplates !== 'object') parsed.emailTemplates = {};
   if (!Array.isArray(parsed.scheduledEmailCampaigns)) parsed.scheduledEmailCampaigns = [];
   if (!Array.isArray(parsed.unsubscribedEmails)) parsed.unsubscribedEmails = [];
+  else {
+    parsed.unsubscribedEmails = Array.from(new Set(
+      parsed.unsubscribedEmails.map(e => String(e || '').trim().toLowerCase()).filter(e => e.includes('@'))
+    ));
+  }
   if (!parsed.emailDedupeLog || typeof parsed.emailDedupeLog !== 'object') parsed.emailDedupeLog = {};
+  if (parsed.emailTemplates && typeof parsed.emailTemplates === 'object') {
+    for (const tplOv of Object.values(parsed.emailTemplates)) {
+      if (!tplOv || typeof tplOv !== 'object') continue;
+      for (const k of ['subject', 'heading', 'greeting', 'bodyHtml', 'ctaText', 'ctaUrl']) {
+        if (typeof tplOv[k] === 'string') {
+          tplOv[k] = tplOv[k].replace(/(?:customer|patner|partner|admin|you)@getfood\.store/gi, 'posfitlite.pr@gmail.com');
+        }
+      }
+    }
+  }
   if (parsed.legalSettings && parsed.legalSettings.supportPhone === '+916287554686') {
     parsed.legalSettings.supportPhone = '+91 7821960307';
   }

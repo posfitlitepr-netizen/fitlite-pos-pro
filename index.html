@@ -1351,7 +1351,7 @@
       <div class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Superadmin Email</label>
-          <input id="sa-login-email" type="email" value="" placeholder="admin@getfood.store" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <input id="sa-login-email" type="email" value="" placeholder="posfitlite.pr@gmail.com" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
         <div>
           <div class="flex items-center justify-between mb-1">
@@ -3324,8 +3324,8 @@
               <button id="btn-sa-smtp-close" type="button" class="w-8 h-8 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center shrink-0">&times;</button>
             </div>
             <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[11px] text-amber-900 space-y-1">
-              <p class="font-bold">Why did Hostinger reject <span class="font-mono-bill">customer@</span> / <span class="font-mono-bill">posfitlite.pr@gmail.com</span>?</p>
-              <p>Hostinger mail server returned <span class="font-mono-bill font-semibold">553 Sender address rejected</span>. You can either enable outbound SMTP in Hostinger hPanel OR plug in a free <strong>Brevo API Key</strong> (300 emails/day, works immediately over HTTPS) or <strong>Gmail App Password</strong> below.</p>
+              <p class="font-bold">Email Automation: <span class="font-mono-bill">posfitlite.pr@gmail.com</span> / Brevo Setup</p>
+              <p>Use either a free <strong>Brevo API Key</strong> (300 emails/day over HTTPS — recommended) OR select <strong>Custom SMTP</strong> with <span class="font-mono-bill font-semibold">smtp.gmail.com</span> and a 16-character Google <strong>App Password</strong> (<span class="font-mono-bill">myaccount.google.com/apppasswords</span>). Google blocks normal Gmail login passwords with <span class="font-mono-bill">535 BadCredentials</span>.</p>
             </div>
             <div class="space-y-3">
               <div>
@@ -3344,7 +3344,7 @@
                 </div>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-700 mb-1">Verified Sender Email *</label>
-                  <input id="sa-smtp-sender-email" type="email" placeholder="you@gmail.com or admin@getfood.store" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2" />
+                  <input id="sa-smtp-sender-email" type="email" placeholder="posfitlite.pr@gmail.com" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2" />
                 </div>
               </div>
               <div id="sa-smtp-api-wrap" class="hidden">
@@ -4487,6 +4487,20 @@
               </div>
             </div>
 
+            <!-- Promotional Email Subscribe / Unsubscribe Preferences -->
+            <div class="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="text-sm font-bold text-gray-900">Email Offers &amp; Product Updates</h4>
+                  <span id="prof-email-pref-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Subscribed</span>
+                </div>
+                <p class="text-[11px] text-gray-500 mt-0.5">Choose whether to receive promotional discounts &amp; feature updates. Security OTP &amp; billing emails stay active.</p>
+              </div>
+              <button id="btn-prof-email-pref-toggle" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 transition">
+                Unsubscribe from Offers
+              </button>
+            </div>
+
             <!-- Linked Desktop Devices (Remote Logout like WhatsApp Web) -->
             <div class="pt-4 border-t border-gray-200 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -5246,7 +5260,7 @@
 
                   <!-- Send Test Email Row -->
                   <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
-                    <input id="et-test-email" type="email" placeholder="Enter test email (e.g. you@getfood.store)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                    <input id="et-test-email" type="email" placeholder="Enter test email (e.g. posfitlite.pr@gmail.com)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
                     <button id="btn-et-send-test" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">Send Test Email</button>
                   </div>
 
@@ -9698,8 +9712,69 @@
           : 'LOGO';
       }
       if (!_profEditActive) syncProfileEditInputs();
+      loadRestaurantEmailPreferences();
     }
     window.renderRestaurantProfilePanel = renderRestaurantProfilePanel;
+
+    let _profEmailSubscribed = true;
+    function renderProfEmailPrefUi() {
+      const badge = document.getElementById('prof-email-pref-badge');
+      const btn = document.getElementById('btn-prof-email-pref-toggle');
+      if (badge) {
+        badge.textContent = _profEmailSubscribed ? 'Subscribed' : 'Unsubscribed';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold border ' + (_profEmailSubscribed
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : 'bg-rose-50 text-rose-700 border-rose-200');
+      }
+      if (btn) {
+        btn.textContent = _profEmailSubscribed ? 'Unsubscribe from Offers' : 'Re-Subscribe to Offers';
+        btn.className = 'px-3.5 py-2 rounded-lg text-xs font-semibold transition border ' + (_profEmailSubscribed
+          ? 'border-slate-300 bg-white hover:bg-slate-50 text-slate-800'
+          : 'border-emerald-600 bg-emerald-600 hover:bg-emerald-700 text-white');
+      }
+    }
+
+    async function loadRestaurantEmailPreferences() {
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (!tok || window.__FITLITE_PREVIEW__) { renderProfEmailPrefUi(); return; }
+      try {
+        const r = await fetch('/api/restaurant/email-preferences', { headers: { Authorization: 'Bearer ' + tok } });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && typeof d.marketingSubscribed === 'boolean') {
+          _profEmailSubscribed = d.marketingSubscribed;
+          renderProfEmailPrefUi();
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('btn-prof-email-pref-toggle')?.addEventListener('click', async () => {
+      const tok = localStorage.getItem('fitlite_token') || '';
+      const nextSub = !_profEmailSubscribed;
+      if (window.__FITLITE_PREVIEW__ || !tok) {
+        _profEmailSubscribed = nextSub;
+        renderProfEmailPrefUi();
+        showToast(nextSub ? 'Subscribed to FitLite.Pro updates!' : 'Unsubscribed from promotional offers.', 'success');
+        return;
+      }
+      const btn = document.getElementById('btn-prof-email-pref-toggle');
+      if (btn) btn.disabled = true;
+      try {
+        const r = await fetch('/api/restaurant/email-preferences', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ marketingSubscribed: nextSub })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) return showToast(d.error || 'Could not update email preferences.', 'error');
+        _profEmailSubscribed = Boolean(d.marketingSubscribed);
+        renderProfEmailPrefUi();
+        showToast(_profEmailSubscribed ? 'Re-subscribed to FitLite.Pro offers & updates!' : 'Unsubscribed from promotional emails. You can re-subscribe anytime.', 'success');
+      } catch (e) {
+        showToast('Network error updating email preferences.', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
 
     document.getElementById('btn-edit-profile')?.addEventListener('click', () => setProfileEditMode(true));
     document.getElementById('btn-cancel-profile')?.addEventListener('click', () => {
@@ -20584,32 +20659,41 @@
         const bodyHtml = sub(tpl.bodyHtml || '');
         const ctaText = sub(tpl.ctaText || '');
         const ctaUrl = sub(tpl.ctaUrl || 'https://pos.getfood.store');
-        const unsubRow = tpl.isMarketing
-          ? '<p style="margin:8px 0 0;font-size:11px;color:#94a3b8;">Receiving promotional emails from FitLite.Pro &middot; <a href="https://pos.getfood.store" onclick="return false;" style="color:#64748b;text-decoration:underline;">Unsubscribe</a></p>'
+        const showBanner = tpl.isMarketing || tpl.id === 'acc_welcome' || tpl.id === 'rest_new_outlet';
+        const bannerRow = showBanner
+          ? `<tr><td style="padding:0;background:#0f172a;"><img src="/hero-preview.jpg" alt="${heading}" style="width:100%;max-width:600px;max-height:220px;object-fit:cover;display:block;border:0;" /></td></tr>`
           : '';
+        const unsubRow = `<p style="margin:10px 0 0;font-size:11px;color:#64748b;">${tpl.isMarketing ? 'Receiving promotional emails from FitLite.Pro' : 'Email updates from FitLite.Pro'} &middot; <a href="https://pos.getfood.store" onclick="return false;" style="color:#475569;text-decoration:underline;font-weight:600;">Manage Email Preferences</a>${tpl.isMarketing ? ' &middot; <a href="https://pos.getfood.store" onclick="return false;" style="color:#64748b;text-decoration:underline;">Unsubscribe</a>' : ''}</p>`;
         return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
         <body style="margin:0;padding:16px 10px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1e293b;">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
-            <tr><td style="padding:22px 20px 14px;text-align:center;background:#ffffff;">
-              <div style="font-size:25px;font-weight:800;letter-spacing:-0.4px;color:#0f172a;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
-              <div style="font-size:12px;color:#64748b;margin-top:4px;">Powered by GetFood.store</div>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+            <tr><td style="padding:16px 20px;background:#0f172a;text-align:left;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
+                <td width="44" style="vertical-align:middle;"><img src="/icon-192.png" alt="FitLite.Pro" width="38" height="38" style="display:block;border-radius:9px;border:1px solid rgba(255,255,255,0.2);" /></td>
+                <td style="vertical-align:middle;padding-left:10px;">
+                  <div style="font-size:20px;font-weight:800;letter-spacing:-0.3px;color:#ffffff;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+                  <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">Restaurant &amp; Hotel Management Platform</div>
+                </td>
+                <td style="vertical-align:middle;text-align:right;"><span style="display:inline-block;padding:4px 9px;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:10.5px;font-weight:700;">Live Cloud POS</span></td>
+              </tr></table>
             </td></tr>
             <tr><td style="height:3px;background:#f59e0b;font-size:0;line-height:0;">&nbsp;</td></tr>
+            ${bannerRow}
             <tr><td style="padding:24px 24px 20px;background:#ffffff;">
-              <div style="text-align:center;margin-bottom:14px;"><div style="display:inline-block;width:54px;height:54px;line-height:54px;border-radius:50%;background:#fef3c7;font-size:24px;text-align:center;">${tpl.icon || '✉️'}</div></div>
+              <div style="text-align:center;margin-bottom:14px;"><div style="display:inline-block;width:52px;height:52px;line-height:52px;border-radius:50%;background:#fef3c7;font-size:24px;text-align:center;">${tpl.icon || '✉️'}</div></div>
               <h1 style="margin:0 0 16px;text-align:center;font-size:20px;font-weight:800;color:#0f172a;line-height:1.3;">${heading}</h1>
               <p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f172a;">${greeting}</p>
               <div style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#475569;">${bodyHtml}</div>
               ${ctaText ? `<div style="margin:18px 0 20px;text-align:center;"><a href="${ctaUrl}" target="_blank" style="display:block;width:100%;box-sizing:border-box;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;font-size:14.5px;padding:13px 18px;border-radius:8px;text-align:center;">${ctaText}</a></div>` : ''}
-              <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#64748b;">If you need any assistance, our support team is always here to help.</p>
+              <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#64748b;">Need help? Reply or write to <a href="mailto:posfitlite.pr@gmail.com" style="color:#d97706;font-weight:600;text-decoration:none;">posfitlite.pr@gmail.com</a>.</p>
               <p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">Best regards,<br/><strong style="color:#0f172a;">FitLite.Pro Support Team</strong></p>
             </td></tr>
             <tr><td style="padding:20px 20px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
               <p style="margin:0 0 5px;font-size:13px;font-weight:700;color:#0f172a;">Need help?</p>
-              <p style="margin:0 0 4px;font-size:13px;color:#475569;">+91 7821960307</p>
+              <p style="margin:0 0 4px;font-size:13px;color:#475569;"><a href="mailto:posfitlite.pr@gmail.com" style="color:#0f172a;font-weight:600;text-decoration:none;">posfitlite.pr@gmail.com</a> &middot; +91 7821960307</p>
               <p style="margin:0 0 12px;font-size:13px;"><a href="https://pos.getfood.store" style="color:#475569;text-decoration:none;">pos.getfood.store</a></p>
               <div style="border-top:1px solid #e2e8f0;margin:0 0 10px;"></div>
-              <p style="margin:0 0 8px;font-size:11.5px;color:#64748b;"><a href="https://pos.getfood.store/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="https://pos.getfood.store/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a></p>
+              <p style="margin:0 0 8px;font-size:11.5px;color:#64748b;"><a href="https://pos.getfood.store/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="https://pos.getfood.store/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a> &middot; <a href="https://pos.getfood.store/faq" style="color:#64748b;text-decoration:none;">Help &amp; FAQ</a></p>
               <p style="margin:0;font-size:11px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
               ${unsubRow}
             </td></tr>
