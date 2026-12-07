@@ -2015,6 +2015,10 @@
         <button id="btn-install-pwa" type="button" title="Install App" class="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
           <i data-lucide="download" class="w-3.5 h-3.5"></i> Install App
         </button>
+        <button id="btn-topbar-refresh" type="button" title="Refresh Page" aria-label="Refresh Page" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Refresh</span>
+        </button>
         <button id="btn-theme-toggle" type="button" aria-label="Toggle Dark / Light Mode" title="Toggle Dark / Light Mode" class="w-8 h-8 rounded-md bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 transition">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         </button>
@@ -14350,6 +14354,11 @@
 
       document.getElementById('btn-install-pwa')?.addEventListener('click', () => {
         if (typeof window.triggerPwaInstall === 'function') window.triggerPwaInstall();
+      });
+      document.getElementById('btn-topbar-refresh')?.addEventListener('click', () => {
+        const ic = document.querySelector('#btn-topbar-refresh svg, #btn-topbar-refresh i');
+        if (ic) ic.classList.add('animate-spin');
+        window.location.reload();
       });
     })();
 
