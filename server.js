@@ -4439,6 +4439,17 @@ async function sendPlatformEmail({ to, subject, html, text, channel = 'partner',
       const dbSnap = readDb();
       const customRes = await sendViaConfiguredProvider(dbSnap?.smtpSettings, { to, subject, html, text, attachments });
       if (customRes && customRes.sent) return customRes;
+      const envBrevoKey = String(process.env.BREVO_API_KEY || '').trim();
+      if (envBrevoKey) {
+        const envBrevoRes = await sendViaConfiguredProvider({
+          provider: 'brevo',
+          apiKey: envBrevoKey,
+          senderName: process.env.BREVO_SENDER_NAME || 'FitLite.Pro',
+          senderEmail: process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || 'posfitlite.pr@gmail.com'
+        }, { to, subject, html, text, attachments });
+        if (envBrevoRes && envBrevoRes.sent) return envBrevoRes;
+        if (envBrevoRes && !envBrevoRes.sent) return envBrevoRes;
+      }
       if (customRes && !customRes.sent && dbSnap?.smtpSettings?.provider !== 'auto') {
         // If custom provider failed AND env relay isn't configured, return clear provider error immediately
         if (!isSmtpRelayConfigured() && !process.env.SMTP_PASS) return customRes;

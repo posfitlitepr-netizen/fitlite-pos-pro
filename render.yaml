@@ -36,6 +36,10 @@ services:
         sync: false
       - key: SMTP_FROM
         sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        value: posfitlite.pr@gmail.com
       - key: CASHFREE_ENV
         value: production
       - key: CASHFREE_APP_ID
