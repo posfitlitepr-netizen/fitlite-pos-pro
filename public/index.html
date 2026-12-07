@@ -1933,7 +1933,7 @@
           <i data-lucide="layers" class="w-4 h-4 shrink-0"></i> Plans &amp; Subscriptions
         </button>
         <button data-view="sa_support" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="users" class="w-4 h-4 shrink-0"></i> Users &amp; Roles
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i> <span id="nav-lbl-sa-support">Users &amp; Roles</span>
         </button>
         <button data-view="sa_transactions" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i> Transactions &amp; Payments
@@ -2111,7 +2111,7 @@
                   <p class="text-[11px] font-medium text-slate-500">Active Outlets</p>
                   <p id="sa-kpi-users" class="text-xl font-extrabold text-slate-900 tabular-nums">0</p>
                 </div>
-                <div class="liquid-glass rounded-lg p-3.5 space-y-1.5">
+                <div id="sa-kpi-mrr-card" class="liquid-glass rounded-lg p-3.5 space-y-1.5">
                   <i data-lucide="layers" class="w-4 h-4 text-slate-500"></i>
                   <p class="text-[11px] font-medium text-slate-500">Total Revenue</p>
                   <p id="sa-kpi-mrr" class="text-xl font-extrabold text-emerald-700 tabular-nums">₹0</p>
@@ -2124,7 +2124,7 @@
               </div>
 
               <!-- 2 Charts Row: Outlet Growth + Plan Distribution Donut -->
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <div id="sa-charts-row" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
                 <div class="lg:col-span-7 liquid-glass rounded-lg p-3.5 space-y-2">
                   <div class="flex items-center justify-between">
                     <h3 class="text-xs font-bold text-slate-900">Outlet Growth &amp; MRR</h3>
@@ -2167,7 +2167,7 @@
 
             <!-- Right 3 Columns: Quick Actions + System Status -->
             <div class="xl:col-span-3 space-y-3 min-w-0">
-              <div class="liquid-glass rounded-lg p-3.5 space-y-2">
+              <div id="sa-qa-box" class="liquid-glass rounded-lg p-3.5 space-y-2">
                 <div class="flex items-center gap-1.5">
                   <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
                   <h3 class="text-xs font-bold text-slate-900">Quick Actions</h3>
@@ -2179,10 +2179,10 @@
                   <button type="button" data-sa-qa="sa_plans" class="sa-qa-btn w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 flex items-center gap-2">
                     <i data-lucide="layers" class="w-3.5 h-3.5"></i> Plans &amp; UPI Verify
                   </button>
-                  <button type="button" data-sa-qa="sa_support" class="sa-qa-btn w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 flex items-center gap-2">
-                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add Admin / User
+                  <button type="button" data-sa-qa="sa_company_team" class="sa-qa-btn w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add Team Member
                   </button>
-                  <button type="button" data-sa-qa="sa_support" class="sa-qa-btn w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 flex items-center gap-2">
+                  <button type="button" data-sa-qa="sa_help" class="sa-qa-btn w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 flex items-center gap-2">
                     <i data-lucide="headphones" class="w-3.5 h-3.5"></i> Support Tickets
                   </button>
                 </div>
@@ -2670,10 +2670,10 @@
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Users &amp; Roles</h2>
-              <p class="text-[11px] text-slate-500">Manage user roles, permissions, superadmin team &amp; support tickets.</p>
+              <h2 id="saur-view-title" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Users &amp; Roles</h2>
+              <p id="saur-view-sub" class="text-[11px] text-slate-500">Manage user roles, permissions, superadmin team &amp; support tickets.</p>
             </div>
-            <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
+            <div id="saur-tabs-bar" class="flex flex-wrap gap-1.5 text-xs font-semibold">
               <button data-saur-tab="roles" class="saur-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white">Roles &amp; Permissions</button>
               <button data-saur-tab="users" class="saur-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Team &amp; Users</button>
               <button data-saur-tab="tickets" class="saur-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Support Tickets</button>
@@ -7305,22 +7305,23 @@
       { key: 'sa_restaurants', label: 'Restaurants & KYC' },
       { key: 'sa_transactions', label: 'Payments & Billing' },
       { key: 'sa_plans', label: 'Plans & Offers' },
-      { key: 'sa_support', label: 'Support & Tickets' },
+      { key: 'sa_help', label: 'Support & Help Inbox' },
+      { key: 'sa_support', label: 'Support Tickets Chat' },
       { key: 'sa_company_team', label: 'Company Team & HR' },
       { key: 'sa_email_marketing', label: 'Email Marketing' },
-      { key: 'sa_features', label: 'Features & Updates' },
+      { key: 'sa_features', label: 'Settings & Controls' },
       { key: 'sa_versions', label: 'App Releases' },
       { key: 'sa_maintenance', label: 'Maintenance & Banners' },
-      { key: 'sa_storage', label: 'Storage & Security' },
+      { key: 'sa_storage', label: 'Storage & Database' },
       { key: 'sa_logs', label: 'Reports & Audit Logs' },
       { key: 'sa_legal', label: 'Legal Policies' }
     ];
     const SCT_ROLE_DEFAULT_PERMS = {
       CEO: Object.fromEntries(SA_MODULE_DEFS.map(m => [m.key, true])),
-      Admin: Object.fromEntries(SA_MODULE_DEFS.map(m => [m.key, m.key !== 'sa_storage'])),
-      'Team Lead': { superadmin: true, sa_restaurants: true, sa_support: true, sa_plans: true },
-      Support: { superadmin: true, sa_restaurants: true, sa_support: true },
-      Developer: { superadmin: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true, sa_storage: true }
+      Admin: Object.fromEntries(SA_MODULE_DEFS.map(m => [m.key, m.key !== 'sa_company_team' && m.key !== 'sa_storage'])),
+      'Team Lead': { superadmin: true, sa_restaurants: true, sa_help: true, sa_support: true, sa_logs: true },
+      Support: { sa_help: true, sa_support: true },
+      Developer: { sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true }
     };
     window.isPlatformPortalUser = function(u) {
       const r = (u || state?.user)?.role;
@@ -7332,14 +7333,15 @@
       if (state.user.role !== 'PlatformTeam') return false;
       const perms = state.user.permissions || {};
       if (viewKey === 'sa_rest_detail') return Boolean(perms.sa_restaurants);
-      if (viewKey === 'sa_help') return Boolean(perms.sa_support || perms.superadmin);
+      if (viewKey === 'sa_help') return Boolean(perms.sa_help || perms.sa_support);
+      if (viewKey === 'sa_support') return Boolean(perms.sa_support || perms.sa_help);
       return Boolean(perms[viewKey]);
     };
     window.getFirstAllowedSaView = function() {
       if (state?.user?.role === 'Superadmin') return 'superadmin';
       const perms = state?.user?.permissions || {};
-      const order = ['superadmin', 'sa_restaurants', 'sa_support', 'sa_transactions', 'sa_plans', 'sa_company_team', 'sa_email_marketing', 'sa_features', 'sa_versions', 'sa_maintenance', 'sa_logs', 'sa_storage', 'sa_legal'];
-      return order.find(k => perms[k]) || 'superadmin';
+      const order = ['superadmin', 'sa_help', 'sa_support', 'sa_restaurants', 'sa_transactions', 'sa_plans', 'sa_company_team', 'sa_email_marketing', 'sa_features', 'sa_versions', 'sa_maintenance', 'sa_logs', 'sa_storage', 'sa_legal'];
+      return order.find(k => perms[k]) || 'sa_help';
     };
 
     function switchView(view) {
@@ -8937,6 +8939,11 @@
           btn.classList.toggle('hidden', ['superadmin', 'sa_restaurants', 'sa_features', 'sa_plans', 'sa_transactions', 'sa_support', 'sa_logs', 'sa_help', 'sa_company_team', 'sa_storage', 'sa_maintenance', 'sa_email_marketing', 'sa_versions', 'sa_rest_detail'].includes(v));
         });
       }
+      const navSaSupLbl = document.getElementById('nav-lbl-sa-support');
+      if (navSaSupLbl) {
+        const showTeamLbl = state.user?.role === 'Superadmin' || hasSaModulePermission('sa_company_team');
+        navSaSupLbl.textContent = showTeamLbl ? 'Users & Roles' : 'Support Chat Desk';
+      }
       const backSaBtn = document.getElementById('btn-back-superadmin');
       if (backSaBtn) backSaBtn.classList.toggle('hidden', !(isPlatformUser && state.saInspecting));
 
@@ -8970,10 +8977,11 @@
         if (brandSubEl) brandSubEl.textContent = 'Restaurant OS';
       }
       const avatarEl = document.getElementById('sidebar-user-avatar');
-      const initials = (state.user?.role || 'User').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      const dispNameOrRole = state.user?.role === 'PlatformTeam' ? (state.user?.name || state.user?.companyRole || 'Team') : (state.user?.role || 'User');
+      const initials = dispNameOrRole.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
       if (avatarEl && avatarEl.childNodes[0]) avatarEl.childNodes[0].nodeValue = initials;
       const roleEl = document.getElementById('sidebar-user-role');
-      if (roleEl) roleEl.textContent = state.user?.role || 'User';
+      if (roleEl) roleEl.textContent = state.user?.role === 'PlatformTeam' ? `${state.user?.name || 'Team'} (${state.user?.companyRole || 'Staff'})` : (state.user?.role || 'User');
       const mobEl = document.getElementById('sidebar-user-mobile');
       if (mobEl) mobEl.textContent = state.user?.mobile ? `+91 ${state.user.mobile}` : (state.user?.email || '');
       safeRenderCall(applySidebarPermissions);
@@ -10905,6 +10913,21 @@
       if (document.getElementById('sa-kpi-paid')) document.getElementById('sa-kpi-paid').textContent = paid.length;
       if (document.getElementById('sa-kpi-suspended')) document.getElementById('sa-kpi-suspended').textContent = banned.length;
 
+      const canFinance = state.user?.role === 'Superadmin' || hasSaModulePermission('sa_transactions') || hasSaModulePermission('sa_plans');
+      document.getElementById('sa-kpi-mrr-card')?.classList.toggle('hidden', !canFinance);
+      document.getElementById('sa-charts-row')?.classList.toggle('hidden', !canFinance);
+      const canOutletsOverview = state.user?.role === 'Superadmin' || hasSaModulePermission('sa_restaurants');
+      document.getElementById('btn-sa-view-all-outlets')?.classList.toggle('hidden', !canOutletsOverview);
+
+      let visibleQaCount = 0;
+      document.querySelectorAll('.sa-qa-btn').forEach(b => {
+        const permKey = b.dataset.saQa;
+        const ok = state.user?.role === 'Superadmin' || (typeof hasSaModulePermission === 'function' && hasSaModulePermission(permKey));
+        b.classList.toggle('hidden', !ok);
+        if (ok) visibleQaCount++;
+      });
+      document.getElementById('sa-qa-box')?.classList.toggle('hidden', visibleQaCount === 0);
+
       const incChart = document.getElementById('sa-income-chart');
       if (incChart) {
         const bars = [
@@ -12362,6 +12385,25 @@
     }
 
     function renderSaHelpWireframe(skipSync = false) {
+      const canManageTeamRoles = state.user?.role === 'Superadmin' || (state.user?.role === 'PlatformTeam' && hasSaModulePermission('sa_company_team'));
+      const rolesTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="roles"]');
+      const usersTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="users"]');
+      const tktTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="tickets"]');
+      if (rolesTabBtn) rolesTabBtn.classList.toggle('hidden', !canManageTeamRoles);
+      if (usersTabBtn) usersTabBtn.classList.toggle('hidden', !canManageTeamRoles);
+      const saurTitle = document.getElementById('saur-view-title');
+      const saurSub = document.getElementById('saur-view-sub');
+      if (saurTitle) saurTitle.textContent = canManageTeamRoles ? 'Users & Roles' : 'Support Tickets';
+      if (saurSub) saurSub.textContent = canManageTeamRoles
+        ? 'Manage user roles, permissions, superadmin team & support tickets.'
+        : 'Reply to restaurant tickets & resolve support issues.';
+      if (!canManageTeamRoles) {
+        saurActiveTab = 'tickets';
+        document.getElementById('saur-panel-roles')?.classList.add('hidden');
+        document.getElementById('saur-panel-users')?.classList.add('hidden');
+        document.getElementById('saur-panel-tickets')?.classList.remove('hidden');
+        if (tktTabBtn) tktTabBtn.className = 'saur-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white';
+      }
       if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 4000) {
         syncSupportTicketsFromBackend(false);
       }
@@ -12700,7 +12742,7 @@
             if (idx >= 0) state.supportTickets[idx] = { ...state.supportTickets[idx], ...ev.ticket };
             else state.supportTickets.unshift(ev.ticket);
             if (typeof saveTempTestState === 'function') saveTempTestState(true);
-            const isSa = state.user?.role === 'Superadmin';
+            const isSa = isPlatformPortalUser(state.user);
             const fromOther = ev.actorRole && ((isSa && ev.actorRole !== 'Superadmin') || (!isSa && ev.actorRole === 'Superadmin'));
             if (fromOther && typeof showToast === 'function') {
               if (ev.action === 'created') showToast(`New support ticket ${ev.ticket.id} from ${ev.ticket.restaurant}`, 'info');
@@ -13446,7 +13488,7 @@
     function renderTopbarNotifs() {
       const wrap = document.getElementById('topbar-notif-wrap');
       if (!wrap) return;
-      const isSa = state.user.role === 'Superadmin' && !state.saInspecting;
+      const isSa = isPlatformPortalUser(state.user) && !state.saInspecting;
       wrap.classList.toggle('hidden', isSa);
       const unread = state.onlineOrderNotifs.filter(n => n.unread).length;
       const badge = document.getElementById('topbar-notif-badge');
@@ -14775,7 +14817,7 @@
     function updateSidebarPlanCard() {
       const card = document.getElementById('sidebar-plan-card');
       if (!card) return;
-      const isSa = state.user.role === 'Superadmin' && !state.saInspecting;
+      const isSa = isPlatformPortalUser(state.user) && !state.saInspecting;
       card.classList.remove('hidden');
       if (isSa) { if (document.getElementById('sb-plan-name')) document.getElementById('sb-plan-name').textContent = 'Super Admin'; if (document.getElementById('sb-plan-sub')) document.getElementById('sb-plan-sub').textContent = 'Manage entire platform'; return; }
       const curPid = String(state.subscription?.planId || 'FREE').toUpperCase();
@@ -14943,7 +14985,7 @@
       const cur = (state.supportTickets || []).find(t => t.id === ticketId);
       if (!cur) return;
       const tok = localStorage.getItem('fitlite_token') || '';
-      const isSa = state.user?.role === 'Superadmin';
+      const isSa = isPlatformPortalUser(state.user);
       if (tok && !window.__FITLITE_PREVIEW__) {
         const url = isSa
           ? `/api/superadmin/tickets/${encodeURIComponent(ticketId)}/status`
@@ -14975,7 +15017,7 @@
       const txt = inputEl?.value.trim();
       const cur = (state.supportTickets || []).find(t => t.id === ticketId);
       if (!txt || !cur) return;
-      const isSa = state.user?.role === 'Superadmin';
+      const isSa = isPlatformPortalUser(state.user);
       const tok = localStorage.getItem('fitlite_token') || '';
       if (tok && !window.__FITLITE_PREVIEW__) {
         try {
@@ -15039,6 +15081,25 @@
     }
 
     function renderSupportView(skipSync = false) {
+      const canManageTeamRoles = state.user?.role === 'Superadmin' || (state.user?.role === 'PlatformTeam' && hasSaModulePermission('sa_company_team'));
+      const rolesTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="roles"]');
+      const usersTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="users"]');
+      const tktTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="tickets"]');
+      if (rolesTabBtn) rolesTabBtn.classList.toggle('hidden', !canManageTeamRoles);
+      if (usersTabBtn) usersTabBtn.classList.toggle('hidden', !canManageTeamRoles);
+      const saurTitle = document.getElementById('saur-view-title');
+      const saurSub = document.getElementById('saur-view-sub');
+      if (saurTitle) saurTitle.textContent = canManageTeamRoles ? 'Users & Roles' : 'Support Tickets';
+      if (saurSub) saurSub.textContent = canManageTeamRoles
+        ? 'Manage user roles, permissions, superadmin team & support tickets.'
+        : 'Reply to restaurant tickets & resolve support issues.';
+      if (!canManageTeamRoles) {
+        saurActiveTab = 'tickets';
+        document.getElementById('saur-panel-roles')?.classList.add('hidden');
+        document.getElementById('saur-panel-users')?.classList.add('hidden');
+        document.getElementById('saur-panel-tickets')?.classList.remove('hidden');
+        if (tktTabBtn) tktTabBtn.className = 'saur-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white';
+      }
       if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 4000) {
         syncSupportTicketsFromBackend(false);
       }
@@ -15209,6 +15270,25 @@
     };
 
     function renderSaSupportView(skipSync = false) {
+      const canManageTeamRoles = state.user?.role === 'Superadmin' || (state.user?.role === 'PlatformTeam' && hasSaModulePermission('sa_company_team'));
+      const rolesTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="roles"]');
+      const usersTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="users"]');
+      const tktTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="tickets"]');
+      if (rolesTabBtn) rolesTabBtn.classList.toggle('hidden', !canManageTeamRoles);
+      if (usersTabBtn) usersTabBtn.classList.toggle('hidden', !canManageTeamRoles);
+      const saurTitle = document.getElementById('saur-view-title');
+      const saurSub = document.getElementById('saur-view-sub');
+      if (saurTitle) saurTitle.textContent = canManageTeamRoles ? 'Users & Roles' : 'Support Tickets';
+      if (saurSub) saurSub.textContent = canManageTeamRoles
+        ? 'Manage user roles, permissions, superadmin team & support tickets.'
+        : 'Reply to restaurant tickets & resolve support issues.';
+      if (!canManageTeamRoles) {
+        saurActiveTab = 'tickets';
+        document.getElementById('saur-panel-roles')?.classList.add('hidden');
+        document.getElementById('saur-panel-users')?.classList.add('hidden');
+        document.getElementById('saur-panel-tickets')?.classList.remove('hidden');
+        if (tktTabBtn) tktTabBtn.className = 'saur-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white';
+      }
       if (!skipSync && !_supportSyncPromise && Date.now() - _lastSupportSyncAt > 4000) {
         syncSupportTicketsFromBackend(false);
       }
@@ -15381,6 +15461,10 @@
     });
 
     document.getElementById('btn-sa-add-team')?.addEventListener('click', () => {
+      if (state.user?.role !== 'Superadmin' && !hasSaModulePermission('sa_company_team')) {
+        showToast('Only Superadmin can add internal team members.', 'error');
+        return;
+      }
       const name = document.getElementById('sa-tm-name').value.trim();
       const mobile = document.getElementById('sa-tm-mobile').value.trim();
       const mpin = document.getElementById('sa-tm-mpin').value.trim();
@@ -15429,6 +15513,7 @@
     function renderSaRecentOutletsAndDonut() {
       const tbody = document.getElementById('sa-recent-outlets-body');
       if (tbody) {
+        const canOutlets = state.user?.role === 'Superadmin' || hasSaModulePermission('sa_restaurants');
         if (!state.restaurants.length) {
           tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">No outlets onboarded yet. Click "+ Add New Outlet".</td></tr>';
         } else {
@@ -15440,8 +15525,7 @@
               <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${r.status}</span></td>
               <td class="py-2 pr-2 font-mono-bill text-slate-600">+91 ${r.mobile}</td>
               <td class="py-2 text-right space-x-1">
-                <button type="button" data-sa-edit="${r.id}" class="sa-rec-edit px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Edit</button>
-                <button type="button" data-sa-pos="${r.id}" class="sa-rec-pos px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">View</button>
+                ${canOutlets ? `<button type="button" data-sa-edit="${r.id}" class="sa-rec-edit px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Edit</button><button type="button" data-sa-pos="${r.id}" class="sa-rec-pos px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">View</button>` : '<span class="text-[10px] text-slate-400">View only</span>'}
               </td>
             </tr>
           `).join('');
@@ -15562,7 +15646,13 @@
 
     document.querySelectorAll('.saur-tab-btn').forEach(b => {
       b.addEventListener('click', () => {
-        saurActiveTab = b.dataset.saurTab;
+        const canManageTeamRoles = state.user?.role === 'Superadmin' || (state.user?.role === 'PlatformTeam' && hasSaModulePermission('sa_company_team'));
+        const reqTab = b.dataset.saurTab;
+        if (!canManageTeamRoles && reqTab !== 'tickets') {
+          showToast('Only Superadmin can access Roles & Team Access.', 'error');
+          return;
+        }
+        saurActiveTab = reqTab;
         document.querySelectorAll('.saur-tab-btn').forEach(x => {
           const act = x.dataset.saurTab === saurActiveTab;
           x.className = `saur-tab-btn px-3 py-1.5 rounded-md ${act ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'}`;
@@ -18638,7 +18728,7 @@
     }
 
     function renderMaintenanceView(skipFetch = false) {
-      if (!skipFetch && state.user?.role === 'Superadmin' && !_saMaintSyncPromise && Date.now() - _saMaintLastSyncAt > 10000) {
+      if (!skipFetch && isPlatformPortalUser(state.user) && !_saMaintSyncPromise && Date.now() - _saMaintLastSyncAt > 10000) {
         syncMaintenanceAlerts(false);
       }
       const up = saMaintList.filter(x => x.status === 'Upcoming');

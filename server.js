@@ -134,23 +134,24 @@ const SA_MODULE_LABELS = {
   sa_restaurants: 'Restaurants & KYC',
   sa_transactions: 'Payments & Billing',
   sa_plans: 'Plans & Offers',
-  sa_support: 'Support & Tickets',
+  sa_help: 'Support & Help Inbox',
+  sa_support: 'Support Tickets Chat',
   sa_company_team: 'Company Team & HR',
   sa_email_marketing: 'Email Marketing',
-  sa_features: 'Features & Releases',
+  sa_features: 'Settings & Controls',
   sa_versions: 'App Releases',
   sa_maintenance: 'Maintenance & Banners',
-  sa_storage: 'Storage & Logs',
+  sa_storage: 'Storage & Database',
   sa_logs: 'Reports & Audit Logs',
   sa_legal: 'Legal Policies'
 };
 
 const DEFAULT_COMPANY_ROLE_PERMS = {
-  CEO: { superadmin: true, sa_restaurants: true, sa_transactions: true, sa_plans: true, sa_support: true, sa_company_team: true, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_storage: true, sa_logs: true, sa_legal: true },
-  Admin: { superadmin: true, sa_restaurants: true, sa_transactions: true, sa_plans: true, sa_support: true, sa_company_team: true, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true, sa_legal: true, sa_storage: false },
-  'Team Lead': { superadmin: true, sa_restaurants: true, sa_support: true, sa_plans: true },
-  Support: { superadmin: true, sa_restaurants: true, sa_support: true },
-  Developer: { superadmin: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true, sa_storage: true }
+  CEO: { superadmin: true, sa_restaurants: true, sa_transactions: true, sa_plans: true, sa_help: true, sa_support: true, sa_company_team: true, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_storage: true, sa_logs: true, sa_legal: true },
+  Admin: { superadmin: true, sa_restaurants: true, sa_transactions: true, sa_plans: true, sa_help: true, sa_support: true, sa_company_team: false, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_storage: false, sa_logs: true, sa_legal: true },
+  'Team Lead': { superadmin: true, sa_restaurants: true, sa_help: true, sa_support: true, sa_logs: true },
+  Support: { sa_help: true, sa_support: true },
+  Developer: { sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true }
 };
 
 function normalizeCompanyPermissions(role, rawPerms) {
@@ -196,14 +197,17 @@ function hasSaPortalAccess(user, db, permKey) {
   if (!user) return false;
   if (user.role === 'Superadmin') return true;
   if (user.role !== 'PlatformTeam') return false;
+  const checkPerm = (pMap) => {
+    if (!permKey) return true;
+    if (Array.isArray(permKey)) return permKey.some(k => Boolean(pMap && pMap[k]));
+    return Boolean(pMap && pMap[permKey]);
+  };
   const member = db ? findPlatformTeamMember(db, user) : null;
   if (member) {
     if (member.status === 'Inactive') return false;
-    if (!permKey) return true;
-    return Boolean(member.permissions && member.permissions[permKey]);
+    return checkPerm(member.permissions);
   }
-  if (!permKey) return true;
-  return Boolean(user.permissions && user.permissions[permKey]);
+  return checkPerm(user.permissions);
 }
 
 function resolveSaRoutePermKey(urlPath) {
@@ -213,7 +217,7 @@ function resolveSaRoutePermKey(urlPath) {
   if (p.includes('/api/superadmin/restaurants')) return 'sa_restaurants';
   if (p.includes('/api/superadmin/payments') || p.includes('/api/superadmin/cashfree') || p.includes('/api/superadmin/company-payment')) return 'sa_transactions';
   if (p.includes('/api/superadmin/pricing')) return 'sa_plans';
-  if (p.includes('/api/superadmin/tickets') || p.includes('/api/superadmin/grievance')) return 'sa_support';
+  if (p.includes('/api/superadmin/tickets') || p.includes('/api/superadmin/grievance')) return ['sa_support', 'sa_help'];
   if (p.includes('/api/superadmin/email-')) return 'sa_email_marketing';
   if (p.includes('/api/superadmin/global-features')) return 'sa_features';
   if (p.includes('/api/superadmin/releases')) return 'sa_versions';
@@ -893,9 +897,15 @@ app.post('/api/auth/login', (req, res) => {
 app.get('/api/state', authMiddleware, (req, res) => {
   const db = readDb();
   if (hasSaPortalAccess(req.user, db)) {
-    const teamMemberRec = req.user.role === 'PlatformTeam' ? findPlatformTeamMember(db, req.user) : null;
-    const mergedTkt = getCombinedSupportTickets(db);
-    const cfOrdersObj = db.cashfreeOrders && typeof db.cashfreeOrders === 'object' ? db.cashfreeOrders : {};
+    const isMainSa = req.user.role === 'Superadmin';
+    const teamMemberRec = !isMainSa ? findPlatformTeamMember(db, req.user) : null;
+    const tPerms = teamMemberRec ? (teamMemberRec.permissions || {}) : {};
+    const canOutlets = isMainSa || Boolean(tPerms.sa_restaurants || tPerms.superadmin);
+    const canBilling = isMainSa || Boolean(tPerms.sa_transactions || tPerms.sa_plans);
+    const canTickets = isMainSa || Boolean(tPerms.sa_support || tPerms.sa_help);
+    const canTeam = isMainSa || Boolean(tPerms.sa_company_team);
+    const mergedTkt = canTickets ? getCombinedSupportTickets(db) : [];
+    const cfOrdersObj = canBilling && db.cashfreeOrders && typeof db.cashfreeOrders === 'object' ? db.cashfreeOrders : {};
     const restMap = new Map((db.restaurants || []).map(r => [r.id, r]));
     const cashfreeOrdersList = Object.values(cfOrdersObj)
       .filter(Boolean)
@@ -908,20 +918,20 @@ app.get('/api/state', authMiddleware, (req, res) => {
       })
       .sort((a, b) => new Date(b.paidAt || b.failedAt || b.createdAt || 0).getTime() - new Date(a.paidAt || a.failedAt || a.createdAt || 0).getTime());
     return res.json({
-      restaurants: (db.restaurants || []).map(r => getSafeRestaurantPayload(r, db, true)),
+      restaurants: canOutlets ? (db.restaurants || []).map(r => getSafeRestaurantPayload(r, db, isMainSa || Boolean(tPerms.sa_restaurants))) : [],
       plansCatalog: ent.getPlanCatalog(db),
       addonsCatalog: ent.ADDONS,
       globalFeatures: db.globalFeatures,
-      companyPayment: db.companyPayment,
+      companyPayment: canBilling ? db.companyPayment : {},
       legalSettings: db.legalSettings,
-      paymentRequests: db.paymentRequests,
+      paymentRequests: canBilling ? db.paymentRequests : [],
       cashfreeOrders: cashfreeOrdersList,
-      receipts: db.receipts,
-      auditLogs: db.auditLogs,
+      receipts: canBilling ? db.receipts : [],
+      auditLogs: (isMainSa || tPerms.sa_logs) ? db.auditLogs : [],
       supportTickets: mergedTkt,
-      companyTeam: ensureCompanyTeamDb(db),
-      smtpSettings: req.user.role === 'Superadmin' ? getSafeSmtpSettings(db) : null,
-      userPermissions: teamMemberRec ? (teamMemberRec.permissions || {}) : null,
+      companyTeam: canTeam ? ensureCompanyTeamDb(db) : { members: [], tasks: [], activities: [] },
+      smtpSettings: isMainSa ? getSafeSmtpSettings(db) : null,
+      userPermissions: teamMemberRec ? tPerms : null,
       companyRole: teamMemberRec ? teamMemberRec.role : null
     });
   }
@@ -2065,7 +2075,7 @@ function getCombinedSupportTickets(db) {
 // Authenticated Restaurant <-> Superadmin Support Tickets
 app.get('/api/support/tickets', authMiddleware, (req, res) => {
   const db = readDb();
-  if (hasSaPortalAccess(req.user, db, 'sa_support')) {
+  if (hasSaPortalAccess(req.user, db, ['sa_support', 'sa_help'])) {
     return res.json({ ok: true, tickets: getCombinedSupportTickets(db) });
   }
   const restTickets = (db.supportTickets || [])
@@ -2163,7 +2173,7 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
   const db = readDb();
   const tid = String(req.params.id || '').trim();
   const ticket = (db.supportTickets || []).find(t => t.id === tid);
-  const isSa = hasSaPortalAccess(req.user, db, 'sa_support');
+  const isSa = hasSaPortalAccess(req.user, db, ['sa_support', 'sa_help']);
   if (!ticket) {
     // Also support replying to GRV-/SUP- public submissions
     const pub = (db.grievances || []).find(g => g.refId === tid) || (db.supportSubmissions || []).find(s => s.refId === tid);
@@ -2228,7 +2238,7 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
 async function handleTicketStatusChange(req, res) {
   const db = readDb();
   const tid = String(req.params.id || '').trim();
-  const isSa = hasSaPortalAccess(req.user, db, 'sa_support');
+  const isSa = hasSaPortalAccess(req.user, db, ['sa_support', 'sa_help']);
   const rawNext = String(req.body?.status || '').trim();
   const allowedStatuses = isSa ? ['Open', 'In Progress', 'Closed'] : ['Open', 'Closed'];
   const nextStatus = allowedStatuses.includes(rawNext) ? rawNext : 'Open';
@@ -3966,7 +3976,7 @@ app.get('/api/public/android-app', (req, res) => {
 
 app.get('/api/versions', authMiddleware, (req, res) => {
   const db = readDb();
-  const isSa = hasSaPortalAccess(req.user, db, 'sa_support');
+  const isSa = hasSaPortalAccess(req.user, db, ['sa_support', 'sa_help']);
   const releases = (db.releases || []).filter(r => {
     if (r.deprecated) return false;
     if (isSa) return true;
@@ -6424,6 +6434,13 @@ app.post('/api/superadmin/company-team', authMiddleware, requireSuperadmin, asyn
   }
 
   const permissions = normalizeCompanyPermissions(role, b.permissions);
+  if (req.user.role === 'PlatformTeam') {
+    if (role === 'CEO') return res.status(403).json({ error: 'Only main Superadmin can create CEO accounts.' });
+    const callerRec = findPlatformTeamMember(db, req.user);
+    const callerPerms = callerRec?.permissions || {};
+    const escalated = Object.entries(permissions).some(([k, v]) => v && !callerPerms[k]);
+    if (escalated) return res.status(403).json({ error: 'Cannot grant module permissions that you do not hold.' });
+  }
   const customPass = String(b.tempPassword || '').trim();
   if (customPass && (customPass.length < 6 || customPass.length > 64)) {
     return res.status(400).json({ error: 'Temporary password must be 6 to 64 characters.' });
@@ -6509,6 +6526,17 @@ app.put('/api/superadmin/company-team/:id', authMiddleware, requireSuperadmin, a
   const sct = ensureCompanyTeamDb(db);
   const member = sct.members.find(m => m.id === req.params.id);
   if (!member) return res.status(404).json({ error: 'Team member not found.' });
+  if (req.user.role === 'PlatformTeam') {
+    if (member.role === 'CEO' || b.role === 'CEO') return res.status(403).json({ error: 'Only main Superadmin can modify CEO accounts.' });
+    if (b.permissions && typeof b.permissions === 'object') {
+      const callerRec = findPlatformTeamMember(db, req.user);
+      const callerPerms = callerRec?.permissions || {};
+      const nextP = normalizeCompanyPermissions(b.role || member.role, b.permissions);
+      if (Object.entries(nextP).some(([k, v]) => v && !callerPerms[k])) {
+        return res.status(403).json({ error: 'Cannot grant module permissions that you do not hold.' });
+      }
+    }
+  }
 
   if (b.name !== undefined) {
     const cleanName = String(b.name || '').trim().slice(0, 80);
@@ -6571,6 +6599,17 @@ app.post('/api/superadmin/company-team/:id/resend-invite', authMiddleware, requi
   const sct = ensureCompanyTeamDb(db);
   const member = sct.members.find(m => m.id === req.params.id);
   if (!member) return res.status(404).json({ error: 'Team member not found.' });
+  if (req.user.role === 'PlatformTeam') {
+    if (member.role === 'CEO' || b.role === 'CEO') return res.status(403).json({ error: 'Only main Superadmin can modify CEO accounts.' });
+    if (b.permissions && typeof b.permissions === 'object') {
+      const callerRec = findPlatformTeamMember(db, req.user);
+      const callerPerms = callerRec?.permissions || {};
+      const nextP = normalizeCompanyPermissions(b.role || member.role, b.permissions);
+      if (Object.entries(nextP).some(([k, v]) => v && !callerPerms[k])) {
+        return res.status(403).json({ error: 'Cannot grant module permissions that you do not hold.' });
+      }
+    }
+  }
 
   const tempPassword = 'Fit@' + crypto.randomInt(100000, 999999);
   const nowIso = new Date().toISOString();
@@ -6718,6 +6757,9 @@ app.delete('/api/superadmin/company-team/:id', authMiddleware, requireSuperadmin
   const idx = sct.members.findIndex(m => m.id === req.params.id);
   if (idx < 0) return res.status(404).json({ error: 'Team member not found.' });
   const [removed] = sct.members.splice(idx, 1);
+  if (req.user.role === 'PlatformTeam' && (removed.role === 'CEO' || removed.id === req.user.teamMemberId)) {
+    return res.status(403).json({ error: 'Cannot remove CEO or your own active team account.' });
+  }
   db.staff = (db.staff || []).filter(u => u.id !== removed.staffId && u.teamMemberId !== removed.id);
   sct.activities.unshift({ actor: req.user?.email || 'Superadmin', action: `removed ${removed.name}`, time: 'Just now' });
   writeDb(db);
