@@ -697,7 +697,7 @@
       </div>
     </header>
 
-    <main id="site-main-content" class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-14">
+    <div id="site-main-content" class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-14">
 
       <!-- PAGE: HOME (/) -->
       
@@ -1255,7 +1255,7 @@
         </div>
       </footer>
 
-    </main>
+    </div>
 
     <!-- COOKIE PREFERENCE BANNER -->
     <div id="cookie-consent-banner" class="hidden fixed bottom-4 left-4 right-4 z-[99] max-w-2xl mx-auto rounded-2xl bg-white/95 backdrop-blur-xl border border-stone-200 shadow-2xl p-4 space-y-3 text-xs">
@@ -7270,28 +7270,31 @@
       return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" class="w-full h-full bg-white" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#ffffff"/>${rects}</svg>`;
     }
 
-    // Fast 60fps Lucide Icon Optimizer: skips empty scans and batches rapid updates via rAF
-    (function setupFastLucide() {
-      if (window.lucide && typeof window.lucide.createIcons === 'function' && !window.lucide.__fitliteFast) {
-        const origCreate = window.lucide.createIcons.bind(window.lucide);
-        window.lucide.createIcons = function(opts) {
-          if (!opts && !document.querySelector('i[data-lucide]')) return;
-          return origCreate(opts);
-        };
-        window.lucide.__fitliteFast = true;
-      }
-    })();
-
+    // Fast 60fps Lucide Icon Optimizer: skips empty scans and coalesces rapid createIcons() calls via rAF
     let _iconRafId = 0;
+    let _origLucideCreateIcons = null;
     function scheduleLucideRefresh() {
       if (!window.lucide || _iconRafId) return;
       _iconRafId = requestAnimationFrame(() => {
         _iconRafId = 0;
-        if (window.lucide && document.querySelector('i[data-lucide]')) {
-          try { window.lucide.createIcons(); } catch {}
+        const fn = _origLucideCreateIcons || window.lucide?.createIcons?.bind(window.lucide);
+        if (fn && document.querySelector('i[data-lucide]')) {
+          try { fn(); } catch {}
         }
       });
     }
+
+    (function setupFastLucide() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function' && !window.lucide.__fitliteFast) {
+        _origLucideCreateIcons = window.lucide.createIcons.bind(window.lucide);
+        window.lucide.createIcons = function(opts) {
+          if (opts) return _origLucideCreateIcons(opts);
+          if (!document.querySelector('i[data-lucide]')) return;
+          scheduleLucideRefresh();
+        };
+        window.lucide.__fitliteFast = true;
+      }
+    })();
 
     function safeRenderCall(fn) {
       try {
@@ -7420,10 +7423,17 @@
       activeEl.classList.remove('view-animate');
       requestAnimationFrame(() => activeEl.classList.add('view-animate'));
       document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
+      if (view !== 'sa_email_marketing') {
+        const etf = document.getElementById('et-preview-frame');
+        if (etf && etf.hasAttribute('srcdoc')) {
+          etf.removeAttribute('srcdoc');
+          etf.src = 'about:blank';
+        }
+      }
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.className = btn.dataset.view === view
-          ? 'nav-btn nav-btn-active flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-slate-900 text-white'
-          : 'nav-btn flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+          ? 'nav-btn nav-btn-active flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors duration-75 whitespace-nowrap bg-slate-900 text-white'
+          : 'nav-btn flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-75 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-slate-100';
       });
       document.querySelectorAll('.mob-nav-btn').forEach(btn => {
         btn.className = btn.dataset.view === view
@@ -12987,6 +12997,9 @@
       } catch (e) {}
     }
 
+    let _hydrateInFlightPromise = null;
+    let _lastHydrateRawText = '';
+
     async function hydrateFromBackend(forceSync = false) {
       const tok = localStorage.getItem('fitlite_token');
       if (!tok || window.__FITLITE_PREVIEW__) return false;
@@ -12996,11 +13009,21 @@
       if (!isLoginForce && (_restSyncTimer || _restSyncInFlight || _restSyncQueued || (Date.now() - _lastRestMutationAt < 2500))) {
         return true;
       }
-      try {
-        const r = await fetch('/api/state', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
-        if (!r.ok) return false;
-        const data = await r.json();
-        if (isPlatformPortalUser(state.user) && Array.isArray(data.restaurants)) {
+      if (_hydrateInFlightPromise && forceSync !== 'login') {
+        return _hydrateInFlightPromise;
+      }
+      _hydrateInFlightPromise = (async () => {
+        try {
+          const r = await fetch('/api/state', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+          if (!r.ok) return false;
+          const rawText = await r.text();
+          if (!forceSync && rawText === _lastHydrateRawText) {
+            joinRestaurantSocketRoom();
+            return true;
+          }
+          const data = JSON.parse(rawText);
+          _lastHydrateRawText = rawText;
+          if (isPlatformPortalUser(state.user) && Array.isArray(data.restaurants)) {
           if (data.userPermissions && state.user?.role === 'PlatformTeam') {
             state.user.permissions = data.userPermissions;
             if (data.companyRole) state.user.companyRole = data.companyRole;
@@ -13184,8 +13207,12 @@
           if (typeof renderAll === 'function') renderAll();
           return true;
         }
-      } catch (e) {}
+      } catch (e) {} finally {
+        _hydrateInFlightPromise = null;
+      }
       return false;
+      })();
+      return _hydrateInFlightPromise;
     }
 
     document.getElementById('btn-gate-login')?.addEventListener('click', async () => {
@@ -15275,27 +15302,36 @@
       if (typeof showToast === 'function') showToast(isSa ? 'Reply sent to restaurant (live + email)!' : 'Follow-up message sent to Support!', 'success');
     }
 
+    let _lastSupportTicketsJson = '';
     async function syncSupportTicketsFromBackend(force = false) {
       const tok = localStorage.getItem('fitlite_token') || '';
       if (!tok || window.__FITLITE_PREVIEW__) return;
       if (_supportSyncPromise && !force) return _supportSyncPromise;
       _lastSupportSyncAt = Date.now();
       _supportSyncPromise = (async () => {
+        let changed = false;
         try {
           const r = await fetch('/api/support/tickets', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
           if (r.ok) {
             const d = await r.json();
             if (Array.isArray(d.tickets)) {
-              state.supportTickets = d.tickets;
-              if (typeof saveTempTestState === 'function') saveTempTestState(true);
+              const nextJson = JSON.stringify(d.tickets);
+              if (force || nextJson !== _lastSupportTicketsJson) {
+                _lastSupportTicketsJson = nextJson;
+                state.supportTickets = d.tickets;
+                changed = true;
+                if (typeof saveTempTestState === 'function') saveTempTestState(true);
+              }
             }
           }
         } catch (e) {} finally {
           _supportSyncPromise = null;
-          if (state.activeView === 'support') renderSupportView(true);
-          if (state.activeView === 'sa_support') renderSaSupportView(true);
-          if (state.activeView === 'sa_help') renderSaHelpWireframe(true);
-          renderSahTicketModal(true);
+          if (changed) {
+            if (state.activeView === 'support') renderSupportView(true);
+            if (state.activeView === 'sa_support') renderSaSupportView(true);
+            if (state.activeView === 'sa_help') renderSaHelpWireframe(true);
+            renderSahTicketModal(true);
+          }
         }
       })();
       return _supportSyncPromise;
@@ -15882,7 +15918,7 @@
         document.getElementById('saur-panel-users')?.classList.toggle('hidden', saurActiveTab !== 'users');
         document.getElementById('saur-panel-tickets')?.classList.toggle('hidden', saurActiveTab !== 'tickets');
         if (saurActiveTab === 'roles') renderSaRolesMatrix();
-        else renderSaSupportView();
+        else renderSaSupportView(saurActiveTab !== 'tickets');
       });
     });
 
@@ -20643,7 +20679,11 @@
               }
             }
           });
+          let _lastFocusHydrateAt = 0;
           window.addEventListener('focus', () => {
+            const now = Date.now();
+            if (now - _lastFocusHydrateAt < 15000) return;
+            _lastFocusHydrateAt = now;
             if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
             if (state.authenticated) hydrateFromBackend();
           });
@@ -20652,14 +20692,14 @@
               if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
               if (state.authenticated) hydrateFromBackend();
             }
-          }, 20000);
+          }, 45000);
           setInterval(() => {
             if (document.visibilityState === 'visible' && state.authenticated && typeof syncSupportTicketsFromBackend === 'function') {
               if (state.activeView === 'support' || state.activeView === 'sa_support' || state.activeView === 'sa_help') {
                 syncSupportTicketsFromBackend(false);
               }
             }
-          }, 5000);
+          }, 15000);
         }
       } catch (e) {
         document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
