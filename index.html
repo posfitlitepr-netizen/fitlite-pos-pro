@@ -64,6 +64,7 @@
     html.boot-android-app #btn-install-pwa,
     html.boot-android-app #btn-pwa-install-web { display: none !important; }
     html.boot-android-app:not(.app-logged-in) #auth-gate { display: flex !important; }
+    html.app-logged-in #auth-gate { display: none !important; }
     html.boot-hide-gates #auth-gate,
     html.boot-hide-gates #superadmin-gate { display: none !important; }
     html.boot-open-auth-gate #auth-gate { display: flex !important; }
@@ -7078,6 +7079,7 @@
       cashfreeLogs: [],
       cfTarget: null
     };
+    window.state = state;
 
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
@@ -9402,7 +9404,7 @@
         if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
       } else {
         const g = document.getElementById('auth-gate');
-        if (g) { g.classList.remove('hidden'); g.classList.add('flex'); g.style.display = 'flex'; }
+        if (g) { g.style.display = ''; g.classList.remove('hidden'); g.classList.add('flex'); }
         if (typeof setAuthGateMode === 'function') setAuthGateMode('login');
       }
       showToast('Logged out successfully.');
@@ -13596,12 +13598,16 @@
     }
 
     document.getElementById('btn-gate-login')?.addEventListener('click', async () => {
+      const loginBtn = document.getElementById('btn-gate-login');
+      const origBtnHtml = loginBtn ? loginBtn.innerHTML : '';
       const errEl = document.getElementById('gate-login-err');
       if (errEl) errEl.classList.add('hidden');
-      const email = (document.getElementById('gate-login-email')?.value || '').trim().toLowerCase();
+      const rawIdentifier = (document.getElementById('gate-login-email')?.value || '').trim().toLowerCase();
       const password = (document.getElementById('gate-login-password')?.value || '').trim();
-      if (!email.includes('@')) {
-        if (errEl) { errEl.textContent = 'Please enter a valid email address.'; errEl.classList.remove('hidden'); }
+      const cleanDigits = rawIdentifier.replace(/\D/g, '');
+      const isEmailOrMobile = rawIdentifier.includes('@') || cleanDigits.length === 10;
+      if (!isEmailOrMobile) {
+        if (errEl) { errEl.textContent = 'Please enter a valid email address or 10-digit mobile number.'; errEl.classList.remove('hidden'); }
         document.getElementById('gate-login-email')?.focus();
         return;
       }
@@ -13610,86 +13616,112 @@
         document.getElementById('gate-login-password')?.focus();
         return;
       }
-      let serverUser = null;
-      let serverRest = null;
-      if (window.FitLiteSupabase?.loginWithPassword) {
-        const res = await window.FitLiteSupabase.loginWithPassword(email, password);
-        if (!res.ok) {
-          if (errEl) { errEl.textContent = res.error || 'Incorrect email or password.'; errEl.classList.remove('hidden'); }
-          return;
-        }
-      } else if (!window.__FITLITE_PREVIEW__) {
-        try {
-          const r = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
-          });
-          const data = await r.json();
-          if (!r.ok) {
-            if (errEl) { errEl.textContent = data.error || 'Incorrect email or password.'; errEl.classList.remove('hidden'); }
-            if (data.field === 'email') document.getElementById('gate-login-email')?.focus();
-            else if (data.field === 'password') document.getElementById('gate-login-password')?.focus();
+      const loginId = rawIdentifier.includes('@') ? rawIdentifier : cleanDigits;
+      if (loginBtn) {
+        loginBtn.disabled = true;
+        loginBtn.innerHTML = '<span>Signing in...</span>';
+      }
+      try {
+        let serverUser = null;
+        let serverRest = null;
+        if (window.FitLiteSupabase?.loginWithPassword) {
+          const res = await window.FitLiteSupabase.loginWithPassword(loginId, password);
+          if (!res.ok) {
+            if (errEl) { errEl.textContent = res.error || 'Incorrect email or password.'; errEl.classList.remove('hidden'); }
             return;
           }
-          if (data.mustChangePassword) {
-            window._pendingForcePass = { tempToken: data.tempToken || '', email, restaurantName: data.restaurantName || '' };
-            document.getElementById('gate-login-box')?.classList.add('hidden');
-            document.getElementById('gate-mode-pills')?.classList.add('hidden');
-            document.getElementById('gate-force-pass-box')?.classList.remove('hidden');
-            const h = document.getElementById('gate-heading'), sh = document.getElementById('gate-subheading');
-            if (h) h.textContent = 'Create New Password';
-            if (sh) sh.textContent = 'First-time login security step';
+        } else if (!window.__FITLITE_PREVIEW__) {
+          try {
+            const payload = rawIdentifier.includes('@') ? { email: loginId, password } : { mobile: loginId, password };
+            const r = await fetch('/api/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const data = await r.json();
+            if (!r.ok) {
+              if (errEl) { errEl.textContent = data.error || 'Incorrect email or password.'; errEl.classList.remove('hidden'); }
+              if (data.field === 'email' || data.field === 'mobile') document.getElementById('gate-login-email')?.focus();
+              else if (data.field === 'password' || data.field === 'mpin') document.getElementById('gate-login-password')?.focus();
+              return;
+            }
+            if (data.mustChangePassword) {
+              window._pendingForcePass = { tempToken: data.tempToken || '', email: data.email || loginId, restaurantName: data.restaurantName || '' };
+              document.getElementById('gate-login-box')?.classList.add('hidden');
+              document.getElementById('gate-mode-pills')?.classList.add('hidden');
+              document.getElementById('gate-force-pass-box')?.classList.remove('hidden');
+              const h = document.getElementById('gate-heading'), sh = document.getElementById('gate-subheading');
+              if (h) h.textContent = 'Create New Password';
+              if (sh) sh.textContent = 'First-time login security step';
+              return;
+            }
+            if (data.token) localStorage.setItem('fitlite_token', data.token);
+            serverUser = data.user || null;
+            serverRest = data.restaurant || null;
+            if (data.restaurant?.name) state.profile.restaurantName = data.restaurant.name;
+          } catch (err) {
+            if (errEl) { errEl.textContent = 'Unable to connect to server. Please try again.'; errEl.classList.remove('hidden'); }
             return;
           }
-          if (data.token) localStorage.setItem('fitlite_token', data.token);
-          serverUser = data.user || null;
-          serverRest = data.restaurant || null;
-          if (data.restaurant?.name) state.profile.restaurantName = data.restaurant.name;
-        } catch (err) {
-          if (errEl) { errEl.textContent = 'Unable to connect to server. Please try again.'; errEl.classList.remove('hidden'); }
+        }
+        const matchedRest = serverRest || (state.restaurants || []).find(r => (r.email || '').toLowerCase() === loginId || (r.mobile || '') === loginId);
+        if (matchedRest && matchedRest.mustChangePassword && matchedRest.tempPassword === password) {
+          window._pendingForcePass = { tempToken: '', email: loginId, restaurantId: matchedRest.id, restaurantName: matchedRest.name || '' };
+          document.getElementById('gate-login-box')?.classList.add('hidden');
+          document.getElementById('gate-mode-pills')?.classList.add('hidden');
+          document.getElementById('gate-force-pass-box')?.classList.remove('hidden');
+          const h = document.getElementById('gate-heading'), sh = document.getElementById('gate-subheading');
+          if (h) h.textContent = 'Create New Password';
+          if (sh) sh.textContent = 'First-time login security step';
           return;
         }
+        if (matchedRest) {
+          state.profile.restaurantName = matchedRest.name || state.profile.restaurantName;
+          const rPlan = matchedRest.subscription?.planId || matchedRest.plan;
+          if (rPlan && state.subscription) state.subscription.planId = rPlan;
+          state.overrides = matchedRest.overrides || {};
+          state.restrictions = matchedRest.restrictions || {};
+          state.customLimits = matchedRest.customLimits || {};
+        }
+        const isSaLogin = Boolean(serverUser && (serverUser.role === 'Superadmin' || serverUser.role === 'PlatformTeam'));
+        state.authenticated = true;
+        state.saInspecting = false;
+        state.user = {
+          id: serverUser?.id || '',
+          name: serverUser?.name || (matchedRest ? (matchedRest.name + ' Owner') : loginId.split('@')[0]),
+          email: serverUser?.email || (rawIdentifier.includes('@') ? loginId : ''),
+          mobile: serverUser?.mobile || matchedRest?.mobile || '',
+          role: serverUser?.role || 'Restaurant Owner',
+          companyRole: serverUser?.companyRole || '',
+          permissions: serverUser?.permissions || {},
+          isSuperAdmin: isSaLogin,
+          restId: serverUser?.restId || matchedRest?.id || '',
+          restaurantId: serverUser?.restId || matchedRest?.id || ''
+        };
+        const ag = document.getElementById('auth-gate');
+        if (ag) { ag.style.display = ''; ag.classList.add('hidden'); ag.classList.remove('flex'); }
+        document.getElementById('public-website')?.classList.add('hidden');
+        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+        document.documentElement.classList.add('app-logged-in');
+        await hydrateFromBackend('login');
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        if (isSaLogin) {
+          switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
+        } else {
+          const defView = (state.rolePermissions?.[state.user.role]?.counter === false) ? 'staff' : 'counter';
+          if (typeof window.consumePendingDeepLink === 'function') {
+            await window.consumePendingDeepLink(defView);
+          } else {
+            switchView(defView);
+          }
+        }
+        if (typeof showToast === 'function') showToast('Logged in to ' + (isSaLogin ? 'FitLite.Pro Control Center' : (state.profile.restaurantName || 'FitLite.Pos')), 'success');
+      } finally {
+        if (loginBtn) {
+          loginBtn.disabled = false;
+          loginBtn.innerHTML = origBtnHtml;
+        }
       }
-      const matchedRest = serverRest || (state.restaurants || []).find(r => (r.email || '').toLowerCase() === email || (r.mobile || '') === email);
-      if (matchedRest && matchedRest.mustChangePassword && matchedRest.tempPassword === password) {
-        window._pendingForcePass = { tempToken: '', email, restaurantId: matchedRest.id, restaurantName: matchedRest.name || '' };
-        document.getElementById('gate-login-box')?.classList.add('hidden');
-        document.getElementById('gate-mode-pills')?.classList.add('hidden');
-        document.getElementById('gate-force-pass-box')?.classList.remove('hidden');
-        const h = document.getElementById('gate-heading'), sh = document.getElementById('gate-subheading');
-        if (h) h.textContent = 'Create New Password';
-        if (sh) sh.textContent = 'First-time login security step';
-        return;
-      }
-      if (matchedRest) {
-        state.profile.restaurantName = matchedRest.name || state.profile.restaurantName;
-        const rPlan = matchedRest.subscription?.planId || matchedRest.plan;
-        if (rPlan && state.subscription) state.subscription.planId = rPlan;
-        state.overrides = matchedRest.overrides || {};
-        state.restrictions = matchedRest.restrictions || {};
-        state.customLimits = matchedRest.customLimits || {};
-      }
-      state.authenticated = true;
-      state.user = {
-        name: serverUser?.name || (matchedRest ? (matchedRest.name + ' Owner') : email.split('@')[0]),
-        email,
-        mobile: serverUser?.mobile || matchedRest?.mobile || '',
-        role: serverUser?.role || 'Restaurant Owner',
-        restaurantId: serverUser?.restId || matchedRest?.id || ''
-      };
-      document.getElementById('auth-gate')?.classList.add('hidden');
-      document.getElementById('public-website')?.classList.add('hidden');
-      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
-      document.documentElement.classList.add('app-logged-in');
-      await hydrateFromBackend('login');
-      if (typeof saveTempTestState === 'function') saveTempTestState(true);
-      if (typeof window.consumePendingDeepLink === 'function') {
-        await window.consumePendingDeepLink('counter');
-      } else {
-        switchView('counter');
-      }
-      if (typeof showToast === 'function') showToast('Logged in to ' + (state.profile.restaurantName || 'FitLite.Pos'), 'success');
     });
 
     // === UNIFIED 3-STEP REGISTRATION + EMAIL VERIFICATION + REAL BACKEND SETUP ===
@@ -21094,7 +21126,7 @@
           const pw = document.getElementById('public-website');
           if (pw) { pw.classList.add('hidden'); pw.style.display = 'none'; }
           const ag = document.getElementById('auth-gate');
-          if (ag) { ag.classList.remove('hidden'); ag.classList.add('flex'); ag.style.display = 'flex'; }
+          if (ag) { ag.style.display = ''; ag.classList.remove('hidden'); ag.classList.add('flex'); }
           if (typeof setAuthGateMode === 'function') setAuthGateMode('login');
         } else {
           document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
