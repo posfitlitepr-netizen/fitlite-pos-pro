@@ -48,7 +48,7 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String APP_BASE_URL = "https://fitlite-pos-pro-production.up.railway.app";
+    private static final String APP_BASE_URL = "https://pos.getfood.store";
     private static final String APP_START_URL = APP_BASE_URL + "/?app=android";
 
     private WebView webView;
@@ -443,12 +443,12 @@ public class MainActivity extends AppCompatActivity {
                         while ((n = in.read(buf)) != -1) {
                             out.write(buf, 0, n);
                             downloaded += n;
-                            if (total > 0) {
-                                int pct = (int) Math.min(98, Math.max(5, (downloaded * 96L) / total));
-                                if (pct >= lastPct + 3) {
-                                    lastPct = pct;
-                                    emitJsEvent("__onFitLiteApkProgress", pct, "Downloading update (" + pct + "%)...");
-                                }
+                            long effectiveTotal = total > 0 ? total : 2600000L;
+                            int capPct = total > 0 ? 98 : 94;
+                            int pct = (int) Math.min(capPct, Math.max(5, (downloaded * 96L) / effectiveTotal));
+                            if (pct >= lastPct + 2) {
+                                lastPct = pct;
+                                emitJsEvent("__onFitLiteApkProgress", pct, "Downloading update (" + pct + "%)...");
                             }
                         }
                     }

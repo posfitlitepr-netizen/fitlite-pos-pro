@@ -22331,45 +22331,79 @@
   </script>
 
   <!-- MANDATORY IN-APP ANDROID FORCE UPDATE GATE (UNCLOSABLE INSIDE APK WHEN NEW VERSION PUBLISHED) -->
-  <div id="android-force-update-modal" role="alertdialog" aria-modal="true" class="fixed inset-0 z-[9999] hidden items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
-    <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
-      <div class="bg-[#0b162c] px-5 py-4 flex items-center gap-3">
-        <img src="/fitlite-app-icon-192.png" alt="FitLite.Pro" class="w-10 h-10 rounded-xl border border-slate-700 shrink-0" />
-        <div>
-          <p class="text-sm font-extrabold text-white leading-tight">App Update Required</p>
-          <p class="text-[11px] text-amber-300 font-semibold">FitLite.Pro POS &bull; Mandatory Release</p>
+  <div id="android-force-update-modal" role="alertdialog" aria-modal="true" class="fixed inset-0 z-[9999] hidden items-center justify-center p-4 bg-slate-950/95 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden animate-[viewFadeUp_0.22s_ease-out]">
+      <div class="bg-gradient-to-br from-[#0b162c] via-[#122242] to-[#0b162c] px-5 py-5 text-white relative overflow-hidden">
+        <div class="flex items-center gap-3.5 relative z-10">
+          <div class="relative shrink-0">
+            <img src="/fitlite-app-icon-192.png" alt="FitLite.Pro" class="w-12 h-12 rounded-2xl border border-amber-400/50 shadow-lg" />
+            <span class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-amber-500 border-2 border-[#0b162c]"></span>
+            </span>
+          </div>
+          <div class="min-w-0">
+            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-1">Update Available</span>
+            <p class="text-base font-extrabold text-white leading-tight">Your App is Old &mdash; Update Now</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">Update directly inside the app to continue</p>
+          </div>
         </div>
       </div>
+
       <div class="p-5 space-y-4 text-xs">
-        <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5">
+        <div class="flex items-center justify-between gap-2 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3">
           <div>
-            <span class="block text-[10px] font-semibold text-slate-500 uppercase">Installed Version</span>
-            <span id="afu-cur-ver" class="font-mono-bill font-bold text-slate-700">v2.1.0</span>
+            <span class="block text-[10px] font-semibold text-slate-500 uppercase">Current App</span>
+            <span id="afu-cur-ver" class="font-mono-bill font-bold text-rose-600 text-sm">v2.1.2</span>
           </div>
-          <span class="text-slate-400 font-bold">&rarr;</span>
+          <div class="flex items-center gap-1 text-slate-400 font-extrabold">
+            <span class="w-6 h-[2px] bg-slate-300 rounded-full"></span>
+            <span>&rarr;</span>
+            <span class="w-6 h-[2px] bg-emerald-400 rounded-full"></span>
+          </div>
           <div class="text-right">
-            <span class="block text-[10px] font-semibold text-emerald-700 uppercase">New Required Version</span>
-            <span id="afu-new-ver" class="font-mono-bill font-extrabold text-emerald-700 text-sm">v2.2.0</span>
+            <span class="block text-[10px] font-semibold text-emerald-700 uppercase">New Update</span>
+            <span id="afu-new-ver" class="font-mono-bill font-extrabold text-emerald-700 text-base">v2.2.0</span>
           </div>
         </div>
+
         <div class="space-y-1">
           <p id="afu-title" class="text-sm font-bold text-slate-900">New version available</p>
           <p id="afu-notes" class="text-xs text-slate-600 leading-relaxed">Please update FitLite.Pro POS to continue using live restaurant billing and sync.</p>
         </div>
-        <div id="afu-progress-wrap" class="hidden space-y-1.5 rounded-xl bg-amber-50 border border-amber-200 p-3">
-          <div class="flex items-center justify-between text-[11px] font-bold text-amber-900">
-            <span id="afu-progress-text">Downloading update...</span>
-            <span id="afu-progress-pct" class="font-mono-bill">0%</span>
+
+        <!-- Animated 1% to 100% Processing Card -->
+        <div id="afu-progress-wrap" class="hidden rounded-2xl bg-slate-900 text-white p-4 space-y-3 border border-slate-800 shadow-inner">
+          <div class="flex items-center gap-3.5">
+            <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
+              <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+                <circle cx="28" cy="28" r="23" stroke="rgba(255,255,255,0.14)" stroke-width="5" fill="none" />
+                <circle id="afu-ring-circle" cx="28" cy="28" r="23" stroke="#f59e0b" stroke-width="5" stroke-linecap="round" fill="none" stroke-dasharray="144.51" stroke-dashoffset="144.51" style="transition: stroke-dashoffset 120ms linear;" />
+              </svg>
+              <span id="afu-progress-pct" class="absolute font-mono-bill text-xs font-extrabold text-amber-300">1%</span>
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <p id="afu-stage-label" class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Processing Update</p>
+              <p id="afu-progress-text" class="text-xs font-semibold text-white leading-snug">Connecting to update server...</p>
+            </div>
           </div>
-          <div class="h-2 w-full rounded-full bg-amber-200 overflow-hidden">
-            <div id="afu-progress-bar" class="h-full bg-slate-900 transition-all duration-150" style="width:0%"></div>
+          <div class="h-2.5 w-full rounded-full bg-slate-800 overflow-hidden p-0.5">
+            <div id="afu-progress-bar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-amber-400 to-emerald-400 transition-all duration-100" style="width:1%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+            <span id="afu-step-1" class="text-amber-300">1. Download</span>
+            <span id="afu-step-2">2. Verify</span>
+            <span id="afu-step-3">3. Install</span>
           </div>
         </div>
-        <p id="afu-err" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
-        <button id="btn-afu-install" type="button" class="w-full py-3 rounded-xl bg-[#0b162c] hover:bg-slate-800 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
-          <span>Update App Now</span><span>&rarr;</span>
+
+        <p id="afu-err" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+        <button id="btn-afu-install" type="button" class="w-full py-3.5 rounded-2xl bg-[#0b162c] hover:bg-slate-800 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
+          <span>Update Now</span><span>&rarr;</span>
         </button>
-        <p class="text-[11px] text-slate-500 text-center leading-relaxed">If Android asks, enable <strong>Allow from this source</strong> once and tap <strong>Update</strong>.</p>
+
+        <p class="text-[11px] text-slate-500 text-center leading-relaxed">App downloads inside the app itself &mdash; if Android asks once, allow <strong>Install unknown apps</strong> and tap <strong>Update</strong>.</p>
       </div>
     </div>
   </div>
@@ -22388,35 +22422,88 @@
         return 0;
       }
       let _pendingForceRel = null;
+      let _visualPct = 0;
+      let _targetPct = 0;
+      let _lastStageMsg = '';
+      let _animTimer = null;
+      let _installerOpenedPending = false;
+      const RING_CIRCUMFERENCE = 144.51;
+
+      function renderProgressFrame(pct, msg) {
+        const clamped = Math.max(1, Math.min(100, Math.round(pct)));
+        const bar = document.getElementById('afu-progress-bar');
+        const pctEl = document.getElementById('afu-progress-pct');
+        const ring = document.getElementById('afu-ring-circle');
+        const txt = document.getElementById('afu-progress-text');
+        const stageEl = document.getElementById('afu-stage-label');
+        const s1 = document.getElementById('afu-step-1');
+        const s2 = document.getElementById('afu-step-2');
+        const s3 = document.getElementById('afu-step-3');
+        if (bar) bar.style.width = clamped + '%';
+        if (pctEl) pctEl.textContent = clamped + '%';
+        if (ring) ring.style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - clamped / 100)).toFixed(2);
+        if (stageEl) {
+          stageEl.textContent = clamped >= 100
+            ? 'Ready to Install (100%)'
+            : clamped >= 85
+              ? 'Preparing Android Installer'
+              : 'Downloading Update Package';
+        }
+        if (s1) s1.className = clamped >= 1 ? 'text-amber-300 font-bold' : 'text-slate-500';
+        if (s2) s2.className = clamped >= 85 ? 'text-amber-300 font-bold' : 'text-slate-500';
+        if (s3) s3.className = clamped >= 99 ? 'text-emerald-400 font-bold' : 'text-slate-500';
+        if (txt && msg) {
+          txt.textContent = msg === 'permission_required'
+            ? 'Enable "Allow from this source" in Settings, then return here...'
+            : msg === 'installer_opened'
+              ? 'Update ready (100%) — Tap Update on Android popup!'
+              : msg;
+        }
+      }
+
+      function ensureAnimLoop() {
+        if (_animTimer) return;
+        _animTimer = setInterval(() => {
+          if (_visualPct < _targetPct) {
+            const diff = _targetPct - _visualPct;
+            _visualPct += diff > 15 ? Math.ceil(diff / 4) : 1;
+            renderProgressFrame(_visualPct, _lastStageMsg);
+          } else if (_visualPct < 88 && _targetPct >= 1 && !_installerOpenedPending) {
+            // Smooth creep during chunked/slow responses so animation keeps flowing
+            _visualPct += 1;
+            renderProgressFrame(_visualPct, _lastStageMsg);
+          } else if (_visualPct >= 100) {
+            clearInterval(_animTimer);
+            _animTimer = null;
+          }
+        }, 45);
+      }
 
       window.__onFitLiteApkProgress = function(pct, msg) {
         const wrap = document.getElementById('afu-progress-wrap');
-        const bar = document.getElementById('afu-progress-bar');
-        const txt = document.getElementById('afu-progress-text');
-        const pctEl = document.getElementById('afu-progress-pct');
         const errEl = document.getElementById('afu-err');
         const btn = document.getElementById('btn-afu-install');
         if (pct < 0) {
+          if (_animTimer) { clearInterval(_animTimer); _animTimer = null; }
+          _visualPct = 0; _targetPct = 0;
           if (errEl) { errEl.textContent = msg || 'Update download failed. Please retry.'; errEl.classList.remove('hidden'); }
           if (btn) { btn.disabled = false; btn.innerHTML = '<span>Retry Update</span><span>&rarr;</span>'; }
           return;
         }
         if (errEl) errEl.classList.add('hidden');
         if (wrap) wrap.classList.remove('hidden');
-        const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
-        if (bar) bar.style.width = clamped + '%';
-        if (pctEl) pctEl.textContent = clamped + '%';
-        if (txt) {
-          txt.textContent = msg === 'permission_required'
-            ? 'Enable "Allow from this source" in Android Settings, then return here...'
-            : msg === 'installer_opened'
-              ? 'Installer opened — tap Update to finish!'
-              : (msg || 'Downloading update...');
+        const nextPct = Math.max(1, Math.min(100, Number(pct) || 1));
+        _targetPct = Math.max(_targetPct, nextPct);
+        if (msg) _lastStageMsg = msg;
+        if (msg === 'installer_opened') {
+          _installerOpenedPending = true;
+          _targetPct = 100;
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>Install / Re-open Update</span><span>&rarr;</span>';
+          }
         }
-        if (msg === 'installer_opened' && btn) {
-          btn.disabled = false;
-          btn.innerHTML = '<span>Install / Re-open Update</span><span>&rarr;</span>';
-        }
+        ensureAnimLoop();
       };
 
       window.__onFitLiteAppResume = function() {
@@ -22471,7 +22558,15 @@
       document.getElementById('btn-afu-install')?.addEventListener('click', () => {
         if (!_pendingForceRel || !window.FitLiteNative) return;
         const btn = document.getElementById('btn-afu-install');
-        if (btn) { btn.disabled = true; btn.innerHTML = '<span>Downloading APK...</span>'; }
+        const wrap = document.getElementById('afu-progress-wrap');
+        if (wrap) wrap.classList.remove('hidden');
+        _visualPct = 1;
+        _targetPct = 12;
+        _installerOpenedPending = false;
+        _lastStageMsg = 'Downloading update package...';
+        renderProgressFrame(1, _lastStageMsg);
+        ensureAnimLoop();
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span>Updating App (1% &ndash; 100%)...</span>'; }
         const url = _pendingForceRel.apkUrl || '/downloads/fitlite-pos.apk';
         window.FitLiteNative.downloadAndInstallUpdate(url, _pendingForceRel.version || '');
       });
@@ -22487,7 +22582,7 @@
         if (rn) rn.textContent = isSa ? 'FitLite.Pro Control Center' : (window.state?.profile?.restaurantName || 'FitLite.Pro POS');
         if (um) um.textContent = (window.state?.user?.role || 'Staff') + (window.state?.subscription?.planId ? (' • ' + window.state.subscription.planId + ' Plan') : '');
         if (vl) {
-          let vStr = 'v2.1.1';
+          let vStr = 'v2.2.0';
           try { if (window.FitLiteNative?.getVersionName) vStr = 'v' + window.FitLiteNative.getVersionName(); } catch {}
           vl.textContent = 'App ' + vStr;
         }
@@ -22552,6 +22647,11 @@
         try { window.FitLiteNative?.onAppReady?.(); } catch {}
         syncAndroidMoreSheetMeta();
         checkAndroidAppForceUpdate();
+        if (window.FitLiteNative) {
+          setInterval(() => {
+            if (document.visibilityState === 'visible') checkAndroidAppForceUpdate();
+          }, 20000);
+        }
       });
     })();
   </script>
