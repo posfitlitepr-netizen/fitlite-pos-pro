@@ -20663,6 +20663,25 @@
         const bannerRow = showBanner
           ? `<tr><td style="padding:0;background:#0f172a;"><img src="/hero-preview.jpg" alt="${heading}" style="width:100%;max-width:600px;max-height:220px;object-fit:cover;display:block;border:0;" /></td></tr>`
           : '';
+        const cat = String(tpl.category || '').toLowerCase();
+        const tid = String(tpl.id || '').toLowerCase();
+        const corpBadge = (tid === 'acc_welcome' || tid === 'rest_new_outlet') ? 'PARTNER ONBOARDING'
+          : cat === 'account' ? 'SECURITY & ACCOUNT'
+          : (cat === 'subscription' || cat === 'payments') ? 'BILLING & SUBSCRIPTION'
+          : cat === 'marketing' ? 'PARTNER OFFER'
+          : cat === 'maintenance' ? 'SYSTEM ADVISORY'
+          : cat === 'support' ? 'PARTNER SUPPORT' : 'OFFICIAL NOTICE';
+        const disc = (tid === 'acc_welcome' || tid === 'rest_new_outlet')
+          ? { t: 'Onboarding & Confidentiality Notice', b: 'This onboarding guide is intended for the registered business owner of FitLite.Pro. Need assistance? Contact posfitlite.pr@gmail.com. Keep your account credentials confidential.' }
+          : cat === 'account'
+          ? { t: 'Security Disclaimer', b: 'FitLite.Pro will never ask you for your OTP, password, MPIN, banking PIN, or UPI PIN via phone, email, or WhatsApp. Never share this verification code or security alert with anyone.' }
+          : (cat === 'subscription' || cat === 'payments')
+          ? { t: 'Billing & Tax Disclaimer', b: 'This is a system-generated transaction and subscription notification from FitLite.Pro valid without a physical signature. All plan renewals, taxes, and refunds are governed by our Terms & Conditions and Refund Policy.' }
+          : cat === 'marketing'
+          ? { t: 'Promotional Offer Disclaimer', b: 'Promotional discounts are valid only until the specified expiry date or redemption limit on eligible plans when the stated coupon code is applied at checkout, and cannot be combined with other offers unless stated.' }
+          : cat === 'maintenance'
+          ? { t: 'Service Window Disclaimer', b: 'Maintenance timelines are stated in IST and may complete earlier or require brief extensions to preserve cloud database integrity. All outlet billing records remain encrypted and backed up.' }
+          : { t: 'Confidentiality Disclaimer', b: 'This automated communication from FitLite.Pro is intended solely for the authorized recipient. If received in error, please delete this message and notify posfitlite.pr@gmail.com.' };
         const unsubRow = `<p style="margin:10px 0 0;font-size:11px;color:#64748b;">${tpl.isMarketing ? 'Receiving promotional emails from FitLite.Pro' : 'Email updates from FitLite.Pro'} &middot; <a href="https://pos.getfood.store" onclick="return false;" style="color:#475569;text-decoration:underline;font-weight:600;">Manage Email Preferences</a>${tpl.isMarketing ? ' &middot; <a href="https://pos.getfood.store" onclick="return false;" style="color:#64748b;text-decoration:underline;">Unsubscribe</a>' : ''}</p>`;
         return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
         <body style="margin:0;padding:16px 10px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1e293b;">
@@ -20672,9 +20691,9 @@
                 <td width="44" style="vertical-align:middle;"><img src="/icon-192.png" alt="FitLite.Pro" width="38" height="38" style="display:block;border-radius:9px;border:1px solid rgba(255,255,255,0.2);" /></td>
                 <td style="vertical-align:middle;padding-left:10px;">
                   <div style="font-size:20px;font-weight:800;letter-spacing:-0.3px;color:#ffffff;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
-                  <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">Restaurant &amp; Hotel Management Platform</div>
+                  <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">Hospitality &amp; Restaurant Management SaaS</div>
                 </td>
-                <td style="vertical-align:middle;text-align:right;"><span style="display:inline-block;padding:4px 9px;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:10.5px;font-weight:700;">Live Cloud POS</span></td>
+                <td style="vertical-align:middle;text-align:right;"><span style="display:inline-block;padding:4px 9px;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:10px;font-weight:700;letter-spacing:0.4px;">${corpBadge}</span></td>
               </tr></table>
             </td></tr>
             <tr><td style="height:3px;background:#f59e0b;font-size:0;line-height:0;">&nbsp;</td></tr>
@@ -20686,14 +20705,18 @@
               <div style="margin:0 0 18px;font-size:14px;line-height:1.65;color:#475569;">${bodyHtml}</div>
               ${ctaText ? `<div style="margin:18px 0 20px;text-align:center;"><a href="${ctaUrl}" target="_blank" style="display:block;width:100%;box-sizing:border-box;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;font-size:14.5px;padding:13px 18px;border-radius:8px;text-align:center;">${ctaText}</a></div>` : ''}
               <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#64748b;">Need help? Reply or write to <a href="mailto:posfitlite.pr@gmail.com" style="color:#d97706;font-weight:600;text-decoration:none;">posfitlite.pr@gmail.com</a>.</p>
-              <p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">Best regards,<br/><strong style="color:#0f172a;">FitLite.Pro Support Team</strong></p>
+              <p style="margin:0;font-size:13px;line-height:1.6;color:#334155;">Warm regards,<br/><strong style="color:#0f172a;">FitLite.Pro Operations &amp; Support Team</strong></p>
             </td></tr>
-            <tr><td style="padding:20px 20px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
-              <p style="margin:0 0 5px;font-size:13px;font-weight:700;color:#0f172a;">Need help?</p>
-              <p style="margin:0 0 4px;font-size:13px;color:#475569;"><a href="mailto:posfitlite.pr@gmail.com" style="color:#0f172a;font-weight:600;text-decoration:none;">posfitlite.pr@gmail.com</a> &middot; +91 7821960307</p>
-              <p style="margin:0 0 12px;font-size:13px;"><a href="https://pos.getfood.store" style="color:#475569;text-decoration:none;">pos.getfood.store</a></p>
+            <tr><td style="padding:18px 20px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+              <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin:0 0 14px;text-align:left;">
+                <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#475569;margin-bottom:3px;">${disc.t}</div>
+                <div style="font-size:11px;line-height:1.5;color:#64748b;">${disc.b}</div>
+              </div>
+              <p style="margin:0 0 4px;font-size:13px;font-weight:700;color:#0f172a;">FitLite.Pro &mdash; Restaurant &amp; Hotel Management Software</p>
+              <p style="margin:0 0 4px;font-size:12.5px;color:#475569;"><a href="mailto:posfitlite.pr@gmail.com" style="color:#0f172a;font-weight:600;text-decoration:none;">posfitlite.pr@gmail.com</a> &middot; +91 7821960307 &middot; <a href="https://pos.getfood.store" style="color:#475569;text-decoration:none;">pos.getfood.store</a></p>
+              <p style="margin:0 0 10px;font-size:11px;color:#64748b;">Ground Floor 05, Sasar Market, Chande Village, Nande-Chande Road, Mulshi Taluka, Pune, Maharashtra &ndash; 412115, India</p>
               <div style="border-top:1px solid #e2e8f0;margin:0 0 10px;"></div>
-              <p style="margin:0 0 8px;font-size:11.5px;color:#64748b;"><a href="https://pos.getfood.store/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="https://pos.getfood.store/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a> &middot; <a href="https://pos.getfood.store/faq" style="color:#64748b;text-decoration:none;">Help &amp; FAQ</a></p>
+              <p style="margin:0 0 8px;font-size:11.5px;color:#64748b;"><a href="https://pos.getfood.store/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="https://pos.getfood.store/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a> &middot; <a href="https://pos.getfood.store/refund-policy" style="color:#64748b;text-decoration:none;">Refund Policy</a> &middot; <a href="https://pos.getfood.store/faq" style="color:#64748b;text-decoration:none;">Help &amp; FAQ</a></p>
               <p style="margin:0;font-size:11px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
               ${unsubRow}
             </td></tr>

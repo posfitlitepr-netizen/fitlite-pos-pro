@@ -112,7 +112,7 @@ const OFFICIAL_EMAIL_TEMPLATES = [
   t('acc_email_verify', 'account', 'Email Verification', '✉️', true, 'AUTH_SEND_CODE',
     'Verify Your Email Address — FitLite.Pro',
     'Verify Your Email Address',
-    'Please use the verification code below to confirm your email address for <strong>{{restaurant_name}}</strong>.<br/><br/><div style="background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px;padding:14px;text-align:center;font-size:24px;font-weight:800;letter-spacing:6px;color:#0f172a;font-family:monospace;">{{otp_code}}</div><br/>This code expires in 10 minutes.',
+    'Please enter the one-time verification code below to confirm your email address for <strong>{{restaurant_name}}</strong>.<br/><br/><div style="background:#fffbeb;border:1px dashed #f59e0b;border-radius:10px;padding:16px;text-align:center;"><div style="font-size:11px;font-weight:700;letter-spacing:0.8px;color:#b45309;text-transform:uppercase;margin-bottom:6px;">One-Time Verification Code</div><div style="font-size:28px;font-weight:800;letter-spacing:6px;color:#0f172a;font-family:monospace;">{{otp_code}}</div><div style="font-size:11px;color:#78350f;margin-top:6px;">Valid for 10 minutes &middot; Do not share this code with anyone</div></div>',
     'Open FitLite.Pro', `${BASE_URL}/?go=counter`, ['otp_code']),
   t('acc_email_verified', 'account', 'Email Verified Successfully', '✅', true, 'AUTH_EMAIL_VERIFIED',
     'Your Email is Verified — FitLite.Pro',
@@ -122,7 +122,7 @@ const OFFICIAL_EMAIL_TEMPLATES = [
   t('acc_forgot_password', 'account', 'Forgot Password', '🔐', true, 'AUTH_FORGOT_PASSWORD',
     'Password Reset Verification Code — FitLite.Pro',
     'Reset Your Password',
-    'We received a request to reset the password for your FitLite.Pro account. Enter the 6-digit verification code below within 10 minutes:<br/><br/><div style="background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px;padding:14px;text-align:center;font-size:24px;font-weight:800;letter-spacing:6px;color:#0f172a;font-family:monospace;">{{otp_code}}</div><br/>If you did not request this, you can safely ignore this email.',
+    'We received a request to reset the password for your FitLite.Pro account (<strong>{{restaurant_name}}</strong>). Enter the 6-digit OTP below within 10 minutes:<br/><br/><div style="background:#fffbeb;border:1px dashed #f59e0b;border-radius:10px;padding:16px;text-align:center;"><div style="font-size:11px;font-weight:700;letter-spacing:0.8px;color:#b45309;text-transform:uppercase;margin-bottom:6px;">Password Reset OTP</div><div style="font-size:28px;font-weight:800;letter-spacing:6px;color:#0f172a;font-family:monospace;">{{otp_code}}</div><div style="font-size:11px;color:#78350f;margin-top:6px;">Valid for 10 minutes &middot; Never share this code with anyone</div></div>',
     'Reset Password', `${BASE_URL}/?go=counter`, ['otp_code']),
   t('acc_password_reset', 'account', 'Password Reset Successful', '🛡️', true, 'AUTH_PASSWORD_RESET',
     'Your FitLite.Pro Password Was Reset',
@@ -517,6 +517,51 @@ function interpolateText(str, vars = {}, escapeValues = true) {
   });
 }
 
+function getCorporateEmailMeta(tpl) {
+  const cat = String(tpl?.category || '').toLowerCase();
+  const id = String(tpl?.id || '').toLowerCase();
+  if (id === 'acc_welcome' || id === 'rest_new_outlet') {
+    return {
+      badge: 'PARTNER ONBOARDING',
+      disclaimerTitle: 'Onboarding & Confidentiality Notice',
+      disclaimerText: `This onboarding guide is intended for the registered business owner of FitLite.Pro. Need assistance? Contact ${SUPPORT_EMAIL}. Keep your account credentials confidential.`
+    };
+  }
+  if (cat === 'account') {
+    return {
+      badge: 'SECURITY & ACCOUNT',
+      disclaimerTitle: 'Security Disclaimer',
+      disclaimerText: 'FitLite.Pro will never ask you for your OTP, password, MPIN, banking PIN, or UPI PIN via phone, email, or WhatsApp. Never share this verification code or security alert with anyone.'
+    };
+  }
+  if (cat === 'subscription' || cat === 'payments') {
+    return {
+      badge: 'BILLING & SUBSCRIPTION',
+      disclaimerTitle: 'Billing & Tax Disclaimer',
+      disclaimerText: 'This is a system-generated transaction and subscription notification from FitLite.Pro valid without a physical signature. All plan renewals, taxes, and refunds are governed by our Terms & Conditions and Refund Policy.'
+    };
+  }
+  if (cat === 'marketing') {
+    return {
+      badge: 'PARTNER OFFER',
+      disclaimerTitle: 'Promotional Offer Disclaimer',
+      disclaimerText: 'Promotional discounts are valid only until the specified expiry date or redemption limit on eligible plans when the stated coupon code is applied at checkout, and cannot be combined with other offers unless stated.'
+    };
+  }
+  if (cat === 'maintenance') {
+    return {
+      badge: 'SYSTEM ADVISORY',
+      disclaimerTitle: 'Service Window Disclaimer',
+      disclaimerText: 'Maintenance timelines are stated in IST and may complete earlier or require brief extensions to preserve cloud database integrity. All outlet billing records remain encrypted and backed up.'
+    };
+  }
+  return {
+    badge: cat === 'support' ? 'PARTNER SUPPORT' : 'OFFICIAL NOTICE',
+    disclaimerTitle: 'Confidentiality Disclaimer',
+    disclaimerText: `This automated communication from FitLite.Pro is intended solely for the authorized recipient. If received in error, please delete this message and notify ${SUPPORT_EMAIL}.`
+  };
+}
+
 function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
   const safeVars = {
     user_name: vars.user_name || 'Partner',
@@ -575,12 +620,17 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
         ${extra.details.map(([k, v]) => `<tr><td style="padding:9px 14px;font-size:12px;color:#64748b;font-weight:600;border-bottom:1px solid #e2e8f0;width:38%;">${escapeHtmlEmailVar(k)}</td><td style="padding:9px 14px;font-size:13px;color:#0f172a;font-weight:700;border-bottom:1px solid #e2e8f0;">${escapeHtmlEmailVar(v)}</td></tr>`).join('')}
       </table>`
     : '';
-  const codeBoxHtml = extra.codeBox
+  const codeAlreadyInBody = Boolean(extra.codeBox && bodyHtml.includes(escapeHtmlEmailVar(extra.codeBox)));
+  const codeBoxHtml = (extra.codeBox && !codeAlreadyInBody)
     ? `<div style="margin:0 0 18px;padding:16px;background:#fffbeb;border:1px dashed #f59e0b;border-radius:10px;text-align:center;">
         ${extra.codeLabel ? `<div style="font-size:11px;color:#b45309;font-weight:700;letter-spacing:0.8px;margin-bottom:5px;text-transform:uppercase;">${escapeHtmlEmailVar(extra.codeLabel)}</div>` : ''}
         <div style="font-size:24px;font-weight:800;letter-spacing:3px;color:#0f172a;font-family:monospace;">${escapeHtmlEmailVar(extra.codeBox)}</div>
       </div>`
     : '';
+  const corpMeta = getCorporateEmailMeta(tpl);
+  const disclaimerTitle = escapeHtmlEmailVar(extra.disclaimerTitle || corpMeta.disclaimerTitle);
+  const disclaimerText = escapeHtmlEmailVar(extra.disclaimerText || corpMeta.disclaimerText);
+  const headerBadge = escapeHtmlEmailVar(extra.badge || corpMeta.badge);
   const resolvedBannerUrl = extra.bannerUrl || ((tpl.isMarketing || tpl.id === 'acc_welcome' || tpl.id === 'rest_new_outlet') ? `${BASE_URL}/hero-preview.jpg` : '');
   const bannerHtml = resolvedBannerUrl
     ? `<tr><td style="padding:0;background:#0f172a;"><img src="${escapeHtmlEmailVar(resolvedBannerUrl)}" alt="${heading}" style="width:100%;max-width:600px;max-height:240px;object-fit:cover;display:block;border:0;" /></td></tr>`
@@ -602,10 +652,10 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
           <td width="48" style="vertical-align:middle;"><img src="${BASE_URL}/icon-192.png" alt="FitLite.Pro" width="40" height="40" style="display:block;border-radius:10px;border:1px solid rgba(255,255,255,0.18);" /></td>
           <td style="vertical-align:middle;padding-left:10px;">
             <div style="font-size:21px;font-weight:800;letter-spacing:-0.3px;color:#ffffff;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
-            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Restaurant &amp; Hotel Management Platform</div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Hospitality &amp; Restaurant Management SaaS</div>
           </td>
           <td style="vertical-align:middle;text-align:right;">
-            <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:11px;font-weight:700;">Live Cloud POS</span>
+            <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:10.5px;font-weight:700;letter-spacing:0.4px;">${headerBadge}</span>
           </td>
         </tr></table>
       </td>
@@ -629,17 +679,21 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
         </div>` : ''}
         ${footerNoteHtml}
         <p style="margin:0 0 14px;font-size:13.5px;line-height:1.6;color:#64748b;">If you need any assistance, reply to this email or contact our team at <a href="mailto:${escapeHtmlEmailVar(SUPPORT_EMAIL)}" style="color:#d97706;font-weight:600;text-decoration:none;">${escapeHtmlEmailVar(SUPPORT_EMAIL)}</a>.</p>
-        <p style="margin:0;font-size:13.5px;line-height:1.6;color:#334155;">Best regards,<br/><strong style="color:#0f172a;">FitLite.Pro Support Team</strong></p>
+        <p style="margin:0;font-size:13.5px;line-height:1.6;color:#334155;">Warm regards,<br/><strong style="color:#0f172a;">FitLite.Pro Operations &amp; Support Team</strong></p>
       </td>
     </tr>
     <tr>
-      <td style="padding:20px 24px 22px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
-        <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#0f172a;">Need help?</p>
-        <p style="margin:0 0 4px;font-size:13px;color:#475569;"><a href="mailto:${escapeHtmlEmailVar(SUPPORT_EMAIL)}" style="color:#0f172a;font-weight:600;text-decoration:none;">${escapeHtmlEmailVar(SUPPORT_EMAIL)}</a> &middot; ${SUPPORT_PHONE}</p>
-        <p style="margin:0 0 12px;font-size:13px;"><a href="${BASE_URL}" style="color:#475569;text-decoration:none;">${BASE_URL.replace(/^https?:\/\//, '')}</a></p>
-        <div style="border-top:1px solid #e2e8f0;margin:0 0 12px;"></div>
+      <td style="padding:18px 24px 22px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+        <div style="background-color:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin:0 0 14px;text-align:left;">
+          <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#475569;margin-bottom:3px;">${disclaimerTitle}</div>
+          <div style="font-size:11px;line-height:1.5;color:#64748b;">${disclaimerText}</div>
+        </div>
+        <p style="margin:0 0 4px;font-size:13px;font-weight:700;color:#0f172a;">FitLite.Pro &mdash; Restaurant &amp; Hotel Management Software</p>
+        <p style="margin:0 0 4px;font-size:12.5px;color:#475569;"><a href="mailto:${escapeHtmlEmailVar(SUPPORT_EMAIL)}" style="color:#0f172a;font-weight:600;text-decoration:none;">${escapeHtmlEmailVar(SUPPORT_EMAIL)}</a> &middot; ${SUPPORT_PHONE} &middot; <a href="${BASE_URL}" style="color:#475569;text-decoration:none;">${BASE_URL.replace(/^https?:\/\//, '')}</a></p>
+        <p style="margin:0 0 10px;font-size:11px;color:#64748b;">Ground Floor 05, Sasar Market, Chande Village, Nande-Chande Road, Mulshi Taluka, Pune, Maharashtra &ndash; 412115, India</p>
+        <div style="border-top:1px solid #e2e8f0;margin:0 0 10px;"></div>
         <p style="margin:0 0 8px;font-size:11.5px;color:#64748b;">
-          <a href="${BASE_URL}/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="${BASE_URL}/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a> &middot; <a href="${BASE_URL}/faq" style="color:#64748b;text-decoration:none;">Help &amp; FAQ</a>
+          <a href="${BASE_URL}/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="${BASE_URL}/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a> &middot; <a href="${BASE_URL}/refund-policy" style="color:#64748b;text-decoration:none;">Refund Policy</a> &middot; <a href="${BASE_URL}/faq" style="color:#64748b;text-decoration:none;">Help &amp; FAQ</a>
         </p>
         <p style="margin:0;font-size:11px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
         ${unsubscribeRow}
@@ -649,7 +703,7 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
 </body>
 </html>`;
 
-  const plainText = `${heading}\n\n${greeting}\n\n${bodyHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}\n\n${ctaText ? `${ctaText}: ${ctaUrl}\n\n` : ''}${prefHref ? `Manage Email Preferences / Subscribe or Unsubscribe: ${prefHref}\n\n` : ''}Best regards,\nFitLite.Pro Support Team\nEmail: ${SUPPORT_EMAIL} | Phone: ${SUPPORT_PHONE} | ${BASE_URL}`;
+  const plainText = `${heading}\n\n${greeting}\n\n${bodyHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}\n\n${ctaText ? `${ctaText}: ${ctaUrl}\n\n` : ''}${corpMeta.disclaimerTitle}: ${corpMeta.disclaimerText}\n\n${prefHref ? `Manage Email Preferences / Subscribe or Unsubscribe: ${prefHref}\n\n` : ''}Warm regards,\nFitLite.Pro Operations & Support Team\nEmail: ${SUPPORT_EMAIL} | Phone: ${SUPPORT_PHONE} | ${BASE_URL}`;
   return { subject, html, text: plainText };
 }
 
