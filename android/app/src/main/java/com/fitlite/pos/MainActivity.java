@@ -48,7 +48,7 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String APP_BASE_URL = "https://pos.getfood.store";
+    private static final String APP_BASE_URL = "https://fitlite-pos-pro-production.up.railway.app";
     private static final String APP_START_URL = APP_BASE_URL + "/?app=android";
 
     private WebView webView;
@@ -253,7 +253,7 @@ public class MainActivity extends AppCompatActivity {
                 }
                 Uri uri = Uri.parse(url);
                 String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
-                if (host.endsWith("getfood.store") || host.endsWith("cashfree.com")) {
+                if (host.endsWith("getfood.store") || host.endsWith("up.railway.app") || host.endsWith("cashfree.com")) {
                     if (url.toLowerCase().endsWith(".apk")) {
                         new FitLiteNativeBridge().downloadAndInstallUpdate(url, "");
                         return true;
