@@ -696,9 +696,9 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
       </td>
     </tr>
     <tr>
-      <td class="email-ftr" style="padding:16px 22px 18px;background-color:#ffffff;border-top:1px solid #e2e8f0;text-align:center;">
-        <p style="margin:0 0 6px;font-size:12px;color:#475569;"><strong style="color:#0f172a;">FitLite.Pro</strong> &mdash; Restaurant &amp; Hotel Management Software</p>
-        <p style="margin:0 0 6px;font-size:11.5px;color:#64748b;word-break:break-word;"><a href="${BASE_URL}" style="color:#2563eb;text-decoration:none;">${cleanHost}</a> &nbsp;|&nbsp; <a href="mailto:${escapeHtmlEmailVar(SUPPORT_EMAIL)}" style="color:#2563eb;text-decoration:none;">${escapeHtmlEmailVar(SUPPORT_EMAIL)}</a> &nbsp;|&nbsp; <span style="color:#2563eb;">${SUPPORT_PHONE}</span></p>
+      <td class="email-ftr" style="padding:16px 18px 18px;background-color:#ffffff;border-top:1px solid #e2e8f0;text-align:center;">
+        <p style="margin:0 0 6px;font-size:12px;color:#475569;text-align:center;"><strong style="color:#0f172a;">FitLite.Pro</strong> &mdash; Restaurant &amp; Hotel Management Software</p>
+        <p style="margin:0 0 6px;font-size:11px;line-height:1.7;color:#64748b;text-align:center;"><span style="display:inline-block;white-space:nowrap;vertical-align:middle;"><span style="color:#64748b;">&#127760;</span>&nbsp;<a href="${BASE_URL}" style="color:#2563eb;text-decoration:none;font-weight:500;">${cleanHost}</a></span><span style="color:#cbd5e1;padding:0 6px;">|</span><span style="display:inline-block;white-space:nowrap;vertical-align:middle;"><span style="color:#64748b;">&#9993;</span>&nbsp;<a href="mailto:${escapeHtmlEmailVar(SUPPORT_EMAIL)}" style="color:#2563eb;text-decoration:none;font-weight:500;">${escapeHtmlEmailVar(SUPPORT_EMAIL)}</a></span><span style="color:#cbd5e1;padding:0 6px;">|</span><span style="display:inline-block;white-space:nowrap;vertical-align:middle;"><span style="color:#64748b;">&#9742;</span>&nbsp;<a href="tel:+917821960307" style="color:#2563eb;text-decoration:none;font-weight:500;">+91&nbsp;7821960307</a></span></p>
         ${unsubscribeRow}
       </td>
     </tr>
