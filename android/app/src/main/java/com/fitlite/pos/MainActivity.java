@@ -1,11 +1,16 @@
 package com.fitlite.pos;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.ImageDecoder;
+import android.graphics.drawable.AnimatedImageDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -28,7 +33,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
-import android.widget.LinearLayout;
+import android.widget.ImageView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -52,8 +57,8 @@ public class MainActivity extends AppCompatActivity {
     private static final String APP_START_URL = APP_BASE_URL + "/?app=android";
 
     private WebView webView;
-    private LinearLayout splashOverlay;
-    private LinearLayout offlineOverlay;
+    private View splashOverlay;
+    private View offlineOverlay;
     private ValueCallback<Uri[]> fileUploadCallback;
     private ActivityResultLauncher<Intent> filePickerLauncher;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -81,6 +86,8 @@ public class MainActivity extends AppCompatActivity {
         splashOverlay = findViewById(R.id.splash_overlay);
         offlineOverlay = findViewById(R.id.offline_overlay);
         Button btnRetry = findViewById(R.id.btn_offline_retry);
+        bindAnimatedGif(findViewById(R.id.img_splash_chef), R.drawable.chef_splash);
+        bindAnimatedGif(findViewById(R.id.img_offline_chef), R.drawable.chef_offline);
 
         filePickerLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -148,10 +155,33 @@ public class MainActivity extends AppCompatActivity {
         offlineOverlay.setVisibility(View.VISIBLE);
     }
 
+    private void bindAnimatedGif(ImageView iv, int resId) {
+        if (iv == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                ImageDecoder.Source src = ImageDecoder.createSource(getResources(), resId);
+                Drawable dr = ImageDecoder.decodeDrawable(src);
+                iv.setImageDrawable(dr);
+                if (dr instanceof AnimatedImageDrawable) {
+                    ((AnimatedImageDrawable) dr).start();
+                    return;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        try {
+            ObjectAnimator anim = ObjectAnimator.ofFloat(iv, "translationY", 0f, -12f, 0f);
+            anim.setDuration(1400L);
+            anim.setRepeatCount(ValueAnimator.INFINITE);
+            anim.start();
+        } catch (Exception ignored) {
+        }
+    }
+
     private void verifyDomPaintedOrShowOffline() {
         if (mainFrameError || isFinishing() || isDestroyed()) return;
         webView.evaluateJavascript(
-                "(function(){ try { var ag=document.getElementById('auth-gate'); var pw=document.getElementById('public-website'); var mn=document.querySelector('main'); var agV=ag && getComputedStyle(ag).display!=='none'; var appV=document.documentElement.classList.contains('app-logged-in'); return (agV || appV || (mn && mn.children.length>0 && document.documentElement.classList.contains('boot-android-app'))) ? 'READY' : 'EMPTY'; } catch(e){ return 'ERR'; } })()",
+                "(function(){ try { var ao=document.getElementById('android-onboarding'); var ag=document.getElementById('auth-gate'); var mn=document.querySelector('main'); var aoV=ao && getComputedStyle(ao).display!=='none'; var agV=ag && getComputedStyle(ag).display!=='none'; var appV=document.documentElement.classList.contains('app-logged-in'); return (aoV || agV || appV || (mn && mn.children.length>0 && document.documentElement.classList.contains('boot-android-app'))) ? 'READY' : 'EMPTY'; } catch(e){ return 'ERR'; } })()",
                 res -> {
                     if ("\"READY\"".equals(res)) {
                         hideSplashSafely();

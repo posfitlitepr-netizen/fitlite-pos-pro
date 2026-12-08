@@ -97,13 +97,10 @@
       padding-bottom: 84px;
     }
     html.boot-android-app #android-auth-wave { display: block !important; }
-    html.boot-android-app #gs-hero-panel {
-      background: linear-gradient(155deg, #063C23 0%, #0B4F30 100%) !important;
-      border-radius: 0 0 26px 26px;
-      width: 100% !important;
-      max-width: none !important;
-      min-height: auto !important;
-      box-shadow: 0 12px 26px -12px rgba(6, 60, 35, 0.45);
+    html.boot-android-app #gs-hero-panel,
+    html.boot-android-app #btn-gate-need-help,
+    html.boot-android-app #gs-step-indicator {
+      display: none !important;
     }
     html.boot-android-app #auth-gate-card,
     html.boot-android-app #auth-gate.gs-signup-active #auth-gate-card {
@@ -114,9 +111,29 @@
       max-width: 420px !important;
     }
     html.boot-android-app .chef-art-blend {
-      mix-blend-mode: multiply;
-      -webkit-mask-image: radial-gradient(closest-side, #000000 84%, rgba(0, 0, 0, 0) 100%);
-      mask-image: radial-gradient(closest-side, #000000 84%, rgba(0, 0, 0, 0) 100%);
+      mix-blend-mode: normal;
+      border-radius: 18px;
+    }
+    html.boot-android-app #version-switch-overlay {
+      background: rgba(252, 249, 238, 0.96) !important;
+    }
+    html.boot-android-app #version-switch-overlay > div {
+      background: #FCF9EE !important;
+      border-color: #E5DFCE !important;
+    }
+    html.boot-android-app #version-switch-overlay .animate-spin {
+      display: none !important;
+    }
+    html.boot-android-app #vso-progress {
+      background-color: #0B4F30 !important;
+    }
+    html.boot-android-app.app-logged-in #mobile-bottom-nav .mob-nav-btn.text-orange-600,
+    html.boot-android-app.app-logged-in #mobile-bottom-nav .mob-nav-btn.active {
+      color: #0B4F30 !important;
+    }
+    html.boot-android-app.app-logged-in #android-more-sheet > div:last-child {
+      background-color: #FCF9EE !important;
+      border-top-color: #E5DFCE !important;
     }
     html.boot-android-app #gate-heading {
       color: #0B4F30 !important;
@@ -13880,15 +13897,16 @@
           if (numSpan) numSpan.textContent = isDone ? '✓' : `${n}.`;
         }
       });
+      const isAndroidBoot = document.documentElement.classList.contains('boot-android-app');
       [1, 2, 3].forEach(n => {
         const isDone = n < _gsStep;
         const isAct = n === _gsStep;
         const pill = document.getElementById(`gs-pill-${n}`);
         if (pill) {
-          pill.className = 'flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg transition text-[10px] sm:text-[11px] font-semibold ' + (
-            isAct ? 'bg-[#0b1324] text-white shadow-sm'
-              : isDone ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-pointer hover:bg-emerald-100'
-              : 'bg-slate-100 text-slate-500'
+          pill.className = 'flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-full transition text-[10px] sm:text-[11px] font-semibold ' + (
+            isAct ? (isAndroidBoot ? 'bg-[#0B4F30] text-white shadow-sm' : 'bg-[#0b1324] text-white shadow-sm')
+              : isDone ? (isAndroidBoot ? 'bg-[#E6F4EC] text-[#0B4F30] border border-[#0B4F30]/25 cursor-pointer' : 'bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-pointer hover:bg-emerald-100')
+              : (isAndroidBoot ? 'bg-[#F3EFE2] text-[#5B6D62] border border-[#E5DFCE]' : 'bg-slate-100 text-slate-500')
           );
         }
         const heroRow = document.getElementById(`gs-hero-step-${n}`);
@@ -17368,15 +17386,16 @@
         card.classList.toggle('md:p-8', isSignup);
       }
       if (heading && subheading) {
+        const isAndroid = document.documentElement.classList.contains('boot-android-app');
         if (isSignup) {
-          heading.textContent = 'Create Your Account';
-          subheading.textContent = 'Complete 3 quick steps to launch your restaurant workspace';
+          heading.textContent = isAndroid ? 'Create account' : 'Create Your Account';
+          subheading.textContent = isAndroid ? 'Step-by-step setup (3 quick steps)' : 'Complete 3 quick steps to launch your restaurant workspace';
           if (typeof goSignupStep === 'function') goSignupStep(_gsStep || 1);
         } else if (mode === 'qr') {
           heading.textContent = 'Link a Device';
           subheading.textContent = 'Instant desktop login via mobile QR';
         } else {
-          heading.textContent = 'Welcome Back';
+          heading.textContent = isAndroid ? 'Welcome back' : 'Welcome Back';
           subheading.textContent = 'Login to your account';
         }
       }
@@ -21337,10 +21356,13 @@
   <!-- BLURRED FULLSCREEN VERSION SWITCH LOADING OVERLAY -->
   <div id="version-switch-overlay" class="hidden fixed inset-0 z-[9999] backdrop-blur-xl bg-white/75 dark:bg-black/80 flex items-center justify-center p-6 transition-opacity duration-300">
     <div class="max-w-sm w-full rounded-2xl border border-slate-200 bg-white/95 shadow-2xl p-6 text-center space-y-4">
-      <div class="relative w-14 h-14 mx-auto flex items-center justify-center">
-        <div class="absolute inset-0 rounded-full border-4 border-orange-200"></div>
-        <div class="absolute inset-0 rounded-full border-4 border-orange-600 border-t-transparent animate-spin"></div>
-        <span class="text-xs font-extrabold text-orange-600">PRO</span>
+      <div class="relative w-16 h-16 mx-auto flex items-center justify-center">
+        <div class="hidden [.boot-android-app_&]:flex items-center justify-center w-16 h-16">
+          <img src="/app-art/chef-ready.gif" alt="Loading" class="w-16 h-16 object-contain" />
+        </div>
+        <div class="absolute inset-0 rounded-full border-4 border-orange-200 [.boot-android-app_&]:hidden"></div>
+        <div class="absolute inset-0 rounded-full border-4 border-orange-600 border-t-transparent animate-spin [.boot-android-app_&]:hidden"></div>
+        <span class="text-xs font-extrabold text-orange-600 [.boot-android-app_&]:hidden">PRO</span>
       </div>
       <div>
         <h3 id="vso-title" class="text-sm font-extrabold text-slate-900">Switching Version...</h3>
@@ -22454,7 +22476,7 @@
       <div id="ao-track" class="flex w-full h-full transition-transform duration-300 ease-out" style="transform: translateX(0%);">
         <!-- Slide 1: Welcome -->
         <div class="w-full shrink-0 flex flex-col items-center justify-center px-6 text-center space-y-4">
-          <img src="/app-art/chef-welcome.jpg" alt="Welcome to FitLite.Pro" class="w-60 h-60 sm:w-64 sm:h-64 object-contain chef-art-blend" />
+          <img src="/app-art/chef-welcome.gif" alt="Welcome to FitLite.Pro" class="w-64 h-64 object-contain" />
           <div class="space-y-2 max-w-xs">
             <h2 class="text-[26px] font-extrabold text-[#0B4F30] leading-tight tracking-tight">Welcome to FitLite.Pro</h2>
             <p class="text-xs sm:text-sm text-[#4A5D52] leading-relaxed">Run billing, live table orders, KOT, staff attendance and instant sync from one smart app.</p>
@@ -22462,7 +22484,7 @@
         </div>
         <!-- Slide 2: Scan to explore -->
         <div class="w-full shrink-0 flex flex-col items-center justify-center px-6 text-center space-y-4">
-          <img src="/app-art/chef-qr.jpg" alt="Scan to explore" class="w-60 h-60 sm:w-64 sm:h-64 object-contain chef-art-blend" />
+          <img src="/app-art/chef-qr.gif" alt="Scan to explore" class="w-64 h-64 object-contain" />
           <div class="space-y-2 max-w-xs">
             <h2 class="text-[26px] font-extrabold text-[#0B4F30] leading-tight tracking-tight">Scan to explore</h2>
             <p class="text-xs sm:text-sm text-[#4A5D52] leading-relaxed">Accept dynamic UPI &amp; table QR orders directly into your POS in real time.</p>
@@ -22470,7 +22492,7 @@
         </div>
         <!-- Slide 3: Ready to begin? -->
         <div class="w-full shrink-0 flex flex-col items-center justify-center px-6 text-center space-y-4">
-          <img src="/app-art/chef-ready.jpg" alt="Ready to begin?" class="w-60 h-60 sm:w-64 sm:h-64 object-contain chef-art-blend" />
+          <img src="/app-art/chef-ready.gif" alt="Ready to begin?" class="w-64 h-64 object-contain" />
           <div class="space-y-2 max-w-xs">
             <h2 class="text-[26px] font-extrabold text-[#0B4F30] leading-tight tracking-tight">Ready to begin?</h2>
             <p class="text-xs sm:text-sm text-[#4A5D52] leading-relaxed">Create your restaurant account in 3 quick steps or log in to resume your shift.</p>
@@ -22527,7 +22549,7 @@
 
       <!-- Chef Mascot + Copy -->
       <div class="my-auto py-4 space-y-4 w-full flex flex-col items-center">
-        <img id="ass-img" src="/app-art/chef-blocked.jpg" alt="Status illustration" class="w-60 h-60 object-contain chef-art-blend" />
+        <img id="ass-img" src="/app-art/chef-blocked.gif" alt="Status illustration" class="w-64 h-64 object-contain" />
         <div class="space-y-1.5 max-w-xs">
           <h2 id="ass-title" class="text-[26px] font-extrabold text-[#0B4F30] leading-tight tracking-tight">Account blocked</h2>
           <p id="ass-desc" class="text-xs sm:text-sm text-[#4A5D52] leading-relaxed">Contact support to review your access.</p>
@@ -22574,12 +22596,8 @@
 
       <!-- Center Update Art + Title + Version Comparison + Animated 1%-100% Card -->
       <div class="w-full my-auto py-4 space-y-4">
-        <div class="relative inline-flex items-center justify-center mx-auto my-2">
-          <img src="/fitlite-app-icon-512.png" alt="FitLite.Pro" class="w-28 h-28 rounded-[26px] shadow-xl border-2 border-[#063C23]/30 object-cover" />
-          <div class="absolute -top-3 -right-3 w-11 h-11 rounded-full bg-gradient-to-b from-[#F5C249] to-[#D99B26] border-2 border-[#FCF9EE] shadow-lg flex items-center justify-center text-white font-extrabold text-lg">
-            &uarr;
-          </div>
-          <span class="absolute -top-5 -right-7 text-[#E5AF3A] text-sm font-bold">&#10022;</span>
+        <div class="relative inline-flex items-center justify-center mx-auto">
+          <img src="/app-art/chef-update.gif" alt="FitLite.Pro Update" class="w-52 h-52 object-contain" />
         </div>
 
         <div class="space-y-1">
@@ -22939,19 +22957,25 @@
         if (detailsBox) detailsBox.classList.add('hidden');
         if (detailsMsg) detailsMsg.textContent = reasonText || '';
         if (_assCurrentKind === 'suspended') {
-          if (img) img.src = '/app-art/chef-suspended.jpg';
+          if (img) img.src = '/app-art/chef-suspended.gif';
           if (title) title.textContent = 'Account suspended';
           if (desc) desc.textContent = 'Your account access is on hold.';
           if (btnP) btnP.textContent = 'View details';
           if (btnS) btnS.textContent = 'Back to Login';
         } else if (_assCurrentKind === 'trial') {
-          if (img) img.src = '/app-art/chef-trial.jpg';
+          if (img) img.src = '/app-art/chef-trial.gif';
           if (title) title.textContent = 'Free trial ended';
           if (desc) desc.textContent = 'Choose a plan to continue using FitLite.Pro.';
           if (btnP) btnP.textContent = 'View plans';
           if (btnS) btnS.textContent = 'Continue on Free Forever';
+        } else if (_assCurrentKind === 'offline') {
+          if (img) img.src = '/app-art/chef-offline.gif';
+          if (title) title.textContent = 'No internet connection';
+          if (desc) desc.textContent = 'Check your connection and try again.';
+          if (btnP) btnP.textContent = 'Try again';
+          if (btnS) btnS.textContent = 'Close';
         } else {
-          if (img) img.src = '/app-art/chef-blocked.jpg';
+          if (img) img.src = '/app-art/chef-blocked.gif';
           if (title) title.textContent = 'Account blocked';
           if (desc) desc.textContent = 'Contact support to review your access.';
           if (btnP) btnP.textContent = 'Contact support';
@@ -22964,6 +22988,15 @@
         if (_assCurrentKind === 'trial') {
           el?.classList.remove('is-open');
           if (typeof switchView === 'function') switchView('plans');
+        } else if (_assCurrentKind === 'offline') {
+          if (navigator.onLine) {
+            el?.classList.remove('is-open');
+            if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
+          } else {
+            document.getElementById('ass-details')?.classList.remove('hidden');
+            const m = document.getElementById('ass-details-msg');
+            if (m) m.textContent = 'Still offline. Connect to Wi-Fi or mobile data and tap Try again.';
+          }
         } else if (_assCurrentKind === 'suspended') {
           document.getElementById('ass-details')?.classList.toggle('hidden');
         } else {
@@ -22972,8 +23005,18 @@
       });
       document.getElementById('ass-btn-secondary')?.addEventListener('click', () => {
         document.getElementById('android-status-screen')?.classList.remove('is-open');
-        if (_assCurrentKind !== 'trial' && typeof logoutUser === 'function' && window.state?.authenticated) {
+        if (_assCurrentKind !== 'trial' && _assCurrentKind !== 'offline' && typeof logoutUser === 'function' && window.state?.authenticated) {
           logoutUser();
+        }
+      });
+      window.addEventListener('offline', () => {
+        if (document.documentElement.classList.contains('boot-android-app')) {
+          window.showAndroidStatusScreen?.('offline', 'Waiting for internet connection...');
+        }
+      });
+      window.addEventListener('online', () => {
+        if (_assCurrentKind === 'offline') {
+          document.getElementById('android-status-screen')?.classList.remove('is-open');
         }
       });
 

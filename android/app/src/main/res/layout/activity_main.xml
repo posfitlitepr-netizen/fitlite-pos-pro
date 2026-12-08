@@ -9,136 +9,210 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Screen 1: Branded Dark-Green 3D Chef Splash Screen Overlay -->
-    <LinearLayout
+    <!-- Screen 1: Branded Dark-Green 3D Chef Splash Screen Overlay (1:1 Mockup) -->
+    <RelativeLayout
         android:id="@+id/splash_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#063C23"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="28dp">
+        android:background="#063C23">
 
+        <!-- Bottom Curved Wave -->
         <ImageView
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:contentDescription="@string/app_name"
-            android:src="@mipmap/ic_launcher" />
+            android:id="@+id/wave_splash"
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_alignParentBottom="true"
+            android:contentDescription="@null"
+            android:scaleType="fitXY"
+            android:src="@drawable/wave_splash_bottom" />
 
+        <!-- Top Golden Cloche Crest & FitLite.Pro Wordmark -->
         <LinearLayout
+            android:id="@+id/splash_header"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
-            <TextView
+            android:layout_alignParentTop="true"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="44dp"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="76dp"
+                android:layout_height="42dp"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/cloche_crest" />
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="FitLite."
-                android:textColor="#FFFFFF"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Pro"
-                android:textColor="#E5AF3A"
-                android:textSize="28sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="FitLite."
+                    android:textColor="#FFFFFF"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pro"
+                    android:textColor="#E5AF3A"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
+        <!-- Center Animated Chef Splash GIF -->
         <ImageView
-            android:layout_width="250dp"
-            android:layout_height="270dp"
-            android:layout_marginTop="14dp"
+            android:id="@+id/img_splash_chef"
+            android:layout_width="320dp"
+            android:layout_height="340dp"
+            android:layout_below="@id/splash_header"
+            android:layout_above="@id/splash_dots"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"
             android:contentDescription="@string/app_name"
             android:scaleType="fitCenter"
             android:src="@drawable/chef_splash" />
 
-        <ProgressBar
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_marginTop="16dp"
-            android:indeterminateTint="#E5AF3A" />
-
-        <TextView
+        <!-- 3 Minimal Splash Pager Dots (replaces old spinner loader) -->
+        <LinearLayout
+            android:id="@+id/splash_dots"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Loading your live POS workspace..."
-            android:textColor="#CBE5D6"
-            android:textSize="12sp" />
-    </LinearLayout>
+            android:layout_above="@id/wave_splash"
+            android:layout_centerHorizontal="true"
+            android:layout_marginBottom="18dp"
+            android:gravity="center"
+            android:orientation="horizontal">
+            <View
+                android:id="@+id/splash_dot_1"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:background="@drawable/dot_splash_active" />
+            <View
+                android:id="@+id/splash_dot_2"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/dot_splash_inactive" />
+            <View
+                android:id="@+id/splash_dot_3"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/dot_splash_inactive" />
+        </LinearLayout>
+    </RelativeLayout>
 
-    <!-- Screen 7: Cream-Themed No Internet Connection Screen -->
-    <LinearLayout
+    <!-- Screen 7: Cream-Themed Animated No Internet Connection Screen -->
+    <RelativeLayout
         android:id="@+id/offline_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="#FCF9EE"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="28dp"
         android:visibility="gone">
 
+        <ImageView
+            android:id="@+id/wave_offline"
+            android:layout_width="match_parent"
+            android:layout_height="68dp"
+            android:layout_alignParentBottom="true"
+            android:contentDescription="@null"
+            android:scaleType="fitXY"
+            android:src="@drawable/wave_cream_bottom" />
+
         <LinearLayout
+            android:id="@+id/offline_header"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:orientation="horizontal">
-            <TextView
+            android:layout_alignParentTop="true"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="36dp"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="64dp"
+                android:layout_height="36dp"
+                android:contentDescription="@string/app_name"
+                android:src="@drawable/cloche_crest" />
+
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="FitLite."
-                android:textColor="#0B4F30"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Pro"
-                android:textColor="#E5AF3A"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="FitLite."
+                    android:textColor="#0B4F30"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Pro"
+                    android:textColor="#E5AF3A"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
-        <ImageView
-            android:layout_width="220dp"
-            android:layout_height="220dp"
-            android:contentDescription="No internet connection"
-            android:scaleType="fitCenter"
-            android:src="@drawable/chef_offline" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:gravity="center"
-            android:text="No internet connection"
-            android:textColor="#0B4F30"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:text="Check your connection and try again."
-            android:textColor="#475569"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btn_offline_retry"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="52dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginLeft="16dp"
-            android:layout_marginRight="16dp"
-            android:backgroundTint="#0B4F30"
-            android:text="Try again"
-            android:textAllCaps="false"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+            android:layout_height="wrap_content"
+            android:layout_below="@id/offline_header"
+            android:layout_above="@id/wave_offline"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingLeft="28dp"
+            android:paddingRight="28dp">
+
+            <ImageView
+                android:id="@+id/img_offline_chef"
+                android:layout_width="260dp"
+                android:layout_height="260dp"
+                android:contentDescription="No internet connection"
+                android:scaleType="fitCenter"
+                android:src="@drawable/chef_offline" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:text="No internet connection"
+                android:textColor="#0B4F30"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="Check your connection and try again."
+                android:textColor="#4A5D52"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btn_offline_retry"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="26dp"
+                android:background="@drawable/btn_emerald_pill"
+                android:backgroundTint="@null"
+                android:text="Try again"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </RelativeLayout>
 </FrameLayout>
