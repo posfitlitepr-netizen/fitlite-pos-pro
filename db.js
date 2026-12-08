@@ -525,6 +525,30 @@ function mergeSnapshotStates(remoteState, localState) {
   });
 }
 
+let _readCacheDb = null;
+let _readCachePath = '';
+let _readCacheMtimeMs = -1;
+let _readCacheSize = -1;
+
+function cloneDbObj(obj) {
+  return typeof structuredClone === 'function' ? structuredClone(obj) : JSON.parse(JSON.stringify(obj));
+}
+
+function updateReadCache(dbPath, data) {
+  try {
+    const st = fs.statSync(dbPath);
+    _readCacheDb = data;
+    _readCachePath = dbPath;
+    _readCacheMtimeMs = st.mtimeMs;
+    _readCacheSize = st.size;
+  } catch {
+    _readCacheDb = null;
+    _readCachePath = '';
+    _readCacheMtimeMs = -1;
+    _readCacheSize = -1;
+  }
+}
+
 async function runSupabaseSyncLoop() {
   if (_syncInFlight) return;
   const sb = getSupabaseClient();
@@ -562,6 +586,7 @@ async function runSupabaseSyncLoop() {
               const tmpPath = `${dbPath}.tmp.${process.pid}`;
               fs.writeFileSync(tmpPath, JSON.stringify(merged, null, 2), 'utf8');
               fs.renameSync(tmpPath, dbPath);
+              updateReadCache(dbPath, merged);
               _syncPending = true;
             }
           } else {
@@ -648,6 +673,7 @@ async function initDbFromSupabase() {
       const tmpPath = `${dbPath}.tmp.${process.pid}`;
       fs.writeFileSync(tmpPath, JSON.stringify(normalized, null, 2), 'utf8');
       fs.renameSync(tmpPath, dbPath);
+      updateReadCache(dbPath, normalized);
       _lastSyncedAt = data.updated_at || new Date().toISOString();
       _lastSyncError = null;
       console.log(`[db.js] Hydrated persistent state from Supabase Postgres (fitlite_state, version=${_remoteVersion ?? 'legacy'}).`);
@@ -689,6 +715,8 @@ function writeDb(data) {
   const tmpPath = `${dbPath}.tmp.${process.pid}`;
   fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf8');
   fs.renameSync(tmpPath, dbPath);
+  const cachedCopy = normalizeSchema(cloneDbObj(data));
+  updateReadCache(dbPath, cachedCopy);
   syncToSupabaseAsync(data);
 }
 
@@ -757,21 +785,45 @@ function normalizeSchema(parsed) {
   return parsed;
 }
 
-function readDb() {
+function loadCachedNormalizedDb() {
   const dbPath = getDbPath();
   if (!fs.existsSync(dbPath)) {
     const init = createInitialData();
     writeDb(init);
-    return init;
+    return _readCacheDb || init;
   }
-  let parsed;
   try {
-    parsed = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+    const st = fs.statSync(dbPath);
+    if (_readCacheDb && _readCachePath === dbPath && st.mtimeMs === _readCacheMtimeMs && st.size === _readCacheSize) {
+      return _readCacheDb;
+    }
+    const parsed = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
+    const normalized = normalizeSchema(parsed);
+    _readCacheDb = normalized;
+    _readCachePath = dbPath;
+    _readCacheMtimeMs = st.mtimeMs;
+    _readCacheSize = st.size;
+    return normalized;
   } catch (err) {
-    parsed = createInitialData();
-    writeDb(parsed);
+    const init = createInitialData();
+    writeDb(init);
+    return _readCacheDb || init;
   }
-  return normalizeSchema(parsed);
+}
+
+function readDb() {
+  return cloneDbObj(loadCachedNormalizedDb());
+}
+
+/**
+ * Fast zero-disk-read lookup for authMiddleware to verify restaurant existence and tombstone status.
+ */
+function isRestaurantActive(restId) {
+  const id = String(restId || '').trim();
+  if (!id || id === 'PLATFORM') return true;
+  const db = loadCachedNormalizedDb();
+  if (db.deletedRestaurantTombstones && db.deletedRestaurantTombstones[id]) return false;
+  return Array.isArray(db.restaurants) && db.restaurants.some(r => r && r.id === id);
 }
 
 module.exports = {
@@ -788,5 +840,6 @@ module.exports = {
   claimEmailDedupeKey,
   releaseEmailDedupeKey,
   mergeSnapshotStates,
-  purgeRestaurantData
+  purgeRestaurantData,
+  isRestaurantActive
 };

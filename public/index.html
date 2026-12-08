@@ -854,7 +854,7 @@
           </div>
           <div class="flex flex-wrap gap-2.5">
             <button type="button" onclick="openAuthGateFromWebsite('signup')" class="px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs sm:text-sm font-bold transition">Create Free Account &rarr;</button>
-            <button type="button" onclick="switchWebsitePage('contact')" class="px-5 py-2.5 rounded-xl border border-slate-700 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">Contact Support</button>
+            <button type="button" onclick="switchSitePage('contact')" class="px-5 py-2.5 rounded-xl border border-slate-700 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">Contact Support</button>
           </div>
         </div>
       </section>
@@ -10204,18 +10204,28 @@
     }
 
     document.getElementById('btn-gate-qr-refresh')?.addEventListener('click', startRealQrLoginSession);
-    document.getElementById('gate-tab-qr')?.addEventListener('click', startRealQrLoginSession);
     document.getElementById('btn-link-new-device')?.addEventListener('click', () => {
       state.linkedDevices.unshift({ id: 'dev_' + Date.now(), name: 'Counter Terminal • Linked via QR', location: 'Nande, Pune', status: 'Active Now' });
       renderLinkedDevices();
       showToast('Scanned & approved new Desktop session!', 'success');
     });
-    document.getElementById('linked-devices-list')?.addEventListener('click', (e) => {
+    document.getElementById('linked-devices-list')?.addEventListener('click', async (e) => {
       const btn = e.target.closest('.unlink-device-btn');
       if (!btn) return;
-      const dev = state.linkedDevices.splice(Number(btn.dataset.idx), 1)[0];
+      const idx = Number(btn.dataset.idx);
+      const dev = (state.linkedDevices || [])[idx];
+      if (!dev) return;
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && dev.id && !window.__FITLITE_PREVIEW__) {
+        await fetch('/api/auth/devices/' + encodeURIComponent(dev.id), {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + tok }
+        }).catch(() => {});
+      }
+      state.linkedDevices.splice(idx, 1);
       renderLinkedDevices();
-      showToast(`Logged out ${dev.name} remotely!`);
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
+      showToast(`Logged out ${dev.name || 'device'} remotely!`);
     });
     // Staff Management, Attendance & Permissions Events
     document.getElementById('btn-add-staff')?.addEventListener('click', () => {
@@ -10735,15 +10745,6 @@
       document.getElementById('site-cycle-yearly').className = 'px-4 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm';
       document.getElementById('site-cycle-monthly').className = 'px-4 py-1.5 rounded-lg text-slate-600';
       renderPublicPricing();
-    });
-    document.getElementById('site-contact-form')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const st = document.getElementById('contact-status');
-      if (st) {
-        st.textContent = 'Thank you! Inquiry noted. For urgent help, email posfitlite.pr@gmail.com or call +91 7821960307.';
-        st.classList.remove('hidden');
-      }
-      e.target.reset();
     });
     renderPublicPricing();
 
@@ -12660,8 +12661,26 @@
       }
       renderSahTicketModal(true);
     }
-    function renderLinkedDevices() {}
-    function renderGateLinkQr() {}
+    function renderLinkedDevices() {
+      const box = document.getElementById('linked-devices-list');
+      if (!box) return;
+      const list = Array.isArray(state.linkedDevices) ? state.linkedDevices : [];
+      box.innerHTML = list.length ? list.map((d, idx) => `
+        <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs">
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900 truncate">${escSup(d.name || 'Linked Desktop')}</p>
+            <p class="text-[10px] text-slate-500">${escSup(d.location || 'Desktop')} • ${escSup(d.status || 'Active')}</p>
+          </div>
+          <button type="button" data-idx="${idx}" class="unlink-device-btn shrink-0 px-2.5 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold">Log Out</button>
+        </div>
+      `).join('') : '<p class="text-[11px] text-slate-400">No linked desktop devices yet.</p>';
+    }
+    function renderGateLinkQr(qrPayload) {
+      const qrEl = document.getElementById('gate-link-qr-svg');
+      if (!qrEl || typeof generateQrSvg !== 'function') return;
+      const payload = qrPayload || ('fitlite-pos-web-link-' + Date.now().toString().slice(-4));
+      qrEl.innerHTML = generateQrSvg(payload);
+    }
 
     // Wire Outlets Table & Detail Card Actions
     document.getElementById('sa-restaurants-list')?.addEventListener('click', (e) => {
@@ -12857,7 +12876,7 @@
           if (!state.authenticated || state.user?.role === 'Superadmin' || state.user?.role === 'PlatformTeam') return;
           if (payload?.restId && payload.restId === myId) {
             if (typeof showToast === 'function') showToast('This restaurant account was deleted by Platform Admin.', 'error');
-            setTimeout(() => { if (typeof logoutSession === 'function') logoutSession(); else { localStorage.removeItem('fitlite_token'); localStorage.removeItem('fitlite_session_v1'); location.reload(); } }, 900);
+            setTimeout(() => { if (typeof logoutUser === 'function') logoutUser(); else { localStorage.removeItem('fitlite_token'); localStorage.removeItem('fitlite_session_v1'); location.reload(); } }, 900);
           }
         });
         _fitliteSocket.on('state:updated', (p) => {
@@ -14487,18 +14506,12 @@
 
     let cfAuthMode = 'login';
     function openCfAuthModal(mode = 'login') {
-      cfAuthMode = mode;
-      document.getElementById('cf-name-wrap').classList.toggle('hidden', mode !== 'signup');
-      document.getElementById('cf-tab-login').className = `flex-1 py-1.5 rounded-lg ${mode === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`;
-      document.getElementById('cf-tab-signup').className = `flex-1 py-1.5 rounded-lg ${mode === 'signup' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`;
-      document.getElementById('btn-cf-auth-submit').textContent = mode === 'signup' ? 'Create Account & Continue' : 'Login & Continue';
-      document.getElementById('cf-auth-err').classList.add('hidden');
-      document.getElementById('cf-auth-modal').classList.remove('hidden');
+      if (typeof setCfAuthMode === 'function') setCfAuthMode(mode);
+      document.getElementById('cf-auth-err')?.classList.add('hidden');
+      document.getElementById('cf-auth-modal')?.classList.remove('hidden');
     }
     document.getElementById('cf-customer-auth-btn')?.addEventListener('click', () => openCfAuthModal('login'));
     document.getElementById('btn-cf-auth-close')?.addEventListener('click', () => document.getElementById('cf-auth-modal').classList.add('hidden'));
-    document.getElementById('cf-tab-login')?.addEventListener('click', () => openCfAuthModal('login'));
-    document.getElementById('cf-tab-signup')?.addEventListener('click', () => openCfAuthModal('signup'));
 
     document.getElementById('btn-cf-auth-submit')?.addEventListener('click', async () => {
       const err = document.getElementById('cf-auth-err');
@@ -16813,7 +16826,10 @@
         tabLogin.className = 'py-2 px-3 rounded-full flex items-center justify-center gap-1.5 transition ' + (mode === 'login' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
         tabQr.className = 'py-2 px-3 rounded-full flex items-center justify-center gap-1.5 transition ' + (mode === 'qr' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
       }
-      if (mode === 'qr' && typeof renderGateLinkQr === 'function') renderGateLinkQr();
+      if (mode === 'qr') {
+        if (typeof renderGateLinkQr === 'function') renderGateLinkQr();
+        if (typeof startRealQrLoginSession === 'function') startRealQrLoginSession();
+      }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -20219,7 +20235,7 @@
           if (!r.ok) return showMsg(d.error || 'Could not send OTP.', true);
           showMsg('6-digit OTP sent to ' + email + '. Check inbox/spam.', false);
         } catch (e) {
-          showMsg('Connect live server with Hostinger SMTP to send OTP emails.', true);
+          showMsg('Unable to reach server to send OTP email. Please try again.', true);
         } finally {
           btnSend.disabled = false; btnSend.textContent = 'Send OTP';
         }

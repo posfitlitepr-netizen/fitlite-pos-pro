@@ -8,7 +8,7 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Server } = require('socket.io');
-const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, defaultStoreConfig, getIstDateStr, acquireDistributedLock, releaseDistributedLock, claimEmailDedupeKey, releaseEmailDedupeKey, purgeRestaurantData } = require('./db');
+const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, defaultStoreConfig, getIstDateStr, acquireDistributedLock, releaseDistributedLock, claimEmailDedupeKey, releaseEmailDedupeKey, purgeRestaurantData, isRestaurantActive } = require('./db');
 const ent = require('./entitlements');
 const emailTpl = require('./email_templates');
 
@@ -106,13 +106,8 @@ function authMiddleware(req, res, next) {
     if (decoded.tokenScope === 'CUSTOMER') {
       return res.status(403).json({ error: 'Customer accounts cannot access restaurant or admin endpoints.' });
     }
-    if (decoded.restId && decoded.restId !== 'PLATFORM') {
-      const db = readDb();
-      const restExists = (db.restaurants || []).some(r => r && r.id === decoded.restId);
-      const isTombstoned = Boolean(db.deletedRestaurantTombstones && db.deletedRestaurantTombstones[decoded.restId]);
-      if (!restExists || isTombstoned) {
-        return res.status(401).json({ error: 'This restaurant account has been deleted. You can sign up again anytime.', code: 'ACCOUNT_DELETED' });
-      }
+    if (decoded.restId && decoded.restId !== 'PLATFORM' && !isRestaurantActive(decoded.restId)) {
+      return res.status(401).json({ error: 'This restaurant account has been deleted. You can sign up again anytime.', code: 'ACCOUNT_DELETED' });
     }
     req.user = decoded;
     next();
