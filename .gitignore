@@ -6,3 +6,9 @@ data.json.tmp.*
 dist/
 .DS_Store
 *.log
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/*.jks
+supabase/.temp/

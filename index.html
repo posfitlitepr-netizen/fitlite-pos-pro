@@ -25,12 +25,21 @@
         var hasDeepLink = !!(sp.get('claimOffer') || sp.get('go'));
         var isPublicStore = /^\/(qr|store)\//i.test(p) || !!sp.get('qr');
         var isSa = p.endsWith('/superadmin') || p.indexOf('/superadmin/') !== -1 || location.hash === '#superadmin';
+        var isAndroidApp = sp.get('app') === 'android' || /FitLiteAndroidApp/i.test(navigator.userAgent || '') || Boolean(window.FitLiteNative);
+        window.__FITLITE_ANDROID_APP__ = isAndroidApp;
         var rawSess = localStorage.getItem('fitlite_session_v1');
         var sess = rawSess ? JSON.parse(rawSess) : null;
         var tok = localStorage.getItem('fitlite_token');
         var theme = localStorage.getItem('fitlite_theme');
         if (theme === 'dark') document.documentElement.classList.add('dark-mode');
-        if (isSa) {
+        if (isAndroidApp && !isSa) {
+          document.documentElement.classList.add('boot-hide-website', 'boot-android-app');
+          if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin' && sess.user.role !== 'PlatformTeam' && tok) {
+            document.documentElement.classList.add('boot-hide-gates');
+          } else {
+            document.documentElement.classList.add('boot-open-auth-gate');
+          }
+        } else if (isSa) {
           document.documentElement.classList.add('boot-hide-website');
           if (sess && sess.authenticated && sess.user && (sess.user.role === 'Superadmin' || sess.user.role === 'PlatformTeam') && tok) {
             document.documentElement.classList.add('boot-hide-gates');
@@ -44,7 +53,10 @@
     })();
   </script>
   <style>
-    html.boot-hide-website #public-website { display: none !important; }
+    html.boot-hide-website #public-website,
+    html.boot-android-app #public-website { display: none !important; }
+    html.boot-android-app #btn-close-auth-gate,
+    html.boot-android-app #btn-auth-back-site { display: none !important; }
     html.boot-hide-gates #auth-gate,
     html.boot-hide-gates #superadmin-gate { display: none !important; }
     html.boot-open-auth-gate #auth-gate { display: flex !important; }
@@ -1199,6 +1211,90 @@
       </section>
 
 
+      <!-- PAGE: ANDROID APP DOWNLOAD (/android-app) -->
+      <section id="site-page-android-app" class="site-page hidden space-y-8">
+        <div class="rounded-3xl bg-white border border-stone-200 shadow-sm overflow-hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center p-6 sm:p-10 bg-gradient-to-br from-slate-50 via-white to-amber-50/40">
+            <div class="lg:col-span-7 space-y-5">
+              <div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-bold">
+                <img src="/fitlite-app-icon-192.png" alt="FitLite.Pro App Icon" class="w-4 h-4 rounded" />
+                <span>Official Android POS App</span>
+                <span id="app-page-ver" class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-mono-bill text-[10px]">v2.1.0</span>
+              </div>
+              <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                FitLite.Pro Mobile POS &mdash; Direct Android APK
+              </h1>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
+                Run your entire restaurant from any Android phone or tablet in pure app-only mode &mdash; no browser tabs, no marketing clutter. Enjoy a branded dark-navy splash screen, instant Counter Billing, Live Table QR orders, KOT alerts, Cashfree/UPI payments, and automatic in-app updates.
+              </p>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <a id="btn-app-page-download" href="/downloads/fitlite-pos.apk" download="FitLite-POS-Android.apk" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-lg transition">
+                  <i data-lucide="download" class="w-4 h-4 text-amber-400"></i>
+                  <span>Download Android APK</span>
+                  <span id="app-page-size" class="text-[11px] font-mono-bill text-amber-300 font-semibold"></span>
+                </a>
+                <button type="button" onclick="openAuthGateFromWebsite('login')" class="px-5 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold transition">
+                  Open Web Dashboard &rarr;
+                </button>
+              </div>
+              <div id="app-page-notes" class="rounded-xl bg-white/90 border border-slate-200 px-4 py-3 text-xs text-slate-600">
+                <strong class="text-slate-900">What's in this build:</strong> Branded FL Splash Screen, pure POS-only app experience, real-time restaurant sync, and forced in-app APK updater.
+              </div>
+            </div>
+            <div class="lg:col-span-5 flex items-center justify-center">
+              <div class="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-md max-w-md w-full">
+                <img src="/fitlite-app-hero.jpg" alt="FitLite.Pro Android POS Tablet Illustration" class="w-full h-auto block object-cover" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-6 sm:p-8 border-t border-stone-200 bg-white">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="smartphone" class="w-4 h-4"></i></div>
+              <h3 class="text-xs font-bold text-slate-900">App-Only Mode (No Website)</h3>
+              <p class="text-[11px] text-slate-600">Launches with a custom dark-navy FL splash screen straight into Restaurant POS &amp; Staff logins.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="zap" class="w-4 h-4"></i></div>
+              <h3 class="text-xs font-bold text-slate-900">Real-Time Counter &amp; QR Sync</h3>
+              <p class="text-[11px] text-slate-600">Every bill, seat order, online delivery, and kitchen ticket syncs live across desktop and mobile.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
+              <h3 class="text-xs font-bold text-slate-900">Mandatory In-App Updater</h3>
+              <p class="text-[11px] text-slate-600">Whenever Superadmin releases a new build, the app prompts and installs the APK update inside the app.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></div>
+              <h3 class="text-xs font-bold text-slate-900">UPI, WhatsApp &amp; Print Ready</h3>
+              <p class="text-[11px] text-slate-600">Supports UPI intents, WhatsApp bill sharing, and Android receipt printing out of the box.</p>
+            </div>
+          </div>
+
+          <div class="p-6 sm:p-8 border-t border-stone-200 bg-slate-50/70 space-y-3">
+            <h2 class="text-sm font-extrabold text-slate-900">Quick 3-Step Installation on Android</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">STEP 1</span>
+                <p class="font-bold text-slate-900">Download the APK</p>
+                <p class="text-slate-600">Tap <strong>Download Android APK</strong> above to save <code class="font-mono-bill">FitLite-POS-Android.apk</code> (~3 MB).</p>
+              </div>
+              <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">STEP 2</span>
+                <p class="font-bold text-slate-900">Allow Install &amp; Tap Install</p>
+                <p class="text-slate-600">Open the downloaded file. If Android asks, tap <strong>Settings &rarr; Allow from this source</strong> once and hit <strong>Install</strong>.</p>
+              </div>
+              <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">STEP 3</span>
+                <p class="font-bold text-slate-900">Sign In &amp; Bill Live</p>
+                <p class="text-slate-600">Open <strong>FitLite.Pro POS</strong> from your home screen and log in with your Owner email or Staff MPIN.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
       <!-- APPLE LIQUID GLASS WEBSITE FOOTER (Shared across all pages) -->
       <footer class="rounded-2xl bg-white/85 backdrop-blur-xl border border-stone-200 p-6 sm:p-8 space-y-6 text-xs text-stone-600 shadow-sm">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
@@ -1220,7 +1316,8 @@
             <button type="button" data-site-page="contact" class="site-nav-trigger block hover:text-orange-600">Contact Us</button>
             <button type="button" data-site-page="partner-support" class="site-nav-trigger block hover:text-orange-600">Restaurant Partner Support</button>
             <button type="button" data-site-page="faq" class="site-nav-trigger block hover:text-orange-600">Frequently Asked Questions</button>
-            <a id="footer-download-apk-link" href="/downloads/fitlite-pos.apk" download class="hidden font-semibold text-orange-600 hover:underline">Download Android App (.apk)</a>
+            <button type="button" id="footer-android-app-btn" data-site-page="android-app" class="site-nav-trigger inline-flex items-center gap-1.5 font-semibold text-orange-600 hover:text-orange-700 hover:underline">Android APK</button>
+            <a id="footer-download-apk-link" href="/downloads/fitlite-pos.apk" download class="hidden">Download APK</a>
           </div>
           <div class="space-y-1.5">
             <p class="font-bold text-stone-900">Legal</p>
@@ -5563,9 +5660,13 @@
                   <textarea id="sa-rel-notes" rows="2" placeholder="What changed in this version..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2"></textarea>
                 </div>
                 <div>
-                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Android APK URL (Self-Hosted Website Update — Optional)</label>
-                  <input id="sa-rel-apk-url" type="text" placeholder="e.g. /downloads/fitlite-pos.apk or https://..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-bill" />
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Android APK URL (Self-Hosted Website Update)</label>
+                  <input id="sa-rel-apk-url" type="text" value="/downloads/fitlite-pos.apk" placeholder="e.g. /downloads/fitlite-pos.apk or https://..." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-mono-bill" />
                 </div>
+                <label class="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 cursor-pointer">
+                  <input id="sa-rel-force-apk" type="checkbox" checked class="rounded border-slate-300 text-slate-900" />
+                  <span class="text-[11px] font-semibold text-slate-800">Require Force Update in Android APK (blocks old app until updated)</span>
+                </label>
                 <div>
                   <label class="block text-[11px] font-semibold text-slate-600 mb-1">Rollout Audience</label>
                   <select id="sa-rel-audience" onchange="document.getElementById('sa-rel-outlets-wrap')?.classList.toggle('hidden', this.value!=='BETA_SELECTED')" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold">
@@ -9084,8 +9185,14 @@
     });
     function logoutUser() {
       const wasSa = (typeof isSuperadminRoute === 'function' && isSuperadminRoute()) || state.user?.role === 'Superadmin';
+      const isAndroidShell = !!(window.__FITLITE_ANDROID_APP__ || window.FitLiteNative);
       try { localStorage.removeItem('fitlite_session_v1'); localStorage.removeItem('fitlite_token'); } catch(e){}
       document.documentElement.classList.remove('boot-hide-gates');
+      if (isAndroidShell) {
+        document.documentElement.classList.add('boot-hide-website', 'boot-android-app');
+        const pw = document.getElementById('public-website');
+        if (pw) { pw.classList.add('hidden'); pw.style.display = 'none'; }
+      }
       state.authenticated = false;
       closeUpgradePopup();
       if (wasSa && typeof isSuperadminRoute === 'function' && isSuperadminRoute()) {
@@ -13030,8 +13137,9 @@
             hydrateFromBackend(false);
           }
         });
-        const handleVerPush = () => {
+        const handleVerPush = (pushEv) => {
           if (typeof loadVersionsView === 'function') loadVersionsView();
+          if (typeof checkAndroidAppForceUpdate === 'function') checkAndroidAppForceUpdate(pushEv || null);
           if (state.user?.role !== 'Superadmin' && typeof showToast === 'function') {
             showToast('New FitLite.Pro update is available!', 'info');
           }
@@ -17362,7 +17470,9 @@
       '/contact': 'contact',
       '/grievance': 'grievance',
       '/partner-support': 'partner-support',
-      '/faq': 'faq'
+      '/faq': 'faq',
+      '/android-app': 'android-app',
+      '/app': 'android-app'
     };
 
     function navigateWebsitePage(page, pushUrl = true) {
@@ -18518,7 +18628,8 @@
       const ver = document.getElementById('sa-rel-ver')?.value.trim();
       const title = document.getElementById('sa-rel-title')?.value.trim();
       const notes = document.getElementById('sa-rel-notes')?.value.trim();
-      const apkUrl = document.getElementById('sa-rel-apk-url')?.value.trim() || '';
+      const apkUrl = document.getElementById('sa-rel-apk-url')?.value.trim() || '/downloads/fitlite-pos.apk';
+      const forceUpdate = document.getElementById('sa-rel-force-apk') ? Boolean(document.getElementById('sa-rel-force-apk').checked) : true;
       const audienceMode = document.getElementById('sa-rel-audience')?.value || 'BETA_SELECTED';
       const checkedIds = Array.from(document.querySelectorAll('.sa-rel-rest-chk:checked')).map(c => c.value);
       const manualIds = (document.getElementById('sa-rel-manual-ids')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -18535,7 +18646,7 @@
           await fetch('/api/superadmin/releases', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ version: norm, title: title || `FitLite.Pro ${norm}`, notes: notes || 'New Antigravity update published.', apkUrl, audienceMode, allowedRestIds })
+            body: JSON.stringify({ version: norm, title: title || `FitLite.Pro ${norm}`, notes: notes || 'New Antigravity update published.', apkUrl, forceUpdate, audienceMode, allowedRestIds })
           });
         }
       } catch (e) {}
@@ -18544,6 +18655,7 @@
         title: title || `FitLite.Pro ${norm}`,
         notes: notes || 'New Antigravity update published.',
         apkUrl,
+        forceUpdate,
         publishedAt: new Date().toISOString(),
         channel: audienceMode === 'BETA_SELECTED' ? 'beta' : 'latest',
         audienceMode,
@@ -18563,18 +18675,24 @@
         const res = await fetch('/api/public/android-app', { cache: 'no-store' });
         if (!res.ok) return;
         const d = await res.json();
-        if (d && d.hasApk && d.apkUrl) {
-          const heroBtn = document.getElementById('btn-site-download-apk');
-          if (heroBtn) {
-            heroBtn.href = d.apkUrl;
-            heroBtn.classList.remove('hidden');
-            heroBtn.classList.add('inline-flex');
+        if (d) {
+          const verEl = document.getElementById('app-page-ver');
+          const szEl = document.getElementById('app-page-size');
+          const notesEl = document.getElementById('app-page-notes');
+          const pageDlBtn = document.getElementById('btn-app-page-download');
+          if (verEl && d.version) verEl.textContent = d.version;
+          if (szEl && d.apkSizeLabel) szEl.textContent = `(${d.apkSizeLabel})`;
+          if (notesEl && d.notes) {
+            notesEl.innerHTML = `<strong class="text-slate-900">Latest (${escHtml(d.version || 'v2.1.0')}):</strong> ${escHtml(d.notes)}`;
           }
-          const footLink = document.getElementById('footer-download-apk-link');
-          if (footLink) {
-            footLink.href = d.apkUrl;
-            footLink.classList.remove('hidden');
-            footLink.classList.add('block');
+          if (pageDlBtn && d.apkUrl) pageDlBtn.href = d.apkUrl;
+          if (d.hasApk && d.apkUrl) {
+            const heroBtn = document.getElementById('btn-site-download-apk');
+            if (heroBtn) {
+              heroBtn.href = d.apkUrl;
+              heroBtn.classList.remove('hidden');
+              heroBtn.classList.add('inline-flex');
+            }
           }
         }
       } catch (e) {}
@@ -21672,10 +21790,12 @@
         for (const [mid, bid] of order) {
           if (closeModalEl(mid, bid)) return true;
         }
+        const fuModal = document.getElementById('android-force-update-modal');
+        if (fuModal && !fuModal.classList.contains('hidden')) return true;
         const authGate = document.getElementById('auth-gate');
         if (authGate && !authGate.classList.contains('hidden') && !state?.authenticated) {
           const site = document.getElementById('public-website');
-          if (site && !window.__FITLITE_POS_ONLY__) {
+          if (site && !window.__FITLITE_POS_ONLY__ && !window.__FITLITE_ANDROID_APP__ && !window.FitLiteNative) {
             document.getElementById('btn-close-auth-gate')?.click();
             return true;
           }
@@ -21945,6 +22065,159 @@
             t.click();
           }
         }
+      });
+    })();
+  </script>
+
+  <!-- MANDATORY IN-APP ANDROID FORCE UPDATE GATE (UNCLOSABLE INSIDE APK WHEN NEW VERSION PUBLISHED) -->
+  <div id="android-force-update-modal" role="alertdialog" aria-modal="true" class="fixed inset-0 z-[9999] hidden items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="bg-[#0b162c] px-5 py-4 flex items-center gap-3">
+        <img src="/fitlite-app-icon-192.png" alt="FitLite.Pro" class="w-10 h-10 rounded-xl border border-slate-700 shrink-0" />
+        <div>
+          <p class="text-sm font-extrabold text-white leading-tight">App Update Required</p>
+          <p class="text-[11px] text-amber-300 font-semibold">FitLite.Pro POS &bull; Mandatory Release</p>
+        </div>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5">
+          <div>
+            <span class="block text-[10px] font-semibold text-slate-500 uppercase">Installed Version</span>
+            <span id="afu-cur-ver" class="font-mono-bill font-bold text-slate-700">v2.1.0</span>
+          </div>
+          <span class="text-slate-400 font-bold">&rarr;</span>
+          <div class="text-right">
+            <span class="block text-[10px] font-semibold text-emerald-700 uppercase">New Required Version</span>
+            <span id="afu-new-ver" class="font-mono-bill font-extrabold text-emerald-700 text-sm">v2.2.0</span>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <p id="afu-title" class="text-sm font-bold text-slate-900">New version available</p>
+          <p id="afu-notes" class="text-xs text-slate-600 leading-relaxed">Please update FitLite.Pro POS to continue using live restaurant billing and sync.</p>
+        </div>
+        <div id="afu-progress-wrap" class="hidden space-y-1.5 rounded-xl bg-amber-50 border border-amber-200 p-3">
+          <div class="flex items-center justify-between text-[11px] font-bold text-amber-900">
+            <span id="afu-progress-text">Downloading update...</span>
+            <span id="afu-progress-pct" class="font-mono-bill">0%</span>
+          </div>
+          <div class="h-2 w-full rounded-full bg-amber-200 overflow-hidden">
+            <div id="afu-progress-bar" class="h-full bg-slate-900 transition-all duration-150" style="width:0%"></div>
+          </div>
+        </div>
+        <p id="afu-err" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+        <button id="btn-afu-install" type="button" class="w-full py-3 rounded-xl bg-[#0b162c] hover:bg-slate-800 text-white font-bold text-sm shadow transition flex items-center justify-center gap-2">
+          <span>Update App Now</span><span>&rarr;</span>
+        </button>
+        <p class="text-[11px] text-slate-500 text-center leading-relaxed">If Android asks, enable <strong>Allow from this source</strong> once and tap <strong>Update</strong>.</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function initAndroidForceUpdater() {
+      function parseVer(v) {
+        return String(v || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      }
+      function compareSemver(a, b) {
+        const pa = parseVer(a), pb = parseVer(b);
+        for (let i = 0; i < 3; i++) {
+          const da = pa[i] || 0, db = pb[i] || 0;
+          if (da > db) return 1;
+          if (da < db) return -1;
+        }
+        return 0;
+      }
+      let _pendingForceRel = null;
+
+      window.__onFitLiteApkProgress = function(pct, msg) {
+        const wrap = document.getElementById('afu-progress-wrap');
+        const bar = document.getElementById('afu-progress-bar');
+        const txt = document.getElementById('afu-progress-text');
+        const pctEl = document.getElementById('afu-progress-pct');
+        const errEl = document.getElementById('afu-err');
+        const btn = document.getElementById('btn-afu-install');
+        if (pct < 0) {
+          if (errEl) { errEl.textContent = msg || 'Update download failed. Please retry.'; errEl.classList.remove('hidden'); }
+          if (btn) { btn.disabled = false; btn.innerHTML = '<span>Retry Update</span><span>&rarr;</span>'; }
+          return;
+        }
+        if (errEl) errEl.classList.add('hidden');
+        if (wrap) wrap.classList.remove('hidden');
+        const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+        if (bar) bar.style.width = clamped + '%';
+        if (pctEl) pctEl.textContent = clamped + '%';
+        if (txt) {
+          txt.textContent = msg === 'permission_required'
+            ? 'Enable "Allow from this source" in Android Settings, then return here...'
+            : msg === 'installer_opened'
+              ? 'Installer opened — tap Update to finish!'
+              : (msg || 'Downloading update...');
+        }
+        if (msg === 'installer_opened' && btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>Install / Re-open Update</span><span>&rarr;</span>';
+        }
+      };
+
+      window.__onFitLiteAppResume = function() {
+        checkAndroidAppForceUpdate();
+      };
+
+      window.checkAndroidAppForceUpdate = async function(pushEv) {
+        if (!window.FitLiteNative || typeof window.FitLiteNative.getVersionName !== 'function') return false;
+        let installedVer = '2.1.0';
+        try { installedVer = window.FitLiteNative.getVersionName() || '2.1.0'; } catch {}
+        let targetRel = null;
+        try {
+          if (pushEv && pushEv.version) {
+            const curRestId = window.state?.user?.restId || window.state?.user?.restaurantId || '';
+            const audOk = !pushEv.audienceMode || pushEv.audienceMode === 'PUBLIC_ALL' || (Array.isArray(pushEv.allowedRestIds) && pushEv.allowedRestIds.includes(curRestId));
+            if (audOk) targetRel = pushEv;
+          }
+          if (!targetRel) {
+            const tok = localStorage.getItem('fitlite_token') || '';
+            if (tok) {
+              const vr = await fetch('/api/versions', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+              if (vr.ok) {
+                const vd = await vr.json();
+                if (Array.isArray(vd.releases) && vd.releases[0]) targetRel = vd.releases[0];
+              }
+            }
+          }
+          if (!targetRel) {
+            const pr = await fetch('/api/public/android-app', { cache: 'no-store' });
+            if (pr.ok) targetRel = await pr.json();
+          }
+        } catch {}
+        if (!targetRel || !targetRel.version || targetRel.forceUpdate === false) return false;
+        if (compareSemver(targetRel.version, installedVer) <= 0) return false;
+
+        _pendingForceRel = targetRel;
+        const m = document.getElementById('android-force-update-modal');
+        if (!m) return true;
+        const curEl = document.getElementById('afu-cur-ver');
+        const newEl = document.getElementById('afu-new-ver');
+        const ttlEl = document.getElementById('afu-title');
+        const ntsEl = document.getElementById('afu-notes');
+        if (curEl) curEl.textContent = installedVer.startsWith('v') ? installedVer : ('v' + installedVer);
+        if (newEl) newEl.textContent = targetRel.version.startsWith('v') ? targetRel.version : ('v' + targetRel.version);
+        if (ttlEl) ttlEl.textContent = targetRel.title || `FitLite.Pro ${targetRel.version}`;
+        if (ntsEl) ntsEl.textContent = targetRel.notes || 'A mandatory new version of FitLite.Pro POS has been released. Update now to continue.';
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        return true;
+      };
+
+      document.getElementById('btn-afu-install')?.addEventListener('click', () => {
+        if (!_pendingForceRel || !window.FitLiteNative) return;
+        const btn = document.getElementById('btn-afu-install');
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span>Downloading APK...</span>'; }
+        const url = _pendingForceRel.apkUrl || '/downloads/fitlite-pos.apk';
+        window.FitLiteNative.downloadAndInstallUpdate(url, _pendingForceRel.version || '');
+      });
+
+      window.addEventListener('load', () => {
+        try { window.FitLiteNative?.onAppReady?.(); } catch {}
+        checkAndroidAppForceUpdate();
       });
     })();
   </script>

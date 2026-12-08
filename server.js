@@ -94,7 +94,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get([
   '/superadmin', '/about', '/privacy-policy', '/refund-policy', '/terms-and-conditions',
   '/cookie-policy', '/data-policy', '/delivery-policy', '/contact', '/grievance',
-  '/partner-support', '/faq', '/pricing', '/store/:slug', '/qr', '/qr/:slug', '/qr/:slug/:tableKey'
+  '/partner-support', '/faq', '/pricing', '/android-app', '/app',
+  '/store/:slug', '/qr', '/qr/:slug', '/qr/:slug/:tableKey'
 ], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 function authMiddleware(req, res, next) {
@@ -4011,19 +4012,27 @@ app.get('/api/public/android-app', (req, res) => {
   const db = readDb();
   const releases = (db.releases || []).filter(r => !r.deprecated && (r.audienceMode || 'PUBLIC_ALL') === 'PUBLIC_ALL');
   const latestRel = releases[0] || {};
-  const defaultDiskApk = fs.existsSync(path.join(__dirname, 'public', 'downloads', 'fitlite-pos.apk'))
-    ? '/downloads/fitlite-pos.apk'
-    : '';
+  const diskApkPath = path.join(__dirname, 'public', 'downloads', 'fitlite-pos.apk');
+  const diskApkExists = fs.existsSync(diskApkPath);
+  const defaultDiskApk = diskApkExists ? '/downloads/fitlite-pos.apk' : '';
+  let apkSizeBytes = 0;
+  try {
+    if (diskApkExists) apkSizeBytes = fs.statSync(diskApkPath).size;
+  } catch {}
   const apkUrl = sanitizeApkUrl(latestRel.apkUrl) || sanitizeApkUrl((releases.find(r => sanitizeApkUrl(r.apkUrl)) || {}).apkUrl) || defaultDiskApk;
   res.json({
     ok: true,
-    appName: 'FitLite.Pro',
+    appName: 'FitLite.Pro POS',
     version: latestRel.version || 'v2.1.0',
     title: latestRel.title || 'FitLite.Pro — Restaurant POS & Staff App',
     notes: latestRel.notes || '',
     publishedAt: latestRel.publishedAt || null,
     apkUrl,
-    hasApk: Boolean(apkUrl)
+    hasApk: Boolean(apkUrl),
+    apkSizeBytes,
+    apkSizeLabel: apkSizeBytes > 0 ? `${(apkSizeBytes / (1024 * 1024)).toFixed(1)} MB` : '',
+    forceUpdate: latestRel.forceUpdate !== false,
+    minSupportedVersion: latestRel.minSupportedVersion || latestRel.version || 'v2.1.0'
   });
 });
 
@@ -4075,7 +4084,7 @@ app.post('/api/restaurant/version/switch', authMiddleware, (req, res) => {
 });
 
 app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, async (req, res) => {
-  const { version, title, notes, deprecated, audienceMode, allowedRestIds, apkUrl } = req.body || {};
+  const { version, title, notes, deprecated, audienceMode, allowedRestIds, apkUrl, forceUpdate } = req.body || {};
   const cleanVer = String(version || '').trim();
   if (!cleanVer || !/^v?\d+\.\d+\.\d+/.test(cleanVer)) {
     return res.status(400).json({ error: 'Valid semantic version required (e.g., v2.1.0).' });
@@ -4086,12 +4095,14 @@ app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, async (r
   const mode = audienceMode === 'BETA_SELECTED' ? 'BETA_SELECTED' : 'PUBLIC_ALL';
   const allowIds = Array.isArray(allowedRestIds) ? allowedRestIds.map(String) : [];
   const existingIdx = db.releases.findIndex(r => r.version === normVer);
-  const cleanApkUrl = sanitizeApkUrl(apkUrl) || (existingIdx >= 0 ? sanitizeApkUrl(db.releases[existingIdx]?.apkUrl) : '');
+  const diskDefaultApk = fs.existsSync(path.join(__dirname, 'public', 'downloads', 'fitlite-pos.apk')) ? '/downloads/fitlite-pos.apk' : '';
+  const cleanApkUrl = sanitizeApkUrl(apkUrl) || (existingIdx >= 0 ? sanitizeApkUrl(db.releases[existingIdx]?.apkUrl) : '') || diskDefaultApk;
   const entry = {
     version: normVer,
     title: String(title || `FitLite.Pro ${normVer}`).trim(),
     notes: String(notes || 'New Antigravity release deployed.').trim(),
     apkUrl: cleanApkUrl,
+    forceUpdate: forceUpdate !== false,
     publishedAt: new Date().toISOString(),
     channel: mode === 'BETA_SELECTED' ? 'beta' : 'latest',
     audienceMode: mode,
@@ -4122,7 +4133,15 @@ app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, async (r
   });
   writeDb(db);
   await flushPersistence();
-  io.emit('new_version_available', { version: normVer, title: entry.title, notes: entry.notes, apkUrl: cleanApkUrl });
+  io.emit('new_version_available', {
+    version: normVer,
+    title: entry.title,
+    notes: entry.notes,
+    apkUrl: cleanApkUrl,
+    forceUpdate: entry.forceUpdate,
+    audienceMode: mode,
+    allowedRestIds: allowIds
+  });
   io.emit('release_published', entry);
   res.status(201).json({ ok: true, release: entry, releases: db.releases });
 });
