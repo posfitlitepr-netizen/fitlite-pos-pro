@@ -8,7 +8,7 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { Server } = require('socket.io');
-const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, defaultStoreConfig, getIstDateStr, acquireDistributedLock, releaseDistributedLock, claimEmailDedupeKey, releaseEmailDedupeKey } = require('./db');
+const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, defaultStoreConfig, getIstDateStr, acquireDistributedLock, releaseDistributedLock, claimEmailDedupeKey, releaseEmailDedupeKey, purgeRestaurantData } = require('./db');
 const ent = require('./entitlements');
 const emailTpl = require('./email_templates');
 
@@ -105,6 +105,14 @@ function authMiddleware(req, res, next) {
     const decoded = jwt.verify(token, JWT_SECRET);
     if (decoded.tokenScope === 'CUSTOMER') {
       return res.status(403).json({ error: 'Customer accounts cannot access restaurant or admin endpoints.' });
+    }
+    if (decoded.restId && decoded.restId !== 'PLATFORM') {
+      const db = readDb();
+      const restExists = (db.restaurants || []).some(r => r && r.id === decoded.restId);
+      const isTombstoned = Boolean(db.deletedRestaurantTombstones && db.deletedRestaurantTombstones[decoded.restId]);
+      if (!restExists || isTombstoned) {
+        return res.status(401).json({ error: 'This restaurant account has been deleted. You can sign up again anytime.', code: 'ACCOUNT_DELETED' });
+      }
     }
     req.user = decoded;
     next();
@@ -291,6 +299,7 @@ function generateUniqueRestaurantId(db) {
   (db.restaurants || []).forEach(r => scanId(r?.id));
   (db.paymentRequests || []).forEach(p => scanId(p?.restId));
   (db.supportTickets || []).forEach(t => scanId(t?.restId));
+  Object.keys(db.deletedRestaurantTombstones || {}).forEach(scanId);
   (db.auditLogs || []).forEach(a => {
     const matches = String(a?.action || '').match(/FL-\d+/gi);
     if (matches) matches.forEach(scanId);
@@ -6538,6 +6547,97 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, as
     }
   }
   res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db, true) });
+});
+
+app.delete('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, async (req, res) => {
+  const restId = String(req.params.id || '').trim();
+  if (!restId) return res.status(400).json({ error: 'Restaurant ID is required.' });
+
+  const lockKey = `sa_delete_rest:${restId}`;
+  const lock = await acquireDistributedLock(lockKey, 20000, { restId, actor: req.user?.email || 'Superadmin' });
+  if (!lock?.acquired) {
+    return res.status(409).json({ error: 'Another operation is currently updating this restaurant. Please retry.' });
+  }
+
+  try {
+    const db = readDb();
+    const targetRest = (db.restaurants || []).find(r => r && r.id === restId);
+    if (!targetRest) {
+      return res.status(404).json({ error: 'Restaurant not found.' });
+    }
+
+    const purgeResult = purgeRestaurantData(db, restId);
+    if (!purgeResult) {
+      return res.status(404).json({ error: 'Restaurant not found.' });
+    }
+
+    // Clear in-memory OTP, login lock, and QR pairing sessions tied to deleted restaurant/emails
+    const freedEmailSet = new Set(purgeResult.freedEmails || []);
+    const freedMobileSet = new Set(purgeResult.freedMobiles || []);
+    for (const key of Array.from(emailOtpStore.keys())) {
+      const emailPart = key.includes(':') ? key.split(':').slice(1).join(':') : key;
+      if (freedEmailSet.has(String(emailPart).trim().toLowerCase())) emailOtpStore.delete(key);
+    }
+    for (const em of freedEmailSet) {
+      passwordResetOtps.delete(em);
+    }
+    for (const key of Array.from(loginAttempts.keys())) {
+      const targetPart = key.split(':').pop() || '';
+      if (freedEmailSet.has(targetPart.toLowerCase()) || freedMobileSet.has(targetPart)) {
+        loginAttempts.delete(key);
+      }
+    }
+    for (const [sid, sess] of Array.from(qrSessions.entries())) {
+      if (sess?.restId === restId || sess?.user?.restId === restId) {
+        qrSessions.delete(sid);
+      }
+    }
+
+    // Best-effort clear any Supabase dedupe locks for this outlet so fresh re-signup emails send cleanly
+    for (const em of freedEmailSet) {
+      await releaseEmailDedupeKey(`welcome:${restId}:${em}`).catch(() => {});
+      await releaseEmailDedupeKey(`outlet_created:${restId}:${em}`).catch(() => {});
+    }
+
+    const nowIso = new Date().toISOString();
+    db.auditLogs = db.auditLogs || [];
+    db.auditLogs.unshift({
+      time: nowIso,
+      actor: req.user?.email || 'Superadmin',
+      action: `Permanently deleted restaurant ${purgeResult.deletedRestaurant.name} (${restId}) and all data — freed email/mobile for re-signup`
+    });
+
+    writeDb(db);
+    await flushPersistence();
+
+    io.to(`rest_${restId}`).emit('restaurant_deleted', {
+      restId,
+      name: purgeResult.deletedRestaurant.name,
+      reason: 'Deleted permanently by Superadmin'
+    });
+    io.to('superadmin').emit('restaurant_updated', {
+      restId,
+      action: 'deleted',
+      name: purgeResult.deletedRestaurant.name,
+      updatedAt: nowIso,
+      source: 'superadmin_delete'
+    });
+    try {
+      const roomSockets = await io.in(`rest_${restId}`).fetchSockets();
+      roomSockets.forEach(s => { try { s.disconnect(true); } catch (e) {} });
+    } catch (e) {}
+
+    res.json({
+      ok: true,
+      deletedId: restId,
+      deletedName: purgeResult.deletedRestaurant.name,
+      freedEmails: purgeResult.freedEmails,
+      freedMobiles: purgeResult.freedMobiles,
+      counts: purgeResult.counts
+    });
+  } finally {
+    await releaseDistributedLock(lockKey, lock.lockToken);
+  }
 });
 
 app.post('/api/superadmin/restaurants/:id/retry-setup', authMiddleware, requireSuperadmin, async (req, res) => {

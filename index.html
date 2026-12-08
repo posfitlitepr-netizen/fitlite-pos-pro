@@ -3413,6 +3413,7 @@
                 <button id="btn-sad-apply-version" type="button" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-bold">Apply</button>
               </div>
               <button id="btn-sad-save-all" type="button" class="spring-btn px-4 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Save All Changes</button>
+              <button id="btn-sad-delete-rest" type="button" class="px-3 py-1.5 rounded-md border border-rose-300 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700">Delete Restaurant</button>
             </div>
           </div>
 
@@ -6056,6 +6057,38 @@
         <button id="btn-sam-open-detail" type="button" class="px-3 py-2.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs">
           Full Profile &rarr;
         </button>
+        <button id="btn-sam-delete-rest" type="button" class="px-3 py-2.5 rounded-md border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs">
+          Delete Outlet
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPERADMIN PERMANENT DELETE RESTAURANT CONFIRMATION MODAL -->
+  <div id="sa-delete-rest-modal" class="fixed inset-0 z-[105] bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-rose-200 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-3.5 my-auto text-xs">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-200 pb-3">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold uppercase tracking-wide">Permanent Action</span>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">Delete Restaurant Permanently</h3>
+          <p id="sadr-target-label" class="text-[11px] text-slate-600 mt-0.5 font-semibold">—</p>
+        </div>
+        <button id="btn-close-sa-delete-rest" type="button" class="w-8 h-8 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center shrink-0">&times;</button>
+      </div>
+      <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 text-[11.5px] text-rose-900 space-y-1.5">
+        <p class="font-bold">All data for this outlet will be wiped permanently:</p>
+        <p>• Workspace, Menu items, Table QR settings, Active orders, Bill history &amp; Inventory</p>
+        <p>• Owner &amp; Staff logins, Linked devices, Payment requests, Receipts &amp; Support tickets</p>
+        <p class="font-semibold text-emerald-800 pt-0.5">✓ Freed Email &amp; Mobile can register a brand-new account anytime in the future.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label class="block text-[11px] font-semibold text-slate-700">Type <code class="font-mono-bill font-bold px-1.5 py-0.5 rounded bg-slate-100 text-rose-700">DELETE</code> to confirm permanent deletion:</label>
+        <input id="sadr-confirm-input" type="text" autocomplete="off" placeholder="Type DELETE" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono-bill font-bold uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        <p id="sadr-err-msg" class="hidden text-[11px] font-semibold text-rose-700"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+        <button id="btn-cancel-sa-delete-rest" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold">Cancel</button>
+        <button id="btn-confirm-sa-delete-rest" type="button" disabled class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold transition">Permanently Delete</button>
       </div>
     </div>
   </div>
@@ -11124,6 +11157,7 @@
               <button type="button" data-sa-inspect="${sel.id}" class="flex-1 px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Inspect POS</button>
               <button type="button" onclick="window.openRestaurantProfileScreen('${sel.id}')" class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold">Edit Profile</button>
               <button type="button" data-sa-toggle="${sel.id}" class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold">${sel.status === 'Active' ? 'Suspend' : 'Activate'}</button>
+              <button type="button" data-sa-delete="${sel.id}" class="px-3 py-1.5 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Delete</button>
               ${selSetup !== 'Setup Completed' ? `<button type="button" data-sa-retry-setup="${sel.id}" class="w-full px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold">Retry Provisioning</button>` : ''}
             </div>
           `;
@@ -11289,6 +11323,91 @@
         e.currentTarget.classList.add('hidden');
         e.currentTarget.classList.remove('flex');
         e.currentTarget.style.display = 'none';
+      }
+    });
+
+    let _deletingSaRestId = null;
+    function closeSaDeleteRestModal() {
+      const m = document.getElementById('sa-delete-rest-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); m.style.display = 'none'; }
+      _deletingSaRestId = null;
+    }
+    function openSaDeleteRestModal(restId) {
+      const r = (state.restaurants || []).find(x => x.id === restId);
+      if (!r) return;
+      _deletingSaRestId = r.id;
+      const lbl = document.getElementById('sadr-target-label');
+      if (lbl) lbl.textContent = `${r.name} (${r.id})${r.email ? ' • ' + r.email : ''}${r.mobile ? ' • +91 ' + r.mobile : ''}`;
+      const inp = document.getElementById('sadr-confirm-input');
+      if (inp) inp.value = '';
+      const err = document.getElementById('sadr-err-msg');
+      if (err) { err.textContent = ''; err.classList.add('hidden'); }
+      const btn = document.getElementById('btn-confirm-sa-delete-rest');
+      if (btn) { btn.disabled = true; btn.textContent = 'Permanently Delete'; }
+      const m = document.getElementById('sa-delete-rest-modal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); m.style.display = 'flex'; }
+      setTimeout(() => inp?.focus(), 60);
+    }
+    window.openSaDeleteRestModal = openSaDeleteRestModal;
+
+    document.getElementById('sadr-confirm-input')?.addEventListener('input', (e) => {
+      const val = String(e.target.value || '').trim().toUpperCase();
+      const btn = document.getElementById('btn-confirm-sa-delete-rest');
+      if (btn) btn.disabled = (val !== 'DELETE' && val !== String(_deletingSaRestId || '').toUpperCase());
+    });
+    document.getElementById('btn-close-sa-delete-rest')?.addEventListener('click', closeSaDeleteRestModal);
+    document.getElementById('btn-cancel-sa-delete-rest')?.addEventListener('click', closeSaDeleteRestModal);
+    document.getElementById('sa-delete-rest-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'sa-delete-rest-modal') closeSaDeleteRestModal();
+    });
+    document.getElementById('btn-sam-delete-rest')?.addEventListener('click', () => {
+      if (editingSaRestId) openSaDeleteRestModal(editingSaRestId);
+    });
+    document.getElementById('btn-sad-delete-rest')?.addEventListener('click', () => {
+      const rid = state.saSelectedRestId || (state.restaurants && state.restaurants[0]?.id);
+      if (rid) openSaDeleteRestModal(rid);
+    });
+    document.getElementById('btn-confirm-sa-delete-rest')?.addEventListener('click', async () => {
+      const rid = _deletingSaRestId;
+      if (!rid) return;
+      const rObj = (state.restaurants || []).find(x => x.id === rid);
+      const rName = rObj?.name || rid;
+      const btn = document.getElementById('btn-confirm-sa-delete-rest');
+      const err = document.getElementById('sadr-err-msg');
+      if (err) err.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
+      try {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const res = await fetch('/api/superadmin/restaurants/' + encodeURIComponent(rid), {
+            method: 'DELETE',
+            headers: { Authorization: 'Bearer ' + tok }
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || 'Failed to delete restaurant.');
+        }
+        state.restaurants = (state.restaurants || []).filter(x => x.id !== rid);
+        if (Array.isArray(state.staff)) state.staff = state.staff.filter(s => s.restId !== rid);
+        if (Array.isArray(state.supportTickets)) state.supportTickets = state.supportTickets.filter(t => t.restId !== rid);
+        if (Array.isArray(state.paymentRequests)) state.paymentRequests = state.paymentRequests.filter(p => p.restId !== rid);
+        if (state.saSelectedRestId === rid) state.saSelectedRestId = state.restaurants[0]?.id || null;
+        if (Array.isArray(state.saAuditLogs)) {
+          state.saAuditLogs.unshift({ time: 'Just now', action: `Permanently deleted restaurant ${rName} (${rid}) and freed email/mobile`, actor: 'Superadmin' });
+        }
+        saveTempTestState();
+        closeSaDeleteRestModal();
+        const sam = document.getElementById('sa-manage-modal');
+        if (sam) { sam.classList.add('hidden'); sam.classList.remove('flex'); sam.style.display = 'none'; }
+        if (state.activeView === 'sa_rest_detail') switchView('sa_restaurants');
+        renderSaOutletsWireframe();
+        renderSuperadminView();
+        renderSaPlansWireframe();
+        if (typeof renderSaTransactionsWireframe === 'function') renderSaTransactionsWireframe();
+        if (typeof renderSaHelpWireframe === 'function') renderSaHelpWireframe(true);
+        if (typeof showToast === 'function') showToast(`Deleted ${rName} (${rid}) permanently. Email/mobile can register again.`, 'success');
+      } catch (e) {
+        if (err) { err.textContent = e.message || 'Delete failed'; err.classList.remove('hidden'); }
+        if (btn) { btn.disabled = false; btn.textContent = 'Permanently Delete'; }
       }
     });
 
@@ -12601,6 +12720,11 @@
         inspectRestaurantPos(inspBtn.dataset.saInspect);
         return;
       }
+      const delBtn = e.target.closest('[data-sa-delete]');
+      if (delBtn && typeof openSaDeleteRestModal === 'function') {
+        openSaDeleteRestModal(delBtn.dataset.saDelete);
+        return;
+      }
       const retryBtn = e.target.closest('[data-sa-retry-setup]');
       if (retryBtn) {
         const rid = retryBtn.dataset.saRetrySetup;
@@ -12722,9 +12846,18 @@
             if (isSuper && typeof showToast === 'function') {
               if (payload?.action === 'registered') showToast(`New restaurant registered: ${payload.name || ''} (${payload.restId})`, 'success');
               else if (payload?.action === 'profile_updated') showToast(`Restaurant profile updated: ${payload.name || payload.restId}`, 'info');
+              else if (payload?.action === 'deleted') showToast(`Restaurant deleted: ${payload.name || payload.restId}`, 'info');
             } else if (!isSuper && payload?.restId === myId && payload?.planId && typeof showToast === 'function') {
               showToast(`Your plan is now updated to ${payload.planId}!`, 'success');
             }
+          }
+        });
+        _fitliteSocket.on('restaurant_deleted', (payload) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          if (!state.authenticated || state.user?.role === 'Superadmin' || state.user?.role === 'PlatformTeam') return;
+          if (payload?.restId && payload.restId === myId) {
+            if (typeof showToast === 'function') showToast('This restaurant account was deleted by Platform Admin.', 'error');
+            setTimeout(() => { if (typeof logoutSession === 'function') logoutSession(); else { localStorage.removeItem('fitlite_token'); localStorage.removeItem('fitlite_session_v1'); location.reload(); } }, 900);
           }
         });
         _fitliteSocket.on('state:updated', (p) => {
@@ -21381,6 +21514,7 @@
           ['bill-qr-zoom-modal', ''],
           ['sah-ticket-modal', 'btn-sah-modal-close'],
           ['sa-record-pay-modal', 'btn-sarp-close'],
+          ['sa-delete-rest-modal', 'btn-close-sa-delete-rest'],
           ['sa-manage-modal', 'btn-close-sa-manage'],
           ['upgrade-lock-modal', 'btn-upg-close'],
           ['manual-pay-modal', 'btn-mp-close'],

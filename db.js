@@ -122,6 +122,7 @@ function createInitialData() {
     offers: [],
     linkedDevices: [],
     leaveRequests: [],
+    deletedRestaurantTombstones: {},
     auditLogs: []
   };
 }
@@ -367,6 +368,123 @@ function mergeById(remoteArr = [], localArr = [], keyField = 'id') {
   return Array.from(map.values());
 }
 
+function mergeTombstones(remoteMap, localMap) {
+  const out = {};
+  const cutoff = Date.now() - 90 * 86400000;
+  for (const src of [remoteMap, localMap]) {
+    if (!src || typeof src !== 'object') continue;
+    for (const [rid, ts] of Object.entries(src)) {
+      if (!rid) continue;
+      const ms = Date.parse(ts || 0) || Date.now();
+      if (ms < cutoff) continue;
+      const prevMs = out[rid] ? (Date.parse(out[rid]) || 0) : 0;
+      if (ms >= prevMs) out[rid] = new Date(ms).toISOString();
+    }
+  }
+  return out;
+}
+
+function purgeRestaurantData(db, restId) {
+  const id = String(restId || '').trim();
+  const restaurants = Array.isArray(db?.restaurants) ? db.restaurants : [];
+  const target = restaurants.find(r => r && r.id === id);
+  if (!target) return null;
+
+  const staffList = Array.isArray(db.staff) ? db.staff : [];
+  const restStaff = staffList.filter(s => s && s.restId === id);
+  const freedEmails = new Set();
+  const freedMobiles = new Set();
+  const addEmail = (v) => {
+    const clean = String(v || '').trim().toLowerCase();
+    if (clean && clean.includes('@')) freedEmails.add(clean);
+  };
+  const addMobile = (v) => {
+    const clean = String(v || '').replace(/\D/g, '').slice(-10);
+    if (clean.length === 10) freedMobiles.add(clean);
+  };
+
+  addEmail(target.email);
+  addEmail(target.storeConfig?.contactEmail);
+  addMobile(target.mobile || target.ownerMobile);
+  restStaff.forEach(s => { addEmail(s.email); addMobile(s.mobile); });
+
+  const nowIso = new Date().toISOString();
+  db.deletedRestaurantTombstones = db.deletedRestaurantTombstones && typeof db.deletedRestaurantTombstones === 'object' ? db.deletedRestaurantTombstones : {};
+  db.deletedRestaurantTombstones[id] = nowIso;
+
+  const before = {
+    staff: staffList.length,
+    linkedDevices: (db.linkedDevices || []).length,
+    leaveRequests: (db.leaveRequests || []).length,
+    paymentRequests: (db.paymentRequests || []).length,
+    receipts: (db.receipts || []).length,
+    notifications: (db.notifications || []).length,
+    supportTickets: (db.supportTickets || []).length,
+    supportSubmissions: (db.supportSubmissions || []).length,
+    grievances: (db.grievances || []).length
+  };
+
+  db.restaurants = restaurants.filter(r => !r || r.id !== id);
+  db.staff = staffList.filter(s => !s || s.restId !== id);
+  db.linkedDevices = (db.linkedDevices || []).filter(d => !d || d.restId !== id);
+  db.leaveRequests = (db.leaveRequests || []).filter(l => !l || l.restId !== id);
+  db.paymentRequests = (db.paymentRequests || []).filter(p => !p || p.restId !== id);
+  db.receipts = (db.receipts || []).filter(rc => !rc || rc.restId !== id);
+  db.notifications = (db.notifications || []).filter(n => !n || n.restId !== id);
+  db.supportTickets = (db.supportTickets || []).filter(t => !t || t.restId !== id);
+  db.supportSubmissions = (db.supportSubmissions || []).filter(s => !s || s.restId !== id);
+  db.grievances = (db.grievances || []).filter(g => !g || g.restId !== id);
+
+  // Only remove emails/mobiles from marketing lists if no active remaining account uses them
+  const remainingEmails = new Set([
+    ...db.restaurants.map(r => String(r?.email || '').trim().toLowerCase()),
+    ...db.staff.map(s => String(s?.email || '').trim().toLowerCase())
+  ].filter(Boolean));
+  const uniqueFreedEmails = Array.from(freedEmails).filter(e => !remainingEmails.has(e));
+  const uniqueEmailSet = new Set(uniqueFreedEmails);
+
+  if (Array.isArray(db.offers)) {
+    db.offers.forEach(o => {
+      if (!o || typeof o !== 'object') return;
+      if (Array.isArray(o.redeemedByRestIds)) o.redeemedByRestIds = o.redeemedByRestIds.filter(rid => rid !== id);
+      if (Array.isArray(o.targetRestIds)) o.targetRestIds = o.targetRestIds.filter(rid => rid !== id);
+      if (Array.isArray(o.targetEmails) && uniqueEmailSet.size) {
+        o.targetEmails = o.targetEmails.filter(e => !uniqueEmailSet.has(String(e || '').trim().toLowerCase()));
+      }
+    });
+  }
+  if (Array.isArray(db.customers)) {
+    db.customers.forEach(c => {
+      if (c && c.lastRestId === id) delete c.lastRestId;
+    });
+  }
+  if (db.emailDedupeLog && typeof db.emailDedupeLog === 'object') {
+    for (const k of Object.keys(db.emailDedupeLog)) {
+      const low = k.toLowerCase();
+      if (low.includes(`:${id.toLowerCase()}`) || (uniqueFreedEmails.some(em => low.endsWith(`:${em}`)))) {
+        delete db.emailDedupeLog[k];
+      }
+    }
+  }
+
+  return {
+    deletedRestaurant: { id: target.id, name: target.name, email: target.email || '', mobile: target.mobile || '' },
+    freedEmails: uniqueFreedEmails,
+    freedMobiles: Array.from(freedMobiles),
+    counts: {
+      staff: before.staff - db.staff.length,
+      linkedDevices: before.linkedDevices - db.linkedDevices.length,
+      leaveRequests: before.leaveRequests - db.leaveRequests.length,
+      paymentRequests: before.paymentRequests - db.paymentRequests.length,
+      receipts: before.receipts - db.receipts.length,
+      notifications: before.notifications - db.notifications.length,
+      supportTickets: before.supportTickets - db.supportTickets.length,
+      supportSubmissions: before.supportSubmissions - db.supportSubmissions.length,
+      grievances: before.grievances - db.grievances.length
+    }
+  };
+}
+
 /**
  * Deterministic merge used only on an optimistic CAS version conflict between concurrent replicas
  * so neither Render nor Railway loses newly committed orders, payments, or email jobs.
@@ -374,28 +492,32 @@ function mergeById(remoteArr = [], localArr = [], keyField = 'id') {
 function mergeSnapshotStates(remoteState, localState) {
   const r = normalizeSchema({ ...(remoteState || {}) });
   const l = normalizeSchema({ ...(localState || {}) });
+  const tombstones = mergeTombstones(r.deletedRestaurantTombstones, l.deletedRestaurantTombstones);
+  const notTombstonedId = (x) => !x || !tombstones[x.id];
+  const notTombstonedRest = (x) => !x || !x.restId || !tombstones[x.restId];
   return normalizeSchema({
     ...r,
     ...l,
+    deletedRestaurantTombstones: tombstones,
     globalFeatures: { ...(r.globalFeatures || {}), ...(l.globalFeatures || {}) },
     companyPayment: l.companyPayment || r.companyPayment,
     planOverrides: { ...(r.planOverrides || {}), ...(l.planOverrides || {}) },
     onlineOrderSeq: Math.max(Number(r.onlineOrderSeq || 1001), Number(l.onlineOrderSeq || 1001)),
-    restaurants: mergeById(r.restaurants, l.restaurants, 'id'),
+    restaurants: mergeById(r.restaurants, l.restaurants, 'id').filter(notTombstonedId),
     customers: mergeById(r.customers, l.customers, 'id'),
-    staff: mergeById(r.staff, l.staff, 'id'),
-    paymentRequests: mergeById(r.paymentRequests, l.paymentRequests, 'id'),
-    receipts: mergeById(r.receipts, l.receipts, 'id'),
-    notifications: mergeById(r.notifications, l.notifications, 'id'),
-    supportTickets: mergeById(r.supportTickets, l.supportTickets, 'id'),
-    supportSubmissions: mergeById(r.supportSubmissions, l.supportSubmissions, 'id'),
-    grievances: mergeById(r.grievances, l.grievances, 'id'),
+    staff: mergeById(r.staff, l.staff, 'id').filter(notTombstonedRest),
+    paymentRequests: mergeById(r.paymentRequests, l.paymentRequests, 'id').filter(notTombstonedRest),
+    receipts: mergeById(r.receipts, l.receipts, 'id').filter(notTombstonedRest),
+    notifications: mergeById(r.notifications, l.notifications, 'id').filter(notTombstonedRest),
+    supportTickets: mergeById(r.supportTickets, l.supportTickets, 'id').filter(notTombstonedRest),
+    supportSubmissions: mergeById(r.supportSubmissions, l.supportSubmissions, 'id').filter(notTombstonedRest),
+    grievances: mergeById(r.grievances, l.grievances, 'id').filter(notTombstonedRest),
     maintenanceSchedules: mergeById(r.maintenanceSchedules, l.maintenanceSchedules, 'id'),
     emailCampaigns: mergeById(r.emailCampaigns, l.emailCampaigns, 'id'),
     scheduledEmailCampaigns: mergeById(r.scheduledEmailCampaigns, l.scheduledEmailCampaigns, 'id'),
     offers: mergeById(r.offers, l.offers, 'id'),
-    linkedDevices: mergeById(r.linkedDevices, l.linkedDevices, 'id'),
-    leaveRequests: mergeById(r.leaveRequests, l.leaveRequests, 'id'),
+    linkedDevices: mergeById(r.linkedDevices, l.linkedDevices, 'id').filter(notTombstonedRest),
+    leaveRequests: mergeById(r.leaveRequests, l.leaveRequests, 'id').filter(notTombstonedRest),
     auditLogs: mergeById(r.auditLogs, l.auditLogs, 'id').slice(-500),
     unsubscribedEmails: Array.from(new Set([...(r.unsubscribedEmails || []), ...(l.unsubscribedEmails || [])])),
     emailTemplates: { ...(r.emailTemplates || {}), ...(l.emailTemplates || {}) },
@@ -585,6 +707,7 @@ function normalizeSchema(parsed) {
   if (!Array.isArray(parsed.offers)) parsed.offers = [];
   if (!Array.isArray(parsed.linkedDevices)) parsed.linkedDevices = [];
   if (!Array.isArray(parsed.leaveRequests)) parsed.leaveRequests = [];
+  parsed.deletedRestaurantTombstones = mergeTombstones(parsed.deletedRestaurantTombstones, {});
   if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
   if (!parsed.emailTemplates || typeof parsed.emailTemplates !== 'object') parsed.emailTemplates = {};
   if (!Array.isArray(parsed.scheduledEmailCampaigns)) parsed.scheduledEmailCampaigns = [];
@@ -664,5 +787,6 @@ module.exports = {
   releaseDistributedLock,
   claimEmailDedupeKey,
   releaseEmailDedupeKey,
-  mergeSnapshotStates
+  mergeSnapshotStates,
+  purgeRestaurantData
 };
