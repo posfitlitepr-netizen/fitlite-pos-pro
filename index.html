@@ -10839,7 +10839,7 @@
 
     function scheduleRestaurantCloudSync() {
       if (window.__FITLITE_PREVIEW__) return;
-      if (!state.authenticated || !state.user || state.user.role === 'Superadmin') return;
+      if (!state.authenticated || !state.user || state.saInspecting || isPlatformPortalUser(state.user)) return;
       const tok = localStorage.getItem('fitlite_token');
       if (!tok) return;
       _lastRestMutationAt = Date.now();
@@ -11233,13 +11233,54 @@
     function inspectRestaurantPos(restId) {
       const r = (state.restaurants || []).find(x => x.id === restId);
       if (!r) return;
+      if (!state._saOriginalUser && isPlatformPortalUser(state.user)) {
+        state._saOriginalUser = { ...(state.user || {}) };
+      }
+      if (!state._saInspectReturnView) {
+        state._saInspectReturnView = (state.activeView && state.activeView.startsWith('sa_') && state.activeView !== 'sa_rest_detail')
+          ? state.activeView
+          : 'sa_restaurants';
+      }
       state.saSelectedRestId = r.id;
       state.saInspecting = true;
-      state.profile.restaurantName = r.name || 'Restaurant';
-      state.profile.gstin = r.gstin || '';
-      state.profile.upiId = r.upiId || '';
-      state.profile.address = r.address || r.city || '';
-      state.profile.mobile = r.mobile || '';
+      state.profile = Object.assign({}, state.profile || {}, {
+        restId: r.id,
+        slug: r.slug || '',
+        restaurantName: r.name || 'Restaurant',
+        ownerName: r.ownerName || 'Restaurant Owner',
+        email: r.email || '',
+        gstin: r.gstin || '',
+        upiId: r.upiId || '',
+        address: r.address || r.city || '',
+        city: r.city || 'Pune',
+        mobile: r.mobile || ''
+      });
+      if (r.taxMode) state.taxMode = r.taxMode;
+      if (r.customGstRate !== undefined) state.customGstRate = Number(r.customGstRate);
+      if (r.billTheme) state.billTheme = r.billTheme;
+      if (Array.isArray(r.menu) && typeof MENU !== 'undefined') {
+        MENU = r.menu.map(m => ({ ...m, inStock: m.available !== false && m.inStock !== false }));
+      }
+      if (Array.isArray(r.menuCategories) && r.menuCategories.length && typeof menuCategories !== 'undefined') {
+        menuCategories = r.menuCategories;
+        if (typeof syncCategorySelects === 'function') syncCategorySelects();
+      }
+      if (r.tables && Object.keys(r.tables).length) {
+        state.tables = JSON.parse(JSON.stringify(r.tables));
+        const keys = Object.keys(state.tables);
+        state.counterTable = keys[0] || 'T1';
+        state.counterSeatIdx = 0;
+      }
+      if (Array.isArray(r.billHistory)) state.billHistory = r.billHistory;
+      if (Array.isArray(r.onlineOrders)) state.onlineOrders = r.onlineOrders;
+      if (Array.isArray(r.waitlist)) state.waitlist = r.waitlist;
+      if (r.storeConfig && typeof r.storeConfig === 'object') {
+        state.storeConfig = Object.assign({}, state.storeConfig || {}, r.storeConfig, {
+          name: r.storeConfig.storeName || r.name || '',
+          isOpen: r.storeConfig.published !== false && !r.storeConfig.temporaryPaused
+        });
+      }
+      try { if (r.slug && typeof activeStoreSlug !== 'undefined') activeStoreSlug = r.slug; } catch {}
       const nextPlan = String(r.subscription?.planId || r.plan || 'FREE').toUpperCase();
       state.subscription = Object.assign({}, state.subscription || {}, {
         planId: nextPlan,
@@ -11249,10 +11290,36 @@
       state.overrides = r.overrides && typeof r.overrides === 'object' ? { ...r.overrides } : {};
       state.restrictions = r.restrictions && typeof r.restrictions === 'object' ? { ...r.restrictions } : {};
       state.customLimits = r.customLimits && typeof r.customLimits === 'object' ? { ...r.customLimits } : {};
-      state.user = { name: r.name + ' (Inspect)', mobile: r.mobile, role: 'Restaurant Owner', restId: r.id, restaurantId: r.id };
+      const origRole = state._saOriginalUser?.role || state.user?.role || 'Superadmin';
+      state.user = {
+        ...(state._saOriginalUser || state.user || {}),
+        role: origRole,
+        inspectingName: r.name,
+        restId: r.id,
+        restaurantId: r.id
+      };
       switchView('counter');
       if (typeof showToast === 'function') showToast('Inspecting Live POS: ' + r.name + ' (' + nextPlan + ')', 'info');
     }
+
+    function exitSaInspectMode() {
+      state.saInspecting = false;
+      if (state._saOriginalUser) {
+        state.user = { ...state._saOriginalUser };
+        delete state._saOriginalUser;
+      } else if (state.user && isPlatformPortalUser(state.user)) {
+        state.user.restId = 'PLATFORM';
+        state.user.restaurantId = 'PLATFORM';
+      }
+      const retView = state._saInspectReturnView || 'sa_restaurants';
+      delete state._saInspectReturnView;
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
+      switchView(retView);
+      if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true).catch(() => {});
+      if (typeof showToast === 'function') showToast('Returned to Superadmin Portal', 'info');
+    }
+    window.exitSaInspectMode = exitSaInspectMode;
+    document.getElementById('btn-back-superadmin')?.addEventListener('click', exitSaInspectMode);
 
     document.getElementById('btn-sam-gen-mpin')?.addEventListener('click', () => {
       const inp = document.getElementById('sam-mpin');
@@ -20640,7 +20707,25 @@
           if (s && s.authenticated && s.user) {
             state.authenticated = true;
             state.user = s.user;
-            state.saInspecting = !!s.saInspecting;
+            state.saInspecting = false;
+            if (isSaRoute && !isPlatformPortalUser(state.user)) {
+              try {
+                const rawTok = localStorage.getItem('fitlite_token') || '';
+                const b64 = rawTok.split('.')[1];
+                if (b64) {
+                  const tokPayload = JSON.parse(atob(b64.replace(/-/g, '+').replace(/_/g, '/')));
+                  if (tokPayload && (tokPayload.role === 'Superadmin' || tokPayload.role === 'PlatformTeam')) {
+                    state.user = Object.assign({}, state.user, {
+                      id: tokPayload.id || state.user.id,
+                      role: tokPayload.role,
+                      restId: tokPayload.restId || 'PLATFORM',
+                      restaurantId: tokPayload.restId || 'PLATFORM',
+                      email: tokPayload.email || state.user.email
+                    });
+                  }
+                }
+              } catch {}
+            }
             if (s.profile && s.profile.restaurantName) state.profile = Object.assign({}, state.profile, s.profile);
             if (s.subscription && s.subscription.planId) state.subscription = Object.assign({}, state.subscription, s.subscription);
             if (s.overrides && typeof s.overrides === 'object') state.overrides = s.overrides;
@@ -20850,56 +20935,55 @@
         const ctaUrl = sub(tpl.ctaUrl || 'https://pos.getfood.store');
         const showBanner = tpl.isMarketing || tpl.id === 'acc_welcome' || tpl.id === 'rest_new_outlet';
         const bannerRow = showBanner
-          ? `<tr><td style="padding:0;background:#0f172a;"><img class="email-hero" src="/hero-preview.jpg" alt="${heading}" width="580" style="width:100%;max-width:580px;max-height:175px;object-fit:cover;display:block;border:0;" /></td></tr>`
+          ? `<tr><td style="padding:0;background:#0b162c;"><img class="email-hero" src="/hero-preview.jpg" alt="${heading}" width="580" style="width:100%;max-width:580px;max-height:165px;object-fit:cover;display:block;border:0;" /></td></tr>`
           : '';
         const cat = String(tpl.category || '').toLowerCase();
         const tid = String(tpl.id || '').toLowerCase();
-        const shortBadge = (tid === 'acc_welcome' || tid === 'rest_new_outlet') ? 'Onboarding'
-          : cat === 'account' ? 'Security'
-          : (cat === 'subscription' || cat === 'payments') ? 'Billing'
-          : cat === 'marketing' ? 'Offer'
-          : cat === 'maintenance' ? 'System'
-          : cat === 'support' ? 'Support' : 'Official';
+        const statusVis = (tid.includes('suspended') || tid.includes('failed') || tid.includes('suspicious') || tid.includes('expired') || tid.includes('rejected') || tid.includes('cancel') || tid.includes('outage') || tid.includes('dispute'))
+          ? { bg: '#ef4444', fg: '#ffffff', glyph: '!' }
+          : (tid.includes('verify') || tid.includes('forgot') || tid.includes('otp') || tid.includes('warning') || tid.includes('expir') || cat === 'maintenance')
+          ? { bg: '#f59e0b', fg: '#111827', glyph: '!' }
+          : (cat === 'marketing' || tid.includes('offer') || tid.includes('promo') || tid.includes('trial') || tid.includes('gift'))
+          ? { bg: '#0b162c', fg: '#fbbf24', glyph: '★' }
+          : { bg: '#10b981', fg: '#ffffff', glyph: '✓' };
         const unsubRow = `<p style="margin:8px 0 0;font-size:11px;color:#64748b;">${tpl.isMarketing ? 'Receiving promotional emails from FitLite.Pro' : 'Email updates from FitLite.Pro'} &middot; <a href="https://pos.getfood.store" onclick="return false;" style="color:#475569;text-decoration:underline;font-weight:600;">Manage Email Preferences</a>${tpl.isMarketing ? ' &middot; <a href="https://pos.getfood.store" onclick="return false;" style="color:#64748b;text-decoration:underline;">Unsubscribe</a>' : ''}</p>`;
         return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><style>
           @media only screen and (max-width: 600px) {
             .email-outer { padding: 10px 6px !important; }
-            .email-hdr { padding: 12px 14px !important; }
-            .email-body { padding: 18px 14px 16px !important; }
+            .email-hdr { padding: 13px 16px !important; }
+            .email-body { padding: 20px 16px 18px !important; }
             .email-ftr { padding: 14px 14px 16px !important; }
-            .email-h1 { font-size: 18px !important; margin-bottom: 12px !important; }
+            .email-h1 { font-size: 18px !important; }
             .email-hero { max-height: 135px !important; }
             .guide-thumb-cell { width: 52px !important; padding-right: 8px !important; }
             .guide-thumb-cell img { width: 46px !important; height: 38px !important; }
           }
         </style></head>
-        <body class="email-outer" style="margin:0;padding:16px 10px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1e293b;">
+        <body class="email-outer" style="margin:0;padding:18px 10px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Arial,sans-serif;color:#1e293b;">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;width:100%;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
-            <tr><td class="email-hdr" style="padding:14px 20px;background:#0f172a;text-align:left;">
+            <tr><td class="email-hdr" style="padding:14px 22px;background:#0b162c;text-align:left;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-                <td width="40" style="vertical-align:middle;"><img src="/icon-192.png" alt="FitLite.Pro" width="34" height="34" style="display:block;border-radius:8px;border:1px solid rgba(255,255,255,0.2);" /></td>
-                <td style="vertical-align:middle;padding-left:9px;">
-                  <div style="font-size:18px;font-weight:800;letter-spacing:-0.2px;color:#ffffff;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+                <td width="38" style="vertical-align:middle;"><div style="width:34px;height:34px;line-height:34px;text-align:center;border-radius:8px;background:#10213f;border:1px solid #334155;font-weight:900;font-size:15px;letter-spacing:-0.5px;"><span style="color:#ffffff;">F</span><span style="color:#f59e0b;">L</span></div></td>
+                <td style="vertical-align:middle;padding-left:10px;">
+                  <div style="font-size:17px;font-weight:800;letter-spacing:-0.2px;color:#ffffff;line-height:1.15;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
                   <div style="font-size:11px;color:#cbd5e1;margin-top:1px;">Restaurant &amp; Hotel POS</div>
                 </td>
-                <td style="vertical-align:middle;text-align:right;"><span style="display:inline-block;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:10.5px;font-weight:700;white-space:nowrap;">${shortBadge}</span></td>
               </tr></table>
             </td></tr>
-            <tr><td style="height:3px;background:#f59e0b;font-size:0;line-height:0;">&nbsp;</td></tr>
             ${bannerRow}
-            <tr><td class="email-body" style="padding:20px 22px 18px;background:#ffffff;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 12px;"><tr><td style="text-align:center;"><span style="display:inline-block;width:40px;height:40px;line-height:40px;border-radius:50%;background:#fef3c7;font-size:20px;text-align:center;">${tpl.icon || '✉️'}</span></td></tr></table>
-              <h1 class="email-h1" style="margin:0 0 12px;text-align:center;font-size:19px;font-weight:800;color:#0f172a;line-height:1.3;">${heading}</h1>
-              <p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#0f172a;">${greeting}</p>
-              <div style="margin:0 0 14px;font-size:13.5px;line-height:1.6;color:#475569;word-break:break-word;">${bodyHtml}</div>
-              ${ctaText ? `<div style="margin:16px 0;text-align:center;"><a href="${ctaUrl}" target="_blank" style="display:block;width:100%;box-sizing:border-box;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;font-size:14px;padding:12px 18px;border-radius:8px;text-align:center;">${ctaText}</a></div>` : ''}
-              <p style="margin:0;font-size:12.5px;line-height:1.55;color:#475569;">Regards, <strong style="color:#0f172a;">FitLite.Pro Team</strong></p>
+            <tr><td class="email-body" style="padding:24px 24px 20px;background:#ffffff;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 14px;"><tr>
+                <td width="30" style="vertical-align:middle;"><span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background:${statusVis.bg};color:${statusVis.fg};font-size:14px;font-weight:800;text-align:center;">${statusVis.glyph}</span></td>
+                <td style="vertical-align:middle;padding-left:10px;"><h1 class="email-h1" style="margin:0;text-align:left;font-size:20px;font-weight:800;color:#0f172a;line-height:1.25;">${heading}</h1></td>
+              </tr></table>
+              <p style="margin:0 0 10px;font-size:13.5px;font-weight:400;color:#334155;line-height:1.55;">${greeting}</p>
+              <div style="margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#334155;word-break:break-word;">${bodyHtml}</div>
+              ${ctaText ? `<div style="margin:18px 0 18px;text-align:left;"><a href="${ctaUrl}" target="_blank" style="display:inline-block;background:#0b162c;color:#ffffff;text-decoration:none;font-weight:700;font-size:13.5px;padding:11px 22px;border-radius:8px;line-height:1.2;">${ctaText}${ctaText.includes('→') ? '' : ' &rarr;'}</a></div>` : ''}
+              <p style="margin:14px 0 0;font-size:13px;line-height:1.55;color:#475569;">Regards,<br/><strong style="color:#0f172a;">The FitLite.Pro Team</strong></p>
             </td></tr>
-            <tr><td class="email-ftr" style="padding:14px 20px 16px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
-              <p style="margin:0 0 4px;font-size:12px;font-weight:700;color:#0f172a;">FitLite.Pro &mdash; Restaurant &amp; Hotel Management Software</p>
-              <p style="margin:0 0 6px;font-size:11.5px;color:#475569;word-break:break-word;"><a href="mailto:posfitlite.pr@gmail.com" style="color:#0f172a;font-weight:600;text-decoration:none;">posfitlite.pr@gmail.com</a> &middot; +91 7821960307 &middot; <a href="https://pos.getfood.store" style="color:#475569;text-decoration:none;">pos.getfood.store</a></p>
-              <p style="margin:0 0 6px;font-size:11px;color:#64748b;"><a href="https://pos.getfood.store/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy</a> &middot; <a href="https://pos.getfood.store/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms</a> &middot; <a href="https://pos.getfood.store/refund-policy" style="color:#64748b;text-decoration:none;">Refund Policy</a> &middot; <a href="https://pos.getfood.store/faq" style="color:#64748b;text-decoration:none;">Help</a></p>
-              <p style="margin:0;font-size:10.5px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
+            <tr><td class="email-ftr" style="padding:16px 22px 18px;background:#ffffff;border-top:1px solid #e2e8f0;text-align:center;">
+              <p style="margin:0 0 6px;font-size:12px;color:#475569;"><strong style="color:#0f172a;">FitLite.Pro</strong> &mdash; Restaurant &amp; Hotel Management Software</p>
+              <p style="margin:0 0 6px;font-size:11.5px;color:#64748b;word-break:break-word;"><a href="https://pos.getfood.store" style="color:#2563eb;text-decoration:none;">pos.getfood.store</a> &nbsp;|&nbsp; <a href="mailto:posfitlite.pr@gmail.com" style="color:#2563eb;text-decoration:none;">posfitlite.pr@gmail.com</a> &nbsp;|&nbsp; <span style="color:#2563eb;">+91 7821960307</span></p>
               ${unsubRow}
             </td></tr>
           </table>

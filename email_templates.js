@@ -517,15 +517,41 @@ function interpolateText(str, vars = {}, escapeValues = true) {
   });
 }
 
-function getCorporateEmailBadge(tpl) {
+function getEmailStatusVisual(tpl) {
   const cat = String(tpl?.category || '').toLowerCase();
   const id = String(tpl?.id || '').toLowerCase();
-  if (id === 'acc_welcome' || id === 'rest_new_outlet') return 'Onboarding';
-  if (cat === 'account') return 'Security';
-  if (cat === 'subscription' || cat === 'payments') return 'Billing';
-  if (cat === 'marketing') return 'Offer';
-  if (cat === 'maintenance') return 'System';
-  return cat === 'support' ? 'Support' : 'Official';
+  if (id.includes('suspended') || id.includes('failed') || id.includes('suspicious') || id.includes('expired') || id.includes('rejected') || id.includes('cancel') || id.includes('outage') || id.includes('dispute')) {
+    return { bg: '#ef4444', fg: '#ffffff', glyph: '!' };
+  }
+  if (id.includes('verify') || id.includes('forgot') || id.includes('otp') || id.includes('warning') || id.includes('expir') || cat === 'maintenance') {
+    return { bg: '#f59e0b', fg: '#111827', glyph: '!' };
+  }
+  if (cat === 'marketing' || id.includes('offer') || id.includes('promo') || id.includes('trial') || id.includes('gift')) {
+    return { bg: '#0b162c', fg: '#fbbf24', glyph: '★' };
+  }
+  return { bg: '#10b981', fg: '#ffffff', glyph: '✓' };
+}
+
+function getDetailRowPrefix(label) {
+  const l = String(label || '').toLowerCase();
+  if (l.includes('email')) return '&#9993;';
+  if (l.includes('date') || l.includes('time') || l.includes('updated') || l.includes('valid') || l.includes('expir') || l.includes('window')) return '&#128197;';
+  if (l.includes('restaurant') || l.includes('outlet') || l.includes('store') || l.includes('workspace')) return '&#127978;';
+  if (l.includes('plan') || l.includes('amount') || l.includes('pay') || l.includes('invoice') || l.includes('txn') || l.includes('order')) return '&#128179;';
+  if (l.includes('device') || l.includes('terminal')) return '&#128187;';
+  return '&#8226;';
+}
+
+function formatDetailValHtml(val) {
+  const s = String(val ?? '');
+  const esc = escapeHtmlEmailVar(s);
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())) {
+    return `<a href="mailto:${esc}" style="color:#2563eb;text-decoration:underline;font-weight:700;">${esc}</a>`;
+  }
+  if (/^https?:\/\//i.test(s.trim())) {
+    return `<a href="${esc}" style="color:#2563eb;text-decoration:underline;font-weight:700;">${esc}</a>`;
+  }
+  return esc;
 }
 
 function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
@@ -561,7 +587,7 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
 
   const subject = interpolateText(tpl.subject, safeVars, false);
   const heading = interpolateText(tpl.heading || tpl.name, safeVars, true);
-  const greeting = interpolateText(tpl.greeting || 'Hello, {{user_name}}!', safeVars, true);
+  const greeting = interpolateText(tpl.greeting || 'Hello {{user_name}},', safeVars, true);
   const bodyHtml = interpolateText(tpl.bodyHtml || '', safeVars, true);
   const ctaText = interpolateText(tpl.ctaText || '', safeVars, true);
   const ctaUrl = interpolateText(tpl.ctaUrl || BASE_URL, {
@@ -578,31 +604,39 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
   if (prefHref) prefLinks.push(`<a href="${escapeHtmlEmailVar(prefHref)}" style="color:#475569;text-decoration:underline;font-weight:600;">Manage Email Preferences</a>`);
   if (tpl.isMarketing && unsubHref) prefLinks.push(`<a href="${escapeHtmlEmailVar(unsubHref)}" style="color:#64748b;text-decoration:underline;">Unsubscribe</a>`);
   const unsubscribeRow = prefLinks.length
-    ? `<p style="margin:10px 0 0;font-size:11px;color:#64748b;">${tpl.isMarketing ? 'Receiving promotional emails from FitLite.Pro' : 'Email updates from FitLite.Pro'} &middot; ${prefLinks.join(' &middot; ')}</p>`
+    ? `<p style="margin:8px 0 0;font-size:11px;color:#64748b;">${tpl.isMarketing ? 'Receiving promotional emails from FitLite.Pro' : 'Email updates from FitLite.Pro'} &middot; ${prefLinks.join(' &middot; ')}</p>`
     : '';
 
-  const details = Array.isArray(extra.details) && extra.details.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:0 0 14px;table-layout:fixed;">
-        ${extra.details.map(([k, v]) => `<tr><td class="detail-k" style="padding:8px 12px;font-size:12px;color:#64748b;font-weight:600;border-bottom:1px solid #e2e8f0;width:36%;word-break:break-word;">${escapeHtmlEmailVar(k)}</td><td class="detail-v" style="padding:8px 12px;font-size:12.5px;color:#0f172a;font-weight:700;border-bottom:1px solid #e2e8f0;word-break:break-word;overflow-wrap:anywhere;">${escapeHtmlEmailVar(v)}</td></tr>`).join('')}
+  const detailsList = Array.isArray(extra.details) ? extra.details : [];
+  const details = detailsList.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:14px 0;table-layout:fixed;border-collapse:separate;border-spacing:0;">
+        ${detailsList.map(([k, v], idx) => {
+          const borderStyle = idx === detailsList.length - 1 ? '' : 'border-bottom:1px solid #e2e8f0;';
+          return `<tr>
+            <td class="detail-k" style="padding:10px 14px;font-size:12.5px;color:#475569;font-weight:500;${borderStyle}width:42%;word-break:break-word;vertical-align:middle;"><span style="color:#64748b;margin-right:6px;">${getDetailRowPrefix(k)}</span>${escapeHtmlEmailVar(k)}</td>
+            <td class="detail-v" style="padding:10px 14px;font-size:13px;color:#0f172a;font-weight:700;${borderStyle}word-break:break-word;overflow-wrap:anywhere;vertical-align:middle;">${formatDetailValHtml(v)}</td>
+          </tr>`;
+        }).join('')}
       </table>`
     : '';
   const codeAlreadyInBody = Boolean(extra.codeBox && bodyHtml.includes(escapeHtmlEmailVar(extra.codeBox)));
   const codeBoxHtml = (extra.codeBox && !codeAlreadyInBody)
-    ? `<div style="margin:0 0 14px;padding:14px 12px;background:#fffbeb;border:1px dashed #f59e0b;border-radius:10px;text-align:center;">
-        ${extra.codeLabel ? `<div style="font-size:10.5px;color:#b45309;font-weight:700;letter-spacing:0.6px;margin-bottom:4px;text-transform:uppercase;">${escapeHtmlEmailVar(extra.codeLabel)}</div>` : ''}
-        <div class="email-otp" style="font-size:24px;font-weight:800;letter-spacing:4px;color:#0f172a;font-family:monospace;word-break:break-all;">${escapeHtmlEmailVar(extra.codeBox)}</div>
+    ? `<div style="margin:14px 0;padding:14px 16px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;text-align:center;">
+        ${extra.codeLabel ? `<div style="font-size:11px;color:#475569;font-weight:700;letter-spacing:0.6px;margin-bottom:5px;text-transform:uppercase;">${escapeHtmlEmailVar(extra.codeLabel)}</div>` : ''}
+        <div class="email-otp" style="font-size:26px;font-weight:800;letter-spacing:5px;color:#0b162c;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;">${escapeHtmlEmailVar(extra.codeBox)}</div>
       </div>`
     : '';
-  const headerBadge = escapeHtmlEmailVar(extra.badge || getCorporateEmailBadge(tpl));
+  const statusVis = getEmailStatusVisual(tpl);
   const resolvedBannerUrl = extra.bannerUrl || ((tpl.isMarketing || tpl.id === 'acc_welcome' || tpl.id === 'rest_new_outlet') ? `${BASE_URL}/hero-preview.jpg` : '');
   const bannerHtml = resolvedBannerUrl
-    ? `<tr><td style="padding:0;background:#0f172a;"><img class="email-hero" src="${escapeHtmlEmailVar(resolvedBannerUrl)}" alt="${heading}" width="580" style="width:100%;max-width:580px;max-height:175px;object-fit:cover;display:block;border:0;" /></td></tr>`
+    ? `<tr><td style="padding:0;background:#0b162c;"><img class="email-hero" src="${escapeHtmlEmailVar(resolvedBannerUrl)}" alt="${heading}" width="580" style="width:100%;max-width:580px;max-height:165px;object-fit:cover;display:block;border:0;" /></td></tr>`
     : (extra.bannerCid
-      ? `<tr><td style="padding:0;"><img class="email-hero" src="cid:${escapeHtmlEmailVar(extra.bannerCid)}" alt="${heading}" width="580" style="width:100%;max-width:580px;max-height:175px;object-fit:cover;display:block;border:0;" /></td></tr>`
+      ? `<tr><td style="padding:0;"><img class="email-hero" src="cid:${escapeHtmlEmailVar(extra.bannerCid)}" alt="${heading}" width="580" style="width:100%;max-width:580px;max-height:165px;object-fit:cover;display:block;border:0;" /></td></tr>`
       : '');
   const footerNoteHtml = extra.footerNote
-    ? `<p style="margin:0 0 12px;color:#b45309;font-size:12px;font-weight:600;line-height:1.45;">${escapeHtmlEmailVar(extra.footerNote)}</p>`
+    ? `<p style="margin:12px 0 0;color:#475569;font-size:13px;line-height:1.55;">${escapeHtmlEmailVar(extra.footerNote)}</p>`
     : '';
+  const cleanHost = BASE_URL.replace(/^https?:\/\//, '');
 
   const html = `<!DOCTYPE html>
 <html>
@@ -612,65 +646,59 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
 <style>
   @media only screen and (max-width: 600px) {
     .email-outer { padding: 10px 6px !important; }
-    .email-hdr { padding: 12px 14px !important; }
-    .email-body { padding: 18px 14px 16px !important; }
+    .email-hdr { padding: 13px 16px !important; }
+    .email-body { padding: 20px 16px 18px !important; }
     .email-ftr { padding: 14px 14px 16px !important; }
-    .email-h1 { font-size: 18px !important; margin-bottom: 12px !important; }
-    .email-otp { font-size: 21px !important; letter-spacing: 3px !important; }
+    .email-h1 { font-size: 18px !important; }
+    .email-otp { font-size: 22px !important; letter-spacing: 3px !important; }
     .email-hero { max-height: 135px !important; }
-    .detail-k, .detail-v { padding: 7px 9px !important; font-size: 11.5px !important; }
+    .detail-k, .detail-v { padding: 8px 10px !important; font-size: 12px !important; }
     .guide-thumb-cell { width: 52px !important; padding-right: 8px !important; }
     .guide-thumb-cell img { width: 46px !important; height: 38px !important; }
   }
 </style>
 </head>
-<body class="email-outer" style="margin:0;padding:16px 10px;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1e293b;">
+<body class="email-outer" style="margin:0;padding:18px 10px;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Arial,sans-serif;color:#1e293b;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:580px;width:100%;margin:0 auto;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
     <tr>
-      <td class="email-hdr" style="padding:14px 20px;background-color:#0f172a;text-align:left;">
+      <td class="email-hdr" style="padding:14px 22px;background-color:#0b162c;text-align:left;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-          <td width="40" style="vertical-align:middle;"><img src="${BASE_URL}/icon-192.png" alt="FitLite.Pro" width="34" height="34" style="display:block;border-radius:8px;border:1px solid rgba(255,255,255,0.2);" /></td>
-          <td style="vertical-align:middle;padding-left:9px;">
-            <div style="font-size:18px;font-weight:800;letter-spacing:-0.2px;color:#ffffff;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
-            <div style="font-size:11px;color:#cbd5e1;margin-top:1px;">Restaurant &amp; Hotel POS</div>
+          <td width="38" style="vertical-align:middle;">
+            <div style="width:34px;height:34px;line-height:34px;text-align:center;border-radius:8px;background-color:#10213f;border:1px solid #334155;font-weight:900;font-size:15px;letter-spacing:-0.5px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"><span style="color:#ffffff;">F</span><span style="color:#f59e0b;">L</span></div>
           </td>
-          <td style="vertical-align:middle;text-align:right;">
-            <span style="display:inline-block;padding:3px 9px;border-radius:999px;background-color:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:10.5px;font-weight:700;white-space:nowrap;">${headerBadge}</span>
+          <td style="vertical-align:middle;padding-left:10px;">
+            <div style="font-size:17px;font-weight:800;letter-spacing:-0.2px;color:#ffffff;line-height:1.15;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:1px;">Restaurant &amp; Hotel POS</div>
           </td>
         </tr></table>
       </td>
-    </tr>
-    <tr>
-      <td style="height:3px;background-color:#f59e0b;font-size:0;line-height:0;">&nbsp;</td>
     </tr>
     ${bannerHtml}
     <tr>
-      <td class="email-body" style="padding:20px 22px 18px;background-color:#ffffff;">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 12px;"><tr>
-          <td style="text-align:center;">
-            <span style="display:inline-block;width:40px;height:40px;line-height:40px;border-radius:50%;background-color:#fef3c7;font-size:20px;text-align:center;">${tpl.icon || '✉️'}</span>
+      <td class="email-body" style="padding:24px 24px 20px;background-color:#ffffff;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 14px;"><tr>
+          <td width="30" style="vertical-align:middle;">
+            <span style="display:inline-block;width:26px;height:26px;line-height:26px;border-radius:50%;background-color:${statusVis.bg};color:${statusVis.fg};font-size:14px;font-weight:800;text-align:center;">${statusVis.glyph}</span>
+          </td>
+          <td style="vertical-align:middle;padding-left:10px;">
+            <h1 class="email-h1" style="margin:0;text-align:left;font-size:20px;font-weight:800;color:#0f172a;line-height:1.25;">${heading}</h1>
           </td>
         </tr></table>
-        <h1 class="email-h1" style="margin:0 0 12px;text-align:center;font-size:19px;font-weight:800;color:#0f172a;line-height:1.3;">${heading}</h1>
-        <p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#0f172a;">${greeting}</p>
-        <div style="margin:0 0 14px;font-size:13.5px;line-height:1.6;color:#475569;word-break:break-word;">${bodyHtml}</div>
+        <p style="margin:0 0 10px;font-size:13.5px;font-weight:400;color:#334155;line-height:1.55;">${greeting}</p>
+        <div style="margin:0 0 12px;font-size:13.5px;line-height:1.6;color:#334155;word-break:break-word;">${bodyHtml}</div>
         ${codeBoxHtml}
         ${details}
-        ${ctaText ? `<div style="margin:16px 0 16px;text-align:center;">
-          <a href="${escapeHtmlEmailVar(ctaUrl)}" style="display:block;width:100%;box-sizing:border-box;background-color:#f59e0b;color:#111827;text-decoration:none;font-weight:700;font-size:14px;padding:12px 18px;border-radius:8px;text-align:center;">${ctaText}</a>
-        </div>` : ''}
         ${footerNoteHtml}
-        <p style="margin:0;font-size:12.5px;line-height:1.55;color:#475569;">Regards, <strong style="color:#0f172a;">FitLite.Pro Team</strong></p>
+        ${ctaText ? `<div style="margin:18px 0 18px;text-align:left;">
+          <a href="${escapeHtmlEmailVar(ctaUrl)}" style="display:inline-block;background-color:#0b162c;color:#ffffff;text-decoration:none;font-weight:700;font-size:13.5px;padding:11px 22px;border-radius:8px;line-height:1.2;">${ctaText}${ctaText.includes('→') || ctaText.includes('&rarr;') ? '' : ' &rarr;'}</a>
+        </div>` : ''}
+        <p style="margin:14px 0 0;font-size:13px;line-height:1.55;color:#475569;">Regards,<br/><strong style="color:#0f172a;">The FitLite.Pro Team</strong></p>
       </td>
     </tr>
     <tr>
-      <td class="email-ftr" style="padding:14px 20px 16px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
-        <p style="margin:0 0 4px;font-size:12px;font-weight:700;color:#0f172a;">FitLite.Pro &mdash; Restaurant &amp; Hotel Management Software</p>
-        <p style="margin:0 0 6px;font-size:11.5px;color:#475569;word-break:break-word;"><a href="mailto:${escapeHtmlEmailVar(SUPPORT_EMAIL)}" style="color:#0f172a;font-weight:600;text-decoration:none;">${escapeHtmlEmailVar(SUPPORT_EMAIL)}</a> &middot; ${SUPPORT_PHONE} &middot; <a href="${BASE_URL}" style="color:#475569;text-decoration:none;">${BASE_URL.replace(/^https?:\/\//, '')}</a></p>
-        <p style="margin:0 0 6px;font-size:11px;color:#64748b;">
-          <a href="${BASE_URL}/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy</a> &middot; <a href="${BASE_URL}/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms</a> &middot; <a href="${BASE_URL}/refund-policy" style="color:#64748b;text-decoration:none;">Refund Policy</a> &middot; <a href="${BASE_URL}/faq" style="color:#64748b;text-decoration:none;">Help</a>
-        </p>
-        <p style="margin:0;font-size:10.5px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
+      <td class="email-ftr" style="padding:16px 22px 18px;background-color:#ffffff;border-top:1px solid #e2e8f0;text-align:center;">
+        <p style="margin:0 0 6px;font-size:12px;color:#475569;"><strong style="color:#0f172a;">FitLite.Pro</strong> &mdash; Restaurant &amp; Hotel Management Software</p>
+        <p style="margin:0 0 6px;font-size:11.5px;color:#64748b;word-break:break-word;"><a href="${BASE_URL}" style="color:#2563eb;text-decoration:none;">${cleanHost}</a> &nbsp;|&nbsp; <a href="mailto:${escapeHtmlEmailVar(SUPPORT_EMAIL)}" style="color:#2563eb;text-decoration:none;">${escapeHtmlEmailVar(SUPPORT_EMAIL)}</a> &nbsp;|&nbsp; <span style="color:#2563eb;">${SUPPORT_PHONE}</span></p>
         ${unsubscribeRow}
       </td>
     </tr>
@@ -678,7 +706,7 @@ function renderOfficialEmailHtml(tpl, vars = {}, extra = {}) {
 </body>
 </html>`;
 
-  const plainText = `${heading}\n\n${greeting}\n\n${bodyHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}\n\n${ctaText ? `${ctaText}: ${ctaUrl}\n\n` : ''}${prefHref ? `Manage Email Preferences: ${prefHref}\n\n` : ''}Regards,\nFitLite.Pro Team\n${SUPPORT_EMAIL} | ${SUPPORT_PHONE} | ${BASE_URL}`;
+  const plainText = `${heading}\n\n${greeting}\n\n${bodyHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}\n\n${ctaText ? `${ctaText}: ${ctaUrl}\n\n` : ''}${prefHref ? `Manage Email Preferences: ${prefHref}\n\n` : ''}Regards,\nThe FitLite.Pro Team\n${cleanHost} | ${SUPPORT_EMAIL} | ${SUPPORT_PHONE}`;
   return { subject, html, text: plainText };
 }
 
