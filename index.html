@@ -56,7 +56,8 @@
     html.boot-hide-website #public-website,
     html.boot-android-app #public-website { display: none !important; }
     html.boot-android-app #btn-close-auth-gate,
-    html.boot-android-app #btn-auth-back-site { display: none !important; }
+    html.boot-android-app #btn-auth-back-site,
+    html.boot-android-app #btn-back-to-website { display: none !important; }
     html.boot-hide-gates #auth-gate,
     html.boot-hide-gates #superadmin-gate { display: none !important; }
     html.boot-open-auth-gate #auth-gate { display: flex !important; }
@@ -10847,6 +10848,7 @@
     document.querySelectorAll('.site-start-free').forEach(el => el.addEventListener('click', () => openAuthGateFromSite('signup')));
     document.querySelectorAll('.site-open-login').forEach(el => el.addEventListener('click', () => openAuthGateFromSite('login')));
     document.getElementById('btn-back-to-website')?.addEventListener('click', () => {
+      if (window.__FITLITE_ANDROID_APP__ || window.FitLiteNative) return;
       document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.remove('hidden');
