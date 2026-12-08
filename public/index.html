@@ -7672,6 +7672,7 @@
     };
 
     function switchView(view) {
+      if (!view || typeof view !== 'string') return;
       const isSaView = view === 'superadmin' || view.startsWith('sa_');
       if (!state.authenticated && !window.__FITLITE_PREVIEW__) {
         if (typeof showToast === 'function') showToast('Please sign in first.');
@@ -9381,7 +9382,7 @@
 
     // --- EVENT LISTENERS ---
     document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchView(btn.dataset.view));
+      if (btn.dataset.view) btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
     function logoutUser() {
       const wasSa = (typeof isSuperadminRoute === 'function' && isSuperadminRoute()) || state.user?.role === 'Superadmin';
