@@ -4283,35 +4283,17 @@ function escapeHtmlEmail(str) {
     .replace(/\n/g, '<br/>');
 }
 
-function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon = '', title = '', subtitle = '', greeting = '', bodyHtml = '', codeLabel = '', codeBox = '', details = [], ctaText = '', ctaUrl = '', bannerCid = '', bannerUrl = '', footerNote = '', unsubscribeUrl = '', preferencesUrl = '', disclaimerTitle = '', disclaimerText = '' }) {
+function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon = '', title = '', subtitle = '', greeting = '', bodyHtml = '', codeLabel = '', codeBox = '', details = [], ctaText = '', ctaUrl = '', bannerCid = '', bannerUrl = '', footerNote = '', unsubscribeUrl = '', preferencesUrl = '' }) {
   const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
   const supportEmail = pickActivePlatformEmail(process.env.BREVO_SENDER_EMAIL, process.env.CUSTOMER_EMAIL, process.env.PARTNER_EMAIL);
   const upperBadge = String(badge || '').toUpperCase();
-  const autoDisclaimer = (() => {
-    if (disclaimerTitle && disclaimerText) return { title: disclaimerTitle, text: disclaimerText };
-    if (upperBadge.includes('OTP') || upperBadge.includes('PASS') || upperBadge.includes('TEAM') || upperBadge.includes('AUTH') || upperBadge.includes('PERM')) {
-      return {
-        title: 'Security Disclaimer',
-        text: 'FitLite.Pro will never ask you for your OTP, temporary password, MPIN, banking PIN, or UPI PIN via phone, email, or WhatsApp. Keep your credentials confidential and never share this email.'
-      };
-    }
-    if (upperBadge.includes('OFFER') || upperBadge.includes('FESTIVE') || upperBadge.includes('DISCOUNT')) {
-      return {
-        title: 'Promotional Offer Disclaimer',
-        text: 'Promotional discounts are valid only until the stated expiry date or redemption limit on eligible FitLite.Pro plans using the coupon code at checkout, and cannot be combined with other offers unless stated.'
-      };
-    }
-    if (upperBadge.includes('PAY') || upperBadge.includes('PLAN') || upperBadge.includes('BILL')) {
-      return {
-        title: 'Billing & Tax Disclaimer',
-        text: 'This is a system-generated billing/subscription communication from FitLite.Pro valid without a physical signature, governed by our Terms & Conditions and Refund Policy.'
-      };
-    }
-    return {
-      title: 'Confidentiality Disclaimer',
-      text: `This automated communication from FitLite.Pro is confidential and intended solely for the authorized recipient. If received in error, please delete it and notify ${supportEmail}.`
-    };
-  })();
+  const shortBadge = (
+    upperBadge.includes('OTP') || upperBadge.includes('PASS') || upperBadge.includes('AUTH') || upperBadge.includes('TEAM') || upperBadge.includes('PERM') ? 'Security' :
+    upperBadge.includes('OFFER') || upperBadge.includes('FESTIVE') || upperBadge.includes('DISCOUNT') ? 'Offer' :
+    upperBadge.includes('MAINT') || upperBadge.includes('ALERT') ? 'System' :
+    upperBadge.includes('PAY') || upperBadge.includes('PLAN') || upperBadge.includes('BILL') ? 'Billing' :
+    upperBadge.includes('SUP') || upperBadge.includes('TKT') ? 'Support' : 'Official'
+  );
   const resolvedIcon = icon || (
     upperBadge.includes('OTP') || upperBadge.includes('PASS') || upperBadge.includes('AUTH') ? '🔐' :
     upperBadge.includes('OFFER') || upperBadge.includes('FESTIVE') || upperBadge.includes('DISCOUNT') ? '🎁' :
@@ -4319,48 +4301,63 @@ function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon
     upperBadge.includes('PAY') || upperBadge.includes('PLAN') ? '✅' : '🎉'
   );
   const detailRows = Array.isArray(details) && details.length
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:16px 0;">
-        ${details.map(([k, v]) => `<tr><td style="padding:9px 14px;font-size:12px;color:#64748b;font-weight:600;border-bottom:1px solid #e2e8f0;width:38%;">${escapeHtmlEmail(k)}</td><td style="padding:9px 14px;font-size:13px;color:#0f172a;font-weight:700;border-bottom:1px solid #e2e8f0;">${escapeHtmlEmail(v)}</td></tr>`).join('')}
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:12px 0;table-layout:fixed;">
+        ${details.map(([k, v]) => `<tr><td class="detail-k" style="padding:8px 12px;font-size:12px;color:#64748b;font-weight:600;border-bottom:1px solid #e2e8f0;width:36%;word-break:break-word;">${escapeHtmlEmail(k)}</td><td class="detail-v" style="padding:8px 12px;font-size:12.5px;color:#0f172a;font-weight:700;border-bottom:1px solid #e2e8f0;word-break:break-word;overflow-wrap:anywhere;">${escapeHtmlEmail(v)}</td></tr>`).join('')}
       </table>`
     : '';
   const codeAlreadyInBody = Boolean(codeBox && bodyHtml && String(bodyHtml).includes(escapeHtmlEmail(codeBox)));
   const codeHtml = (codeBox && !codeAlreadyInBody)
-    ? `<div style="margin:18px 0;padding:16px;background:#fffbeb;border:1px dashed #f59e0b;border-radius:10px;text-align:center;">
-        ${codeLabel ? `<div style="font-size:11px;color:#b45309;font-weight:700;letter-spacing:0.8px;margin-bottom:5px;text-transform:uppercase;">${escapeHtmlEmail(codeLabel)}</div>` : ''}
-        <div style="font-size:24px;font-weight:800;letter-spacing:3px;color:#0f172a;font-family:monospace;">${escapeHtmlEmail(codeBox)}</div>
+    ? `<div style="margin:14px 0;padding:14px 12px;background:#fffbeb;border:1px dashed #f59e0b;border-radius:10px;text-align:center;">
+        ${codeLabel ? `<div style="font-size:10.5px;color:#b45309;font-weight:700;letter-spacing:0.6px;margin-bottom:4px;text-transform:uppercase;">${escapeHtmlEmail(codeLabel)}</div>` : ''}
+        <div class="email-otp" style="font-size:24px;font-weight:800;letter-spacing:4px;color:#0f172a;font-family:monospace;word-break:break-all;">${escapeHtmlEmail(codeBox)}</div>
       </div>`
     : '';
   const ctaHtml = (ctaText && ctaUrl)
-    ? `<div style="margin:22px 0 20px;text-align:center;">
-        <a href="${ctaUrl}" style="display:block;width:100%;box-sizing:border-box;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;padding:14px 20px;border-radius:8px;font-size:15px;text-align:center;">${escapeHtmlEmail(ctaText)}</a>
+    ? `<div style="margin:16px 0;text-align:center;">
+        <a href="${ctaUrl}" style="display:block;width:100%;box-sizing:border-box;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:8px;font-size:14px;text-align:center;">${escapeHtmlEmail(ctaText)}</a>
       </div>`
     : '';
   const bannerHtml = bannerUrl
-    ? `<tr><td style="padding:0;background:#0f172a;"><img src="${escapeHtmlEmail(bannerUrl)}" alt="${escapeHtmlEmail(title || 'FitLite.Pro')}" style="width:100%;max-width:600px;max-height:250px;object-fit:cover;display:block;border:0;" /></td></tr>`
+    ? `<tr><td style="padding:0;background:#0f172a;"><img class="email-hero" src="${escapeHtmlEmail(bannerUrl)}" alt="${escapeHtmlEmail(title || 'FitLite.Pro')}" width="580" style="width:100%;max-width:580px;max-height:175px;object-fit:cover;display:block;border:0;" /></td></tr>`
     : (bannerCid
-      ? `<tr><td style="padding:0;"><img src="cid:${bannerCid}" alt="${escapeHtmlEmail(title)}" style="width:100%;max-width:560px;display:block;border:0;" /></td></tr>`
+      ? `<tr><td style="padding:0;"><img class="email-hero" src="cid:${bannerCid}" alt="${escapeHtmlEmail(title)}" width="580" style="width:100%;max-width:580px;max-height:175px;object-fit:cover;display:block;border:0;" /></td></tr>`
       : '');
   const prefParts = [];
   if (preferencesUrl) prefParts.push(`<a href="${escapeHtmlEmail(preferencesUrl)}" style="color:#475569;text-decoration:underline;font-weight:600;">Manage Email Preferences</a>`);
   if (unsubscribeUrl) prefParts.push(`<a href="${escapeHtmlEmail(unsubscribeUrl)}" style="color:#64748b;text-decoration:underline;">Unsubscribe</a>`);
   const unsubHtml = prefParts.length
-    ? `<p style="margin:10px 0 0;font-size:11px;color:#64748b;">Receiving emails from FitLite.Pro &middot; ${prefParts.join(' &middot; ')}</p>`
+    ? `<p style="margin:8px 0 0;font-size:11px;color:#64748b;">Receiving emails from FitLite.Pro &middot; ${prefParts.join(' &middot; ')}</p>`
     : '';
   return `<!DOCTYPE html>
 <html>
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
-<body style="margin:0;padding:24px 12px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Arial,sans-serif;color:#1e293b;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<style>
+  @media only screen and (max-width: 600px) {
+    .email-outer { padding: 10px 6px !important; }
+    .email-hdr { padding: 12px 14px !important; }
+    .email-body { padding: 18px 14px 16px !important; }
+    .email-ftr { padding: 14px 14px 16px !important; }
+    .email-h1 { font-size: 18px !important; margin-bottom: 12px !important; }
+    .email-otp { font-size: 21px !important; letter-spacing: 3px !important; }
+    .email-hero { max-height: 135px !important; }
+    .detail-k, .detail-v { padding: 7px 9px !important; font-size: 11.5px !important; }
+  }
+</style>
+</head>
+<body class="email-outer" style="margin:0;padding:16px 10px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Inter,Arial,sans-serif;color:#1e293b;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:580px;width:100%;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
     <tr>
-      <td style="padding:18px 24px;background:#0f172a;text-align:left;">
+      <td class="email-hdr" style="padding:14px 20px;background:#0f172a;text-align:left;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr>
-          <td width="48" style="vertical-align:middle;"><img src="${baseUrl}/icon-192.png" alt="FitLite.Pro" width="40" height="40" style="display:block;border-radius:10px;border:1px solid rgba(255,255,255,0.18);" /></td>
-          <td style="vertical-align:middle;padding-left:10px;">
-            <div style="font-size:21px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
-            <div style="font-size:11.5px;color:#cbd5e1;margin-top:2px;">Hospitality &amp; Restaurant Management SaaS</div>
+          <td width="40" style="vertical-align:middle;"><img src="${baseUrl}/icon-192.png" alt="FitLite.Pro" width="34" height="34" style="display:block;border-radius:8px;border:1px solid rgba(255,255,255,0.2);" /></td>
+          <td style="vertical-align:middle;padding-left:9px;">
+            <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;color:#ffffff;line-height:1.1;">FitLite.<span style="color:#f59e0b;">Pro</span></div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:1px;">Restaurant &amp; Hotel POS</div>
           </td>
           <td style="vertical-align:middle;text-align:right;">
-            <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:10.5px;font-weight:700;letter-spacing:0.4px;">${escapeHtmlEmail(badge)}</span>
+            <span style="display:inline-block;padding:3px 9px;border-radius:999px;background:#1e293b;border:1px solid #334155;color:#fbbf24;font-size:10.5px;font-weight:700;white-space:nowrap;">${escapeHtmlEmail(shortBadge)}</span>
           </td>
         </tr></table>
       </td>
@@ -4370,36 +4367,29 @@ function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#f59e0b', icon
     </tr>
     ${bannerHtml}
     <tr>
-      <td style="padding:26px 26px 22px;background:#ffffff;">
-        <div style="text-align:center;margin-bottom:14px;">
-          <div style="display:inline-block;width:52px;height:52px;line-height:52px;border-radius:50%;background:#fef3c7;font-size:24px;text-align:center;">${resolvedIcon}</div>
+      <td class="email-body" style="padding:20px 22px 18px;background:#ffffff;">
+        <div style="text-align:center;margin-bottom:12px;">
+          <span style="display:inline-block;width:40px;height:40px;line-height:40px;border-radius:50%;background:#fef3c7;font-size:20px;text-align:center;">${resolvedIcon}</span>
         </div>
-        ${title ? `<h1 style="margin:0 0 16px;text-align:center;color:#0f172a;font-size:21px;font-weight:800;line-height:1.3;">${escapeHtmlEmail(title)}</h1>` : ''}
-        ${greeting ? `<p style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f172a;">${escapeHtmlEmail(greeting)}</p>` : ''}
-        ${subtitle ? `<p style="margin:0 0 14px;color:#475569;font-size:14px;line-height:1.6;">${escapeHtmlEmail(subtitle)}</p>` : ''}
-        ${bodyHtml ? `<div style="color:#475569;font-size:14px;line-height:1.65;margin-bottom:14px;">${bodyHtml}</div>` : ''}
+        ${title ? `<h1 class="email-h1" style="margin:0 0 12px;text-align:center;color:#0f172a;font-size:19px;font-weight:800;line-height:1.3;">${escapeHtmlEmail(title)}</h1>` : ''}
+        ${greeting ? `<p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#0f172a;">${escapeHtmlEmail(greeting)}</p>` : ''}
+        ${subtitle ? `<p style="margin:0 0 12px;color:#475569;font-size:13.5px;line-height:1.55;">${escapeHtmlEmail(subtitle)}</p>` : ''}
+        ${bodyHtml ? `<div style="color:#475569;font-size:13.5px;line-height:1.6;margin-bottom:12px;word-break:break-word;">${bodyHtml}</div>` : ''}
         ${codeHtml}
         ${detailRows}
         ${ctaHtml}
-        ${footerNote ? `<p style="margin:12px 0 14px;color:#b45309;font-size:12.5px;font-weight:600;">${escapeHtmlEmail(footerNote)}</p>` : ''}
-        <p style="margin:0 0 14px;font-size:13.5px;line-height:1.6;color:#64748b;">Need help? Reply or write to <a href="mailto:${escapeHtmlEmail(supportEmail)}" style="color:#d97706;font-weight:600;text-decoration:none;">${escapeHtmlEmail(supportEmail)}</a>.</p>
-        <p style="margin:0;font-size:13.5px;line-height:1.6;color:#334155;">Warm regards,<br/><strong style="color:#0f172a;">FitLite.Pro Operations &amp; Support Team</strong></p>
+        ${footerNote ? `<p style="margin:10px 0 12px;color:#b45309;font-size:12px;font-weight:600;line-height:1.45;">${escapeHtmlEmail(footerNote)}</p>` : ''}
+        <p style="margin:0;font-size:12.5px;line-height:1.55;color:#475569;">Regards, <strong style="color:#0f172a;">FitLite.Pro Team</strong></p>
       </td>
     </tr>
     <tr>
-      <td style="padding:18px 24px 22px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
-        <div style="background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;margin:0 0 14px;text-align:left;">
-          <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#475569;margin-bottom:3px;">${escapeHtmlEmail(autoDisclaimer.title)}</div>
-          <div style="font-size:11px;line-height:1.5;color:#64748b;">${escapeHtmlEmail(autoDisclaimer.text)}</div>
-        </div>
-        <p style="margin:0 0 4px;font-size:13px;font-weight:700;color:#1e293b;">FitLite.Pro &mdash; Restaurant &amp; Hotel Management Software</p>
-        <p style="margin:0 0 4px;font-size:12.5px;color:#475569;"><a href="mailto:${escapeHtmlEmail(supportEmail)}" style="color:#0f172a;font-weight:600;text-decoration:none;">${escapeHtmlEmail(supportEmail)}</a> &middot; +91 7821960307 &middot; <a href="${baseUrl}" style="color:#475569;text-decoration:none;">${baseUrl.replace(/^https?:\/\//, '')}</a></p>
-        <p style="margin:0 0 10px;font-size:11px;color:#64748b;">Ground Floor 05, Sasar Market, Chande Village, Nande-Chande Road, Mulshi Taluka, Pune, Maharashtra &ndash; 412115, India</p>
-        <div style="border-top:1px solid #e2e8f0;margin:0 0 10px;"></div>
-        <p style="margin:0 0 8px;font-size:11.5px;color:#64748b;">
-          <a href="${baseUrl}/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy Policy</a> &middot; <a href="${baseUrl}/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms &amp; Conditions</a> &middot; <a href="${baseUrl}/refund-policy" style="color:#64748b;text-decoration:none;">Refund Policy</a> &middot; <a href="${baseUrl}/faq" style="color:#64748b;text-decoration:none;">Help &amp; FAQ</a>
+      <td class="email-ftr" style="padding:14px 20px 16px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+        <p style="margin:0 0 4px;font-size:12px;font-weight:700;color:#1e293b;">FitLite.Pro &mdash; Restaurant &amp; Hotel Management Software</p>
+        <p style="margin:0 0 6px;font-size:11.5px;color:#475569;word-break:break-word;"><a href="mailto:${escapeHtmlEmail(supportEmail)}" style="color:#0f172a;font-weight:600;text-decoration:none;">${escapeHtmlEmail(supportEmail)}</a> &middot; +91 7821960307 &middot; <a href="${baseUrl}" style="color:#475569;text-decoration:none;">${baseUrl.replace(/^https?:\/\//, '')}</a></p>
+        <p style="margin:0 0 6px;font-size:11px;color:#64748b;">
+          <a href="${baseUrl}/privacy-policy" style="color:#64748b;text-decoration:none;">Privacy</a> &middot; <a href="${baseUrl}/terms-and-conditions" style="color:#64748b;text-decoration:none;">Terms</a> &middot; <a href="${baseUrl}/refund-policy" style="color:#64748b;text-decoration:none;">Refund Policy</a> &middot; <a href="${baseUrl}/faq" style="color:#64748b;text-decoration:none;">Help</a>
         </p>
-        <p style="margin:0;font-size:11px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
+        <p style="margin:0;font-size:10.5px;color:#94a3b8;">&copy; 2026 FitLite.Pro. All rights reserved.</p>
         ${unsubHtml}
       </td>
     </tr>
