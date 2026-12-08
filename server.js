@@ -816,7 +816,7 @@ app.post('/api/auth/login', (req, res) => {
       field: isEmailLogin ? 'password' : 'mpin'
     });
   }
-  if (user.status === 'On Hold' || user.status === 'Inactive') return res.status(403).json({ error: `Account is currently ${user.status}. Contact administrator.` });
+  if (user.status === 'On Hold' || user.status === 'Inactive') return res.status(403).json({ accountStatus: 'SUSPENDED', error: `Account is currently ${user.status}. Contact administrator.` });
   let teamMemberRec = null;
   if (user.role === 'PlatformTeam') {
     teamMemberRec = findPlatformTeamMember(db, user);
@@ -845,7 +845,7 @@ app.post('/api/auth/login', (req, res) => {
   if (user.restId !== 'PLATFORM') {
     const rest = db.restaurants.find(r => r.id === user.restId);
     if (rest && (rest.status === 'Banned' || rest.status === 'Suspended')) {
-      return res.status(403).json({ error: 'Restaurant account is suspended/banned' });
+      return res.status(403).json({ accountStatus: rest.status === 'Banned' ? 'BLOCKED' : 'SUSPENDED', error: 'Restaurant account is suspended/banned' });
     }
     if (rest) {
       const sub = ent.resolveActiveSubscription(rest);
@@ -1021,7 +1021,7 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
     const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
     if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
     if (rest.status === 'Banned' || rest.status === 'Suspended') {
-      return res.status(403).json({ error: 'Restaurant account is suspended' });
+      return res.status(403).json({ accountStatus: rest.status === 'Banned' ? 'BLOCKED' : 'SUSPENDED', error: 'Restaurant account is suspended' });
     }
     const b = req.body || {};
     const curVer = Number(rest.syncVersion || 1);
@@ -1179,7 +1179,7 @@ app.put('/api/restaurant/profile', authMiddleware, async (req, res) => {
     const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
     if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
     if (rest.status === 'Banned' || rest.status === 'Suspended') {
-      return res.status(403).json({ error: 'Restaurant account is suspended' });
+      return res.status(403).json({ accountStatus: rest.status === 'Banned' ? 'BLOCKED' : 'SUSPENDED', error: 'Restaurant account is suspended' });
     }
     const b = req.body || {};
     const nextName = String(b.restaurantName ?? b.name ?? '').trim().slice(0, 140);

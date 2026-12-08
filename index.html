@@ -34,11 +34,16 @@
         if (theme === 'dark') document.documentElement.classList.add('dark-mode');
         if (isAndroidApp && !isSa) {
           document.documentElement.classList.add('boot-hide-website', 'boot-android-app');
+          var onboardDone = false;
+          try { onboardDone = localStorage.getItem('fitlite_onboarded_v1') === '1'; } catch (eo) {}
           if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin' && sess.user.role !== 'PlatformTeam' && tok) {
             document.documentElement.classList.add('boot-hide-gates', 'app-logged-in');
           } else {
             document.documentElement.classList.add('boot-open-auth-gate');
             document.documentElement.classList.remove('app-logged-in');
+            if (!onboardDone && !hasDeepLink && !isPublicStore) {
+              document.documentElement.classList.add('boot-android-onboarding');
+            }
           }
         } else if (isSa) {
           document.documentElement.classList.add('boot-hide-website');
@@ -69,8 +74,79 @@
     html.boot-hide-gates #superadmin-gate { display: none !important; }
     html.boot-open-auth-gate #auth-gate { display: flex !important; }
     #android-auth-app-badge { display: none; }
+    #android-onboarding, #android-status-screen, #android-auth-wave { display: none !important; }
     html.boot-android-app #android-auth-app-badge { display: flex; }
-    html.boot-android-app #auth-gate { background-color: #0b162c !important; }
+    html.boot-android-app .android-hide-wordmark { display: none !important; }
+    html.boot-android-app.boot-android-onboarding:not(.app-logged-in) #android-onboarding { display: flex !important; }
+    html.boot-android-app.boot-android-onboarding:not(.app-logged-in) #auth-gate { display: none !important; }
+    html.boot-android-app #android-status-screen.is-open { display: flex !important; }
+    html.boot-android-app #auth-gate,
+    html.boot-android-app #auth-gate.gs-signup-active,
+    html.boot-android-app.dark-mode #auth-gate.gs-signup-active {
+      background: #FCF9EE !important;
+      background-color: #FCF9EE !important;
+      align-items: flex-start !important;
+      padding: 0 !important;
+    }
+    html.boot-android-app #auth-gate-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      padding-bottom: 84px;
+    }
+    html.boot-android-app #android-auth-wave { display: block !important; }
+    html.boot-android-app #gs-hero-panel {
+      background: linear-gradient(155deg, #063C23 0%, #0B4F30 100%) !important;
+      border-radius: 0 0 26px 26px;
+      width: 100% !important;
+      max-width: none !important;
+      min-height: auto !important;
+      box-shadow: 0 12px 26px -12px rgba(6, 60, 35, 0.45);
+    }
+    html.boot-android-app #auth-gate-card,
+    html.boot-android-app #auth-gate.gs-signup-active #auth-gate-card {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 16px 20px 26px !important;
+      max-width: 420px !important;
+    }
+    html.boot-android-app .chef-art-blend {
+      mix-blend-mode: multiply;
+      -webkit-mask-image: radial-gradient(closest-side, #000000 84%, rgba(0, 0, 0, 0) 100%);
+      mask-image: radial-gradient(closest-side, #000000 84%, rgba(0, 0, 0, 0) 100%);
+    }
+    html.boot-android-app #gate-heading {
+      color: #0B4F30 !important;
+      font-size: 1.6rem !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.025em;
+    }
+    html.boot-android-app #gate-subheading { color: #4A5D52 !important; }
+    html.boot-android-app #gate-mode-pills { display: none !important; }
+    html.boot-android-app #btn-gate-login,
+    html.boot-android-app #btn-gs-next-1,
+    html.boot-android-app #btn-gs-next-2,
+    html.boot-android-app #btn-gate-signup,
+    html.boot-android-app #btn-gs-send-otp,
+    html.boot-android-app #btn-gate-forgot-submit {
+      background: linear-gradient(180deg, #0E5C39 0%, #0B4F30 100%) !important;
+      color: #FFFFFF !important;
+      border-color: #063C23 !important;
+      box-shadow: 0 10px 22px -6px rgba(11, 79, 48, 0.36);
+    }
+    html.boot-android-app #gs-progress-bar,
+    html.boot-android-app #gs-step-indicator {
+      background-color: #0B4F30 !important;
+      color: #FCF9EE !important;
+    }
+    html.boot-android-app #btn-gate-forgot,
+    html.boot-android-app #btn-go-signup,
+    html.boot-android-app #btn-go-login {
+      color: #B7740B !important;
+    }
     html.boot-android-app.app-logged-in main { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
     /* Android APK Exclusive Bottom Navigation (completely hidden on desktop & web browsers) */
     #mobile-bottom-nav, #android-more-sheet { display: none !important; }
@@ -85,11 +161,11 @@
       justify-content: space-around;
       gap: 4px;
       padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
-      background: rgba(255, 255, 255, 0.97);
+      background: rgba(252, 249, 238, 0.97);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border-top: 1px solid #e2e8f0;
-      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+      border-top: 1px solid #E5DFCE;
+      box-shadow: 0 -8px 24px rgba(6, 60, 35, 0.08);
     }
     html.boot-android-app.dark-mode.app-logged-in #mobile-bottom-nav {
       background: rgba(9, 9, 11, 0.96);
@@ -1692,18 +1768,20 @@
         </button>
       </div>
 
-      <!-- Android Mobile App Only Brand Pill -->
-      <div id="android-auth-app-badge" class="items-center gap-2.5 rounded-xl bg-[#0b162c] text-white px-3.5 py-2.5 border border-slate-700/80 shadow-sm">
-        <img src="/fitlite-app-icon-192.png" alt="FitLite.Pro" class="w-8 h-8 rounded-lg border border-amber-400/40 shrink-0" />
-        <div class="min-w-0">
-          <p class="text-xs font-extrabold tracking-tight leading-tight text-white">FitLite.<span class="text-amber-400">Pro</span> Mobile POS</p>
-          <p class="text-[10px] text-slate-300 truncate">Live Real-Time Sync &bull; Android App</p>
-        </div>
+      <!-- Android Mobile App Only Golden Cloche Crest -->
+      <div id="android-auth-app-badge" class="flex-col items-center justify-center text-center pt-2 pb-1 gap-1.5">
+        <svg viewBox="0 0 88 48" class="w-16 h-9" fill="none" aria-hidden="true">
+          <circle cx="44" cy="10" r="4.5" fill="#E5AF3A" />
+          <path d="M16 34 C16 18 28 13 44 13 C60 13 72 18 72 34 Z" fill="#F2BA41" stroke="#D1941E" stroke-width="2" />
+          <path d="M24 27 C27 21 33 18 40 17.5" stroke="#FFF8DE" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+          <rect x="8" y="34" width="72" height="5.5" rx="2.75" fill="#D99B26" />
+        </svg>
+        <div class="text-2xl font-extrabold tracking-tight leading-none text-[#0B4F30]">FitLite.<span class="text-[#E5AF3A]">Pro</span></div>
       </div>
 
       <!-- Centered FitLite.pro Wordmark -->
       <div class="text-center space-y-1">
-        <div class="text-2xl font-extrabold tracking-tight text-slate-900 leading-none">FitLite.<span class="text-amber-500">pro</span></div>
+        <div class="android-hide-wordmark text-2xl font-extrabold tracking-tight text-slate-900 leading-none">FitLite.<span class="text-amber-500">pro</span></div>
         <h2 id="gate-heading" class="text-lg font-bold text-slate-900 pt-1">Welcome Back</h2>
         <p id="gate-subheading" class="text-xs text-slate-500">Login to your account</p>
       </div>
@@ -2016,6 +2094,13 @@
       </div>
       </div>
       </div>
+    </div>
+    <!-- Android Only Curved Bottom Wave Decoration -->
+    <div id="android-auth-wave" class="pointer-events-none fixed inset-x-0 bottom-0 z-[1]" aria-hidden="true">
+      <svg viewBox="0 0 390 66" preserveAspectRatio="none" class="w-full h-14 sm:h-16 block">
+        <path d="M0,26 C110,4 250,48 390,14 L390,66 L0,66 Z" fill="#E5AF3A" />
+        <path d="M0,36 C125,10 265,56 390,22 L390,66 L0,66 Z" fill="#0B4F30" />
+      </svg>
     </div>
   </div>
 
@@ -13474,6 +13559,17 @@
             expiresAt: rest.subscription?.expiresAt || null,
             monthlyVisits: rest.usage?.completedVisits ?? state.subscription?.monthlyVisits ?? 0
           });
+          if (document.documentElement.classList.contains('boot-android-app') && typeof window.showAndroidStatusScreen === 'function') {
+            const rStat = String(rest.status || '').trim();
+            const sStat = String(rest.subscription?.status || '').toUpperCase();
+            if (rStat === 'Banned') {
+              window.showAndroidStatusScreen('blocked', 'Your restaurant access has been blocked by administrator.');
+            } else if (rStat === 'Suspended') {
+              window.showAndroidStatusScreen('suspended', 'Your restaurant account access is temporarily on hold.');
+            } else if (sStat === 'EXPIRED' || sStat === 'TRIAL_ENDED') {
+              window.showAndroidStatusScreen('trial', 'Choose a plan to continue using FitLite.Pro.');
+            }
+          }
           state.overrides = rest.overrides && typeof rest.overrides === 'object' ? rest.overrides : {};
           state.restrictions = rest.restrictions && typeof rest.restrictions === 'object' ? rest.restrictions : {};
           state.customLimits = rest.customLimits && typeof rest.customLimits === 'object' ? rest.customLimits : {};
@@ -13640,7 +13736,13 @@
             });
             const data = await r.json();
             if (!r.ok) {
-              if (errEl) { errEl.textContent = data.error || 'Incorrect email or password.'; errEl.classList.remove('hidden'); }
+              const errMsg = data.error || 'Incorrect email or password.';
+              if (document.documentElement.classList.contains('boot-android-app') && typeof window.showAndroidStatusScreen === 'function' && (data.accountStatus === 'BLOCKED' || data.accountStatus === 'SUSPENDED' || (r.status === 403 && /banned|suspended|on hold|inactive/i.test(errMsg)))) {
+                const kind = (data.accountStatus === 'BLOCKED' || /banned/i.test(errMsg)) ? 'blocked' : 'suspended';
+                window.showAndroidStatusScreen(kind, errMsg);
+                return;
+              }
+              if (errEl) { errEl.textContent = errMsg; errEl.classList.remove('hidden'); }
               if (data.field === 'email' || data.field === 'mobile') document.getElementById('gate-login-email')?.focus();
               else if (data.field === 'password' || data.field === 'mpin') document.getElementById('gate-login-password')?.focus();
               return;
@@ -22330,68 +22432,195 @@
     })();
   </script>
 
-  <!-- MANDATORY IN-APP ANDROID FORCE UPDATE GATE (UNCLOSABLE INSIDE APK WHEN NEW VERSION PUBLISHED) -->
-  <div id="android-force-update-modal" role="alertdialog" aria-modal="true" class="fixed inset-0 z-[9999] hidden items-center justify-center p-4 bg-slate-950/95 backdrop-blur-md">
-    <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden animate-[viewFadeUp_0.22s_ease-out]">
-      <div class="bg-gradient-to-br from-[#0b162c] via-[#122242] to-[#0b162c] px-5 py-5 text-white relative overflow-hidden">
-        <div class="flex items-center gap-3.5 relative z-10">
-          <div class="relative shrink-0">
-            <img src="/fitlite-app-icon-192.png" alt="FitLite.Pro" class="w-12 h-12 rounded-2xl border border-amber-400/50 shadow-lg" />
-            <span class="absolute -top-1 -right-1 flex h-3.5 w-3.5">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-3.5 w-3.5 bg-amber-500 border-2 border-[#0b162c]"></span>
-            </span>
+  <!-- ANDROID APP 3-STEP ONBOARDING CAROUSEL (SHOWN ONLY INSIDE ANDROID APP ON FIRST LAUNCH) -->
+  <div id="android-onboarding" class="fixed inset-0 z-[95] hidden flex-col justify-between bg-[#FCF9EE] text-[#0B4F30] overflow-hidden select-none">
+    <!-- Top Bar: Cloche Crest + Skip -->
+    <div class="relative z-10 flex items-center justify-between px-5 pt-5">
+      <div class="w-12"></div>
+      <div class="flex flex-col items-center">
+        <svg viewBox="0 0 88 48" class="w-12 h-7" fill="none" aria-hidden="true">
+          <circle cx="44" cy="10" r="4.5" fill="#E5AF3A" />
+          <path d="M16 34 C16 18 28 13 44 13 C60 13 72 18 72 34 Z" fill="#F2BA41" stroke="#D1941E" stroke-width="2" />
+          <path d="M24 27 C27 21 33 18 40 17.5" stroke="#FFF8DE" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+          <rect x="8" y="34" width="72" height="5.5" rx="2.75" fill="#D99B26" />
+        </svg>
+        <div class="text-lg font-extrabold tracking-tight leading-none text-[#0B4F30]">FitLite.<span class="text-[#E5AF3A]">Pro</span></div>
+      </div>
+      <button id="btn-ao-skip" type="button" class="text-xs font-bold text-[#6E6755] hover:text-[#0B4F30] px-2.5 py-1.5 rounded-full">Skip</button>
+    </div>
+
+    <!-- Horizontal Carousel Viewport -->
+    <div id="ao-viewport" class="relative z-10 flex-1 w-full overflow-hidden flex items-center">
+      <div id="ao-track" class="flex w-full h-full transition-transform duration-300 ease-out" style="transform: translateX(0%);">
+        <!-- Slide 1: Welcome -->
+        <div class="w-full shrink-0 flex flex-col items-center justify-center px-6 text-center space-y-4">
+          <img src="/app-art/chef-welcome.jpg" alt="Welcome to FitLite.Pro" class="w-60 h-60 sm:w-64 sm:h-64 object-contain chef-art-blend" />
+          <div class="space-y-2 max-w-xs">
+            <h2 class="text-[26px] font-extrabold text-[#0B4F30] leading-tight tracking-tight">Welcome to FitLite.Pro</h2>
+            <p class="text-xs sm:text-sm text-[#4A5D52] leading-relaxed">Run billing, live table orders, KOT, staff attendance and instant sync from one smart app.</p>
           </div>
-          <div class="min-w-0">
-            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-1">Update Available</span>
-            <p class="text-base font-extrabold text-white leading-tight">Your App is Old &mdash; Update Now</p>
-            <p class="text-[11px] text-slate-300 mt-0.5">Update directly inside the app to continue</p>
+        </div>
+        <!-- Slide 2: Scan to explore -->
+        <div class="w-full shrink-0 flex flex-col items-center justify-center px-6 text-center space-y-4">
+          <img src="/app-art/chef-qr.jpg" alt="Scan to explore" class="w-60 h-60 sm:w-64 sm:h-64 object-contain chef-art-blend" />
+          <div class="space-y-2 max-w-xs">
+            <h2 class="text-[26px] font-extrabold text-[#0B4F30] leading-tight tracking-tight">Scan to explore</h2>
+            <p class="text-xs sm:text-sm text-[#4A5D52] leading-relaxed">Accept dynamic UPI &amp; table QR orders directly into your POS in real time.</p>
+          </div>
+        </div>
+        <!-- Slide 3: Ready to begin? -->
+        <div class="w-full shrink-0 flex flex-col items-center justify-center px-6 text-center space-y-4">
+          <img src="/app-art/chef-ready.jpg" alt="Ready to begin?" class="w-60 h-60 sm:w-64 sm:h-64 object-contain chef-art-blend" />
+          <div class="space-y-2 max-w-xs">
+            <h2 class="text-[26px] font-extrabold text-[#0B4F30] leading-tight tracking-tight">Ready to begin?</h2>
+            <p class="text-xs sm:text-sm text-[#4A5D52] leading-relaxed">Create your restaurant account in 3 quick steps or log in to resume your shift.</p>
           </div>
         </div>
       </div>
+    </div>
 
-      <div class="p-5 space-y-4 text-xs">
-        <div class="flex items-center justify-between gap-2 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3">
-          <div>
-            <span class="block text-[10px] font-semibold text-slate-500 uppercase">Current App</span>
-            <span id="afu-cur-ver" class="font-mono-bill font-bold text-rose-600 text-sm">v2.1.2</span>
+    <!-- Bottom Controls + Dots + Wave -->
+    <div class="relative z-10 px-6 pb-20 space-y-4">
+      <div id="ao-cta-wrap" class="max-w-xs mx-auto flex items-center justify-between gap-3">
+        <div id="ao-dots" class="flex items-center gap-2">
+          <button type="button" data-ao-dot="0" class="w-5 h-2 rounded-full bg-[#E5AF3A] transition-all"></button>
+          <button type="button" data-ao-dot="1" class="w-2 h-2 rounded-full bg-[#D7CEB8] transition-all"></button>
+          <button type="button" data-ao-dot="2" class="w-2 h-2 rounded-full bg-[#D7CEB8] transition-all"></button>
+        </div>
+        <button id="btn-ao-next" type="button" class="h-12 px-5 rounded-full bg-[#0B4F30] hover:bg-[#063C23] active:scale-95 text-white font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+          <span id="ao-next-label">&rarr;</span>
+        </button>
+      </div>
+      <div id="ao-final-cta" class="hidden max-w-xs mx-auto space-y-3 text-center">
+        <button id="btn-ao-get-started" type="button" class="w-full py-3.5 rounded-full bg-gradient-to-b from-[#0E5C39] to-[#0B4F30] text-white font-extrabold text-sm shadow-xl flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          <span>Get started</span><span>&rarr;</span>
+        </button>
+        <div class="flex items-center justify-center gap-2 pt-0.5">
+          <span class="w-2 h-2 rounded-full bg-[#D7CEB8]"></span>
+          <span class="w-2 h-2 rounded-full bg-[#D7CEB8]"></span>
+          <span class="w-5 h-2 rounded-full bg-[#E5AF3A]"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 z-0" aria-hidden="true">
+      <svg viewBox="0 0 390 66" preserveAspectRatio="none" class="w-full h-14 sm:h-16 block">
+        <path d="M0,26 C110,4 250,48 390,14 L390,66 L0,66 Z" fill="#E5AF3A" />
+        <path d="M0,36 C125,10 265,56 390,22 L390,66 L0,66 Z" fill="#0B4F30" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- ANDROID ACCOUNT STATUS SCREEN (BLOCKED / SUSPENDED / FREE TRIAL ENDED) -->
+  <div id="android-status-screen" role="dialog" aria-modal="true" class="fixed inset-0 z-[9995] hidden flex-col justify-between bg-[#FCF9EE] text-[#0B4F30] overflow-y-auto">
+    <div class="relative z-10 flex flex-col items-center justify-between min-h-full w-full max-w-md mx-auto px-6 pt-6 pb-20 text-center">
+      <!-- Golden Cloche Header -->
+      <div class="flex flex-col items-center pt-1">
+        <svg viewBox="0 0 88 48" class="w-12 h-7" fill="none" aria-hidden="true">
+          <circle cx="44" cy="10" r="4.5" fill="#E5AF3A" />
+          <path d="M16 34 C16 18 28 13 44 13 C60 13 72 18 72 34 Z" fill="#F2BA41" stroke="#D1941E" stroke-width="2" />
+          <path d="M24 27 C27 21 33 18 40 17.5" stroke="#FFF8DE" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+          <rect x="8" y="34" width="72" height="5.5" rx="2.75" fill="#D99B26" />
+        </svg>
+        <div class="text-lg font-extrabold tracking-tight leading-none text-[#0B4F30]">FitLite.<span class="text-[#E5AF3A]">Pro</span></div>
+      </div>
+
+      <!-- Chef Mascot + Copy -->
+      <div class="my-auto py-4 space-y-4 w-full flex flex-col items-center">
+        <img id="ass-img" src="/app-art/chef-blocked.jpg" alt="Status illustration" class="w-60 h-60 object-contain chef-art-blend" />
+        <div class="space-y-1.5 max-w-xs">
+          <h2 id="ass-title" class="text-[26px] font-extrabold text-[#0B4F30] leading-tight tracking-tight">Account blocked</h2>
+          <p id="ass-desc" class="text-xs sm:text-sm text-[#4A5D52] leading-relaxed">Contact support to review your access.</p>
+        </div>
+        <div id="ass-details" class="hidden w-full rounded-2xl bg-white/90 border border-[#E5DFCE] p-3.5 text-left text-xs text-[#2B4336] space-y-1.5 shadow-sm">
+          <p class="font-bold text-[#0B4F30]">Status Reason</p>
+          <p id="ass-details-msg" class="text-[#4A5D52] leading-relaxed"></p>
+          <p class="text-[11px] text-[#B7740B] font-semibold pt-1">Support: posfitlite.pr@gmail.com</p>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="w-full space-y-2.5 pt-2">
+        <button id="ass-btn-primary" type="button" class="w-full py-3.5 rounded-full bg-gradient-to-b from-[#0E5C39] to-[#0B4F30] text-white font-extrabold text-sm shadow-xl flex items-center justify-center gap-2 active:scale-[0.98] transition">
+          <span id="ass-btn-primary-label">Contact support</span>
+        </button>
+        <button id="ass-btn-secondary" type="button" class="w-full py-2 text-xs font-bold text-[#B7740B] hover:text-[#0B4F30] transition">
+          Back to Login
+        </button>
+      </div>
+    </div>
+
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-0" aria-hidden="true">
+      <svg viewBox="0 0 390 66" preserveAspectRatio="none" class="w-full h-14 sm:h-16 block">
+        <path d="M0,26 C110,4 250,48 390,14 L390,66 L0,66 Z" fill="#E5AF3A" />
+        <path d="M0,36 C125,10 265,56 390,22 L390,66 L0,66 Z" fill="#0B4F30" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- MANDATORY IN-APP ANDROID FORCE UPDATE GATE (SCREEN 8 DESIGN + LIVE 1% TO 100% ANIMATION) -->
+  <div id="android-force-update-modal" role="alertdialog" aria-modal="true" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-[#FCF9EE] overflow-y-auto">
+    <div class="relative z-10 w-full max-w-md min-h-full flex flex-col items-center justify-between px-6 pt-6 pb-20 text-center">
+      <!-- Golden Cloche Header -->
+      <div class="flex flex-col items-center">
+        <svg viewBox="0 0 88 48" class="w-12 h-7" fill="none" aria-hidden="true">
+          <circle cx="44" cy="10" r="4.5" fill="#E5AF3A" />
+          <path d="M16 34 C16 18 28 13 44 13 C60 13 72 18 72 34 Z" fill="#F2BA41" stroke="#D1941E" stroke-width="2" />
+          <path d="M24 27 C27 21 33 18 40 17.5" stroke="#FFF8DE" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+          <rect x="8" y="34" width="72" height="5.5" rx="2.75" fill="#D99B26" />
+        </svg>
+        <div class="text-lg font-extrabold tracking-tight leading-none text-[#0B4F30]">FitLite.<span class="text-[#E5AF3A]">Pro</span></div>
+      </div>
+
+      <!-- Center Update Art + Title + Version Comparison + Animated 1%-100% Card -->
+      <div class="w-full my-auto py-4 space-y-4">
+        <div class="relative inline-flex items-center justify-center mx-auto my-2">
+          <img src="/fitlite-app-icon-512.png" alt="FitLite.Pro" class="w-28 h-28 rounded-[26px] shadow-xl border-2 border-[#063C23]/30 object-cover" />
+          <div class="absolute -top-3 -right-3 w-11 h-11 rounded-full bg-gradient-to-b from-[#F5C249] to-[#D99B26] border-2 border-[#FCF9EE] shadow-lg flex items-center justify-center text-white font-extrabold text-lg">
+            &uarr;
           </div>
-          <div class="flex items-center gap-1 text-slate-400 font-extrabold">
-            <span class="w-6 h-[2px] bg-slate-300 rounded-full"></span>
-            <span>&rarr;</span>
-            <span class="w-6 h-[2px] bg-emerald-400 rounded-full"></span>
-          </div>
-          <div class="text-right">
-            <span class="block text-[10px] font-semibold text-emerald-700 uppercase">New Update</span>
-            <span id="afu-new-ver" class="font-mono-bill font-extrabold text-emerald-700 text-base">v2.2.0</span>
-          </div>
+          <span class="absolute -top-5 -right-7 text-[#E5AF3A] text-sm font-bold">&#10022;</span>
         </div>
 
         <div class="space-y-1">
-          <p id="afu-title" class="text-sm font-bold text-slate-900">New version available</p>
-          <p id="afu-notes" class="text-xs text-slate-600 leading-relaxed">Please update FitLite.Pro POS to continue using live restaurant billing and sync.</p>
+          <h2 class="text-[28px] font-extrabold text-[#0B4F30] leading-tight tracking-tight">Update available</h2>
+          <p id="afu-title" class="text-sm font-bold text-[#0B4F30]/90">A new version of FitLite.Pro is ready.</p>
+          <p id="afu-notes" class="text-xs text-[#4A5D52] leading-relaxed max-w-xs mx-auto">Update directly inside the app to get the newest design and features.</p>
+        </div>
+
+        <!-- Version Pill -->
+        <div class="flex items-center justify-between gap-2 rounded-2xl bg-white/95 border border-[#E5DFCE] px-4 py-2.5 shadow-sm max-w-xs mx-auto">
+          <div class="text-left">
+            <span class="block text-[9px] font-bold text-[#6E6755] uppercase">Installed</span>
+            <span id="afu-cur-ver" class="font-mono-bill font-bold text-rose-600 text-xs">v2.2.0</span>
+          </div>
+          <span class="text-[#B7740B] font-extrabold text-sm">&rarr;</span>
+          <div class="text-right">
+            <span class="block text-[9px] font-bold text-[#0B4F30] uppercase">Latest</span>
+            <span id="afu-new-ver" class="font-mono-bill font-extrabold text-[#0B4F30] text-sm">v2.3.0</span>
+          </div>
         </div>
 
         <!-- Animated 1% to 100% Processing Card -->
-        <div id="afu-progress-wrap" class="hidden rounded-2xl bg-slate-900 text-white p-4 space-y-3 border border-slate-800 shadow-inner">
+        <div id="afu-progress-wrap" class="hidden rounded-2xl bg-[#063C23] text-white p-4 space-y-3 border border-[#0B4F30] shadow-xl text-left">
           <div class="flex items-center gap-3.5">
             <div class="relative w-14 h-14 shrink-0 flex items-center justify-center">
               <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
-                <circle cx="28" cy="28" r="23" stroke="rgba(255,255,255,0.14)" stroke-width="5" fill="none" />
-                <circle id="afu-ring-circle" cx="28" cy="28" r="23" stroke="#f59e0b" stroke-width="5" stroke-linecap="round" fill="none" stroke-dasharray="144.51" stroke-dashoffset="144.51" style="transition: stroke-dashoffset 120ms linear;" />
+                <circle cx="28" cy="28" r="23" stroke="rgba(255,255,255,0.16)" stroke-width="5" fill="none" />
+                <circle id="afu-ring-circle" cx="28" cy="28" r="23" stroke="#E5AF3A" stroke-width="5" stroke-linecap="round" fill="none" stroke-dasharray="144.51" stroke-dashoffset="144.51" style="transition: stroke-dashoffset 120ms linear;" />
               </svg>
-              <span id="afu-progress-pct" class="absolute font-mono-bill text-xs font-extrabold text-amber-300">1%</span>
+              <span id="afu-progress-pct" class="absolute font-mono-bill text-xs font-extrabold text-[#F5C249]">1%</span>
             </div>
             <div class="min-w-0 flex-1 space-y-1">
-              <p id="afu-stage-label" class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Processing Update</p>
+              <p id="afu-stage-label" class="text-[10px] font-bold uppercase tracking-wider text-[#F5C249]">Processing Update</p>
               <p id="afu-progress-text" class="text-xs font-semibold text-white leading-snug">Connecting to update server...</p>
             </div>
           </div>
-          <div class="h-2.5 w-full rounded-full bg-slate-800 overflow-hidden p-0.5">
-            <div id="afu-progress-bar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-amber-400 to-emerald-400 transition-all duration-100" style="width:1%"></div>
+          <div class="h-2.5 w-full rounded-full bg-[#042817] overflow-hidden p-0.5">
+            <div id="afu-progress-bar" class="h-full rounded-full bg-gradient-to-r from-[#D99B26] via-[#F2BA41] to-[#4ADE80] transition-all duration-100" style="width:1%"></div>
           </div>
-          <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold">
-            <span id="afu-step-1" class="text-amber-300">1. Download</span>
+          <div class="flex items-center justify-between text-[10px] text-emerald-200/70 font-semibold">
+            <span id="afu-step-1" class="text-[#F5C249]">1. Download</span>
             <span id="afu-step-2">2. Verify</span>
             <span id="afu-step-3">3. Install</span>
           </div>
@@ -22399,12 +22628,19 @@
 
         <p id="afu-err" class="hidden text-[11px] font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
 
-        <button id="btn-afu-install" type="button" class="w-full py-3.5 rounded-2xl bg-[#0b162c] hover:bg-slate-800 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg transition flex items-center justify-center gap-2">
-          <span>Update Now</span><span>&rarr;</span>
+        <button id="btn-afu-install" type="button" class="w-full py-3.5 rounded-full bg-gradient-to-b from-[#0E5C39] to-[#0B4F30] hover:from-[#0B4F30] hover:to-[#063C23] active:scale-[0.99] text-white font-extrabold text-sm shadow-xl transition flex items-center justify-center gap-2">
+          <span>Update app</span><span>&darr;</span>
         </button>
 
-        <p class="text-[11px] text-slate-500 text-center leading-relaxed">App downloads inside the app itself &mdash; if Android asks once, allow <strong>Install unknown apps</strong> and tap <strong>Update</strong>.</p>
+        <p class="text-[10px] text-[#6E6755] text-center leading-relaxed max-w-xs mx-auto">Downloads inside the app itself (1% &ndash; 100%). Allow <strong>Install unknown apps</strong> once if Android asks.</p>
       </div>
+    </div>
+
+    <div class="pointer-events-none fixed inset-x-0 bottom-0 z-0" aria-hidden="true">
+      <svg viewBox="0 0 390 66" preserveAspectRatio="none" class="w-full h-14 sm:h-16 block">
+        <path d="M0,26 C110,4 250,48 390,14 L390,66 L0,66 Z" fill="#E5AF3A" />
+        <path d="M0,36 C125,10 265,56 390,22 L390,66 L0,66 Z" fill="#0B4F30" />
+      </svg>
     </div>
   </div>
   <script>
@@ -22619,6 +22855,11 @@
       window.__fitliteAndroidBack = function() {
         const fuModal = document.getElementById('android-force-update-modal');
         if (fuModal && !fuModal.classList.contains('hidden')) return true;
+        const stScreen = document.getElementById('android-status-screen');
+        if (stScreen && stScreen.classList.contains('is-open')) {
+          stScreen.classList.remove('is-open');
+          return true;
+        }
         const sheet = document.getElementById('android-more-sheet');
         if (sheet && sheet.classList.contains('is-open')) { closeAndroidMoreSheet(); return true; }
         const sb = document.getElementById('app-sidebar');
@@ -22638,6 +22879,103 @@
         }
         return false;
       };
+
+      // Android 3-Step Onboarding Carousel Controller
+      let _aoIdx = 0;
+      let _aoTouchX = 0;
+      function setAoSlide(idx) {
+        _aoIdx = Math.max(0, Math.min(2, Number(idx) || 0));
+        const track = document.getElementById('ao-track');
+        if (track) track.style.transform = `translateX(-${_aoIdx * 100}%)`;
+        const ctaWrap = document.getElementById('ao-cta-wrap');
+        const finalWrap = document.getElementById('ao-final-cta');
+        if (ctaWrap && finalWrap) {
+          ctaWrap.classList.toggle('hidden', _aoIdx === 2);
+          finalWrap.classList.toggle('hidden', _aoIdx !== 2);
+        }
+        document.querySelectorAll('[data-ao-dot]').forEach(d => {
+          const di = Number(d.getAttribute('data-ao-dot'));
+          d.className = di === _aoIdx
+            ? 'w-5 h-2 rounded-full bg-[#E5AF3A] transition-all'
+            : 'w-2 h-2 rounded-full bg-[#D7CEB8] transition-all';
+        });
+      }
+      function finishAndroidOnboarding(mode) {
+        try { localStorage.setItem('fitlite_onboarded_v1', '1'); } catch {}
+        document.documentElement.classList.remove('boot-android-onboarding');
+        document.documentElement.classList.add('boot-open-auth-gate');
+        if (mode && typeof setAuthGateMode === 'function') setAuthGateMode(mode);
+      }
+      window.openAndroidOnboardingTour = function() {
+        setAoSlide(0);
+        document.documentElement.classList.add('boot-android-onboarding');
+      };
+      document.getElementById('btn-ao-skip')?.addEventListener('click', () => finishAndroidOnboarding('login'));
+      document.getElementById('btn-ao-next')?.addEventListener('click', () => setAoSlide(_aoIdx + 1));
+      document.getElementById('btn-ao-get-started')?.addEventListener('click', () => finishAndroidOnboarding('signup'));
+      document.querySelectorAll('[data-ao-dot]').forEach(d => {
+        d.addEventListener('click', () => setAoSlide(Number(d.getAttribute('data-ao-dot'))));
+      });
+      const aoVp = document.getElementById('ao-viewport');
+      aoVp?.addEventListener('touchstart', (ev) => { _aoTouchX = ev.changedTouches?.[0]?.clientX || 0; }, { passive: true });
+      aoVp?.addEventListener('touchend', (ev) => {
+        const dx = (ev.changedTouches?.[0]?.clientX || 0) - _aoTouchX;
+        if (Math.abs(dx) > 45) setAoSlide(_aoIdx + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+
+      // Android Account Status Overlay Controller (Screens 9, 10, 11)
+      let _assCurrentKind = 'blocked';
+      window.showAndroidStatusScreen = function(kind, reasonText) {
+        const el = document.getElementById('android-status-screen');
+        if (!el) return;
+        _assCurrentKind = kind || 'blocked';
+        const img = document.getElementById('ass-img');
+        const title = document.getElementById('ass-title');
+        const desc = document.getElementById('ass-desc');
+        const detailsBox = document.getElementById('ass-details');
+        const detailsMsg = document.getElementById('ass-details-msg');
+        const btnP = document.getElementById('ass-btn-primary-label');
+        const btnS = document.getElementById('ass-btn-secondary');
+        if (detailsBox) detailsBox.classList.add('hidden');
+        if (detailsMsg) detailsMsg.textContent = reasonText || '';
+        if (_assCurrentKind === 'suspended') {
+          if (img) img.src = '/app-art/chef-suspended.jpg';
+          if (title) title.textContent = 'Account suspended';
+          if (desc) desc.textContent = 'Your account access is on hold.';
+          if (btnP) btnP.textContent = 'View details';
+          if (btnS) btnS.textContent = 'Back to Login';
+        } else if (_assCurrentKind === 'trial') {
+          if (img) img.src = '/app-art/chef-trial.jpg';
+          if (title) title.textContent = 'Free trial ended';
+          if (desc) desc.textContent = 'Choose a plan to continue using FitLite.Pro.';
+          if (btnP) btnP.textContent = 'View plans';
+          if (btnS) btnS.textContent = 'Continue on Free Forever';
+        } else {
+          if (img) img.src = '/app-art/chef-blocked.jpg';
+          if (title) title.textContent = 'Account blocked';
+          if (desc) desc.textContent = 'Contact support to review your access.';
+          if (btnP) btnP.textContent = 'Contact support';
+          if (btnS) btnS.textContent = 'Back to Login';
+        }
+        el.classList.add('is-open');
+      };
+      document.getElementById('ass-btn-primary')?.addEventListener('click', () => {
+        const el = document.getElementById('android-status-screen');
+        if (_assCurrentKind === 'trial') {
+          el?.classList.remove('is-open');
+          if (typeof switchView === 'function') switchView('plans');
+        } else if (_assCurrentKind === 'suspended') {
+          document.getElementById('ass-details')?.classList.toggle('hidden');
+        } else {
+          window.open('mailto:posfitlite.pr@gmail.com?subject=FitLite.Pro%20Account%20Review', '_blank');
+        }
+      });
+      document.getElementById('ass-btn-secondary')?.addEventListener('click', () => {
+        document.getElementById('android-status-screen')?.classList.remove('is-open');
+        if (_assCurrentKind !== 'trial' && typeof logoutUser === 'function' && window.state?.authenticated) {
+          logoutUser();
+        }
+      });
 
       try {
         if (window.lucide) lucide.createIcons();

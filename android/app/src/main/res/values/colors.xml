@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="fitlite_navy">#0B162C</color>
-    <color name="fitlite_navy_card">#10213F</color>
-    <color name="fitlite_amber">#F59E0B</color>
+    <color name="fitlite_navy">#063C23</color>
+    <color name="fitlite_green">#0B4F30</color>
+    <color name="fitlite_cream">#FCF9EE</color>
+    <color name="fitlite_amber">#E5AF3A</color>
     <color name="fitlite_white">#FFFFFF</color>
 </resources>

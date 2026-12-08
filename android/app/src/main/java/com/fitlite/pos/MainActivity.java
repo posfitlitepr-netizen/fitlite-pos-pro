@@ -136,7 +136,7 @@ public class MainActivity extends AppCompatActivity {
         mainFrameError = false;
         jsReadyCalled = false;
         splashStartedAt = System.currentTimeMillis();
-        webView.setBackgroundColor(Color.parseColor("#0B162C"));
+        webView.setBackgroundColor(Color.parseColor("#063C23"));
         webView.loadUrl(APP_START_URL);
         mainHandler.postDelayed(loadTimeoutRunnable, 16000);
     }
@@ -166,7 +166,7 @@ public class MainActivity extends AppCompatActivity {
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     private void configureWebView() {
-        webView.setBackgroundColor(Color.parseColor("#0B162C"));
+        webView.setBackgroundColor(Color.parseColor("#063C23"));
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
@@ -275,7 +275,7 @@ public class MainActivity extends AppCompatActivity {
             if (splashDismissed || mainFrameError) return;
             splashDismissed = true;
             offlineOverlay.setVisibility(View.GONE);
-            webView.setBackgroundColor(Color.parseColor("#F8FAFC"));
+            webView.setBackgroundColor(Color.parseColor("#FCF9EE"));
             splashOverlay.animate().alpha(0f).setDuration(240).withEndAction(() -> splashOverlay.setVisibility(View.GONE)).start();
         }, waitMs);
     }
