@@ -35,17 +35,19 @@
         if (isAndroidApp && !isSa) {
           document.documentElement.classList.add('boot-hide-website', 'boot-android-app');
           if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin' && sess.user.role !== 'PlatformTeam' && tok) {
-            document.documentElement.classList.add('boot-hide-gates');
+            document.documentElement.classList.add('boot-hide-gates', 'app-logged-in');
           } else {
             document.documentElement.classList.add('boot-open-auth-gate');
+            document.documentElement.classList.remove('app-logged-in');
           }
         } else if (isSa) {
           document.documentElement.classList.add('boot-hide-website');
           if (sess && sess.authenticated && sess.user && (sess.user.role === 'Superadmin' || sess.user.role === 'PlatformTeam') && tok) {
             document.documentElement.classList.add('boot-hide-gates');
+            if (isAndroidApp) document.documentElement.classList.add('boot-android-app', 'app-logged-in');
           }
         } else if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin' && sess.user.role !== 'PlatformTeam') {
-          document.documentElement.classList.add('boot-hide-website', 'boot-hide-gates');
+          document.documentElement.classList.add('boot-hide-website', 'boot-hide-gates', 'app-logged-in');
         } else if (hasDeepLink && !isPublicStore) {
           document.documentElement.classList.add('boot-hide-website', 'boot-open-auth-gate');
         }
@@ -57,10 +59,45 @@
     html.boot-android-app #public-website { display: none !important; }
     html.boot-android-app #btn-close-auth-gate,
     html.boot-android-app #btn-auth-back-site,
-    html.boot-android-app #btn-back-to-website { display: none !important; }
+    html.boot-android-app #btn-back-to-website,
+    html.boot-android-app #cookie-consent-banner,
+    html.boot-android-app #btn-install-pwa,
+    html.boot-android-app #btn-pwa-install-web { display: none !important; }
+    html.boot-android-app:not(.app-logged-in) #auth-gate { display: flex !important; }
     html.boot-hide-gates #auth-gate,
     html.boot-hide-gates #superadmin-gate { display: none !important; }
     html.boot-open-auth-gate #auth-gate { display: flex !important; }
+    #android-auth-app-badge { display: none; }
+    html.boot-android-app #android-auth-app-badge { display: flex; }
+    html.boot-android-app #auth-gate { background-color: #0b162c !important; }
+    html.boot-android-app.app-logged-in main { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+    /* Android APK Exclusive Bottom Navigation (completely hidden on desktop & web browsers) */
+    #mobile-bottom-nav, #android-more-sheet { display: none !important; }
+    html.boot-android-app.app-logged-in #mobile-bottom-nav {
+      display: flex !important;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      align-items: center;
+      justify-content: space-around;
+      gap: 4px;
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid #e2e8f0;
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+    }
+    html.boot-android-app.dark-mode.app-logged-in #mobile-bottom-nav {
+      background: rgba(9, 9, 11, 0.96);
+      border-top-color: #27272a;
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55);
+    }
+    html.boot-android-app.app-logged-in #android-more-sheet.is-open {
+      display: flex !important;
+    }
   </style>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -1652,6 +1689,15 @@
         <button id="btn-gate-need-help" type="button" onclick="window.open('mailto:posfitlite.pr@gmail.com','_blank')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 rounded-full px-2.5 py-0.5 flex items-center gap-1">
           <span>?</span><span>Need Help?</span>
         </button>
+      </div>
+
+      <!-- Android Mobile App Only Brand Pill -->
+      <div id="android-auth-app-badge" class="items-center gap-2.5 rounded-xl bg-[#0b162c] text-white px-3.5 py-2.5 border border-slate-700/80 shadow-sm">
+        <img src="/fitlite-app-icon-192.png" alt="FitLite.Pro" class="w-8 h-8 rounded-lg border border-amber-400/40 shrink-0" />
+        <div class="min-w-0">
+          <p class="text-xs font-extrabold tracking-tight leading-tight text-white">FitLite.<span class="text-amber-400">Pro</span> Mobile POS</p>
+          <p class="text-[10px] text-slate-300 truncate">Live Real-Time Sync &bull; Android App</p>
+        </div>
       </div>
 
       <!-- Centered FitLite.pro Wordmark -->
@@ -5949,6 +5995,135 @@
         </div>
       </section>
     </div></main>
+
+    <!-- ANDROID APK EXCLUSIVE BOTTOM NAVIGATION BAR (HIDDEN OUTSIDE MOBILE APP) -->
+    <nav id="mobile-bottom-nav" aria-label="Mobile App Bottom Navigation">
+      <!-- Restaurant Navigation Tabs -->
+      <button type="button" data-view="counter" class="mob-nav-btn mob-nav-rest relative">
+        <i data-lucide="layout-grid" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">POS</span>
+      </button>
+      <button type="button" data-view="online_orders" class="mob-nav-btn mob-nav-rest relative">
+        <i data-lucide="shopping-bag" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Orders</span>
+        <span id="mob-nav-orders-badge" class="hidden absolute top-0.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold leading-4 text-center shadow">0</span>
+      </button>
+      <button type="button" data-view="menu" class="mob-nav-btn mob-nav-rest relative">
+        <i data-lucide="utensils-crossed" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Menu</span>
+      </button>
+      <button type="button" data-view="history" class="mob-nav-btn mob-nav-rest relative">
+        <i data-lucide="receipt" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Bills</span>
+      </button>
+
+      <!-- Superadmin Mobile Navigation Tabs (shown only if Superadmin logs in inside APK) -->
+      <button type="button" data-view="superadmin" class="mob-nav-btn mob-nav-sa hidden relative">
+        <i data-lucide="home" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Home</span>
+      </button>
+      <button type="button" data-view="sa_restaurants" class="mob-nav-btn mob-nav-sa hidden relative">
+        <i data-lucide="store" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Outlets</span>
+      </button>
+      <button type="button" data-view="sa_plans" class="mob-nav-btn mob-nav-sa hidden relative">
+        <i data-lucide="layers" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Plans</span>
+      </button>
+      <button type="button" data-view="sa_help" class="mob-nav-btn mob-nav-sa hidden relative">
+        <i data-lucide="headphones" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Support</span>
+      </button>
+
+      <!-- Universal App Drawer Tab -->
+      <button type="button" id="btn-mob-nav-more" class="mob-nav-btn relative">
+        <i data-lucide="grid" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">More</span>
+      </button>
+    </nav>
+
+    <!-- ANDROID APK EXCLUSIVE "MORE" APP SHEET OVERLAY -->
+    <div id="android-more-sheet" class="fixed inset-0 z-[44] bg-slate-950/60 backdrop-blur-[2px] flex-col justify-end">
+      <div id="android-more-backdrop" class="flex-1 w-full"></div>
+      <div class="bg-white dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-800 rounded-t-3xl shadow-2xl px-4 pt-3 pb-[84px] max-h-[82vh] overflow-y-auto space-y-4">
+        <div class="w-10 h-1 rounded-full bg-slate-300 dark:bg-zinc-700 mx-auto"></div>
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-zinc-800">
+          <div class="min-w-0">
+            <p id="mob-sheet-rest-name" class="text-sm font-extrabold text-slate-900 dark:text-white truncate">FitLite.Pro POS</p>
+            <p id="mob-sheet-user-meta" class="text-[11px] text-slate-500 dark:text-zinc-400 truncate">Restaurant Mobile App</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btn-mob-sheet-theme" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 text-xs font-semibold">Theme</button>
+            <button type="button" id="btn-mob-sheet-close" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 flex items-center justify-center font-bold text-sm">&times;</button>
+          </div>
+        </div>
+
+        <!-- Restaurant Module Grid -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" data-view="customer" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="qr-code" class="w-5 h-5 text-amber-500"></i>
+            <span>Table QRs</span>
+          </button>
+          <button type="button" data-view="online_store" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="store" class="w-5 h-5 text-emerald-600"></i>
+            <span>Online Store</span>
+          </button>
+          <button type="button" data-view="staff" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i>
+            <span>Staff</span>
+          </button>
+          <button type="button" data-view="whatsapp" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="message-circle" class="w-5 h-5 text-emerald-500"></i>
+            <span>WhatsApp</span>
+          </button>
+          <button type="button" data-view="plans" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="crown" class="w-5 h-5 text-amber-500"></i>
+            <span>Plans</span>
+          </button>
+          <button type="button" data-view="support" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="life-buoy" class="w-5 h-5 text-sky-600"></i>
+            <span>Support</span>
+          </button>
+          <button type="button" data-view="auth" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="settings" class="w-5 h-5 text-slate-600 dark:text-zinc-300"></i>
+            <span>Settings</span>
+          </button>
+          <button type="button" data-view="versions" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="git-branch" class="w-5 h-5 text-orange-500"></i>
+            <span>Versions</span>
+          </button>
+
+          <!-- Superadmin Modules (when SA is signed in inside Android App) -->
+          <button type="button" data-view="sa_transactions" class="mob-sheet-btn mob-nav-sa hidden flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 text-slate-800 text-[11px] font-semibold">
+            <i data-lucide="credit-card" class="w-5 h-5 text-emerald-600"></i>
+            <span>Payments</span>
+          </button>
+          <button type="button" data-view="sa_support" class="mob-sheet-btn mob-nav-sa hidden flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 text-slate-800 text-[11px] font-semibold">
+            <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i>
+            <span>Roles</span>
+          </button>
+          <button type="button" data-view="sa_versions" class="mob-sheet-btn mob-nav-sa hidden flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 text-slate-800 text-[11px] font-semibold">
+            <i data-lucide="git-branch" class="w-5 h-5 text-orange-500"></i>
+            <span>Releases</span>
+          </button>
+          <button type="button" data-view="sa_email_marketing" class="mob-sheet-btn mob-nav-sa hidden flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 text-slate-800 text-[11px] font-semibold">
+            <i data-lucide="mail-plus" class="w-5 h-5 text-sky-600"></i>
+            <span>Emails</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" id="btn-mob-check-update" class="py-2.5 px-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span id="mob-app-ver-label">App v2.1.1</span>
+          </button>
+          <button type="button" id="btn-mob-sheet-logout" class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Logout</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Bill Detail Viewer Modal (Opens when clicking any row in Bill History) -->
@@ -7538,10 +7713,30 @@
           : 'nav-btn flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-75 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-slate-100';
       });
       document.querySelectorAll('.mob-nav-btn').forEach(btn => {
-        btn.className = btn.dataset.view === view
-          ? 'mob-nav-btn mob-nav-active flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold min-w-[52px] bg-slate-900 text-white'
-          : 'mob-nav-btn flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-medium min-w-[52px] text-slate-600 hover:text-slate-900';
+        if (btn.id === 'btn-mob-nav-more') return;
+        const isActive = btn.dataset.view === view;
+        btn.className = isActive
+          ? ('mob-nav-btn ' + (btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest') + ' mob-nav-active relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold min-w-[52px] bg-slate-900 text-white shadow-sm')
+          : ('mob-nav-btn ' + (btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest') + ' relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium min-w-[52px] text-slate-600 hover:text-slate-900');
       });
+      const moreSheet = document.getElementById('android-more-sheet');
+      if (moreSheet) moreSheet.classList.remove('is-open');
+      const bottomPrimaryViews = ['counter', 'online_orders', 'menu', 'history', 'superadmin', 'sa_restaurants', 'sa_plans', 'sa_help'];
+      const moreBtn = document.getElementById('btn-mob-nav-more');
+      if (moreBtn) {
+        const inMore = !bottomPrimaryViews.includes(view);
+        moreBtn.className = inMore
+          ? 'mob-nav-btn mob-nav-active relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold min-w-[52px] bg-slate-900 text-white shadow-sm'
+          : 'mob-nav-btn relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium min-w-[52px] text-slate-600 hover:text-slate-900';
+      }
+      document.querySelectorAll('.mob-sheet-btn').forEach(b => {
+        const act = b.dataset.view === view;
+        b.classList.toggle('ring-2', act);
+        b.classList.toggle('ring-slate-900', act);
+        b.classList.toggle('bg-amber-50', act);
+      });
+      const mainScroll = document.querySelector('#app-sidebar + div > main') || document.querySelector('main');
+      if (mainScroll && window.innerWidth < 1024) mainScroll.scrollTo(0, 0);
       renderAll();
       if (isViewLocked) {
         showUpgradePopup(lockFeat);
@@ -9060,7 +9255,8 @@
         staff: !hasPlanFeature('staffManagement')
       };
 
-      document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
+      document.querySelectorAll('.nav-btn, .mob-nav-btn, .mob-sheet-btn').forEach(btn => {
+        if (btn.id === 'btn-mob-nav-more') { btn.classList.remove('hidden'); return; }
         const v = btn.dataset.view;
         if (v === 'whatsapp' && !waGlobalOn && !isPlatformUser) {
           btn.classList.add('hidden');
@@ -9081,18 +9277,21 @@
           btn.classList.remove('hidden');
         }
 
-        const existingLock = btn.querySelector('.menu-lock-dot');
-        if (existingLock) existingLock.remove();
-        if (viewLocks[v] && !isPlatformUser) {
-          const span = document.createElement('span');
-          span.className = 'menu-lock-dot text-amber-500 ml-auto inline-flex items-center';
-          span.innerHTML = '<i data-lucide="lock" class="w-3 h-3"></i>';
-          btn.appendChild(span);
+        if (btn.classList.contains('nav-btn')) {
+          const existingLock = btn.querySelector('.menu-lock-dot');
+          if (existingLock) existingLock.remove();
+          if (viewLocks[v] && !isPlatformUser) {
+            const span = document.createElement('span');
+            span.className = 'menu-lock-dot text-amber-500 ml-auto inline-flex items-center';
+            span.innerHTML = '<i data-lucide="lock" class="w-3 h-3"></i>';
+            btn.appendChild(span);
+          }
         }
       });
 
       if (isPlatformUser && state.saInspecting) {
-        document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
+        document.querySelectorAll('.nav-btn, .mob-nav-btn, .mob-sheet-btn').forEach(btn => {
+          if (btn.id === 'btn-mob-nav-more') { btn.classList.remove('hidden'); return; }
           const v = btn.dataset.view;
           if (v === 'whatsapp' && !waGlobalOn) { btn.classList.add('hidden'); return; }
           btn.classList.toggle('hidden', ['superadmin', 'sa_restaurants', 'sa_features', 'sa_plans', 'sa_transactions', 'sa_support', 'sa_logs', 'sa_help', 'sa_company_team', 'sa_storage', 'sa_maintenance', 'sa_email_marketing', 'sa_versions', 'sa_rest_detail'].includes(v));
@@ -9188,9 +9387,10 @@
       const wasSa = (typeof isSuperadminRoute === 'function' && isSuperadminRoute()) || state.user?.role === 'Superadmin';
       const isAndroidShell = !!(window.__FITLITE_ANDROID_APP__ || window.FitLiteNative);
       try { localStorage.removeItem('fitlite_session_v1'); localStorage.removeItem('fitlite_token'); } catch(e){}
-      document.documentElement.classList.remove('boot-hide-gates');
+      document.documentElement.classList.remove('boot-hide-gates', 'app-logged-in');
+      document.getElementById('android-more-sheet')?.classList.remove('is-open');
       if (isAndroidShell) {
-        document.documentElement.classList.add('boot-hide-website', 'boot-android-app');
+        document.documentElement.classList.add('boot-hide-website', 'boot-android-app', 'boot-open-auth-gate');
         const pw = document.getElementById('public-website');
         if (pw) { pw.classList.add('hidden'); pw.style.display = 'none'; }
       }
@@ -9202,6 +9402,7 @@
       } else {
         const g = document.getElementById('auth-gate');
         if (g) { g.classList.remove('hidden'); g.classList.add('flex'); g.style.display = 'flex'; }
+        if (typeof setAuthGateMode === 'function') setAuthGateMode('login');
       }
       showToast('Logged out successfully.');
     }
@@ -10302,6 +10503,7 @@
               document.getElementById('auth-gate')?.classList.add('hidden');
               document.getElementById('public-website')?.classList.add('hidden');
               document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+              document.documentElement.classList.add('app-logged-in');
               if (typeof hydrateFromBackend === 'function') await hydrateFromBackend('login');
               if (typeof window.consumePendingDeepLink === 'function') {
                 await window.consumePendingDeepLink('counter');
@@ -13478,6 +13680,7 @@
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.add('hidden');
       document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+      document.documentElement.classList.add('app-logged-in');
       await hydrateFromBackend('login');
       if (typeof saveTempTestState === 'function') saveTempTestState(true);
       if (typeof window.consumePendingDeepLink === 'function') {
@@ -13863,7 +14066,8 @@
       state.saInspecting = false;
       document.getElementById('sa-force-pass-box')?.classList.add('hidden');
       document.getElementById('superadmin-gate')?.classList.add('hidden');
-      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+      document.documentElement.classList.add('app-logged-in');
       await hydrateFromBackend('login');
       if (typeof saveTempTestState === 'function') saveTempTestState();
       switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
@@ -13902,7 +14106,8 @@
         _pendingSaForcePass = null;
         document.getElementById('sa-force-pass-box')?.classList.add('hidden');
         document.getElementById('superadmin-gate')?.classList.add('hidden');
-        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+        document.documentElement.classList.add('app-logged-in');
         await hydrateFromBackend('login');
         if (typeof saveTempTestState === 'function') saveTempTestState();
         switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
@@ -13932,6 +14137,11 @@
         const pendingCnt = state.onlineOrders.filter(o => o.status === 'Pending').length;
         navBadge.textContent = pendingCnt;
         navBadge.classList.toggle('hidden', pendingCnt === 0);
+        const mobBadge = document.getElementById('mob-nav-orders-badge');
+        if (mobBadge) {
+          mobBadge.textContent = pendingCnt;
+          mobBadge.classList.toggle('hidden', pendingCnt === 0);
+        }
       }
       const list = document.getElementById('topbar-notif-list');
       if (list) {
@@ -20527,7 +20737,8 @@
       document.getElementById('gate-force-pass-box')?.classList.add('hidden');
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.add('hidden');
-      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+      document.documentElement.classList.add('app-logged-in');
       await hydrateFromBackend('login');
       if (typeof saveTempTestState === 'function') saveTempTestState(true);
       switchView('counter');
@@ -20793,6 +21004,7 @@
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.add('hidden');
       document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+      document.documentElement.classList.add('app-logged-in');
       if (typeof window.consumePendingDeepLink === 'function') {
         await window.consumePendingDeepLink('counter');
       } else {
@@ -20815,9 +21027,11 @@
 
     // === PERSISTENT SESSION RESTORE ON PAGE REFRESH / RELOAD ===
     (function restorePersistedSession() {
+      const isAndroidShell = !!(window.__FITLITE_ANDROID_APP__ || window.FitLiteNative || new URLSearchParams(window.location.search || '').get('app') === 'android' || /FitLiteAndroidApp/i.test(navigator.userAgent || ''));
+      const isSaRoute = typeof isSuperadminRoute === 'function' ? isSuperadminRoute() : false;
       try {
         if (isPublicStoreOrQrUrl()) {
-          document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+          document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate', 'app-logged-in');
           return;
         }
         if (typeof loadTempTestState === 'function') loadTempTestState();
@@ -20852,13 +21066,13 @@
             if (s.restrictions && typeof s.restrictions === 'object') state.restrictions = s.restrictions;
             if (s.customLimits && typeof s.customLimits === 'object') state.customLimits = s.customLimits;
 
-            const isSaRoute = typeof isSuperadminRoute === 'function' ? isSuperadminRoute() : false;
             const isSaUser = state.user.role === 'Superadmin' || state.user.role === 'PlatformTeam';
             const tok = localStorage.getItem('fitlite_token');
-            if ((isSaRoute && isSaUser && tok) || (!isSaRoute && !isSaUser)) {
+            if ((isSaRoute && isSaUser && tok) || (!isSaRoute && !isSaUser && tok)) {
               document.getElementById('auth-gate')?.classList.add('hidden');
               document.getElementById('superadmin-gate')?.classList.add('hidden');
               document.getElementById('public-website')?.classList.add('hidden');
+              document.documentElement.classList.add('app-logged-in');
               let targetView = s.activeView || (isSaUser ? getFirstAllowedSaView() : 'counter');
               if (isSaUser && (!targetView.startsWith('sa_') && targetView !== 'superadmin' || (state.user.role === 'PlatformTeam' && !hasSaModulePermission(targetView)))) {
                 targetView = getFirstAllowedSaView();
@@ -20868,10 +21082,22 @@
               }
               if (typeof switchView === 'function') switchView(targetView);
               if (typeof renderAll === 'function') renderAll();
+            } else {
+              state.authenticated = false;
             }
           }
         }
-        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+        if (isAndroidShell && !isSaRoute && !state.authenticated) {
+          document.documentElement.classList.add('boot-hide-website', 'boot-android-app', 'boot-open-auth-gate');
+          document.documentElement.classList.remove('boot-hide-gates', 'app-logged-in');
+          const pw = document.getElementById('public-website');
+          if (pw) { pw.classList.add('hidden'); pw.style.display = 'none'; }
+          const ag = document.getElementById('auth-gate');
+          if (ag) { ag.classList.remove('hidden'); ag.classList.add('flex'); ag.style.display = 'flex'; }
+          if (typeof setAuthGateMode === 'function') setAuthGateMode('login');
+        } else {
+          document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+        }
         // Hydrate live plan, overrides, outlets, socket & maintenance alerts from backend
         if (typeof ensureSocketConnected === 'function') ensureSocketConnected();
         if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
@@ -22217,8 +22443,81 @@
         window.FitLiteNative.downloadAndInstallUpdate(url, _pendingForceRel.version || '');
       });
 
+      function closeAndroidMoreSheet() {
+        document.getElementById('android-more-sheet')?.classList.remove('is-open');
+      }
+      function syncAndroidMoreSheetMeta() {
+        const rn = document.getElementById('mob-sheet-rest-name');
+        const um = document.getElementById('mob-sheet-user-meta');
+        const vl = document.getElementById('mob-app-ver-label');
+        const isSa = typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(window.state?.user) && !window.state?.saInspecting;
+        if (rn) rn.textContent = isSa ? 'FitLite.Pro Control Center' : (window.state?.profile?.restaurantName || 'FitLite.Pro POS');
+        if (um) um.textContent = (window.state?.user?.role || 'Staff') + (window.state?.subscription?.planId ? (' • ' + window.state.subscription.planId + ' Plan') : '');
+        if (vl) {
+          let vStr = 'v2.1.1';
+          try { if (window.FitLiteNative?.getVersionName) vStr = 'v' + window.FitLiteNative.getVersionName(); } catch {}
+          vl.textContent = 'App ' + vStr;
+        }
+      }
+      document.getElementById('btn-mob-nav-more')?.addEventListener('click', () => {
+        const sheet = document.getElementById('android-more-sheet');
+        if (!sheet) return;
+        syncAndroidMoreSheetMeta();
+        if (typeof applySidebarPermissions === 'function') applySidebarPermissions();
+        if (window.lucide) lucide.createIcons();
+        sheet.classList.toggle('is-open');
+      });
+      document.getElementById('btn-mob-sheet-close')?.addEventListener('click', closeAndroidMoreSheet);
+      document.getElementById('android-more-backdrop')?.addEventListener('click', closeAndroidMoreSheet);
+      document.querySelectorAll('.mob-sheet-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeAndroidMoreSheet();
+          if (typeof switchView === 'function' && btn.dataset.view) switchView(btn.dataset.view);
+        });
+      });
+      document.getElementById('btn-mob-sheet-theme')?.addEventListener('click', () => {
+        if (typeof toggleDarkLightTheme === 'function') toggleDarkLightTheme();
+      });
+      document.getElementById('btn-mob-sheet-logout')?.addEventListener('click', () => {
+        closeAndroidMoreSheet();
+        if (typeof logoutUser === 'function') logoutUser();
+      });
+      document.getElementById('btn-mob-check-update')?.addEventListener('click', async () => {
+        closeAndroidMoreSheet();
+        const found = await window.checkAndroidAppForceUpdate();
+        if (!found && typeof showToast === 'function') showToast('You are already on the latest FitLite.Pro Android build!', 'success');
+      });
+
+      window.__fitliteAndroidBack = function() {
+        const fuModal = document.getElementById('android-force-update-modal');
+        if (fuModal && !fuModal.classList.contains('hidden')) return true;
+        const sheet = document.getElementById('android-more-sheet');
+        if (sheet && sheet.classList.contains('is-open')) { closeAndroidMoreSheet(); return true; }
+        const sb = document.getElementById('app-sidebar');
+        if (sb && sb.classList.contains('translate-x-0') && window.innerWidth < 1024) {
+          if (typeof closeMobileSidebar === 'function') closeMobileSidebar();
+          return true;
+        }
+        const escEv = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true });
+        document.dispatchEvent(escEv);
+        if (window.state?.authenticated) {
+          const isSa = typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(window.state?.user) && !window.state?.saInspecting;
+          const homeView = isSa ? 'superadmin' : 'counter';
+          if (window.state.activeView && window.state.activeView !== homeView && typeof switchView === 'function') {
+            switchView(homeView);
+            return true;
+          }
+        }
+        return false;
+      };
+
+      try {
+        if (window.lucide) lucide.createIcons();
+        window.FitLiteNative?.onAppReady?.();
+      } catch {}
       window.addEventListener('load', () => {
         try { window.FitLiteNative?.onAppReady?.(); } catch {}
+        syncAndroidMoreSheetMeta();
         checkAndroidAppForceUpdate();
       });
     })();

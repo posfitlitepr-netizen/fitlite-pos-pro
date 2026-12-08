@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,10 +18,12 @@ import android.provider.Settings;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -58,7 +61,14 @@ public class MainActivity extends AppCompatActivity {
     private long splashStartedAt = 0L;
     private boolean splashDismissed = false;
     private boolean mainFrameError = false;
+    private boolean jsReadyCalled = false;
     private File pendingInstallApkFile = null;
+
+    private final Runnable loadTimeoutRunnable = () -> {
+        if (!splashDismissed && !jsReadyCalled) {
+            verifyDomPaintedOrShowOffline();
+        }
+    };
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -90,15 +100,7 @@ public class MainActivity extends AppCompatActivity {
 
         configureWebView();
 
-        btnRetry.setOnClickListener(v -> {
-            offlineOverlay.setVisibility(View.GONE);
-            splashOverlay.setAlpha(1f);
-            splashOverlay.setVisibility(View.VISIBLE);
-            splashDismissed = false;
-            mainFrameError = false;
-            splashStartedAt = System.currentTimeMillis();
-            webView.loadUrl(APP_START_URL);
-        });
+        btnRetry.setOnClickListener(v -> startFreshLoad());
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -108,23 +110,63 @@ public class MainActivity extends AppCompatActivity {
                         value -> {
                             if ("\"HANDLED\"".equals(value)) return;
                             if (webView.canGoBack()) {
-                                webView.goBack();
-                            } else {
-                                setEnabled(false);
-                                getOnBackPressedDispatcher().onBackPressed();
-                                setEnabled(true);
+                                String curUrl = webView.getUrl();
+                                if (curUrl != null && !curUrl.endsWith("/?app=android")) {
+                                    webView.goBack();
+                                    return;
+                                }
                             }
+                            setEnabled(false);
+                            getOnBackPressedDispatcher().onBackPressed();
+                            setEnabled(true);
                         }
                 );
             }
         });
 
+        startFreshLoad();
+    }
+
+    private void startFreshLoad() {
+        mainHandler.removeCallbacks(loadTimeoutRunnable);
+        offlineOverlay.setVisibility(View.GONE);
+        splashOverlay.setAlpha(1f);
+        splashOverlay.setVisibility(View.VISIBLE);
+        splashDismissed = false;
+        mainFrameError = false;
+        jsReadyCalled = false;
+        splashStartedAt = System.currentTimeMillis();
+        webView.setBackgroundColor(Color.parseColor("#0B162C"));
         webView.loadUrl(APP_START_URL);
-        mainHandler.postDelayed(this::hideSplashSafely, 4500);
+        mainHandler.postDelayed(loadTimeoutRunnable, 16000);
+    }
+
+    private void showOfflineScreen() {
+        mainFrameError = true;
+        mainHandler.removeCallbacks(loadTimeoutRunnable);
+        splashOverlay.setVisibility(View.GONE);
+        offlineOverlay.setVisibility(View.VISIBLE);
+    }
+
+    private void verifyDomPaintedOrShowOffline() {
+        if (mainFrameError || isFinishing() || isDestroyed()) return;
+        webView.evaluateJavascript(
+                "(function(){ try { var ag=document.getElementById('auth-gate'); var pw=document.getElementById('public-website'); var mn=document.querySelector('main'); var agV=ag && getComputedStyle(ag).display!=='none'; var appV=document.documentElement.classList.contains('app-logged-in'); return (agV || appV || (mn && mn.children.length>0 && document.documentElement.classList.contains('boot-android-app'))) ? 'READY' : 'EMPTY'; } catch(e){ return 'ERR'; } })()",
+                res -> {
+                    if ("\"READY\"".equals(res)) {
+                        hideSplashSafely();
+                    } else if (System.currentTimeMillis() - splashStartedAt >= 15000L) {
+                        showOfflineScreen();
+                    } else {
+                        mainHandler.postDelayed(this::verifyDomPaintedOrShowOffline, 350);
+                    }
+                }
+        );
     }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     private void configureWebView() {
+        webView.setBackgroundColor(Color.parseColor("#0B162C"));
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
@@ -135,6 +177,8 @@ public class MainActivity extends AppCompatActivity {
         ws.setUseWideViewPort(true);
         ws.setLoadWithOverviewMode(true);
         ws.setSupportZoom(false);
+        ws.setBuiltInZoomControls(false);
+        ws.setDisplayZoomControls(false);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setCacheMode(WebSettings.LOAD_DEFAULT);
         ws.setUserAgentString(ws.getUserAgentString() + " FitLiteAndroidApp/" + BuildConfig.VERSION_NAME);
@@ -172,18 +216,28 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 if (!mainFrameError) {
-                    offlineOverlay.setVisibility(View.GONE);
-                    hideSplashSafely();
+                    mainHandler.postDelayed(() -> verifyDomPaintedOrShowOffline(), 200);
                 }
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
-                    mainFrameError = true;
-                    splashOverlay.setVisibility(View.GONE);
-                    offlineOverlay.setVisibility(View.VISIBLE);
+                    showOfflineScreen();
                 }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                if (request != null && request.isForMainFrame() && errorResponse != null && errorResponse.getStatusCode() >= 500) {
+                    showOfflineScreen();
+                }
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                startFreshLoad();
+                return true;
             }
 
             @Override
@@ -214,12 +268,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void hideSplashSafely() {
         if (splashDismissed) return;
+        mainHandler.removeCallbacks(loadTimeoutRunnable);
         long elapsed = System.currentTimeMillis() - splashStartedAt;
-        long waitMs = Math.max(0L, 900L - elapsed);
+        long waitMs = Math.max(0L, 750L - elapsed);
         mainHandler.postDelayed(() -> {
-            if (splashDismissed) return;
+            if (splashDismissed || mainFrameError) return;
             splashDismissed = true;
-            splashOverlay.animate().alpha(0f).setDuration(260).withEndAction(() -> splashOverlay.setVisibility(View.GONE)).start();
+            offlineOverlay.setVisibility(View.GONE);
+            webView.setBackgroundColor(Color.parseColor("#F8FAFC"));
+            splashOverlay.animate().alpha(0f).setDuration(240).withEndAction(() -> splashOverlay.setVisibility(View.GONE)).start();
         }, waitMs);
     }
 
@@ -232,6 +289,15 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         } catch (Exception ignored) {
         }
+    }
+
+    @Override
+    protected void onPause() {
+        try {
+            CookieManager.getInstance().flush();
+        } catch (Exception ignored) {
+        }
+        super.onPause();
     }
 
     @Override
@@ -250,6 +316,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        mainHandler.removeCallbacks(loadTimeoutRunnable);
         executor.shutdownNow();
         super.onDestroy();
     }
@@ -298,6 +365,7 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void onAppReady() {
+            jsReadyCalled = true;
             mainHandler.post(MainActivity.this::hideSplashSafely);
         }
 
