@@ -794,10 +794,33 @@ app.post('/api/auth/signup', async (req, res) => {
   }
 });
 
+function findStaffCandidatesByIdentifier(staffList, rawIdent) {
+  const cleanLower = String(rawIdent || '').trim().toLowerCase();
+  const cleanDigits = cleanLower.replace(/\D/g, '');
+  if (!cleanLower && !cleanDigits) return [];
+  return (staffList || []).filter(u => {
+    const emailMatch = String(u.email || '').trim().toLowerCase() === cleanLower && cleanLower.length > 0;
+    const mobDigits = String(u.mobile || '').replace(/\D/g, '');
+    const mobileMatch = cleanDigits.length >= 10 && mobDigits === cleanDigits;
+    const empIdMatch = cleanLower.length > 0 && (
+      String(u.empId || '').trim().toLowerCase() === cleanLower ||
+      String(u.id || '').trim().toLowerCase() === cleanLower
+    );
+    return emailMatch || mobileMatch || empIdMatch;
+  });
+}
+
+function verifyStaffCredential(u, cleanPin) {
+  if (!u || !cleanPin) return false;
+  if (u.mpinHash && bcrypt.compareSync(cleanPin, u.mpinHash)) return true;
+  if (u.mpin && String(u.mpin) === cleanPin) return true;
+  return false;
+}
+
 app.post('/api/auth/login', (req, res) => {
-  const cleanMob = String(req.body?.email || req.body?.mobile || '').trim().toLowerCase();
+  const cleanMob = String(req.body?.identifier || req.body?.email || req.body?.mobile || req.body?.staffId || '').trim().toLowerCase();
   const cleanPin = String(req.body?.password || req.body?.mpin || '').trim();
-  const isEmailLogin = Boolean(req.body?.email !== undefined || cleanMob.includes('@') || !req.body?.mobile);
+  const isEmailLogin = Boolean(cleanMob.includes('@') || req.body?.email !== undefined);
   const lockKey = `${req.ip}:${cleanMob}`;
   const lock = checkLoginLock(lockKey);
   if (lock.locked) {
@@ -806,24 +829,25 @@ app.post('/api/auth/login', (req, res) => {
   if (!cleanMob || cleanPin.length < 4) {
     recordLoginFail(lockKey);
     return res.status(400).json({
-      error: isEmailLogin ? 'Please enter a valid email address and password.' : 'Valid mobile and 4-6 digit MPIN required.',
-      field: !cleanMob ? (isEmailLogin ? 'email' : 'mobile') : (isEmailLogin ? 'password' : 'mpin')
+      error: !cleanMob ? 'Please enter your email or ID.' : 'Password must be at least 4 characters.',
+      field: !cleanMob ? 'email' : 'password'
     });
   }
   const db = readDb();
-  const user = db.staff.find(u => String(u.email || '').toLowerCase() === cleanMob || u.mobile === cleanMob);
-  if (!user) {
+  const candidates = findStaffCandidatesByIdentifier(db.staff, cleanMob);
+  if (!candidates.length) {
     recordLoginFail(lockKey);
     return res.status(401).json({
-      error: isEmailLogin ? 'No account found with this email address. Please check your email or Sign Up.' : 'No account found with this mobile number.',
-      field: isEmailLogin ? 'email' : 'mobile'
+      error: isEmailLogin ? 'No account found with this email address. Please check your email or Sign Up.' : 'Account not found. Please check your login details.',
+      field: 'email'
     });
   }
-  if (!user.mpinHash || !bcrypt.compareSync(cleanPin, user.mpinHash)) {
+  const user = candidates.find(c => verifyStaffCredential(c, cleanPin)) || candidates[0];
+  if (!verifyStaffCredential(user, cleanPin)) {
     recordLoginFail(lockKey);
     return res.status(401).json({
-      error: isEmailLogin ? 'Incorrect password. Please try again or click Forgot Password.' : 'Incorrect MPIN. Please try again.',
-      field: isEmailLogin ? 'password' : 'mpin'
+      error: 'Incorrect password. Please try again or click Forgot Password.',
+      field: 'password'
     });
   }
   if (user.status === 'On Hold' || user.status === 'Inactive') return res.status(403).json({ accountStatus: 'SUSPENDED', error: `Account is currently ${user.status}. Contact administrator.` });
@@ -1011,7 +1035,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
 });
 
 // 2b. Secured Real-Time Restaurant State Sync (Strict Allowlist + Optimistic Concurrency + Staff Attendance Isolation)
-const SAFE_SYNC_STAFF_ROLES = new Set(['Counter Manager', 'Waiter', 'Chef', 'Cashier', 'Staff', 'CA']);
+const SAFE_SYNC_STAFF_ROLES = new Set(['Manager', 'Counter Manager', 'Waiter', 'Chef', 'Cashier', 'Kitchen Staff', 'Cleaner', 'Custom Role', 'Staff', 'CA']);
 const SAFE_TAX_MODES = new Set(['GST_5', 'GST_12', 'GST_18', 'NON_GST', 'CUSTOM']);
 
 app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
@@ -1123,12 +1147,14 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
         const safeRole = prev?.role === 'Restaurant Owner'
           ? 'Restaurant Owner'
           : (SAFE_SYNC_STAFF_ROLES.has(requestedRole) ? requestedRole : (prev?.role || 'Staff'));
-        const safePin = (!prev && s?.mpin && /^\d{4,6}$/.test(String(s.mpin).trim()))
-          ? bcrypt.hashSync(String(s.mpin).trim(), 10)
-          : (prev && s?.newMpin && /^\d{4,6}$/.test(String(s.newMpin).trim()) ? bcrypt.hashSync(String(s.newMpin).trim(), 10) : null);
+        const rawSecret = String(s?.newMpin || s?.mpin || s?.password || '').trim();
+        const safePin = (!prev && rawSecret.length >= 4 && rawSecret.length <= 64)
+          ? bcrypt.hashSync(rawSecret, 10)
+          : (prev && (s?.newMpin || s?.password) && rawSecret.length >= 4 && rawSecret.length <= 64 ? bcrypt.hashSync(rawSecret, 10) : null);
         return {
           ...(prev || {}),
           id: sid,
+          empId: String(s?.empId || prev?.empId || '').trim().slice(0, 40),
           restId: rest.id,
           name: String(s?.name || prev?.name || 'Staff Member').trim().slice(0, 120),
           mobile: String(s?.mobile ?? prev?.mobile ?? '').trim().slice(0, 20),
@@ -1168,6 +1194,103 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
     res.json({ ok: true, updatedAt: rest.updatedAt, syncVersion: rest.syncVersion });
   } finally {
     if (lock?.acquired) await releaseDistributedLock(restLockKey, lock.lockToken);
+  }
+});
+
+// Send staff welcome / login credentials email & sync login identity immediately
+app.post('/api/restaurant/staff/send-welcome', authMiddleware, async (req, res) => {
+  if (req.user.role === 'Superadmin' || req.user.tokenScope === 'CUSTOMER') {
+    return res.status(403).json({ error: 'Use appropriate restaurant session' });
+  }
+  const b = req.body || {};
+  const email = String(b.email || '').trim().toLowerCase();
+  const name = String(b.name || 'Staff Member').trim().slice(0, 120);
+  const empId = String(b.empId || '').trim().slice(0, 40);
+  const staffId = String(b.staffId || ('st_' + Date.now())).trim().slice(0, 80);
+  const mobile = String(b.mobile || '').replace(/\D/g, '').slice(0, 20);
+  const role = SAFE_SYNC_STAFF_ROLES.has(String(b.role || '').trim()) ? String(b.role).trim() : 'Staff';
+  const shift = String(b.shift || 'Morning Shift').trim().slice(0, 120);
+  const secret = String(b.mpinOrPassword || b.mpin || b.password || '').trim();
+  const isUpdate = Boolean(b.isUpdate);
+
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+
+  db.staff = db.staff || [];
+  let rec = db.staff.find(u => u.restId === rest.id && (u.id === staffId || (empId && u.empId === empId)));
+  if (!rec) {
+    rec = {
+      id: staffId,
+      empId: empId || staffId,
+      restId: rest.id,
+      name,
+      mobile,
+      email,
+      role,
+      shift,
+      status: 'Active',
+      daysPresent: 0,
+      leaves: 0,
+      inTime: '—',
+      outTime: '—',
+      onDuty: false,
+      attendanceLogs: {},
+      mpinHash: secret.length >= 4 ? bcrypt.hashSync(secret, 10) : bcrypt.hashSync('1234', 10)
+    };
+    db.staff.push(rec);
+  } else {
+    rec.name = name || rec.name;
+    if (empId) rec.empId = empId;
+    if (mobile) rec.mobile = mobile;
+    if (email) rec.email = email;
+    if (role) rec.role = role;
+    if (shift) rec.shift = shift;
+    if (secret.length >= 4) rec.mpinHash = bcrypt.hashSync(secret, 10);
+  }
+  writeDb(db);
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.json({ ok: true, emailed: false, reason: 'No valid email provided.' });
+  }
+
+  const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  const html = buildFitLiteEmailHtml({
+    badge: isUpdate ? 'LOGIN UPDATED' : 'TEAM WELCOME',
+    title: isUpdate ? `Updated Login Details — ${rest.name}` : `Welcome to ${rest.name}!`,
+    greeting: `Hi ${name},`,
+    subtitle: isUpdate
+      ? `Your FitLite.Pro account login details for ${rest.name} have been updated.`
+      : `Your restaurant manager created your FitLite.Pro account for ${rest.name}. You can sign in using your Staff ID, Mobile Number, or Email along with the password below.`,
+    codeLabel: secret ? 'YOUR LOGIN PASSWORD / MPIN' : 'YOUR STAFF ID',
+    codeBox: secret || empId || mobile,
+    details: [
+      ['Restaurant', rest.name],
+      ['Staff ID', empId || staffId],
+      ['Email', email],
+      ['Mobile', mobile ? `+91 ${mobile}` : 'Not added'],
+      ['Role', role],
+      ['Shift', shift],
+      ['Login Portal', baseUrl],
+      ['Staff Attendance App', `${baseUrl}/staff`]
+    ],
+    ctaText: 'Open FitLite.Pro →',
+    ctaUrl: baseUrl,
+    footerNote: 'Keep your password / MPIN private. You can log in with your Staff ID, Mobile Number, or Email.'
+  });
+  const text = `Hi ${name},\n\nWelcome to ${rest.name}!\nStaff ID: ${empId || staffId}\nEmail: ${email}\nMobile: ${mobile}\n${secret ? `Password / MPIN: ${secret}\n` : ''}Role: ${role}\nSign in at ${baseUrl} (or ${baseUrl}/staff) using your Staff ID, Mobile Number, or Email.\n`;
+
+  try {
+    const mailRes = await sendPlatformEmail({
+      to: email,
+      channel: 'customer',
+      subject: isUpdate ? `${rest.name} — Updated FitLite.Pro Login Details` : `Welcome to ${rest.name} — Your FitLite.Pro Login Credentials`,
+      html,
+      text
+    });
+    return res.json({ ok: true, emailed: Boolean(mailRes?.sent), error: mailRes?.sent ? undefined : (mailRes?.reason || 'SMTP unavailable') });
+  } catch (err) {
+    return res.json({ ok: true, emailed: false, reason: err?.message || 'Email send failed' });
   }
 });
 
@@ -5686,20 +5809,20 @@ app.get('/staff', (req, res) => {
 });
 
 app.post('/api/staff/login', (req, res) => {
-  const rawIdent = String(req.body?.identifier || req.body?.mobile || '').trim();
-  const mobile = rawIdent.replace(/\D/g, '');
-  const mpin = String(req.body?.mpin || '').trim();
+  const rawIdent = String(req.body?.identifier || req.body?.mobile || req.body?.email || '').trim();
+  const mpin = String(req.body?.mpin || req.body?.password || '').trim();
   if (!rawIdent || mpin.length < 4) {
-    return res.status(400).json({ error: 'Enter valid 10-digit mobile and 4–6 digit MPIN.' });
+    return res.status(400).json({ error: 'Enter valid Staff ID / Mobile / Email and Password / MPIN.' });
   }
   const db = readDb();
-  const member = (db.staff || []).find(s => (String(s.id || '').toLowerCase() === rawIdent.toLowerCase() || (mobile && String(s.mobile || '').replace(/\D/g, '') === mobile)) && s.restId !== 'PLATFORM');
-  if (!member) return res.status(404).json({ error: 'Staff mobile number not registered. Ask your manager to add you.' });
+  const pool = (db.staff || []).filter(s => s.restId !== 'PLATFORM');
+  const candidates = findStaffCandidatesByIdentifier(pool, rawIdent);
+  if (!candidates.length) return res.status(404).json({ error: 'Account not found. Ask your manager to add you.' });
+  const member = candidates.find(c => verifyStaffCredential(c, mpin)) || candidates[0];
   if (['On Hold', 'Inactive', 'Suspended', 'Banned', 'Removed'].includes(member.status || member.accountStatus)) {
     return res.status(403).json({ error: `Account is currently ${member.status || member.accountStatus}. Contact your restaurant manager.` });
   }
-  const okPin = member.mpinHash ? bcrypt.compareSync(mpin, member.mpinHash) : String(member.mpin || '') === mpin;
-  if (!okPin) return res.status(401).json({ error: 'Invalid Staff MPIN.' });
+  if (!verifyStaffCredential(member, mpin)) return res.status(401).json({ error: 'Invalid credentials.' });
   const rest = (db.restaurants || []).find(r => r.id === member.restId);
   const perms = member.customPerms || member.permissions || {};
   const token = jwt.sign({ id: member.id, restId: member.restId, role: member.role, mobile: member.mobile, name: member.name }, JWT_SECRET, { expiresIn: '30d' });

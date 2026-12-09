@@ -2011,13 +2011,13 @@
         </button>
       </div>
 
-      <!-- Gate Email + Password Login Form -->
+      <!-- Gate Email / ID + Password Login Form -->
       <div id="gate-login-box" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email / Account ID</label>
           <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
             <span class="px-3 text-slate-400"><i data-lucide="mail" class="w-3.5 h-3.5"></i></span>
-            <input id="gate-login-email" type="email" value="" placeholder="you@restaurant.com" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
+            <input id="gate-login-email" type="text" autocomplete="username" autocapitalize="none" value="" placeholder="Enter email or ID" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
           </div>
         </div>
         <div>
@@ -4366,7 +4366,7 @@
               <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Full Name *</label><input id="sm-in-name" type="text" placeholder="Full Name" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5" /></div>
               <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Employee ID (Auto)</label><input id="sm-in-empid" type="text" readonly class="w-full rounded border border-slate-200 bg-slate-50 px-2 py-1.5 font-mono-bill" /></div>
               <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Mobile Number *</label><input id="sm-in-mobile" type="tel" maxlength="10" placeholder="10-digit mobile" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-mono-bill" /></div>
-              <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Email (Optional)</label><input id="sm-in-email" type="email" placeholder="staff@email.com" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Staff Email * (Login Mail)</label><input id="sm-in-email" type="email" placeholder="staff@email.com" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5" /></div>
               <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Date of Birth</label><input id="sm-in-dob" type="date" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5" /></div>
               <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Address</label><input id="sm-in-addr" type="text" placeholder="Address" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5" /></div>
               <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Designation *</label><select id="sm-in-role" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5"><option>Manager</option><option>Cashier</option><option>Waiter</option><option>Kitchen Staff</option><option>Cleaner</option><option>Custom Role</option></select></div>
@@ -4382,9 +4382,9 @@
               <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">IFSC Code</label><input id="sm-in-ifsc" type="text" placeholder="IFSC" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-mono-bill uppercase" /></div>
               <div><label class="block text-[10px] font-semibold text-slate-600 mb-0.5">UPI ID</label><input id="sm-in-upi" type="text" placeholder="name@upi" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5" /></div>
               <div>
-                <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">6-Digit MPIN *</label>
+                <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Password / 6-Digit MPIN *</label>
                 <div class="flex gap-1">
-                  <input id="sm-in-mpin" type="text" maxlength="6" placeholder="Auto/Custom" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-mono-bill" />
+                  <input id="sm-in-mpin" type="text" maxlength="24" placeholder="Auto or custom" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5 font-mono-bill" />
                   <button type="button" onclick="document.getElementById('sm-in-mpin').value=String(Math.floor(100000+Math.random()*900000))" class="px-2 py-1 rounded border border-slate-300 bg-slate-100 font-semibold shrink-0">Gen</button>
                 </div>
               </div>
@@ -8934,15 +8934,19 @@
       const name = document.getElementById('sm-in-name').value.trim();
       const empId = document.getElementById('sm-in-empid').value.trim();
       const mobile = document.getElementById('sm-in-mobile').value.replace(/\D/g, '');
+      const email = document.getElementById('sm-in-email').value.trim().toLowerCase();
       const salary = Number(document.getElementById('sm-in-salary').value || 0);
       const mpinRaw = document.getElementById('sm-in-mpin').value.trim();
       if (!name || mobile.length !== 10) { if (typeof showToast === 'function') showToast('Enter Full Name and valid 10-digit Mobile.', 'error'); return; }
-      if (!editId && !/^\d{4,6}$/.test(mpinRaw)) { if (typeof showToast === 'function') showToast('Generate or enter a 4–6 digit MPIN.', 'error'); return; }
+      if (!editId && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if (typeof showToast === 'function') showToast('Enter a valid Staff Email so login credentials can be sent.', 'error'); return; }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if (typeof showToast === 'function') showToast('Please enter a valid Staff Email.', 'error'); return; }
+      if (!editId && mpinRaw.length < 4) { if (typeof showToast === 'function') showToast('Generate or enter a Password / MPIN (minimum 4 chars).', 'error'); return; }
+      if (editId && mpinRaw && mpinRaw.length < 4) { if (typeof showToast === 'function') showToast('Password / MPIN must be at least 4 characters.', 'error'); return; }
 
       const role = document.getElementById('sm-in-role').value;
       const fields = {
         name, empId, mobile,
-        email: document.getElementById('sm-in-email').value.trim(),
+        email,
         dob: document.getElementById('sm-in-dob').value,
         address: document.getElementById('sm-in-addr').value.trim(),
         role,
@@ -8959,17 +8963,30 @@
         upiId: document.getElementById('sm-in-upi').value.trim()
       };
 
+      let savedRec = null;
+      let credChanged = false;
       if (editId) {
         const s = state.staff.find(x => x.id === editId);
         if (s) {
+          const prevEmail = String(s.email || '').trim().toLowerCase();
           Object.assign(s, fields);
-          if (/^\d{4,6}$/.test(mpinRaw)) { s.mpin = mpinRaw; s.mpinVersion = (s.mpinVersion || 1) + 1; smLogActivity('MPIN Updated', s.name, 'Profile edit'); }
+          if (mpinRaw.length >= 4) {
+            s.mpin = mpinRaw;
+            s.newMpin = mpinRaw;
+            s.mpinVersion = (s.mpinVersion || 1) + 1;
+            credChanged = true;
+            smLogActivity('Password / MPIN Updated', s.name, 'Profile edit');
+          } else if (email && email !== prevEmail) {
+            credChanged = true;
+          }
+          savedRec = s;
           smLogActivity('Updated Staff Profile', s.name, 'Owner update');
         }
       } else {
         const newStaff = Object.assign({
           id: 'st_' + Date.now(),
           mpin: mpinRaw,
+          newMpin: mpinRaw,
           mpinVersion: 1,
           accountStatus: 'Active',
           status: 'Active',
@@ -8982,13 +8999,41 @@
           attendanceByDate: {}
         }, fields);
         state.staff.push(newStaff);
+        savedRec = newStaff;
+        credChanged = true;
         state.selectedStaffIdx = state.staff.length - 1;
         smLogActivity('Created Staff Account', name, `Role: ${role}, ID: ${empId}`);
       }
       document.getElementById('sm-add-drawer').classList.add('hidden');
-      if (typeof saveTempTestState === 'function') saveTempTestState();
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
       renderStaffView();
-      if (typeof showToast === 'function') showToast(editId ? 'Staff profile updated!' : `Staff ${name} (${empId}) created & linked to /staff!`, 'success');
+      if (typeof showToast === 'function') showToast(editId ? 'Staff profile updated!' : `Staff ${name} (${empId}) created!`, 'success');
+
+      // Immediately sync to backend & send credentials email to staff member
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && !window.__FITLITE_PREVIEW__ && savedRec && (credChanged || !editId)) {
+        fetch('/api/restaurant/staff/send-welcome', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({
+            staffId: savedRec.id,
+            empId: savedRec.empId,
+            name: savedRec.name,
+            mobile: savedRec.mobile,
+            email: savedRec.email,
+            role: savedRec.role,
+            shift: savedRec.shift,
+            mpinOrPassword: mpinRaw || '',
+            isUpdate: Boolean(editId)
+          })
+        }).then(r => r.json().catch(() => ({}))).then((res) => {
+          if (res?.emailed) {
+            if (typeof showToast === 'function') showToast(`Login email sent to ${savedRec.email}!`, 'success');
+          } else if (res?.reason && typeof showToast === 'function') {
+            showToast(`Staff saved (Email status: ${res.reason})`, 'info');
+          }
+        }).catch(() => {});
+      }
     };
 
     window.smAdminAction = function(idx, action) {
@@ -13954,12 +13999,12 @@
       const origBtnHtml = loginBtn ? loginBtn.innerHTML : '';
       const errEl = document.getElementById('gate-login-err');
       if (errEl) errEl.classList.add('hidden');
-      const rawIdentifier = (document.getElementById('gate-login-email')?.value || '').trim().toLowerCase();
+      const rawIdentifier = (document.getElementById('gate-login-email')?.value || '').trim();
+      const lowerIdent = rawIdentifier.toLowerCase();
       const password = (document.getElementById('gate-login-password')?.value || '').trim();
       const cleanDigits = rawIdentifier.replace(/\D/g, '');
-      const isEmailOrMobile = rawIdentifier.includes('@') || cleanDigits.length === 10;
-      if (!isEmailOrMobile) {
-        if (errEl) { errEl.textContent = 'Please enter a valid email address or 10-digit mobile number.'; errEl.classList.remove('hidden'); }
+      if (lowerIdent.length < 2) {
+        if (errEl) { errEl.textContent = 'Please enter your email or account ID.'; errEl.classList.remove('hidden'); }
         document.getElementById('gate-login-email')?.focus();
         return;
       }
@@ -13968,7 +14013,7 @@
         document.getElementById('gate-login-password')?.focus();
         return;
       }
-      const loginId = rawIdentifier.includes('@') ? rawIdentifier : cleanDigits;
+      const loginId = lowerIdent.includes('@') ? lowerIdent : (cleanDigits.length === 10 && cleanDigits.length === rawIdentifier.replace(/[\s+-]/g, '').length ? cleanDigits : lowerIdent);
       if (loginBtn) {
         loginBtn.disabled = true;
         loginBtn.innerHTML = '<span>Signing in...</span>';
@@ -13984,7 +14029,12 @@
           }
         } else if (!window.__FITLITE_PREVIEW__) {
           try {
-            const payload = rawIdentifier.includes('@') ? { email: loginId, password } : { mobile: loginId, password };
+            const payload = {
+              identifier: rawIdentifier.trim(),
+              email: lowerIdent.includes('@') ? lowerIdent : undefined,
+              mobile: (cleanDigits.length === 10 && !lowerIdent.includes('@')) ? cleanDigits : undefined,
+              password
+            };
             const r = await fetch('/api/auth/login', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
