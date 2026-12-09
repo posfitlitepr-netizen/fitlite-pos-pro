@@ -5949,17 +5949,37 @@
                     </div>
                   </div>
 
-                  <!-- Marketing Manual Send & Schedule Panel (Auto-shown for Marketing templates) -->
-                  <div id="et-mkt-send-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
-                    <p class="font-bold text-amber-950 text-[11.5px]">Marketing Broadcast &amp; Scheduling</p>
+                  <!-- All-Category Send to Users / Broadcast & Schedule Panel -->
+                  <div id="et-mkt-send-box" class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <p id="et-mkt-send-heading" class="font-bold text-amber-950 text-[11.5px]">Send to Users / Broadcast &amp; Scheduling (All Categories)</p>
+                      <span id="et-cat-send-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-amber-300 text-amber-900">All Categories</span>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <select id="et-mkt-audience" class="rounded-lg border border-amber-300 bg-white px-2 py-1.5 font-semibold">
-                        <option value="ALL">All Restaurants</option>
+                        <option value="ALL">All Registered Outlets</option>
                         <option value="FREE">Free Plan Outlets Only</option>
                         <option value="PAID">Paid Plan Outlets Only</option>
+                        <option value="SELECTED">Selected Users (Pick Recipients)</option>
+                        <option value="CUSTOM">Custom Email List</option>
                       </select>
                       <input id="et-mkt-schedule" type="datetime-local" class="rounded-lg border border-amber-300 bg-white px-2 py-1.5" title="Leave empty to send immediately" />
                       <button id="btn-et-mkt-send" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Send / Schedule</button>
+                    </div>
+                    <div id="et-selected-users-box" class="hidden rounded-lg bg-white border border-amber-200 p-2.5 space-y-2">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <input id="et-user-search" type="text" placeholder="Search user, outlet name, email, mobile or ID..." class="flex-1 min-w-[160px] rounded-md border border-slate-300 px-2 py-1 text-[11px]" />
+                        <div class="flex items-center gap-1.5 text-[10.5px]">
+                          <span id="et-sel-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">0 selected</span>
+                          <button id="btn-et-sel-all" type="button" class="px-2 py-0.5 rounded border border-slate-300 hover:bg-slate-100 font-semibold">Select All</button>
+                          <button id="btn-et-sel-clear" type="button" class="px-2 py-0.5 rounded border border-slate-300 hover:bg-slate-100 font-semibold">Clear</button>
+                        </div>
+                      </div>
+                      <div id="et-sel-users-list" class="max-h-40 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-md bg-slate-50/40"></div>
+                      <div>
+                        <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Optional Extra Emails (comma separated)</label>
+                        <input id="et-custom-emails" type="text" placeholder="extra1@gmail.com, extra2@hotel.com" class="w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px]" />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -6024,9 +6044,22 @@
                     <option value="FREE">Free Plan Outlets Only (Upgrade Push)</option>
                     <option value="PAID">Paid Plan Outlets</option>
                     <option value="ACTIVE">Active Outlets Only</option>
+                    <option value="SELECTED">Selected Users (Pick Recipients)</option>
                     <option value="CUSTOM">Custom Email List</option>
                   </select>
                 </div>
+              </div>
+
+              <div id="em-selected-users-box" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <input id="em-user-search" type="text" placeholder="Search user, outlet name, email, mobile or ID..." class="flex-1 min-w-[160px] rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[11px]" />
+                  <div class="flex items-center gap-1.5 text-[10.5px]">
+                    <span id="em-sel-count" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold">0 selected</span>
+                    <button id="btn-em-sel-all" type="button" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 font-semibold">Select All</button>
+                    <button id="btn-em-sel-clear" type="button" class="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 font-semibold">Clear</button>
+                  </div>
+                </div>
+                <div id="em-sel-users-list" class="max-h-44 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-lg bg-white"></div>
               </div>
 
               <div id="em-custom-emails-wrap" class="hidden">
@@ -21174,10 +21207,12 @@
       // Update audience KPI
       const aud = document.getElementById('em-audience')?.value || 'ALL';
       const customWrap = document.getElementById('em-custom-emails-wrap');
-      if (customWrap) customWrap.classList.toggle('hidden', aud !== 'CUSTOM');
+      if (customWrap) customWrap.classList.toggle('hidden', aud !== 'CUSTOM' && aud !== 'SELECTED');
+      const selWrap = document.getElementById('em-selected-users-box');
+      if (selWrap) selWrap.classList.toggle('hidden', aud !== 'SELECTED');
       let audCount = 0;
-      if (aud === 'CUSTOM') {
-        audCount = (document.getElementById('em-custom-emails')?.value || '').split(/[,\n]+/).filter(s => s.includes('@')).length;
+      if (aud === 'CUSTOM' || aud === 'SELECTED') {
+        audCount = window.__emUserPicker ? window.__emUserPicker.getSelection().totalSelected : 0;
       } else {
         audCount = (state.restaurants || []).filter(r => {
           const p = (r.plan || r.subscription?.planId || 'FREE').toUpperCase();
@@ -21191,6 +21226,129 @@
       if (audEl) audEl.textContent = audCount;
     }
 
+    // Shared Superadmin Multi-User Email Picker (used by both Official Templates & Offer Campaigns)
+    window.createSaUserEmailPicker = function createSaUserEmailPicker({ selectId, wrapId, customWrapId, customInputId, searchId, listId, countId, selectAllId, clearId, onChange }) {
+      const selectedIds = new Set();
+      const escStr = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      function parseCustom() {
+        return (document.getElementById(customInputId)?.value || '')
+          .split(/[,\n;]+/).map(s => s.trim().toLowerCase()).filter(s => s && s.includes('@'));
+      }
+      function getAllUsers() {
+        const seen = new Set();
+        const rows = [];
+        (state.restaurants || []).forEach(r => {
+          const em = String(r.email || '').trim().toLowerCase();
+          if (em && em.includes('@') && !seen.has(em)) {
+            seen.add(em);
+            rows.push({
+              id: String(r.id || ''),
+              name: r.name || 'Outlet',
+              ownerName: r.ownerName || '',
+              email: em,
+              mobile: r.mobile || '',
+              plan: (r.plan || r.subscription?.planId || 'FREE').toUpperCase(),
+              status: r.status || 'Active'
+            });
+          }
+        });
+        return rows;
+      }
+      function updateCount() {
+        const cntEl = document.getElementById(countId);
+        const extraCnt = parseCustom().length;
+        if (cntEl) cntEl.textContent = `${selectedIds.size + extraCnt} selected`;
+        if (typeof onChange === 'function') onChange(getSelection());
+      }
+      function renderList() {
+        const selVal = document.getElementById(selectId)?.value || 'ALL';
+        const wrapEl = document.getElementById(wrapId);
+        const customWrap = customWrapId ? document.getElementById(customWrapId) : null;
+        if (wrapEl) wrapEl.classList.toggle('hidden', customWrapId ? selVal !== 'SELECTED' : (selVal !== 'SELECTED' && selVal !== 'CUSTOM'));
+        if (customWrap) customWrap.classList.toggle('hidden', selVal !== 'CUSTOM' && selVal !== 'SELECTED');
+        const searchEl = document.getElementById(searchId);
+        const selAllEl = document.getElementById(selectAllId);
+        if (searchEl) searchEl.classList.toggle('hidden', selVal === 'CUSTOM');
+        if (selAllEl) selAllEl.classList.toggle('hidden', selVal === 'CUSTOM');
+        const listEl = document.getElementById(listId);
+        if (!listEl) { updateCount(); return; }
+        if (selVal === 'CUSTOM') {
+          listEl.classList.add('hidden');
+          updateCount();
+          return;
+        }
+        listEl.classList.remove('hidden');
+        const q = (searchEl?.value || '').trim().toLowerCase();
+        const users = getAllUsers().filter(u => !q || u.name.toLowerCase().includes(q) || u.ownerName.toLowerCase().includes(q) || u.email.includes(q) || u.id.toLowerCase().includes(q) || u.mobile.includes(q) || u.plan.toLowerCase().includes(q));
+        listEl.innerHTML = users.length ? users.map(u => {
+          const checked = selectedIds.has(u.id);
+          const planCls = u.plan === 'FREE' ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700';
+          return `<label class="flex items-center gap-2.5 px-2.5 py-1.5 hover:bg-amber-50/60 cursor-pointer text-[11px]">
+            <input type="checkbox" class="sa-pick-cb rounded border-slate-300" data-rest-id="${escStr(u.id)}" ${checked ? 'checked' : ''} />
+            <div class="min-w-0 flex-1">
+              <p class="font-bold text-slate-900 truncate">${escStr(u.name)}${u.ownerName ? ' (' + escStr(u.ownerName) + ')' : ''}</p>
+              <p class="text-[10px] text-slate-500 truncate">${escStr(u.email)}${u.mobile ? ' • ' + escStr(u.mobile) : ''}</p>
+            </div>
+            <span class="shrink-0 px-1.5 py-0.5 rounded text-[9.5px] font-bold ${planCls}">${escStr(u.plan)}</span>
+          </label>`;
+        }).join('') : '<p class="p-3 text-center text-[11px] text-slate-500">No matching users found. You can enter extra emails below.</p>';
+        listEl.querySelectorAll('.sa-pick-cb').forEach(cb => {
+          cb.addEventListener('change', () => {
+            const rid = cb.dataset.restId;
+            if (cb.checked) selectedIds.add(rid); else selectedIds.delete(rid);
+            updateCount();
+          });
+        });
+        updateCount();
+      }
+      function getSelection() {
+        const all = getAllUsers();
+        const ids = Array.from(selectedIds).filter(id => all.some(u => u.id === id));
+        const emails = all.filter(u => selectedIds.has(u.id)).map(u => u.email);
+        const custom = parseCustom();
+        return {
+          selectedRestaurantIds: ids,
+          selectedEmails: emails,
+          customEmails: custom,
+          totalSelected: Array.from(new Set([...emails, ...custom])).length
+        };
+      }
+      document.getElementById(selectId)?.addEventListener('change', renderList);
+      document.getElementById(searchId)?.addEventListener('input', renderList);
+      document.getElementById(customInputId)?.addEventListener('input', updateCount);
+      document.getElementById(selectAllId)?.addEventListener('click', () => {
+        document.querySelectorAll(`#${listId} .sa-pick-cb`).forEach(cb => selectedIds.add(cb.dataset.restId));
+        renderList();
+      });
+      document.getElementById(clearId)?.addEventListener('click', () => {
+        selectedIds.clear();
+        const ci = document.getElementById(customInputId);
+        if (ci) ci.value = '';
+        renderList();
+      });
+      return { render: renderList, getSelection };
+    };
+
+    window.__emUserPicker = window.createSaUserEmailPicker({
+      selectId: 'em-audience',
+      wrapId: 'em-selected-users-box',
+      customWrapId: 'em-custom-emails-wrap',
+      customInputId: 'em-custom-emails',
+      searchId: 'em-user-search',
+      listId: 'em-sel-users-list',
+      countId: 'em-sel-count',
+      selectAllId: 'btn-em-sel-all',
+      clearId: 'btn-em-sel-clear',
+      onChange: () => {
+        const audEl = document.getElementById('em-kpi-audience');
+        if (!audEl) return;
+        const aud = document.getElementById('em-audience')?.value || 'ALL';
+        if (aud === 'SELECTED' || aud === 'CUSTOM') {
+          audEl.textContent = window.__emUserPicker ? window.__emUserPicker.getSelection().totalSelected : 0;
+        }
+      }
+    });
+
     function renderSaEmailMarketingView() {
       const campaigns = state.emailCampaigns || [];
       const offers = state.offers || [];
@@ -21199,6 +21357,8 @@
       document.getElementById('em-kpi-claims').textContent = offers.reduce((s, o) => s + Number(o.claimsCount || 0), 0);
 
       renderEmBannerAndPreview();
+      if (window.__emUserPicker && typeof window.__emUserPicker.render === 'function') window.__emUserPicker.render();
+      if (typeof window.__refreshEtUserPicker === 'function') window.__refreshEtUserPicker();
 
       const tbody = document.getElementById('em-campaigns-tbody');
       if (tbody) {
@@ -21246,6 +21406,11 @@
       const occasion = document.getElementById('em-occasion')?.value || 'diwali';
       const audience = document.getElementById('em-audience')?.value || 'ALL';
       const customEmails = document.getElementById('em-custom-emails')?.value || '';
+      const selPick = window.__emUserPicker ? window.__emUserPicker.getSelection() : { selectedRestaurantIds: [], selectedEmails: [] };
+      if ((audience === 'SELECTED' || audience === 'CUSTOM') && !selPick.totalSelected && !customEmails.trim()) {
+        if (typeof showToast === 'function') showToast('Please select at least one user or enter a valid email address.', 'error');
+        return;
+      }
       const offerCode = (document.getElementById('em-code')?.value.trim() || 'OFFER25').toUpperCase();
       const validUntil = document.getElementById('em-valid-until')?.value || '';
       const bodyHtml = document.getElementById('em-body')?.value.trim() || '';
@@ -21253,7 +21418,7 @@
       const canvas = document.getElementById('em-banner-canvas');
       const bannerDataUrl = canvas ? canvas.toDataURL('image/png') : '';
 
-      const payload = { title, subject, occasion, planId: pr.planId, billingCycle: pr.cycle, discountType: pr.discType, discountValue: pr.discVal, offerCode, validUntil, audience, customEmails, bodyHtml, bannerDataUrl };
+      const payload = { title, subject, occasion, planId: pr.planId, billingCycle: pr.cycle, discountType: pr.discType, discountValue: pr.discVal, offerCode, validUntil, audience, selectedRestaurantIds: selPick.selectedRestaurantIds, selectedEmails: selPick.selectedEmails, customEmails, bodyHtml, bannerDataUrl };
       const btn = document.getElementById('btn-em-send-campaign');
       const origBtnHtml = btn ? btn.innerHTML : 'Send Offer Campaign & Activate Code';
       if (btn) { btn.disabled = true; btn.textContent = 'Sending Emails...'; }
@@ -22598,7 +22763,10 @@
           });
         }
 
-        document.getElementById('et-mkt-send-box')?.classList.toggle('hidden', !tpl.isMarketing);
+        document.getElementById('et-mkt-send-box')?.classList.remove('hidden');
+        const catBadge = document.getElementById('et-cat-send-badge');
+        if (catBadge) catBadge.textContent = (catObj ? catObj.label.replace(/^\d+\.\s*/, '') : tpl.category);
+        if (typeof window.__refreshEtUserPicker === 'function') window.__refreshEtUserPicker();
         const hasOfferVars = Array.isArray(tpl.variables) && tpl.variables.includes('offer_code');
         document.getElementById('et-offer-vars-box')?.classList.toggle('hidden', !hasOfferVars);
 
@@ -22738,25 +22906,59 @@
         }
       });
 
+      const etUserPicker = typeof window.createSaUserEmailPicker === 'function'
+        ? window.createSaUserEmailPicker({
+            selectId: 'et-mkt-audience',
+            wrapId: 'et-selected-users-box',
+            customInputId: 'et-custom-emails',
+            searchId: 'et-user-search',
+            listId: 'et-sel-users-list',
+            countId: 'et-sel-count',
+            selectAllId: 'btn-et-sel-all',
+            clearId: 'btn-et-sel-clear'
+          })
+        : null;
+      window.__refreshEtUserPicker = () => { if (etUserPicker) etUserPicker.render(); };
+
       document.getElementById('btn-et-mkt-send')?.addEventListener('click', async () => {
         const tok = localStorage.getItem('fitlite_token') || '';
         const audience = document.getElementById('et-mkt-audience')?.value || 'ALL';
         const scheduledAt = document.getElementById('et-mkt-schedule')?.value || '';
         const curTpl = etTemplates.find(t => t.id === etSelectedId);
         const vars = getEtOfferVars(curTpl);
-        const r = await fetch('/api/superadmin/email-templates/' + encodeURIComponent(etSelectedId) + '/send-campaign', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-          body: JSON.stringify({ audience, scheduledAt: scheduledAt || null, vars })
-        });
-        const d = await r.json().catch(() => ({}));
-        if (d.offer && Array.isArray(state.offers)) {
-          const oi = state.offers.findIndex(x => x.code === d.offer.code);
-          if (oi >= 0) state.offers[oi] = d.offer; else state.offers.unshift(d.offer);
-          if (typeof renderSaEmailMarketingView === 'function') renderSaEmailMarketingView();
+        const selPick = etUserPicker ? etUserPicker.getSelection() : { selectedRestaurantIds: [], selectedEmails: [], customEmails: [], totalSelected: 0 };
+        if ((audience === 'SELECTED' || audience === 'CUSTOM') && !selPick.totalSelected) {
+          if (typeof showToast === 'function') showToast('Please select at least one user or enter a valid email address.', 'error');
+          return;
         }
-        if (r.ok && d.ok) {
-          if (typeof showToast === 'function') showToast(d.scheduled ? `Scheduled for ${d.job?.recipientCount || 0} outlets!` : `Sent to ${d.sentCount}/${d.totalRecipients} outlets!`, 'success');
+        const btn = document.getElementById('btn-et-mkt-send');
+        if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+        try {
+          const r = await fetch('/api/superadmin/email-templates/' + encodeURIComponent(etSelectedId) + '/send-campaign', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({
+              audience,
+              selectedRestaurantIds: selPick.selectedRestaurantIds,
+              selectedEmails: selPick.selectedEmails,
+              customEmails: selPick.customEmails,
+              scheduledAt: scheduledAt || null,
+              vars
+            })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (d.offer && Array.isArray(state.offers)) {
+            const oi = state.offers.findIndex(x => x.code === d.offer.code);
+            if (oi >= 0) state.offers[oi] = d.offer; else state.offers.unshift(d.offer);
+            if (typeof renderSaEmailMarketingView === 'function') renderSaEmailMarketingView();
+          }
+          if (r.ok && d.ok) {
+            if (typeof showToast === 'function') showToast(d.scheduled ? `Scheduled for ${d.job?.recipientCount || 0} users!` : `Processed for ${d.totalRecipients} recipient(s) (${d.sentCount} sent)!`, 'success');
+          } else {
+            if (typeof showToast === 'function') showToast(d.error || 'Failed to send email.', 'error');
+          }
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Send / Schedule'; }
         }
       });
 

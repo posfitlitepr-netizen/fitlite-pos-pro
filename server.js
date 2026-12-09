@@ -5245,25 +5245,96 @@ app.post('/api/superadmin/email-templates/:id/test', authMiddleware, requireSupe
   res.json({ ok: true, sent: !!result.sent, reason: result.reason || null, to, offer: createdOffer || null });
 });
 
+function resolveEmailRecipients(db, { audience = 'ALL', selectedRestaurantIds = [], selectedEmails = [], customEmails = [], onlyMarketing = false } = {}) {
+  const aud = String(audience || 'ALL').toUpperCase();
+  const parseEmails = (val) => (Array.isArray(val) ? val : String(val || '').split(/[,\n;]+/))
+    .map(s => String(s || '').trim().toLowerCase())
+    .filter(s => s && s.includes('@'));
+
+  const extraEmails = Array.from(new Set([...parseEmails(selectedEmails), ...parseEmails(customEmails)]));
+  const selRestSet = new Set((Array.isArray(selectedRestaurantIds) ? selectedRestaurantIds : []).map(id => String(id || '').trim()).filter(Boolean));
+  const selEmailSet = new Set(extraEmails);
+  const unsubSet = new Set((db.unsubscribedEmails || []).map(e => String(e || '').trim().toLowerCase()));
+
+  const restByEmail = new Map();
+  for (const r of (db.restaurants || [])) {
+    const em = String(r.email || '').trim().toLowerCase();
+    if (em && em.includes('@') && !restByEmail.has(em)) restByEmail.set(em, r);
+    for (const st of (Array.isArray(r.staffAccounts) ? r.staffAccounts : [])) {
+      const se = String(st.email || '').trim().toLowerCase();
+      if (se && se.includes('@') && !restByEmail.has(se)) {
+        restByEmail.set(se, { id: r.id, name: r.name, ownerName: st.name || r.ownerName, email: se, plan: r.plan, subscription: r.subscription });
+      }
+    }
+  }
+
+  const outMap = new Map();
+  const addRec = (email, restObj) => {
+    const clean = String(email || '').trim().toLowerCase();
+    if (!clean || !clean.includes('@')) return;
+    if (onlyMarketing && unsubSet.has(clean)) return;
+    if (outMap.has(clean)) return;
+    const r = restObj || restByEmail.get(clean);
+    outMap.set(clean, {
+      email: clean,
+      restaurantId: r?.id || '',
+      name: r?.name || 'FitLite.Pro User',
+      ownerName: r?.ownerName || r?.name || 'Partner',
+      plan: (r?.subscription?.planId || r?.plan || 'FREE').toUpperCase()
+    });
+  };
+
+  if (aud === 'CUSTOM') {
+    extraEmails.forEach(e => addRec(e, null));
+    return Array.from(outMap.values());
+  }
+
+  if (aud === 'SELECTED') {
+    for (const r of (db.restaurants || [])) {
+      const clean = String(r.email || '').trim().toLowerCase();
+      if (selRestSet.has(String(r.id || '').trim()) || (clean && selEmailSet.has(clean))) {
+        addRec(clean, r);
+      }
+    }
+    extraEmails.forEach(e => addRec(e, null));
+    return Array.from(outMap.values());
+  }
+
+  for (const r of (db.restaurants || [])) {
+    const p = (r.subscription?.planId || r.plan || 'FREE').toUpperCase();
+    if (aud === 'FREE' && p !== 'FREE') continue;
+    if (aud === 'PAID' && p === 'FREE') continue;
+    if (aud === 'ACTIVE' && (r.status || 'Active') !== 'Active') continue;
+    addRec(r.email, r);
+  }
+  extraEmails.forEach(e => addRec(e, null));
+  return Array.from(outMap.values());
+}
+
 app.post('/api/superadmin/email-templates/:id/send-campaign', authMiddleware, requireSuperadmin, async (req, res) => {
   const db = readDb();
   const tpl = emailTpl.getTemplateById(db, req.params.id);
   if (!tpl) return res.status(404).json({ error: 'Template not found' });
-  if (!tpl.isMarketing) return res.status(400).json({ error: 'Manual/scheduled broadcast is for Marketing & Promotional templates only.' });
   const b = req.body || {};
   const audience = String(b.audience || 'ALL').toUpperCase();
+  const selectedRestaurantIds = Array.isArray(b.selectedRestaurantIds) ? b.selectedRestaurantIds : [];
+  const selectedEmails = Array.isArray(b.selectedEmails) ? b.selectedEmails : [];
+  const customEmails = b.customEmails || '';
   const scheduledAt = b.scheduledAt ? new Date(b.scheduledAt).toISOString() : null;
   const vars = b.vars && typeof b.vars === 'object' ? b.vars : {};
-  const unsubSet = new Set(db.unsubscribedEmails || []);
 
-  const recipients = (db.restaurants || []).filter(r => {
-    const p = (r.subscription?.planId || r.plan || 'FREE').toUpperCase();
-    if (audience === 'FREE') return p === 'FREE';
-    if (audience === 'PAID') return p !== 'FREE';
-    return true;
-  }).filter(r => r.email && r.email.includes('@') && !unsubSet.has(String(r.email).trim().toLowerCase()));
+  const recipients = resolveEmailRecipients(db, {
+    audience,
+    selectedRestaurantIds,
+    selectedEmails,
+    customEmails,
+    onlyMarketing: !!tpl.isMarketing
+  });
+  if (!recipients.length) {
+    return res.status(400).json({ error: (audience === 'SELECTED' || audience === 'CUSTOM') ? 'Please select at least one user or enter a valid email address.' : 'No matching recipients found for this audience.' });
+  }
 
-  const targetEmails = recipients.map(r => String(r.email).trim().toLowerCase());
+  const targetEmails = recipients.map(r => r.email);
   const syncedOffer = ensureOfferRecordFromTemplate(db, tpl, vars, { audience, targetEmails, notifyOutlets: !(scheduledAt && new Date(scheduledAt).getTime() > Date.now() + 15000) });
 
   if (scheduledAt && new Date(scheduledAt).getTime() > Date.now() + 15000) {
@@ -5272,7 +5343,11 @@ app.post('/api/superadmin/email-templates/:id/send-campaign', authMiddleware, re
       id: 'SCH-' + Date.now().toString(36).toUpperCase() + '-' + crypto.randomBytes(2).toString('hex').toUpperCase(),
       templateId: tpl.id,
       templateName: tpl.name,
+      category: tpl.category,
       audience,
+      selectedRestaurantIds,
+      selectedEmails,
+      customEmails,
       vars,
       scheduledAt,
       status: 'Scheduled',
@@ -5290,19 +5365,20 @@ app.post('/api/superadmin/email-templates/:id/send-campaign', authMiddleware, re
 
   let sentCount = 0;
   const sendBatchId = Date.now().toString(36);
+  const targetChannel = tpl.isMarketing || tpl.category === 'account' ? 'customer' : 'partner';
   for (const r of recipients) {
-    const cleanEmail = String(r.email).trim().toLowerCase();
     const rRes = await sendOfficialTemplateEmail(db, tpl.id, {
-      to: cleanEmail,
-      channel: 'customer',
-      dedupeKey: `camp:${tpl.id}:${sendBatchId}:${cleanEmail}`,
-      vars: { ...vars, user_name: r.ownerName || r.name, restaurant_name: r.name, plan_name: vars.plan_name || 'GROWTH' }
+      to: r.email,
+      channel: targetChannel,
+      essentialFallback: !tpl.isMarketing,
+      dedupeKey: `camp:${tpl.id}:${sendBatchId}:${r.email}`,
+      vars: { ...vars, user_name: r.ownerName || r.name, restaurant_name: r.name, plan_name: vars.plan_name || r.plan || 'GROWTH' }
     });
     if (rRes.sent) sentCount++;
   }
   writeDb(db);
   await flushPersistence();
-  res.json({ ok: true, sentCount, totalRecipients: recipients.length, offer: syncedOffer || null });
+  res.json({ ok: true, sentCount, totalRecipients: recipients.length, category: tpl.category, offer: syncedOffer || null });
 });
 
 // Distributed Atomic Scheduled Marketing Campaign Worker (safe across Render + Railway & restarts)
@@ -5339,30 +5415,32 @@ async function processScheduledEmailCampaigns() {
         await flushPersistence();
 
         const deliveredSet = new Set(job.deliveredRecipients);
-        const unsubSet = new Set(db.unsubscribedEmails || []);
-        const recs = (db.restaurants || []).filter(r => {
-          const p = (r.subscription?.planId || r.plan || 'FREE').toUpperCase();
-          if (job.audience === 'FREE') return p === 'FREE';
-          if (job.audience === 'PAID') return p !== 'FREE';
-          return true;
-        }).filter(r => r.email && r.email.includes('@') && !unsubSet.has(String(r.email).trim().toLowerCase()));
-
         const tplObj = emailTpl.getTemplateById(db, job.templateId);
+        const recs = resolveEmailRecipients(db, {
+          audience: job.audience,
+          selectedRestaurantIds: job.selectedRestaurantIds,
+          selectedEmails: job.selectedEmails,
+          customEmails: job.customEmails,
+          onlyMarketing: !!(tplObj && tplObj.isMarketing)
+        });
+
         if (tplObj) {
           ensureOfferRecordFromTemplate(db, tplObj, job.vars || {}, {
             audience: job.audience,
-            targetEmails: recs.map(x => String(x.email).trim().toLowerCase()),
+            targetEmails: recs.map(x => x.email),
             notifyOutlets: true
           });
         }
 
         const failedList = [];
+        const schChannel = (tplObj && (tplObj.isMarketing || tplObj.category === 'account')) ? 'customer' : 'partner';
         for (const r of recs) {
-          const cleanEmail = String(r.email).trim().toLowerCase();
+          const cleanEmail = r.email;
           if (deliveredSet.has(cleanEmail)) continue;
           const rRes = await sendOfficialTemplateEmail(db, job.templateId, {
             to: cleanEmail,
-            channel: 'customer',
+            channel: schChannel,
+            essentialFallback: !(tplObj && tplObj.isMarketing),
             dedupeKey: `sch:${job.id}:${cleanEmail}`,
             vars: { ...(job.vars || {}), user_name: r.ownerName || r.name, restaurant_name: r.name }
           });
@@ -5439,6 +5517,8 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
   const rawValidUntil = String(b.validUntil || '').trim();
   const validUntil = normalizeDateIso(rawValidUntil) || rawValidUntil;
   const audience = String(b.audience || 'ALL').toUpperCase();
+  const selectedRestaurantIds = Array.isArray(b.selectedRestaurantIds) ? b.selectedRestaurantIds : [];
+  const selectedEmails = Array.isArray(b.selectedEmails) ? b.selectedEmails : [];
   const customEmails = Array.isArray(b.customEmails) ? b.customEmails : String(b.customEmails || '').split(/[,\n]+/).map(s => s.trim().toLowerCase()).filter(s => s.includes('@'));
   const bannerDataUrl = typeof b.bannerDataUrl === 'string' && b.bannerDataUrl.startsWith('data:image/') ? b.bannerDataUrl : '';
   const bodyHtml = String(b.bodyHtml || '').trim();
@@ -5446,23 +5526,17 @@ app.post('/api/superadmin/email-campaigns/send', authMiddleware, requireSuperadm
   const claimUrl = `${appBase}/?go=plans&claimOffer=${encodeURIComponent(offerCode)}&plan=${encodeURIComponent(planId)}&cycle=${encodeURIComponent(billingCycle)}`;
 
   // Resolve target recipient emails
-  let recipients = [];
-  if (audience === 'CUSTOM') {
-    recipients = customEmails;
-  } else {
-    recipients = (db.restaurants || [])
-      .filter(r => {
-        const p = (r.subscription?.planId || r.plan || 'FREE').toUpperCase();
-        if (audience === 'FREE') return p === 'FREE';
-        if (audience === 'PAID') return p !== 'FREE';
-        if (audience === 'ACTIVE') return (r.status || 'Active') === 'Active';
-        return true;
-      })
-      .map(r => r.email)
-      .filter(e => e && e.includes('@'));
-    if (customEmails.length) recipients = Array.from(new Set([...recipients, ...customEmails]));
-  }
+  let recipients = resolveEmailRecipients(db, {
+    audience,
+    selectedRestaurantIds,
+    selectedEmails,
+    customEmails,
+    onlyMarketing: false
+  }).map(r => r.email);
   const normTargetEmails = recipients.map(e => String(e).trim().toLowerCase()).filter(Boolean);
+  if (!normTargetEmails.length && (audience === 'SELECTED' || audience === 'CUSTOM')) {
+    return res.status(400).json({ error: 'Please select at least one user or enter a valid email address.' });
+  }
 
   // Save Offer in db.offers
   db.offers = db.offers || [];
