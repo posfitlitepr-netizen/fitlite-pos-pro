@@ -227,12 +227,49 @@
       border-radius: 9999px !important;
     }
     html.boot-android-app #app-topbar button svg { color: #FCF9EE !important; stroke: #FCF9EE !important; }
-    html.boot-android-app #android-pos-seg { display: grid !important; }
-    html.boot-android-app .android-pos-only { display: flex !important; }
+    html.boot-android-app #android-pos-quickjump { display: grid !important; }
     html.boot-android-app #android-menu-tabs { display: grid !important; }
     @media (max-width: 1023px) {
-      html.boot-android-app .android-mob-hidden,
-      html.boot-android-app .android-pos-hidden { display: none !important; }
+      html.boot-android-app .android-mob-hidden { display: none !important; }
+    }
+    /* Proportional Mobile App Sizing & All-In-One Scrollable POS Layout */
+    html.boot-android-app.app-logged-in main {
+      padding: 10px 10px calc(88px + env(safe-area-inset-bottom)) 10px !important;
+    }
+    html.boot-android-app #view-counter .liquid-glass {
+      padding: 11px !important;
+      border-radius: 18px !important;
+    }
+    html.boot-android-app #counter-table-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+    html.boot-android-app #counter-table-grid > button,
+    html.boot-android-app #counter-table-grid > div {
+      padding: 8px 6px !important;
+      border-radius: 13px !important;
+      font-size: 11px !important;
+    }
+    html.boot-android-app #counter-seat-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+    html.boot-android-app #counter-seat-grid > button {
+      padding: 7px 8px !important;
+      border-radius: 12px !important;
+      font-size: 11px !important;
+    }
+    html.boot-android-app #counter-quick-add {
+      gap: 7px !important;
+    }
+    html.boot-android-app #counter-quick-add > button {
+      padding: 9px 10px !important;
+      border-radius: 14px !important;
+    }
+    html.boot-android-app #bill-preview-box {
+      padding: 10px !important;
+      border-radius: 14px !important;
+      font-size: 11px !important;
     }
     html.boot-android-app.app-logged-in main .liquid-glass {
       background: #FFFDF8 !important;
@@ -3952,21 +3989,19 @@
 
       <!-- VIEW 1: COUNTER MANAGER POS & PREMIUM BILLING -->
       <section id="view-counter" class="view-section hidden">
-        <!-- Android APK Native 3-Tab Mobile POS Workflow (Tables -> Add Dishes -> Bill & Pay) -->
-        <div id="android-pos-seg" class="hidden grid-cols-3 gap-1.5 mb-3 p-1 rounded-full bg-[#EFE9D6] border border-[#E5DFCE] shadow-xs">
-          <button id="btn-pos-tab-tables" type="button" class="py-2 px-2 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold shadow-sm transition">Tables</button>
-          <button id="btn-pos-tab-menu" type="button" class="py-2 px-2 rounded-full text-[#4A5D52] text-xs font-bold transition">Add Dishes</button>
-          <button id="btn-pos-tab-bill" type="button" class="py-2 px-2 rounded-full text-[#4A5D52] text-xs font-bold transition flex items-center justify-center gap-1">
-            <span>Bill</span><span id="android-pos-tab-bill-badge" class="hidden px-1.5 py-0.2 rounded-full bg-[#E5AF3A] text-[#063C23] text-[10px] font-extrabold"></span>
-          </button>
+        <!-- Android APK Compact Quick-Jump Strip (All 3 sections stay visible in smooth scroll) -->
+        <div id="android-pos-quickjump" class="hidden grid-cols-3 gap-1.5 mb-2.5 text-[11px] font-bold">
+          <button type="button" onclick="document.getElementById('android-pos-card-tables')?.scrollIntoView({behavior:'smooth',block:'start'})" class="py-1.5 px-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">1. Tables</button>
+          <button type="button" onclick="document.getElementById('android-pos-card-menu')?.scrollIntoView({behavior:'smooth',block:'start'})" class="py-1.5 px-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">2. Dishes</button>
+          <button type="button" onclick="document.getElementById('android-pos-card-bill')?.scrollIntoView({behavior:'smooth',block:'start'})" class="py-1.5 px-2 rounded-full bg-[#0B4F30] text-white shadow-sm active:scale-95 transition">3. Bill &amp; Pay &darr;</button>
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
           <!-- Left: Clean 2-Card Workspace (1. Tables & Seats, 2. Tap to Add Item) -->
-          <div class="xl:col-span-7 space-y-3 min-w-0">
+          <div class="xl:col-span-7 space-y-2.5 min-w-0">
 
             <!-- Card 1: Tables & Seats -->
-            <div id="android-pos-card-tables" class="liquid-glass rounded-lg p-3 space-y-3">
+            <div id="android-pos-card-tables" class="liquid-glass rounded-lg p-3 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <h2 class="text-sm font-bold text-slate-900">1. Select Table</h2>
@@ -3997,14 +4032,11 @@
                   </div>
                 </div>
                 <div id="counter-seat-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-                <button type="button" onclick="if(typeof window.setAndroidPosTab==='function')window.setAndroidPosTab('menu')" class="android-pos-only hidden w-full mt-2 py-3 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold items-center justify-center gap-1.5 shadow-md active:scale-95 transition">
-                  <span>Add Dishes to Selected Seat</span><span>&rarr;</span>
-                </button>
               </div>
             </div>
 
             <!-- Card 2: Tap to Add Item -->
-            <div id="android-pos-card-menu" class="android-pos-hidden liquid-glass rounded-lg p-3 space-y-2.5">
+            <div id="android-pos-card-menu" class="liquid-glass rounded-lg p-3 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-sm font-bold text-slate-900">Menu / <span id="counter-selected-label" class="text-indigo-700">Table 1 • Seat 1</span></h3>
                 <span class="text-[11px] text-slate-500">Click to add</span>
@@ -4025,15 +4057,12 @@
                 </select>
               </div>
               <div id="counter-quick-add" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
-              <button type="button" onclick="if(typeof window.setAndroidPosTab==='function')window.setAndroidPosTab('bill')" class="android-pos-only hidden w-full mt-2 py-3 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold items-center justify-center gap-1.5 shadow-md active:scale-95 transition">
-                <span>View Live Bill &amp; Pay</span><span>&rarr;</span>
-              </button>
             </div>
 
           </div>
 
           <!-- Right: Live Bill & Payment (All-in-One) -->
-          <div id="android-pos-card-bill" class="xl:col-span-5 android-pos-hidden min-w-0 liquid-glass rounded-lg p-3 space-y-3 xl:sticky xl:top-4">
+          <div id="android-pos-card-bill" class="xl:col-span-5 min-w-0 liquid-glass rounded-lg p-3 space-y-3 xl:sticky xl:top-4">
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tax Mode</label>
