@@ -180,7 +180,76 @@
     html.boot-android-app #btn-go-login {
       color: #B7740B !important;
     }
-    html.boot-android-app.app-logged-in main { padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+    html.boot-android-app.app-logged-in main {
+      padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+      background-color: #FCF9EE !important;
+    }
+    html.boot-android-app.dark-mode.app-logged-in main {
+      background-color: #042415 !important;
+    }
+    /* Android APK Logged-In Mobile App Chrome & Unified Forest Green + Cream Design */
+    html.boot-android-app #app-topbar {
+      background: linear-gradient(135deg, #063C23 0%, #0B4F30 100%) !important;
+      border-bottom: 1.5px solid rgba(229, 175, 58, 0.35) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 6px 18px -6px rgba(6, 60, 35, 0.4) !important;
+    }
+    html.boot-android-app #app-topbar #mobile-brand-dot,
+    html.boot-android-app #app-topbar #mobile-brand-wordmark,
+    html.boot-android-app #app-topbar #topbar-title,
+    html.boot-android-app #app-topbar #btn-topbar-logout,
+    html.boot-android-app #app-topbar #btn-mobile-more-menu {
+      display: none !important;
+    }
+    html.boot-android-app #android-topbar-crest {
+      display: flex !important;
+    }
+    html.boot-android-app #app-topbar button#btn-topbar-refresh,
+    html.boot-android-app #app-topbar button#btn-theme-toggle,
+    html.boot-android-app #app-topbar button#topbar-notif-btn {
+      background: rgba(255, 255, 255, 0.14) !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
+      color: #FCF9EE !important;
+      border-radius: 9999px !important;
+    }
+    html.boot-android-app #app-topbar button svg { color: #FCF9EE !important; stroke: #FCF9EE !important; }
+    html.boot-android-app #android-pos-home-bar { display: block !important; }
+    html.boot-android-app #android-menu-tabs { display: grid !important; }
+    @media (max-width: 1023px) {
+      html.boot-android-app .android-mob-hidden { display: none !important; }
+    }
+    html.boot-android-app.app-logged-in main .liquid-glass {
+      background: #FFFDF8 !important;
+      border: 1px solid #E5DFCE !important;
+      border-radius: 20px !important;
+      box-shadow: 0 8px 22px -10px rgba(6, 60, 35, 0.09) !important;
+    }
+    html.boot-android-app.dark-mode.app-logged-in main .liquid-glass {
+      background: #08331F !important;
+      border-color: #165235 !important;
+      color: #FCF9EE !important;
+    }
+    html.boot-android-app.app-logged-in main .bg-slate-900,
+    html.boot-android-app.app-logged-in main .bg-indigo-600,
+    html.boot-android-app.app-logged-in main .bg-orange-600 {
+      background-color: #0B4F30 !important;
+      border-color: #063C23 !important;
+      color: #FFFFFF !important;
+    }
+    html.boot-android-app.app-logged-in main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    html.boot-android-app.app-logged-in main select {
+      border-color: #DDD4BE !important;
+      border-radius: 12px !important;
+    }
+    html.boot-android-app.app-logged-in #mobile-bottom-nav .mob-nav-active {
+      background: linear-gradient(180deg, #0E5C39 0%, #0B4F30 100%) !important;
+      color: #FCF9EE !important;
+    }
+    html.boot-android-app #mob-nav-orders-badge.hidden { display: none !important; }
+    html.boot-android-app.app-logged-in #view-counter .text-indigo-700,
+    html.boot-android-app.app-logged-in #view-counter .text-blue-700 {
+      color: #0B4F30 !important;
+    }
     /* Android APK Exclusive Bottom Navigation (completely hidden on desktop & web browsers) */
     #mobile-bottom-nav, #android-more-sheet { display: none !important; }
     html.boot-android-app.app-logged-in #mobile-bottom-nav {
@@ -2277,10 +2346,22 @@
   <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
 
     <!-- Top Application Bar -->
-    <header class="h-14 liquid-glass border-x-0 border-t-0 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20">
+    <header id="app-topbar" class="h-14 liquid-glass border-x-0 border-t-0 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20">
       <div class="flex items-center gap-3 min-w-0">
+        <!-- Android APK Brand Crest (Hidden outside Android App) -->
+        <div id="android-topbar-crest" class="hidden items-center gap-2 min-w-0">
+          <svg viewBox="0 0 88 48" class="w-8 h-5 shrink-0" fill="none" aria-hidden="true">
+            <circle cx="44" cy="10" r="4.5" fill="#E5AF3A" />
+            <path d="M16 34 C16 18 28 13 44 13 C60 13 72 18 72 34 Z" fill="#F2BA41" stroke="#D1941E" stroke-width="2" />
+            <rect x="8" y="34" width="72" height="5.5" rx="2.75" fill="#D99B26" />
+          </svg>
+          <div class="min-w-0 leading-tight">
+            <div class="text-sm font-extrabold tracking-tight text-white">FitLite.<span class="text-[#E5AF3A]">Pro</span></div>
+            <p id="android-topbar-subtitle" class="text-[10px] font-semibold text-emerald-100/90 truncate">Home POS</p>
+          </div>
+        </div>
         <div id="mobile-brand-dot" class="lg:hidden w-7 h-7 rounded-md bg-zinc-900 text-white text-xs font-bold flex items-center justify-center shrink-0"><i data-lucide="utensils-crossed" class="w-4 h-4 text-amber-400"></i></div>
-        <span class="sm:hidden text-sm font-extrabold text-slate-900 tracking-tight whitespace-nowrap">FitLite.<span class="text-amber-500">Pos</span></span>
+        <span id="mobile-brand-wordmark" class="sm:hidden text-sm font-extrabold text-slate-900 tracking-tight whitespace-nowrap">FitLite.<span class="text-amber-500">Pos</span></span>
         <h1 id="topbar-title" class="hidden sm:block text-sm sm:text-base font-bold text-slate-900 truncate">Counter POS</h1>
         <button id="btn-back-superadmin" type="button" class="hidden px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold shrink-0">&larr; Back to Superadmin</button>
       </div>
@@ -3850,6 +3931,46 @@
 
       <!-- VIEW 1: COUNTER MANAGER POS & PREMIUM BILLING -->
       <section id="view-counter" class="view-section hidden">
+        <!-- Android APK Native Mobile Home Hero & Quick Shortcuts (Hidden on Desktop/Web) -->
+        <div id="android-pos-home-bar" class="hidden mb-3.5 space-y-2.5">
+          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#063C23] via-[#0B4F30] to-[#0D5B37] text-white p-4 shadow-xl border border-[#E5AF3A]/30">
+            <div class="relative z-10 flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#F5C249]">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live Restaurant POS
+                </span>
+                <h2 id="android-home-rest-name" class="text-lg font-extrabold tracking-tight text-white truncate mt-0.5">FitLite.Pro Outlet</h2>
+              </div>
+              <span id="android-home-plan-pill" class="px-2.5 py-1 rounded-full bg-[#E5AF3A] text-[#063C23] text-[10px] font-extrabold uppercase shrink-0 shadow">FREE</span>
+            </div>
+            <div class="relative z-10 grid grid-cols-4 gap-2 mt-3.5">
+              <button type="button" onclick="if(typeof switchView==='function')switchView('online_orders')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl bg-white/12 hover:bg-white/20 text-[10px] font-bold text-white border border-white/10 transition active:scale-95">
+                <i data-lucide="shopping-bag" class="w-4 h-4 text-[#F5C249]"></i>
+                <span>Orders</span>
+              </button>
+              <button type="button" onclick="if(typeof switchView==='function')switchView('menu')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl bg-white/12 hover:bg-white/20 text-[10px] font-bold text-white border border-white/10 transition active:scale-95">
+                <i data-lucide="utensils-crossed" class="w-4 h-4 text-[#F5C249]"></i>
+                <span>Menu</span>
+              </button>
+              <button type="button" onclick="if(typeof switchView==='function')switchView('customer')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl bg-white/12 hover:bg-white/20 text-[10px] font-bold text-white border border-white/10 transition active:scale-95">
+                <i data-lucide="qr-code" class="w-4 h-4 text-[#F5C249]"></i>
+                <span>QRs</span>
+              </button>
+              <button type="button" onclick="if(typeof switchView==='function')switchView('history')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl bg-white/12 hover:bg-white/20 text-[10px] font-bold text-white border border-white/10 transition active:scale-95">
+                <i data-lucide="receipt" class="w-4 h-4 text-[#F5C249]"></i>
+                <span>Bills</span>
+              </button>
+            </div>
+            <svg viewBox="0 0 390 26" preserveAspectRatio="none" class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-4 opacity-30" aria-hidden="true">
+              <path d="M0,12 C120,0 260,26 390,6 L390,26 L0,26 Z" fill="#E5AF3A" />
+            </svg>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+            <button type="button" onclick="document.getElementById('counter-table-grid')?.scrollIntoView({behavior:'smooth',block:'center'})" class="py-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">1. Tables</button>
+            <button type="button" onclick="document.getElementById('counter-menu-search')?.scrollIntoView({behavior:'smooth',block:'center'})" class="py-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">2. Dishes</button>
+            <button type="button" onclick="document.getElementById('bill-preview-box')?.scrollIntoView({behavior:'smooth',block:'center'})" class="py-2 rounded-full bg-[#0B4F30] text-white shadow-sm active:scale-95 transition">3. Bill &amp; Pay</button>
+          </div>
+        </div>
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
           <!-- Left: Clean 2-Card Workspace (1. Tables & Seats, 2. Tap to Add Item) -->
@@ -4788,8 +4909,13 @@
 
       <!-- VIEW: HOTEL MENU & PRICING MANAGER -->
       <section id="view-menu" class="view-section hidden">
+        <!-- Android APK Native Mobile Menu Switcher (Shows Catalog first, Form on tap/edit) -->
+        <div id="android-menu-tabs" class="hidden grid-cols-2 gap-1.5 mb-3 p-1 rounded-full bg-[#EFE9D6] border border-[#E5DFCE]">
+          <button id="btn-mob-menu-tab-catalog" type="button" class="py-2 px-3 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold shadow-sm transition">Menu Dishes</button>
+          <button id="btn-mob-menu-tab-form" type="button" class="py-2 px-3 rounded-full text-[#4A5D52] text-xs font-bold transition">+ Add / Categories</button>
+        </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-4 liquid-glass rounded-xl p-5 space-y-3.5 h-fit">
+          <div id="android-menu-form-wrap" class="lg:col-span-4 android-mob-hidden liquid-glass rounded-xl p-5 space-y-3.5 h-fit">
             <div>
               <h2 id="menu-form-title" class="text-sm sm:text-base font-bold text-slate-900">Add Hotel Menu Item</h2>
               <p class="text-[11px] text-slate-500">Add or update dishes &amp; prices across Counter POS and Online Store</p>
@@ -4852,7 +4978,7 @@
             </div>
           </div>
 
-          <div class="lg:col-span-8 liquid-glass rounded-xl p-5 space-y-4">
+          <div id="android-menu-catalog-wrap" class="lg:col-span-8 liquid-glass rounded-xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
                 <h3 class="text-sm font-bold text-slate-900">Hotel Menu Catalog (<span id="menu-total-count">0</span>)</h3>
@@ -7724,6 +7850,9 @@
       versions: 'Versions & Software Updates',
       sa_rest_detail: 'Superadmin — Full Restaurant Profile & Custom Plan',
       counter: 'Counter POS — Seat-Wise Floor & Billing',
+      menu: 'Menu & Dish Catalog',
+      online_orders: 'Live Online Orders',
+      online_store: 'Online Store & QR Builder',
       customer: 'Table QRs & Online Ordering Setup',
       whatsapp: 'WhatsApp Automation',
       history: 'Billing & Transaction History',
@@ -7825,6 +7954,15 @@
       activeEl.classList.remove('view-animate');
       requestAnimationFrame(() => activeEl.classList.add('view-animate'));
       document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
+      const isAndroidBoot = document.documentElement.classList.contains('boot-android-app');
+      const mobSub = document.getElementById('android-topbar-subtitle');
+      if (mobSub) mobSub.textContent = VIEW_TITLES[view] || 'Home POS';
+      if (isAndroidBoot && view === 'counter') {
+        const hrn = document.getElementById('android-home-rest-name');
+        const hpp = document.getElementById('android-home-plan-pill');
+        if (hrn) hrn.textContent = window.state?.profile?.restaurantName || 'FitLite.Pro Outlet';
+        if (hpp) hpp.textContent = (window.state?.subscription?.planId || 'FREE') + ' PLAN';
+      }
       if (view !== 'sa_email_marketing') {
         const etf = document.getElementById('et-preview-frame');
         if (etf && etf.hasAttribute('srcdoc')) {
@@ -7841,8 +7979,8 @@
         if (btn.id === 'btn-mob-nav-more') return;
         const isActive = btn.dataset.view === view;
         btn.className = isActive
-          ? ('mob-nav-btn ' + (btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest') + ' mob-nav-active relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold min-w-[52px] bg-slate-900 text-white shadow-sm')
-          : ('mob-nav-btn ' + (btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest') + ' relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium min-w-[52px] text-slate-600 hover:text-slate-900');
+          ? ('mob-nav-btn ' + (btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest') + ' mob-nav-active relative flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold min-w-[54px] bg-[#0B4F30] text-white shadow-sm')
+          : ('mob-nav-btn ' + (btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest') + ' relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium min-w-[54px] text-[#4A5D52] hover:text-[#0B4F30]');
       });
       const moreSheet = document.getElementById('android-more-sheet');
       if (moreSheet) moreSheet.classList.remove('is-open');
@@ -15472,6 +15610,7 @@
       document.getElementById('btn-menu-cancel-edit').classList.add('hidden');
       renderMenuManagerView();
       renderCounterQuickAdd();
+      if (typeof window.setAndroidMenuTab === 'function') window.setAndroidMenuTab('catalog');
     });
 
     document.getElementById('btn-menu-cancel-edit')?.addEventListener('click', () => {
@@ -15480,6 +15619,7 @@
       document.getElementById('menu-in-price').value = '';
       document.getElementById('menu-form-title').textContent = 'Add Hotel Menu Item';
       document.getElementById('btn-menu-cancel-edit').classList.add('hidden');
+      if (typeof window.setAndroidMenuTab === 'function') window.setAndroidMenuTab('catalog');
     });
 
     document.getElementById('menu-mgr-list')?.addEventListener('click', (e) => {
@@ -15500,6 +15640,7 @@
         document.getElementById('menu-in-veg').value = m.veg === false ? 'false' : 'true';
         document.getElementById('menu-form-title').textContent = `Edit: ${m.name}`;
         document.getElementById('btn-menu-cancel-edit').classList.remove('hidden');
+        if (typeof window.setAndroidMenuTab === 'function') window.setAndroidMenuTab('form');
         return;
       } else if (act === 'del') {
         MENU.splice(idx, 1);
@@ -22898,6 +23039,20 @@
         closeAndroidMoreSheet();
         if (typeof window.openAndroidOnboardingTour === 'function') window.openAndroidOnboardingTour();
       });
+
+      window.setAndroidMenuTab = function(tab) {
+        const catBtn = document.getElementById('btn-mob-menu-tab-catalog');
+        const formBtn = document.getElementById('btn-mob-menu-tab-form');
+        const catWrap = document.getElementById('android-menu-catalog-wrap');
+        const formWrap = document.getElementById('android-menu-form-wrap');
+        const isForm = tab === 'form';
+        catWrap?.classList.toggle('android-mob-hidden', isForm);
+        formWrap?.classList.toggle('android-mob-hidden', !isForm);
+        if (catBtn) catBtn.className = isForm ? 'py-2 px-3 rounded-full text-[#4A5D52] text-xs font-bold transition' : 'py-2 px-3 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold shadow-sm transition';
+        if (formBtn) formBtn.className = isForm ? 'py-2 px-3 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold shadow-sm transition' : 'py-2 px-3 rounded-full text-[#4A5D52] text-xs font-bold transition';
+      };
+      document.getElementById('btn-mob-menu-tab-catalog')?.addEventListener('click', () => window.setAndroidMenuTab('catalog'));
+      document.getElementById('btn-mob-menu-tab-form')?.addEventListener('click', () => window.setAndroidMenuTab('form'));
 
       window.__fitliteAndroidBack = function() {
         const fuModal = document.getElementById('android-force-update-modal');
