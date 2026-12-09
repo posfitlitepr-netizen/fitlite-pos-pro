@@ -4390,6 +4390,16 @@
                 </div>
               </div>
             </div>
+            <!-- Optional Operational Module Permissions (ALL OFF by default; enable only what this staff should access) -->
+            <div id="sm-add-perms-row" class="rounded-lg border border-slate-200 bg-slate-50/80 p-2.5 space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">App Module Access (Attendance, Salary, Leaves &amp; Profile ON by default — POS modules OFF unless checked)</p>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-semibold text-slate-800">
+                <label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-md px-2 py-1.5"><input id="sm-add-perm-pos" type="checkbox" class="rounded border-slate-300" /><span>POS &amp; Tables</span></label>
+                <label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-md px-2 py-1.5"><input id="sm-add-perm-orders" type="checkbox" class="rounded border-slate-300" /><span>Live Orders / Kitchen</span></label>
+                <label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-md px-2 py-1.5"><input id="sm-add-perm-menu" type="checkbox" class="rounded border-slate-300" /><span>Food Menu</span></label>
+                <label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-md px-2 py-1.5"><input id="sm-add-perm-bills" type="checkbox" class="rounded border-slate-300" /><span>Bills &amp; Payments</span></label>
+              </div>
+            </div>
             <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
               <button type="button" onclick="smSaveStaffAccount()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Confirm &amp; Save Staff Account</button>
             </div>
@@ -4619,12 +4629,13 @@
             </div>
           </div>
 
-          <!-- 4 Native Staff Sub-Tabs -->
-          <div id="sp-tabs" class="grid grid-cols-4 gap-1 bg-white p-1 rounded-2xl border border-[#E5DFCE] text-[11px] font-bold shadow-xs">
+          <!-- 5 Native Staff Sub-Tabs -->
+          <div id="sp-tabs" class="grid grid-cols-5 gap-1 bg-white p-1 rounded-2xl border border-[#E5DFCE] text-[11px] font-bold shadow-xs">
             <button type="button" data-sptab="duty" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('duty')" class="sp-tab-btn py-2 px-1 rounded-xl bg-[#0B4F30] text-white shadow-xs transition">Punch</button>
-            <button type="button" data-sptab="profile" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('profile')" class="sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition">Profile</button>
+            <button type="button" data-sptab="salary" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('salary')" class="sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition">Salary</button>
             <button type="button" data-sptab="history" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('history')" class="sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition">History</button>
             <button type="button" data-sptab="leaves" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('leaves')" class="sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition">Leaves</button>
+            <button type="button" data-sptab="profile" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('profile')" class="sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition">Profile</button>
           </div>
 
           <!-- TAB A: PUNCH IN / OUT & PERMITTED QUICK ACCESS -->
@@ -4644,12 +4655,54 @@
               <p id="sp-punch-hint" class="text-[11px] text-slate-500 text-center">One-tap check-in synced live with your restaurant manager.</p>
             </div>
 
-            <div class="liquid-glass rounded-2xl p-4 space-y-2.5">
+            <div id="sp-workspaces-card" class="liquid-glass rounded-2xl p-4 space-y-2.5">
               <div class="flex items-center justify-between">
                 <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Your Permitted Workspaces</h3>
                 <span id="sp-perm-count-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Active</span>
               </div>
               <div id="sp-permitted-shortcuts" class="grid grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+
+          <!-- TAB SALARY: DAYS WORKED & EARNED SALARY -->
+          <div id="sp-panel-salary" class="sp-panel hidden space-y-3">
+            <div class="liquid-glass rounded-2xl p-4 space-y-3 text-xs">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Attendance &amp; Earnings</p>
+                  <h3 class="text-sm font-extrabold text-slate-900">Salary &amp; Days Worked</h3>
+                </div>
+                <span id="sp-sal-days" class="px-2.5 py-1 rounded-full bg-emerald-50 text-[#0B4F30] border border-emerald-200 font-mono-bill text-[11px] font-extrabold">0 / 30 Days</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="text-[10px] font-bold uppercase text-slate-500">Base Monthly Salary</p>
+                  <p id="sp-sal-base" class="text-base font-extrabold font-mono-bill text-slate-900 mt-0.5">&#8377;0</p>
+                </div>
+                <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                  <p class="text-[10px] font-bold uppercase text-emerald-800">Estimated Earned</p>
+                  <p id="sp-sal-earned" class="text-base font-extrabold font-mono-bill text-[#0B4F30] mt-0.5">&#8377;0</p>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="text-[10px] font-semibold text-slate-500">Per-Day Rate</p>
+                  <p id="sp-sal-perday" class="font-mono-bill font-bold text-slate-900 mt-0.5">&#8377;0</p>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="text-[10px] font-semibold text-slate-500">Overtime / Advance</p>
+                  <p class="font-mono-bill font-bold text-slate-900 mt-0.5"><span id="sp-sal-ot" class="text-emerald-700">+&#8377;0</span> / <span id="sp-sal-adv" class="text-rose-700">-&#8377;0</span></p>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0B4F30] text-white flex items-center justify-between">
+                <div>
+                  <p class="text-[10px] uppercase tracking-wider text-emerald-100 font-bold">Net Payable (Est.)</p>
+                  <p class="text-[10px] text-emerald-100/80">Based on days worked this cycle</p>
+                </div>
+                <p id="sp-sal-net" class="text-lg font-extrabold font-mono-bill">&#8377;0</p>
+              </div>
+            </div>
+            <div class="liquid-glass rounded-2xl p-4 space-y-2 text-xs">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Payroll Payment History</h3>
+              <div id="sp-payroll-list" class="space-y-2"></div>
             </div>
           </div>
 
@@ -6447,7 +6500,24 @@
 
     <!-- ANDROID APK EXCLUSIVE BOTTOM NAVIGATION BAR (HIDDEN OUTSIDE MOBILE APP) -->
     <nav id="mobile-bottom-nav" aria-label="Mobile App Bottom Navigation">
-      <!-- Staff Portal Primary Duty Tab (Shown for Staff roles) -->
+      <!-- Attendance/HR-Only Staff 4 Native Tabs (Shown automatically when Staff has no POS permissions) -->
+      <button type="button" data-sptarget="duty" onclick="window.switchStaffMobileSection && window.switchStaffMobileSection('duty')" class="mob-nav-btn mob-nav-self-only hidden relative">
+        <i data-lucide="clock" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Punch</span>
+      </button>
+      <button type="button" data-sptarget="salary" onclick="window.switchStaffMobileSection && window.switchStaffMobileSection('salary')" class="mob-nav-btn mob-nav-self-only hidden relative">
+        <i data-lucide="wallet" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Salary</span>
+      </button>
+      <button type="button" data-sptarget="leaves" onclick="window.switchStaffMobileSection && window.switchStaffMobileSection('leaves')" class="mob-nav-btn mob-nav-self-only hidden relative">
+        <i data-lucide="calendar-days" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Leaves</span>
+      </button>
+      <button type="button" data-sptarget="profile" onclick="window.switchStaffMobileSection && window.switchStaffMobileSection('profile')" class="mob-nav-btn mob-nav-self-only hidden relative">
+        <i data-lucide="user" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Profile</span>
+      </button>
+      <!-- Staff Portal Primary Duty Tab (Shown when Staff ALSO has POS permissions) -->
       <button type="button" data-view="staff" class="mob-nav-btn mob-nav-rest mob-nav-staff-btn hidden relative">
         <i data-lucide="user-check" class="w-5 h-5 shrink-0"></i>
         <span class="text-[10px] font-semibold">Duty</span>
@@ -8159,7 +8229,7 @@
       const rec = getCurrentStaffRecord();
       const baseSp = smDefaultPerms(u.role || 'Staff');
       const sp = Object.assign({}, baseSp, rec?.customPerms || rec?.permissions || {}, u.permissions || {});
-      const canCounter = Boolean(sp.pos_counter || sp.pos_tables || sp.pos_manual || sp.pos_bills || sp.pos_pay);
+      const canCounter = Boolean(sp.pos_counter || sp.pos_tables || sp.pos_manual);
       const canOrders = Boolean(sp.pos_orders || sp.pos_accept || sp.pos_status || sp.pos_kitchen);
       const canMenu = Boolean(sp.pos_menu_view || sp.pos_menu_avail);
       const canBills = Boolean(sp.pos_bills || sp.pos_pay || sp.pos_reports);
@@ -8170,8 +8240,8 @@
         online_orders: canOrders,
         menu: canMenu,
         history: canBills,
-        customer: Boolean(sp.pos_tables),
-        support: true,
+        customer: Boolean(sp.pos_tables || sp.pos_bookings),
+        support: false,
         online_store: false,
         whatsapp: false,
         plans: false,
@@ -8247,7 +8317,7 @@
           : 'nav-btn flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-75 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-slate-100';
       });
       document.querySelectorAll('.mob-nav-btn').forEach(btn => {
-        if (btn.id === 'btn-mob-nav-more') return;
+        if (btn.id === 'btn-mob-nav-more' || btn.classList.contains('mob-nav-self-only')) return;
         const isActive = btn.dataset.view === view;
         const roleCls = btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest';
         const staffCls = btn.classList.contains('mob-nav-staff-btn') ? ' mob-nav-staff-btn' : '';
@@ -9029,11 +9099,16 @@
       ]}
     ];
 
-    function smDefaultPerms(role) {
+    function smDefaultPerms() {
       const p = {};
       SM_PERM_GROUPS.forEach(g => g.items.forEach(([k]) => {
         p[k] = g.title.startsWith('Restaurant Operations') ? false : true;
       }));
+      return p;
+    }
+
+    function smRolePresetPerms(role) {
+      const p = smDefaultPerms();
       if (role === 'Manager') {
         ['pos_orders','pos_accept','pos_status','pos_tables','pos_counter','pos_bills','pos_pay','pos_menu_view','pos_menu_avail','pos_reports'].forEach(k => p[k] = true);
       } else if (role === 'Cashier') {
@@ -9128,6 +9203,12 @@
       document.getElementById('sm-in-upi').value = s ? (s.upiId || '') : '';
       document.getElementById('sm-in-mpin').value = '';
       document.getElementById('sm-in-mpin').placeholder = s ? 'Leave blank to keep existing' : 'Enter or Gen 6-digit';
+      const curSp = s ? (s.customPerms || s.permissions || smDefaultPerms()) : {};
+      const chk = (id, on) => { const el = document.getElementById(id); if (el) el.checked = Boolean(on); };
+      chk('sm-add-perm-pos', s && (curSp.pos_counter || curSp.pos_tables || curSp.pos_manual));
+      chk('sm-add-perm-orders', s && (curSp.pos_orders || curSp.pos_accept || curSp.pos_status || curSp.pos_kitchen));
+      chk('sm-add-perm-menu', s && (curSp.pos_menu_view || curSp.pos_menu_avail));
+      chk('sm-add-perm-bills', s && (curSp.pos_bills || curSp.pos_pay || curSp.pos_reports));
     };
 
     window.smSaveStaffAccount = function() {
@@ -9164,6 +9245,23 @@
         upiId: document.getElementById('sm-in-upi').value.trim()
       };
 
+      const allowPos = Boolean(document.getElementById('sm-add-perm-pos')?.checked);
+      const allowOrders = Boolean(document.getElementById('sm-add-perm-orders')?.checked);
+      const allowMenu = Boolean(document.getElementById('sm-add-perm-menu')?.checked);
+      const allowBills = Boolean(document.getElementById('sm-add-perm-bills')?.checked);
+      const applyDrawerPerms = (basePerms) => {
+        const nextP = Object.assign({}, smDefaultPerms(), basePerms || {});
+        if (allowPos) { nextP.pos_counter = true; nextP.pos_tables = true; nextP.pos_manual = true; }
+        else { nextP.pos_counter = false; nextP.pos_tables = false; nextP.pos_manual = false; }
+        if (allowOrders) { nextP.pos_orders = true; nextP.pos_accept = true; nextP.pos_status = true; nextP.pos_kitchen = true; }
+        else { nextP.pos_orders = false; nextP.pos_accept = false; nextP.pos_status = false; nextP.pos_kitchen = false; }
+        if (allowMenu) { nextP.pos_menu_view = true; nextP.pos_menu_avail = true; }
+        else { nextP.pos_menu_view = false; nextP.pos_menu_avail = false; }
+        if (allowBills) { nextP.pos_bills = true; nextP.pos_pay = true; nextP.pos_reports = true; }
+        else { nextP.pos_bills = false; nextP.pos_pay = false; nextP.pos_reports = false; }
+        return nextP;
+      };
+
       let savedRec = null;
       let credChanged = false;
       if (editId) {
@@ -9171,6 +9269,8 @@
         if (s) {
           const prevEmail = String(s.email || '').trim().toLowerCase();
           Object.assign(s, fields);
+          s.permissions = applyDrawerPerms(s.customPerms || s.permissions);
+          s.customPerms = s.permissions;
           if (mpinRaw.length >= 4) {
             s.mpin = mpinRaw;
             s.newMpin = mpinRaw;
@@ -9184,6 +9284,7 @@
           smLogActivity('Updated Staff Profile', s.name, 'Owner update');
         }
       } else {
+        const initPerms = applyDrawerPerms(smDefaultPerms());
         const newStaff = Object.assign({
           id: 'st_' + Date.now(),
           mpin: mpinRaw,
@@ -9196,7 +9297,8 @@
           leaves: 0,
           inTime: '—',
           outTime: '—',
-          permissions: smDefaultPerms(role),
+          permissions: initPerms,
+          customPerms: initPerms,
           attendanceByDate: {}
         }, fields);
         state.staff.push(newStaff);
@@ -9336,19 +9438,35 @@
       renderStaffView();
     };
 
+    function persistStaffPermissionsToServer(s) {
+      if (!s) return;
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (!tok || window.__FITLITE_PREVIEW__) return;
+      fetch('/api/restaurant/staff/permissions', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ staffId: s.id, empId: s.empId, permissions: s.permissions })
+      }).catch(() => {});
+    }
+
     window.smTogglePerm = function(idx, key, val) {
       const s = state.staff[idx]; if (!s) return;
-      s.permissions = s.permissions || smDefaultPerms(s.role);
+      s.permissions = s.permissions || smDefaultPerms();
       s.permissions[key] = !!val;
+      s.customPerms = s.permissions;
       smLogActivity('Permission Changed', s.name, `${key} -> ${val ? 'ON' : 'OFF'}`);
-      if (typeof saveTempTestState === 'function') saveTempTestState();
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
+      persistStaffPermissionsToServer(s);
     };
 
     window.smApplyPermPreset = function(presetRole) {
       const idx = Number(document.getElementById('sm-perm-staff')?.value || state.selectedStaffIdx || 0);
       const s = state.staff[idx]; if (!s) return;
-      s.permissions = smDefaultPerms(presetRole);
+      s.permissions = smRolePresetPerms(presetRole);
+      s.customPerms = s.permissions;
       smLogActivity('Applied Permission Preset', s.name, presetRole);
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
+      persistStaffPermissionsToServer(s);
       renderStaffView();
     };
 
@@ -9428,16 +9546,28 @@
 
     let _activeStaffSelfTab = 'duty';
     window.switchStaffPortalTab = function(tab) {
-      _activeStaffSelfTab = ['duty', 'profile', 'history', 'leaves'].includes(tab) ? tab : 'duty';
+      _activeStaffSelfTab = ['duty', 'salary', 'history', 'leaves', 'profile'].includes(tab) ? tab : 'duty';
       document.querySelectorAll('#sp-tabs .sp-tab-btn').forEach(b => {
         const act = b.dataset.sptab === _activeStaffSelfTab;
         b.className = act
           ? 'sp-tab-btn py-2 px-1 rounded-xl bg-[#0B4F30] text-white shadow-xs transition'
           : 'sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition';
       });
-      ['duty', 'profile', 'history', 'leaves'].forEach(t => {
+      document.querySelectorAll('#mobile-bottom-nav .mob-nav-self-only').forEach(b => {
+        const act = state.activeView === 'staff' && b.dataset.sptarget === _activeStaffSelfTab;
+        b.className = act
+          ? 'mob-nav-btn mob-nav-self-only mob-nav-active relative flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold min-w-[44px] max-w-[78px] bg-[#0B4F30] text-white shadow-sm'
+          : 'mob-nav-btn mob-nav-self-only relative flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-medium min-w-[44px] max-w-[78px] text-[#4A5D52] hover:text-[#0B4F30]';
+      });
+      ['duty', 'salary', 'history', 'leaves', 'profile'].forEach(t => {
         document.getElementById('sp-panel-' + t)?.classList.toggle('hidden', t !== _activeStaffSelfTab);
       });
+    };
+
+    window.switchStaffMobileSection = function(tab) {
+      _activeStaffSelfTab = ['duty', 'salary', 'history', 'leaves', 'profile'].includes(tab) ? tab : 'duty';
+      if (state.activeView !== 'staff') switchView('staff');
+      else window.switchStaffPortalTab(_activeStaffSelfTab);
     };
 
     window.handleStaffSelfPunch = async function() {
@@ -9496,7 +9626,7 @@
     window.handleStaffSelfLeave = async function() {
       const eff = getEffectiveUserPermissions();
       const sp = eff._sp || {};
-      if (sp.leave_apply === false) {
+      if (sp.lv_apply === false) {
         if (typeof showToast === 'function') showToast('Leave request permission is disabled.', 'error');
         return;
       }
@@ -9598,15 +9728,45 @@
         { view: 'history', ok: eff.history, label: 'Bill History', sub: 'Receipts & invoices' },
         { view: 'customer', ok: eff.customer, label: 'Table QRs', sub: 'View table ordering QR codes' }
       ].filter(x => x.ok);
+      const scWrap = document.getElementById('sp-workspaces-card');
+      if (scWrap) scWrap.classList.toggle('hidden', shortcuts.length === 0);
       setT('sp-perm-count-badge', `${shortcuts.length} Active`);
       const scBox = document.getElementById('sp-permitted-shortcuts');
       if (scBox) {
-        scBox.innerHTML = shortcuts.length ? shortcuts.map(sc => `
+        scBox.innerHTML = shortcuts.map(sc => `
           <button type="button" onclick="switchView('${sc.view}')" class="p-3 rounded-xl border border-[#E5DFCE] bg-[#FAF7EE] hover:bg-[#E7F4EC] text-left transition active:scale-95">
             <p class="text-xs font-extrabold text-[#0B4F30]">${sc.label} &rarr;</p>
             <p class="text-[10px] text-slate-600 mt-0.5">${sc.sub}</p>
           </button>
-        `).join('') : '<p class="col-span-2 text-xs text-slate-500">Attendance &amp; Leave access active. Contact manager for POS workspace access.</p>';
+        `).join('');
+      }
+
+      // Render Earned Salary & Days Worked ("kitna din kaam kiya")
+      const basis = Number(state.staffModule?.settings?.salaryDaysBasis || 30) || 30;
+      const perDay = salary > 0 ? Math.round(salary / basis) : 0;
+      const earnedEst = salary > 0 ? Math.round((salary / basis) * daysPresent) : 0;
+      const myOt = (state.staffModule?.overtime || []).filter(o => o.staffId === (rec.id || u.id) || o.staffName === fullName).reduce((a, b) => a + Number(b.amount || 0), 0);
+      const myAdv = (state.staffModule?.advances || []).filter(a => a.staffId === (rec.id || u.id) || a.staffName === fullName).reduce((a, b) => a + Number(b.balance || 0), 0);
+      const netEst = Math.max(0, earnedEst + myOt - myAdv);
+      const canViewSal = sp.sal_view !== false;
+      setT('sp-sal-days', `${daysPresent} / ${basis} Days`);
+      setT('sp-sal-base', canViewSal ? `₹${salary.toLocaleString('en-IN')}` : 'Hidden');
+      setT('sp-sal-perday', canViewSal ? `₹${perDay.toLocaleString('en-IN')}` : 'Hidden');
+      setT('sp-sal-earned', canViewSal ? `₹${earnedEst.toLocaleString('en-IN')}` : 'Hidden');
+      setT('sp-sal-ot', canViewSal ? `+₹${myOt.toLocaleString('en-IN')}` : '+₹0');
+      setT('sp-sal-adv', canViewSal ? `-₹${myAdv.toLocaleString('en-IN')}` : '-₹0');
+      setT('sp-sal-net', canViewSal ? `₹${netEst.toLocaleString('en-IN')}` : 'Restricted');
+      const payListEl = document.getElementById('sp-payroll-list');
+      if (payListEl) {
+        const myPays = (state.staffModule?.payrollRecords || []).filter(p => p.staffId === (rec.id || u.id));
+        payListEl.innerHTML = !canViewSal
+          ? '<p class="text-xs text-slate-400">Salary view is disabled by your manager.</p>'
+          : (myPays.length ? myPays.map(p => `
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                <div><p class="font-bold text-slate-900">${p.month || p.date}</p><p class="text-[10px] text-slate-500">${p.mode || 'UPI'} • ${p.ref || ''}</p></div>
+                <span class="font-mono-bill font-extrabold text-emerald-700">₹${Number(p.paidAmount || 0).toLocaleString('en-IN')} (${p.status || 'Paid'})</span>
+              </div>
+            `).join('') : '<p class="text-xs text-slate-400 text-center py-3">No settled salary payouts yet this cycle.</p>');
       }
 
       const detGrid = document.getElementById('sp-profile-details-grid');
@@ -9660,7 +9820,7 @@
 
       const lvDateEl = document.getElementById('sp-leave-date');
       if (lvDateEl && !lvDateEl.value) lvDateEl.value = new Date().toISOString().slice(0, 10);
-      document.getElementById('sp-leave-form-card')?.classList.toggle('hidden', sp.leave_apply === false);
+      document.getElementById('sp-leave-form-card')?.classList.toggle('hidden', sp.lv_apply === false);
       const myLeaves = (state.leaveRequests || []).filter(l => l.staffId === (rec.id || u.id) || (empId && l.empId === empId) || (l.staffName && l.staffName === fullName));
       const lvList = document.getElementById('sp-leaves-list');
       if (lvList) {
@@ -10119,7 +10279,18 @@
         staff: isStaffUser ? false : !hasPlanFeature('staffManagement')
       };
 
-      document.querySelectorAll('.mob-nav-staff-btn').forEach(b => b.classList.toggle('hidden', !isStaffUser));
+      const hasAnyPos = Boolean(isStaffUser && (perms.counter || perms.online_orders || perms.menu || perms.history));
+      const selfOnlyMode = Boolean(isStaffUser && !isPlatformUser && !hasAnyPos);
+      const spObj = perms._sp || {};
+
+      document.querySelectorAll('.mob-nav-self-only').forEach(b => {
+        if (!selfOnlyMode) { b.classList.add('hidden'); return; }
+        const t = b.dataset.sptarget;
+        const allowTab = t === 'salary' ? (spObj.sal_view !== false)
+          : (t === 'leaves' ? (spObj.lv_apply !== false || spObj.lv_history !== false) : true);
+        b.classList.toggle('hidden', !allowTab);
+      });
+      document.querySelectorAll('.mob-nav-staff-btn').forEach(b => b.classList.toggle('hidden', !isStaffUser || selfOnlyMode || isPlatformUser));
       document.querySelectorAll('.mob-owner-only').forEach(b => b.classList.toggle('hidden', isStaffUser));
       const mobStaffLbl = document.getElementById('mob-sheet-staff-label');
       if (mobStaffLbl) mobStaffLbl.textContent = isStaffUser ? 'Duty & Profile' : 'Staff';
@@ -10131,9 +10302,10 @@
 
       document.querySelectorAll('.nav-btn, .mob-nav-btn, .mob-sheet-btn').forEach(btn => {
         if (btn.id === 'btn-mob-nav-more') { btn.classList.remove('hidden'); return; }
+        if (btn.classList.contains('mob-nav-self-only')) return;
         const v = btn.dataset.view;
         if (btn.classList.contains('mob-nav-staff-btn')) {
-          btn.classList.toggle('hidden', !isStaffUser || isPlatformUser);
+          btn.classList.toggle('hidden', !isStaffUser || selfOnlyMode || isPlatformUser);
           return;
         }
         if (btn.classList.contains('mob-owner-only') && isStaffUser) {
@@ -10277,6 +10449,13 @@
         if (pw) { pw.classList.add('hidden'); pw.style.display = 'none'; }
       }
       state.authenticated = false;
+      state.activeView = '';
+      state.staff = [];
+      state.leaveRequests = [];
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('staff-self-portal')?.classList.add('hidden');
+      const spEmpEl = document.getElementById('sp-empid');
+      if (spEmpEl) spEmpEl.textContent = '';
       closeUpgradePopup();
       if (wasSa && typeof isSuperadminRoute === 'function' && isSuperadminRoute()) {
         const sg = document.getElementById('superadmin-gate');

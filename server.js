@@ -1153,8 +1153,8 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
     }
     if (b.billTheme !== undefined) rest.billTheme = String(b.billTheme).trim().slice(0, 40);
 
-    // Strictly isolate /staff attendanceLogs & credential hashes from POS cloud sync
-    if (Array.isArray(b.staff)) {
+    // Strictly isolate /staff attendanceLogs & credential hashes from POS cloud sync; only managers/owners sync staff roster
+    if (Array.isArray(b.staff) && ['Restaurant Owner', 'Manager', 'Counter Manager'].includes(req.user.role)) {
       const existingById = new Map((db.staff || []).filter(s => s.restId === rest.id).map(s => [s.id, s]));
       const otherStaff = (db.staff || []).filter(s => s.restId !== rest.id);
       const updatedRestStaff = b.staff.slice(0, 300).map((s, idx) => {
@@ -1248,6 +1248,7 @@ app.post('/api/restaurant/staff/send-welcome', authMiddleware, async (req, res) 
 
   db.staff = db.staff || [];
   let rec = db.staff.find(u => u.restId === rest.id && (u.id === staffId || (empId && u.empId === empId)));
+  const defaultHrOnlyPerms = { att_punch: true, att_selfie: true, att_qr: true, att_gps: true, att_correct: true, att_history: true, lv_apply: true, lv_cancel: true, lv_history: true, lv_balance: true, sal_view: true, sal_ot: true, sal_adv_view: true, sal_adv_req: true, sal_hist: true, sal_dl: true, sal_share: true, pf_photo: true, pf_personal: true, pf_bank: true, pf_upi: true, pf_mpin: true };
   const incomingPerms = (b.permissions && typeof b.permissions === 'object') ? b.permissions : undefined;
   if (!rec) {
     rec = {
@@ -1269,8 +1270,8 @@ app.post('/api/restaurant/staff/send-welcome', authMiddleware, async (req, res) 
       ifsc: String(b.ifsc || '').slice(0, 30),
       upiId: String(b.upiId || '').slice(0, 120),
       address: String(b.address || '').slice(0, 240),
-      permissions: incomingPerms,
-      customPerms: incomingPerms,
+      permissions: incomingPerms || defaultHrOnlyPerms,
+      customPerms: incomingPerms || defaultHrOnlyPerms,
       status: 'Active',
       daysPresent: 0,
       leaves: 0,
@@ -1345,6 +1346,31 @@ app.post('/api/restaurant/staff/send-welcome', authMiddleware, async (req, res) 
   } catch (err) {
     return res.json({ ok: true, emailed: false, reason: err?.message || 'Email send failed' });
   }
+});
+
+// Instant Staff Permissions Persistence (Owner/Manager toggles sync immediately to Staff App)
+app.put('/api/restaurant/staff/permissions', authMiddleware, (req, res) => {
+  if (req.user.role === 'Superadmin' || req.user.tokenScope === 'CUSTOMER') {
+    return res.status(403).json({ error: 'Use appropriate restaurant session' });
+  }
+  if (!['Restaurant Owner', 'Counter Manager', 'Manager', 'Admin'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only authorized restaurant managers can update staff permissions.' });
+  }
+  const b = req.body || {};
+  const staffId = String(b.staffId || '').trim();
+  const empId = String(b.empId || '').trim();
+  const nextPerms = (b.permissions && typeof b.permissions === 'object' && !Array.isArray(b.permissions)) ? b.permissions : null;
+  if (!nextPerms || (!staffId && !empId)) {
+    return res.status(400).json({ error: 'staffId/empId and permissions object are required.' });
+  }
+  const db = readDb();
+  const rec = (db.staff || []).find(u => u.restId === req.user.restId && ((staffId && u.id === staffId) || (empId && u.empId === empId)));
+  if (!rec) return res.status(404).json({ error: 'Staff member not found.' });
+  rec.permissions = nextPerms;
+  rec.customPerms = nextPerms;
+  writeDb(db);
+  io.to(`rest_${req.user.restId}`).emit('state:updated', { restId: req.user.restId, updatedAt: new Date().toISOString(), staffPermissionsUpdated: rec.id });
+  res.json({ ok: true, staffId: rec.id, permissions: rec.permissions });
 });
 
 // Dedicated Authorized Restaurant Profile Edit & Verified Contact Change
