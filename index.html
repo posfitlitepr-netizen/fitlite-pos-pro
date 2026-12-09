@@ -4188,9 +4188,12 @@
               <h2 class="text-sm font-bold text-slate-900">Permanent Table QR Stickers</h2>
               <p class="text-xs text-slate-500 mt-0.5">One static QR per table. When customers scan, they choose on their phone whether to join the Group bill or start their own Separate bill.</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button id="btn-add-table" class="px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Table
+              </button>
+              <button id="btn-download-all-qrs" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Download All QRs
               </button>
               <button id="btn-print-all-qrs" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5">
                 <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print All QRs
@@ -4209,6 +4212,9 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
+              <button id="btn-download-online-qr" class="px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-xs font-semibold text-indigo-800 flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Download QR Stand
+              </button>
               <button id="btn-copy-online" class="px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Link
               </button>
@@ -4568,7 +4574,7 @@
               <h3 class="font-bold text-slate-900">Administrative, MPIN, Permission &amp; Payroll Activity Logs (IST)</h3>
               <div class="flex gap-2">
                 <button type="button" onclick="smExportExcel()" class="px-3 py-1.5 rounded bg-emerald-700 text-white font-bold">Export Excel (CSV)</button>
-                <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded bg-slate-900 text-white font-bold">Print / PDF</button>
+                <button type="button" onclick="fitlitePrintStaffReport()" class="px-3 py-1.5 rounded bg-slate-900 text-white font-bold">Print / PDF</button>
               </div>
             </div>
             <div class="liquid-glass rounded-xl overflow-hidden">
@@ -6733,23 +6739,65 @@
     </div>
   </div>
 
-  <!-- Printable Table QR Standee Modal -->
-  <div id="qr-print-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="liquid-glass view-animate rounded-xl max-w-sm w-full p-5 shadow-2xl text-center space-y-4">
+  <!-- Printable & Downloadable Paytm-Style Table QR Standee Modal (4x6 in) -->
+  <div id="qr-print-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="liquid-glass view-animate rounded-2xl max-w-sm w-full p-4 shadow-2xl text-center space-y-3 my-auto">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Printable Table Standee</span>
-        <button id="btn-close-print-qr" class="text-xs font-semibold text-slate-500 hover:text-slate-900">Close</button>
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Table QR Standee (4&times;6 in)</span>
+          <p class="text-[10px] text-slate-400">Standard tabletop QR stand size • High-Res PNG</p>
+        </div>
+        <button id="btn-close-print-qr" class="text-xs font-semibold text-slate-500 hover:text-slate-900 px-2 py-1 rounded-lg bg-slate-100">Close</button>
       </div>
-      <div class="border-2 border-dashed border-slate-300 rounded-lg p-6 bg-slate-50 space-y-3">
-        <p class="text-xs font-bold uppercase tracking-widest text-indigo-700">Smart Ads Tech</p>
-        <h3 id="print-qr-title" class="text-xl font-bold text-slate-900">Table 1</h3>
-        <div id="print-qr-svg" class="w-40 h-40 mx-auto bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm"></div>
-        <p class="text-xs font-semibold text-slate-700">Scan to Order &amp; Pay</p>
-        <p id="print-qr-sub" class="text-[11px] font-mono-bill text-slate-500">pos.getfood.store/qr/T1</p>
+      <!-- Live 2:3 Standee Card Preview -->
+      <div id="standee-modal-preview-wrap" class="mx-auto w-full max-w-[270px] rounded-2xl border-[3px] border-[#0D2D6B] bg-white overflow-hidden shadow-lg text-center relative">
+        <div class="px-4 pt-3.5 pb-2 space-y-1.5">
+          <div class="flex items-center justify-center gap-1.5">
+            <svg viewBox="0 0 36 32" class="w-7 h-6 shrink-0" fill="none" stroke="#0F295C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21c-3.3 0-6-2.5-6-5.5C3 12.7 5.2 10.4 8 10.1 8.9 7 11.8 4.8 15.2 4.8c1.1 0 2.1.2 3 .7.9-.5 1.9-.7 3-.7 3.4 0 6.3 2.2 7.2 5.3 2.8.3 5 2.6 5 5.4 0 3-2.7 5.5-6 5.5H9z"/><path d="M9 25h18" stroke="#1D8CF8" stroke-width="2.6"/><path d="M10 21v4M26 21v4"/></svg>
+            <span class="text-lg font-extrabold tracking-tight text-[#0F295C]">FitLite.<span class="text-[#1D8CF8]">Pro</span></span>
+          </div>
+          <div class="flex items-center gap-2 px-3">
+            <span class="h-[1px] flex-1 bg-slate-300"></span>
+            <span class="text-[8.5px] font-semibold text-slate-500 uppercase tracking-wide">Restaurant Management System</span>
+            <span class="h-[1px] flex-1 bg-slate-300"></span>
+          </div>
+          <div class="pt-0.5 flex flex-col items-center">
+            <svg viewBox="0 0 40 28" class="w-7 h-5" fill="none" stroke="#0F295C" stroke-width="2" stroke-linecap="round"><path d="M16 4c1-2 0-3-1-3M21 3c1-2 0-3-1-3M26 4c1-2 0-3-1-3"/><path d="M9 21a11 11 0 0 1 22 0H9z"/><path d="M5 24h30" stroke-width="2.4"/></svg>
+            <p class="text-[13px] font-extrabold text-slate-900 leading-tight mt-0.5">Scan to View</p>
+            <div class="mt-1 px-6 py-1 rounded-full bg-gradient-to-r from-[#1A73E8] to-[#0B3984] text-white text-sm font-extrabold tracking-tight shadow-sm">Our Menu</div>
+          </div>
+          <!-- QR with 4 Blue Corner Brackets -->
+          <div class="relative mx-auto w-36 h-36 my-2 p-2.5">
+            <span class="absolute top-0 left-0 w-4 h-4 border-t-[3px] border-l-[3px] border-[#1A73E8] rounded-tl-md"></span>
+            <span class="absolute top-0 right-0 w-4 h-4 border-t-[3px] border-r-[3px] border-[#1A73E8] rounded-tr-md"></span>
+            <span class="absolute bottom-0 left-0 w-4 h-4 border-b-[3px] border-l-[3px] border-[#1A73E8] rounded-bl-md"></span>
+            <span class="absolute bottom-0 right-0 w-4 h-4 border-b-[3px] border-r-[3px] border-[#1A73E8] rounded-br-md"></span>
+            <div id="print-qr-svg" class="w-full h-full bg-white"></div>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-4 py-1 rounded-full border border-[#335C9E] bg-white text-[12px] font-bold text-slate-900 shadow-xs">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#0F295C]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10h16M7 10v7M17 10v7M3 14h3v4M21 14h-3v4"/></svg>
+            <span id="print-qr-title">Table No. 01</span>
+          </div>
+          <p id="print-qr-rest-name" class="text-[10px] font-bold text-slate-600 uppercase tracking-wider truncate px-2">FitLite.Pro</p>
+          <p id="print-qr-sub" class="hidden text-[9px] font-mono-bill text-slate-400">pos.getfood.store/qr/T1</p>
+          <div class="grid grid-cols-3 divide-x divide-slate-200 pt-1.5 text-[9px] font-semibold text-slate-800">
+            <div class="px-1">Browse Menu</div>
+            <div class="px-1">Place Order</div>
+            <div class="px-1">Track Order</div>
+          </div>
+        </div>
+        <div class="bg-gradient-to-r from-[#0B3B8C] via-[#0F49A8] to-[#0B3B8C] text-white py-2 px-3 flex items-center justify-center gap-1.5 text-[10px] rounded-t-[18px]">
+          <span>Powered by</span><strong class="font-extrabold">FitLite.Pro</strong>
+        </div>
       </div>
-      <button id="btn-confirm-print-qr" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
-        <i data-lucide="printer" class="w-4 h-4"></i> Print / Download Sticker
-      </button>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button id="btn-confirm-download-qr" type="button" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
+          <i data-lucide="download" class="w-4 h-4"></i> Save Standee PNG
+        </button>
+        <button id="btn-confirm-print-qr" type="button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
+          <i data-lucide="printer" class="w-4 h-4"></i> Print Standee
+        </button>
+      </div>
     </div>
   </div>
 
@@ -7718,18 +7766,31 @@
       return Boolean(g && !/^Seat\s*\d+$/i.test(g) && g !== 'Walk-in / Counter');
     }
 
+    window.__onFitLiteImageSaved = function(status, msg) {
+      if (status > 0) {
+        if (typeof showToast === 'function') showToast(`Saved to Mobile Gallery: Pictures/FitLite.Pro/${msg}`, 'success');
+      } else {
+        if (typeof showToast === 'function') showToast(msg || 'Could not save QR to gallery.', 'error');
+      }
+    };
+
     function fitlitePrintHtml(title, bodyHtml, widthCss = '82mm') {
+      const isStandee = widthCss === '102mm' || widthCss === '4in';
+      const pageRule = isStandee
+        ? '@page { size: 4in 6in; margin: 0; }'
+        : '@page { margin: 6mm; size: auto; }';
       const fullHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <title>${escHtml(title || 'FitLite.Pos Print')}</title>
   <style>
-    @page { margin: 6mm; size: auto; }
-    * { box-sizing: border-box; }
+    ${pageRule}
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     body {
       margin: 0 auto;
-      padding: 10px 12px;
+      padding: ${isStandee ? '0' : '10px 12px'};
       font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
       color: #0f172a;
       background: #ffffff;
@@ -7750,12 +7811,46 @@
     .qr-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
     .qr-card { border: 1.5px dashed #64748b; border-radius: 10px; padding: 14px; text-align: center; page-break-inside: avoid; }
     .qr-card svg { width: 132px; height: 132px; margin: 8px auto; display: block; }
+    .standee-img { width: 100%; max-width: 100%; height: auto; display: block; margin: 0 auto; page-break-inside: avoid; }
   </style>
 </head>
 <body>${bodyHtml}</body>
 </html>`;
       window.__FITLITE_LAST_PRINTED_HTML__ = fullHtml;
       window.__FITLITE_PRINT_COUNT__ = (window.__FITLITE_PRINT_COUNT__ || 0) + 1;
+
+      // Priority 1: Native Android APK dedicated WebView PrintManager (prints clean receipt/standee + Save PDF)
+      if (window.FitLiteNative && typeof window.FitLiteNative.printHtmlDocument === 'function') {
+        try {
+          window.FitLiteNative.printHtmlDocument(fullHtml, String(title || 'FitLite Print'));
+          return true;
+        } catch (errNative) {}
+      }
+
+      // Priority 2: Legacy APK PrintManager fallback using temporary print-only stage
+      if (window.FitLiteNative && typeof window.FitLiteNative.printReceipt === 'function') {
+        try {
+          let stage = document.getElementById('fitlite-apk-print-stage');
+          let styleEl = document.getElementById('fitlite-apk-print-style');
+          if (!styleEl) {
+            styleEl = document.createElement('style');
+            styleEl.id = 'fitlite-apk-print-style';
+            document.head.appendChild(styleEl);
+          }
+          styleEl.textContent = `@media print { body > *:not(#fitlite-apk-print-stage) { display: none !important; } #fitlite-apk-print-stage { display: block !important; width: 100%; max-width: ${widthCss}; margin: 0 auto; padding: 10px; background: #fff; color: #0f172a; } } #fitlite-apk-print-stage { display: none; }`;
+          if (!stage) {
+            stage = document.createElement('div');
+            stage.id = 'fitlite-apk-print-stage';
+            document.body.appendChild(stage);
+          }
+          stage.innerHTML = bodyHtml;
+          window.FitLiteNative.printReceipt(String(title || 'FitLite Print'));
+          setTimeout(() => { try { stage.innerHTML = ''; } catch (e) {} }, 4000);
+          return true;
+        } catch (errLegacy) {}
+      }
+
+      // Priority 3: Standard Desktop / Laptop / Mobile Browser printing
       try {
         let frame = document.getElementById('fitlite-print-frame');
         if (!frame) {
@@ -7775,18 +7870,29 @@
               frame.contentWindow?.focus();
               frame.contentWindow?.print();
             } catch (err) {
-              const w = window.open('', '_blank', 'width=420,height=640');
+              const w = window.open('', '_blank', 'width=460,height=680');
               if (w) { w.document.write(fullHtml); w.document.close(); w.focus(); w.print(); }
             }
-          }, 80);
+          }, 120);
           return true;
         }
       } catch (e) {}
       try {
-        const w = window.open('', '_blank', 'width=420,height=640');
+        const w = window.open('', '_blank', 'width=460,height=680');
         if (w) { w.document.write(fullHtml); w.document.close(); w.focus(); w.print(); return true; }
       } catch (e2) {}
       return false;
+    }
+
+    function fitlitePrintStaffReport() {
+      const tbody = document.getElementById('sm-audit-tbody');
+      const rName = state.profile?.restaurantName || 'FitLite.Pro';
+      const rowsHtml = tbody ? tbody.innerHTML : '<tr><td colspan="5">No logs available.</td></tr>';
+      fitlitePrintHtml(
+        'Staff Activity & Payroll Report',
+        `<div class="hdr"><h2>${escHtml(rName)}</h2><p>Staff &amp; Payroll Activity Logs (IST)</p><p>${escHtml(getIstDateStr())}</p></div><table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="border-bottom:1px solid #94a3b8;text-align:left;"><th style="padding:4px;">Time</th><th style="padding:4px;">Action</th><th style="padding:4px;">Staff</th><th style="padding:4px;">By</th><th style="padding:4px;">Reason</th></tr></thead><tbody>${rowsHtml}</tbody></table>`,
+        '180mm'
+      );
     }
 
     function buildBillReceiptHtml(bill, opts = {}) {
@@ -7891,11 +7997,12 @@
       if (typeof showToast === 'function') showToast(`Opening WhatsApp with #${bill.id} bill!`, 'success');
     }
 
-    function generateQrSvg(seed) {
+    function generateQrMatrix(seed, opts = {}) {
       const text = String(seed || 'https://pos.getfood.store');
       const bytes = Array.from(new TextEncoder().encode(text));
-      // ISO 18004 Versions 1-10 ECC Level L block configs: [size, alignCoords, [[dataCount, ecCount]...]]
-      const VERSIONS = [
+      const useHighEcc = String(opts.ecc || 'L').toUpperCase() === 'H';
+      // ISO 18004 Versions 1-10 ECC Level L & H block configs: [size, alignCoords, [[dataCount, ecCount]...]]
+      const VERSIONS_L = [
         null,
         { s: 21, al: [], bl: [[19, 7]] },
         { s: 25, al: [6, 18], bl: [[34, 10]] },
@@ -7908,6 +8015,20 @@
         { s: 53, al: [6, 26, 46], bl: [[116, 30], [116, 30]] },
         { s: 57, al: [6, 28, 50], bl: [[68, 18], [68, 18], [69, 18], [69, 18]] }
       ];
+      const VERSIONS_H = [
+        null,
+        { s: 21, al: [], bl: [[9, 17]] },
+        { s: 25, al: [6, 18], bl: [[16, 28]] },
+        { s: 29, al: [6, 22], bl: [[13, 22], [13, 22]] },
+        { s: 33, al: [6, 26], bl: [[9, 16], [9, 16], [9, 16], [9, 16]] },
+        { s: 37, al: [6, 30], bl: [[11, 22], [11, 22], [12, 22], [12, 22]] },
+        { s: 41, al: [6, 34], bl: [[15, 28], [15, 28], [15, 28], [15, 28]] },
+        { s: 45, al: [6, 22, 38], bl: [[13, 26], [13, 26], [13, 26], [13, 26], [14, 26]] },
+        { s: 49, al: [6, 24, 42], bl: [[14, 26], [14, 26], [14, 26], [14, 26], [15, 26], [15, 26]] },
+        { s: 53, al: [6, 26, 46], bl: [[12, 24], [12, 24], [12, 24], [12, 24], [13, 24], [13, 24], [13, 24], [13, 24]] },
+        { s: 57, al: [6, 28, 50], bl: [[15, 28], [15, 28], [15, 28], [15, 28], [15, 28], [15, 28], [16, 28], [16, 28]] }
+      ];
+      const VERSIONS = useHighEcc ? VERSIONS_H : VERSIONS_L;
       let ver = 1;
       for (let v = 1; v <= 10; v++) {
         const cap = VERSIONS[v].bl.reduce((sum, b) => sum + b[0], 0);
@@ -8064,7 +8185,7 @@
         dirUp = !dirUp;
       }
 
-      // Format Info BCH (ECC L = 01) + choose lowest-penalty mask (0..7)
+      // Format Info BCH (ECC L = 01, ECC H = 10) + lowest-penalty mask (0..7)
       const maskFn = (m, r, c) => {
         if (m === 0) return (r + c) % 2 === 0;
         if (m === 1) return r % 2 === 0;
@@ -8075,11 +8196,13 @@
         if (m === 6) return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
         return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
       };
-      const FORMAT_L_MASKS = [0x77c4, 0x72f3, 0x7daa, 0x789d, 0x662f, 0x6318, 0x6c41, 0x6976];
-      let bestMask = 0, bestPen = Infinity, bestGrid = null;
+      const FORMAT_MASKS = useHighEcc
+        ? [0x1689, 0x13be, 0x1ce7, 0x19d0, 0x0762, 0x0255, 0x0d0c, 0x083b]
+        : [0x77c4, 0x72f3, 0x7daa, 0x789d, 0x662f, 0x6318, 0x6c41, 0x6976];
+      let bestPen = Infinity, bestGrid = null;
       for (let m = 0; m < 8; m++) {
         const g = mat.map((row, r) => row.map((v, c) => isFunc[r][c] ? v : (v ^ (maskFn(m, r, c) ? 1 : 0))));
-        const fBits = FORMAT_L_MASKS[m];
+        const fBits = FORMAT_MASKS[m];
         const coords1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
         const coords2 = [[n-1,8],[n-2,8],[n-3,8],[n-4,8],[n-5,8],[n-6,8],[n-7,8],[8,n-8],[8,n-7],[8,n-6],[8,n-5],[8,n-4],[8,n-3],[8,n-2],[8,n-1]];
         for (let i = 0; i < 15; i++) {
@@ -8097,16 +8220,405 @@
           if (runR >= 5) pen += runR - 2;
           if (runC >= 5) pen += runC - 2;
         }
-        if (pen < bestPen) { bestPen = pen; bestMask = m; bestGrid = g; }
+        if (pen < bestPen) { bestPen = pen; bestGrid = g; }
       }
+      return { n, grid: bestGrid, ver, ecc: useHighEcc ? 'H' : 'L' };
+    }
 
+    function generateQrSvg(seed, opts = {}) {
+      const { n, grid: bestGrid } = generateQrMatrix(seed, opts);
       let rects = '';
       for (let r = 0; r < n; r++) {
         for (let c = 0; c < n; c++) {
           if (bestGrid[r][c]) rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0F172A"/>`;
         }
       }
-      return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" class="w-full h-full bg-white" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#ffffff"/>${rects}</svg>`;
+      let centerLogo = '';
+      if (opts.logo === 'cutlery') {
+        const cx = n / 2;
+        const rad = Math.max(3.2, n * 0.13);
+        const s = rad / 12;
+        centerLogo = `<circle cx="${cx}" cy="${cx}" r="${rad}" fill="#ffffff"/>
+          <g transform="translate(${cx - 10 * s},${cx - 10 * s}) scale(${s * 0.84})">
+            <path d="M5 2v7c0 1.7 1.3 3 3 3v10h2V12c1.7 0 3-1.3 3-3V2h-2v6H9V2H7v6H5V2H5zm11 0v10h2v10h2V2c-2.2 0-4 2.2-4 5v5z" fill="#0F295C"/>
+          </g>`;
+      }
+      return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" class="w-full h-full bg-white" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#ffffff"/>${rects}${centerLogo}</svg>`;
+    }
+
+    function formatTableStandeePillParts(label, key) {
+      const cleanKey = String(key || '').trim();
+      const rawLabel = String(label || cleanKey || 'Table 1').trim();
+      if (cleanKey.toUpperCase() === 'ONLINE' || /online/i.test(rawLabel)) {
+        return { prefix: 'Scan Menu •', highlight: 'Online Order', slugCode: 'Online-Store' };
+      }
+      const m = rawLabel.match(/\d+/);
+      if (m) {
+        const num = String(parseInt(m[0], 10)).padStart(2, '0');
+        return { prefix: 'Table No.', highlight: num, slugCode: 'Table-' + num };
+      }
+      return { prefix: 'Table', highlight: rawLabel.slice(0, 14), slugCode: rawLabel.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'QR' };
+    }
+
+    // Paytm-Business Standard 4x6 inch (1200x1800 px @ 300 DPI) High-Res Standee Generator
+    function buildFitLiteQrStandeeDataUrl({ url, tableLabel, tableKey, restaurantName }) {
+      const W = 1200, H = 1800;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return { dataUrl: '', fileName: 'FitLite-Table-QR.png', width: W, height: H };
+
+      const roundPath = (x, y, w, h, r) => {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+      };
+
+      const drawChefHat = (cx, cy, scale, mainColor, accentColor) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = mainColor;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(-24, 14);
+        ctx.bezierCurveTo(-40, 14, -44, -10, -24, -15);
+        ctx.bezierCurveTo(-24, -34, 4, -38, 12, -22);
+        ctx.bezierCurveTo(26, -34, 48, -18, 36, 0);
+        ctx.bezierCurveTo(44, 10, 34, 16, 24, 14);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-22, 14);
+        ctx.lineTo(-22, 26);
+        ctx.lineTo(22, 26);
+        ctx.lineTo(22, 14);
+        ctx.strokeStyle = accentColor;
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const drawCloche = (cx, cy, scale, color, withSteam) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = color;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 3.5;
+        if (withSteam) {
+          [-10, 0, 10].forEach((sx, idx) => {
+            ctx.beginPath();
+            ctx.moveTo(sx, -24 - (idx === 1 ? 4 : 0));
+            ctx.quadraticCurveTo(sx + 5, -34, sx - 2, -42);
+            ctx.stroke();
+          });
+        }
+        ctx.beginPath();
+        ctx.arc(0, -14, 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 10, 24, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-30, 17);
+        ctx.lineTo(30, 17);
+        ctx.lineWidth = 4.2;
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // Clean white canvas + outer rounded navy standee card border
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+      ctx.save();
+      roundPath(28, 28, W - 56, H - 56, 56);
+      ctx.clip();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(28, 28, W - 56, H - 56);
+
+      // Header: Chef Hat + FitLite.Pro
+      drawChefHat(360, 118, 1.35, '#0F295C', '#1D8CF8');
+      ctx.textBaseline = 'middle';
+      ctx.font = '800 76px Inter, "Segoe UI", Arial, sans-serif';
+      const wFit = ctx.measureText('FitLite.').width;
+      const wPro = ctx.measureText('Pro').width;
+      const logoStartX = 435;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#0F295C';
+      ctx.fillText('FitLite.', logoStartX, 122);
+      ctx.fillStyle = '#1D8CF8';
+      ctx.fillText('Pro', logoStartX + wFit, 122);
+
+      // Subtitle + horizontal lines
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(155, 195);
+      ctx.lineTo(335, 195);
+      ctx.moveTo(865, 195);
+      ctx.lineTo(1045, 195);
+      ctx.stroke();
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 28px Inter, "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Restaurant Management System', W / 2, 195);
+
+      // Cloche + Scan to View + Royal Blue "Our Menu" Pill
+      drawCloche(W / 2, 290, 1.25, '#0F295C', true);
+      ctx.fillStyle = '#0B1324';
+      ctx.font = '800 62px Inter, "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Scan to View', W / 2, 385);
+
+      const pillGrad = ctx.createLinearGradient(280, 440, 920, 565);
+      pillGrad.addColorStop(0, '#1A73E8');
+      pillGrad.addColorStop(1, '#0B3984');
+      roundPath(275, 442, 650, 118, 59);
+      ctx.fillStyle = pillGrad;
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 72px Inter, "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Our Menu', W / 2, 504);
+
+      // 4 Blue Corner Brackets around QR
+      const qBox = 590;
+      const qLeft = (W - qBox) / 2;
+      const qTop = 620;
+      const bLen = 88;
+      const bPad = 24;
+      const bX1 = qLeft - bPad, bY1 = qTop - bPad, bX2 = qLeft + qBox + bPad, bY2 = qTop + qBox + bPad;
+      ctx.strokeStyle = '#1A73E8';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const brackets = [
+        [[bX1, bY1 + bLen], [bX1, bY1], [bX1 + bLen, bY1]],
+        [[bX2 - bLen, bY1], [bX2, bY1], [bX2, bY1 + bLen]],
+        [[bX1, bY2 - bLen], [bX1, bY2], [bX1 + bLen, bY2]],
+        [[bX2 - bLen, bY2], [bX2, bY2], [bX2, bY2 - bLen]]
+      ];
+      brackets.forEach(([p0, p1, p2]) => {
+        ctx.beginPath();
+        ctx.moveTo(p0[0], p0[1]);
+        ctx.lineTo(p1[0], p1[1]);
+        ctx.lineTo(p2[0], p2[1]);
+        ctx.stroke();
+      });
+
+      // Pixel-sharp ISO ECC Level H QR Code
+      const { n, grid } = generateQrMatrix(url, { ecc: 'H' });
+      const cell = Math.floor(qBox / n);
+      const qrPxSize = cell * n;
+      const qrStartX = Math.round((W - qrPxSize) / 2);
+      const qrStartY = Math.round(qTop + (qBox - qrPxSize) / 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(qrStartX - cell, qrStartY - cell, qrPxSize + cell * 2, qrPxSize + cell * 2);
+      ctx.fillStyle = '#0A0F1A';
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          if (grid[r][c]) ctx.fillRect(qrStartX + c * cell, qrStartY + r * cell, cell, cell);
+        }
+      }
+
+      // Dead-center White Circle + Navy Fork & Knife Badge (safe under ECC H!)
+      const qCx = W / 2, qCy = qrStartY + qrPxSize / 2;
+      const badgeR = Math.round(qrPxSize * 0.12);
+      ctx.beginPath();
+      ctx.arc(qCx, qCy, badgeR, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.save();
+      ctx.translate(qCx, qCy);
+      const fs = badgeR / 46;
+      ctx.scale(fs, fs);
+      ctx.fillStyle = '#0F295C';
+      // Fork
+      ctx.fillRect(-20, -24, 4, 20);
+      ctx.fillRect(-13, -24, 4, 20);
+      ctx.fillRect(-6, -24, 4, 20);
+      ctx.fillRect(-20, -6, 18, 6);
+      ctx.fillRect(-14, -2, 6, 30);
+      // Knife
+      ctx.beginPath();
+      ctx.moveTo(8, -26);
+      ctx.bezierCurveTo(20, -26, 22, -10, 17, 4);
+      ctx.lineTo(17, 28);
+      ctx.lineTo(10, 28);
+      ctx.lineTo(10, 4);
+      ctx.lineTo(8, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Table Number Bordered Pill
+      const parts = formatTableStandeePillParts(tableLabel, tableKey);
+      ctx.font = '700 44px Inter, "Segoe UI", Arial, sans-serif';
+      const wPref = ctx.measureText(parts.prefix + ' ').width;
+      ctx.font = '800 50px Inter, "Segoe UI", Arial, sans-serif';
+      const wHi = ctx.measureText(parts.highlight).width;
+      const pillW = Math.max(460, Math.min(820, Math.round(wPref + wHi + 135)));
+      const pillX = (W - pillW) / 2;
+      const pillY = 1282;
+      roundPath(pillX, pillY, pillW, 88, 44);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#2B4C8C';
+      ctx.stroke();
+
+      // Table icon inside pill
+      const textTotalW = wPref + wHi + 56;
+      const contentStartX = W / 2 - textTotalW / 2;
+      ctx.save();
+      ctx.translate(contentStartX + 20, pillY + 44);
+      ctx.strokeStyle = '#0F295C';
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.strokeRect(-14, -10, 28, 6);
+      ctx.beginPath();
+      ctx.moveTo(0, -4); ctx.lineTo(0, 15);
+      ctx.moveTo(-10, 15); ctx.lineTo(10, 15);
+      ctx.moveTo(-22, -2); ctx.lineTo(-22, 15);
+      ctx.moveTo(22, -2); ctx.lineTo(22, 15);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.textAlign = 'left';
+      ctx.font = '700 42px Inter, "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#1E293B';
+      ctx.fillText(parts.prefix + ' ', contentStartX + 56, pillY + 46);
+      ctx.font = '800 50px Inter, "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#0B4EA2';
+      ctx.fillText(parts.highlight, contentStartX + 56 + wPref, pillY + 46);
+
+      // Restaurant Outlet Name
+      const cleanRestName = String(restaurantName || '').trim();
+      if (cleanRestName && cleanRestName.toLowerCase() !== 'fitlite.pro') {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#334155';
+        ctx.font = '700 25px Inter, "Segoe UI", Arial, sans-serif';
+        ctx.fillText(cleanRestName.slice(0, 40).toUpperCase(), W / 2, 1404);
+      }
+
+      // 3-Column Feature Row
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(420, 1445); ctx.lineTo(420, 1555);
+      ctx.moveTo(780, 1445); ctx.lineTo(780, 1555);
+      ctx.stroke();
+
+      // Open Book icon (Browse Menu)
+      ctx.save();
+      ctx.translate(250, 1475);
+      ctx.strokeStyle = '#0F295C';
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -14); ctx.lineTo(-24, -18); ctx.lineTo(-24, 14); ctx.lineTo(0, 18); ctx.closePath();
+      ctx.moveTo(0, -14); ctx.lineTo(24, -18); ctx.lineTo(24, 14); ctx.lineTo(0, 18); ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+      drawCloche(600, 1475, 0.85, '#0F295C', false);
+      drawCloche(950, 1475, 0.85, '#0F295C', false);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '600 25px Inter, "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Browse Menu', 250, 1538);
+      ctx.fillText('Place Order', 600, 1538);
+      ctx.fillText('Track Order', 950, 1538);
+
+      // Curved Double Blue Wave Footer
+      ctx.beginPath();
+      ctx.moveTo(28, 1615);
+      ctx.bezierCurveTo(360, 1575, 840, 1665, W - 28, 1545);
+      ctx.lineTo(W - 28, H - 28);
+      ctx.lineTo(28, H - 28);
+      ctx.closePath();
+      ctx.fillStyle = '#1976D2';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(28, 1635);
+      ctx.bezierCurveTo(400, 1595, 820, 1685, W - 28, 1575);
+      ctx.lineTo(W - 28, H - 28);
+      ctx.lineTo(28, H - 28);
+      ctx.closePath();
+      ctx.fillStyle = '#0B3B8C';
+      ctx.fill();
+
+      // Powered by FitLite.Pro inside Wave
+      drawChefHat(435, 1695, 0.72, '#FFFFFF', '#93C5FD');
+      ctx.textAlign = 'left';
+      ctx.font = '500 32px Inter, "Segoe UI", Arial, sans-serif';
+      const wPow = ctx.measureText('Powered by ').width;
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillText('Powered by ', 488, 1698);
+      ctx.font = '800 34px Inter, "Segoe UI", Arial, sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText('FitLite.Pro', 488 + wPow, 1698);
+
+      ctx.restore();
+
+      // Crisp Dark Navy Outer Card Stroke
+      roundPath(28, 28, W - 56, H - 56, 56);
+      ctx.strokeStyle = '#0D2D6B';
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      const slugPart = String(getRestaurantPublicSlug() || 'fitlite').replace(/[^a-z0-9-]+/gi, '-');
+      const fileName = `FitLite-${slugPart}-${parts.slugCode}-QR-Standee.png`;
+      return { dataUrl: canvas.toDataURL('image/png'), fileName, width: W, height: H };
+    }
+
+    async function saveStandeeImageToDevice(dataUrl, fileName) {
+      if (!dataUrl) {
+        if (typeof showToast === 'function') showToast('Could not generate QR standee image.', 'error');
+        return false;
+      }
+      window.__FITLITE_LAST_DOWNLOAD__ = { fileName, dataUrl, at: Date.now() };
+      // 1) Native Android APK -> Save directly to Phone Gallery (Pictures/FitLite.Pro)
+      if (window.FitLiteNative && typeof window.FitLiteNative.saveImageToGallery === 'function') {
+        try {
+          window.FitLiteNative.saveImageToGallery(dataUrl, fileName);
+          return true;
+        } catch (err) {}
+      }
+      // 2) Older APK without native bridge -> notify to update app cleanly
+      if (window.FitLiteNative && typeof window.FitLiteNative.saveImageToGallery !== 'function') {
+        if (typeof window.checkAndShowAndroidForceUpdate === 'function') window.checkAndShowAndroidForceUpdate();
+      }
+      // 3) Desktop / Laptop / Mobile Browser -> Standard PNG file download straight to Downloads
+      try {
+        const parts = dataUrl.split(',');
+        const binStr = atob(parts[1] || '');
+        const bytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+        const blob = new Blob([bytes], { type: 'image/png' });
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { a.remove(); URL.revokeObjectURL(blobUrl); } catch (e) {} }, 2500);
+        if (typeof showToast === 'function') showToast(`Downloaded ${fileName} (4×6 in Standee)!`, 'success');
+        return true;
+      } catch (errDl) {
+        if (typeof showToast === 'function') showToast('Download failed: ' + (errDl?.message || 'Error'), 'error');
+        return false;
+      }
     }
 
     // Fast 60fps Lucide Icon Optimizer: skips empty scans and coalesces rapid createIcons() calls via rAF
@@ -8654,22 +9166,26 @@
 
             <div class="bg-white/75 rounded-xl p-3 border border-white flex flex-col items-center">
               <div class="w-28 h-28 bg-white p-2 rounded-lg border border-slate-200">
-                ${generateQrSvg(fullUrl)}
+                ${generateQrSvg(fullUrl, { ecc: 'H', logo: 'cutlery' })}
               </div>
               <p class="text-[10px] font-mono-bill text-slate-500 mt-2 truncate max-w-full">${shortUrl}</p>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-              <button data-tbl="${key}" class="qr-print-btn spring-btn py-2 rounded-xl border border-slate-200 bg-white/80 hover:bg-white text-xs font-semibold text-slate-700 flex items-center justify-center gap-1">
+            <div class="grid grid-cols-3 gap-1.5">
+              <button data-tbl="${key}" class="qr-print-btn spring-btn py-2 px-1 rounded-xl border border-slate-200 bg-white/80 hover:bg-white text-[11px] font-semibold text-slate-700 flex items-center justify-center gap-1">
                 <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
               </button>
-              <button data-tbl="${key}" class="qr-scan-btn spring-btn py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1">
-                <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Test Scan
+              <button data-tbl="${key}" class="qr-download-btn spring-btn py-2 px-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold flex items-center justify-center gap-1">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Download
+              </button>
+              <button data-tbl="${key}" class="qr-scan-btn spring-btn py-2 px-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold flex items-center justify-center gap-1">
+                <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Test
               </button>
             </div>
           </div>
         `;
       }).join('');
+      if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
     }
 
     function renderScanSimModal() {
@@ -10913,16 +11429,35 @@
     });
 
     // Table QR Manager Events
+    let _activeQrStandeeKey = null;
     document.getElementById('table-qr-grid')?.addEventListener('click', (e) => {
+      const dlBtn = e.target.closest('.qr-download-btn');
+      if (dlBtn) {
+        const key = dlBtn.dataset.tbl;
+        const tbl = state.tables[key];
+        if (!tbl) return;
+        const slug = getRestaurantPublicSlug();
+        const fullUrl = `https://pos.getfood.store/qr/${slug}/${key}`;
+        const rName = state.profile?.restaurantName || 'FitLite.Pro';
+        const stand = buildFitLiteQrStandeeDataUrl({ url: fullUrl, tableLabel: tbl.label, tableKey: key, restaurantName: rName });
+        saveStandeeImageToDevice(stand.dataUrl, stand.fileName);
+        return;
+      }
       const printBtn = e.target.closest('.qr-print-btn');
       if (printBtn) {
         const key = printBtn.dataset.tbl;
         const tbl = state.tables[key];
+        if (!tbl) return;
+        _activeQrStandeeKey = key;
         const slug = getRestaurantPublicSlug();
         const fullUrl = `https://pos.getfood.store/qr/${slug}/${key}`;
-        document.getElementById('print-qr-title').textContent = tbl.label;
+        const parts = formatTableStandeePillParts(tbl.label, key);
+        const rName = state.profile?.restaurantName || 'FitLite.Pro';
+        document.getElementById('print-qr-title').innerHTML = `${escHtml(parts.prefix)} <span class="text-[#0B4EA2] font-extrabold">${escHtml(parts.highlight)}</span>`;
+        const rEl = document.getElementById('print-qr-rest-name');
+        if (rEl) rEl.textContent = rName;
         document.getElementById('print-qr-sub').textContent = `pos.getfood.store/qr/${slug}/${key}`;
-        document.getElementById('print-qr-svg').innerHTML = generateQrSvg(fullUrl);
+        document.getElementById('print-qr-svg').innerHTML = generateQrSvg(fullUrl, { ecc: 'H', logo: 'cutlery' });
         document.getElementById('qr-print-modal').classList.remove('hidden');
         document.getElementById('qr-print-modal').classList.add('flex');
         if (window.lucide) lucide.createIcons();
@@ -10939,6 +11474,14 @@
       }
     });
 
+    document.getElementById('btn-download-online-qr')?.addEventListener('click', () => {
+      const slug = getRestaurantPublicSlug();
+      const onlineUrl = `https://${slug}.getfood.store`;
+      const rName = state.profile?.restaurantName || 'FitLite.Pro';
+      const stand = buildFitLiteQrStandeeDataUrl({ url: onlineUrl, tableLabel: 'Online Store', tableKey: 'ONLINE', restaurantName: rName });
+      saveStandeeImageToDevice(stand.dataUrl, stand.fileName);
+    });
+
     document.getElementById('btn-add-table')?.addEventListener('click', () => {
       const n = addNewTableWithLimit();
       if (n !== null) {
@@ -10947,19 +11490,33 @@
         showToast(`Table ${n} QR generated!`, 'success');
       }
     });
+    document.getElementById('btn-download-all-qrs')?.addEventListener('click', async () => {
+      const tableKeys = Object.keys(state.tables || {}).filter(k => k !== 'ONLINE');
+      if (!tableKeys.length) { showToast('No tables to download.'); return; }
+      const rName = state.profile?.restaurantName || 'FitLite.Pro';
+      const slug = getRestaurantPublicSlug();
+      showToast(`Preparing ${tableKeys.length} Table QR Standee PNG(s)...`);
+      for (const key of tableKeys) {
+        const tbl = state.tables[key];
+        const fullUrl = `https://pos.getfood.store/qr/${slug}/${key}`;
+        const stand = buildFitLiteQrStandeeDataUrl({ url: fullUrl, tableLabel: tbl.label, tableKey: key, restaurantName: rName });
+        await saveStandeeImageToDevice(stand.dataUrl, stand.fileName);
+        await new Promise(r => setTimeout(r, 220));
+      }
+    });
     document.getElementById('btn-print-all-qrs')?.addEventListener('click', () => {
       const tableKeys = Object.keys(state.tables || {}).filter(k => k !== 'ONLINE');
       if (!tableKeys.length) { showToast('No tables to print.'); return; }
-      const rName = state.profile?.restaurantName || 'FitLite.Pos';
+      const rName = state.profile?.restaurantName || 'FitLite.Pro';
       const slug = getRestaurantPublicSlug();
       const cardsHtml = `<div class="qr-grid">${tableKeys.map(key => {
         const tbl = state.tables[key];
         const fullUrl = `https://pos.getfood.store/qr/${slug}/${key}`;
-        const shortUrl = `pos.getfood.store/qr/${slug}/${key}`;
-        return `<div class="qr-card"><p style="margin:0;font-size:10px;font-weight:700;text-transform:uppercase;color:#4338ca;">${escHtml(rName)}</p><h3 style="margin:4px 0;font-size:16px;">${escHtml(tbl.label)}</h3>${generateQrSvg(fullUrl)}<p style="margin:4px 0 0;font-size:11px;font-weight:600;">Scan to Order &amp; Pay</p><p class="mono" style="margin:2px 0 0;font-size:10px;color:#64748b;">${escHtml(shortUrl)}</p></div>`;
+        const stand = buildFitLiteQrStandeeDataUrl({ url: fullUrl, tableLabel: tbl.label, tableKey: key, restaurantName: rName });
+        return `<div style="page-break-inside:avoid;margin-bottom:8px;"><img src="${stand.dataUrl}" class="standee-img" alt="${escHtml(tbl.label)}" /></div>`;
       }).join('')}</div>`;
-      fitlitePrintHtml('All Table QR Stickers', cardsHtml, '190mm');
-      showToast('Printing all Table QRs...', 'success');
+      fitlitePrintHtml('All Table QR Standees (4x6 in)', cardsHtml, '190mm');
+      showToast('Printing all Paytm-size Table QR Standees...', 'success');
     });
     document.getElementById('btn-copy-online')?.addEventListener('click', () => {
       const url = `https://${getRestaurantPublicSlug()}.getfood.store`;
@@ -10979,15 +11536,26 @@
       document.getElementById('qr-print-modal').classList.add('hidden');
       document.getElementById('qr-print-modal').classList.remove('flex');
     });
+    document.getElementById('btn-confirm-download-qr')?.addEventListener('click', () => {
+      const key = _activeQrStandeeKey || Object.keys(state.tables || {}).find(k => k !== 'ONLINE') || 'T1';
+      const tbl = state.tables?.[key] || { label: 'Table 1' };
+      const slug = getRestaurantPublicSlug();
+      const fullUrl = `https://pos.getfood.store/qr/${slug}/${key}`;
+      const rName = state.profile?.restaurantName || 'FitLite.Pro';
+      const stand = buildFitLiteQrStandeeDataUrl({ url: fullUrl, tableLabel: tbl.label, tableKey: key, restaurantName: rName });
+      saveStandeeImageToDevice(stand.dataUrl, stand.fileName);
+    });
     document.getElementById('btn-confirm-print-qr')?.addEventListener('click', () => {
-      const title = document.getElementById('print-qr-title')?.textContent || 'Table QR';
-      const sub = document.getElementById('print-qr-sub')?.textContent || '';
-      const svg = document.getElementById('print-qr-svg')?.innerHTML || '';
-      const rName = state.profile?.restaurantName || 'FitLite.Pos';
+      const key = _activeQrStandeeKey || Object.keys(state.tables || {}).find(k => k !== 'ONLINE') || 'T1';
+      const tbl = state.tables?.[key] || { label: 'Table 1' };
+      const slug = getRestaurantPublicSlug();
+      const fullUrl = `https://pos.getfood.store/qr/${slug}/${key}`;
+      const rName = state.profile?.restaurantName || 'FitLite.Pro';
+      const stand = buildFitLiteQrStandeeDataUrl({ url: fullUrl, tableLabel: tbl.label, tableKey: key, restaurantName: rName });
       document.getElementById('qr-print-modal').classList.add('hidden');
       document.getElementById('qr-print-modal').classList.remove('flex');
-      fitlitePrintHtml(`${title} QR Standee`, `<div class="qr-card"><p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;color:#4338ca;">${escHtml(rName)}</p><h3 style="margin:6px 0;font-size:20px;">${escHtml(title)}</h3>${svg}<p style="margin:6px 0 0;font-size:12px;font-weight:700;">Scan to Order &amp; Pay</p><p class="mono" style="margin:3px 0 0;font-size:10px;color:#64748b;">${escHtml(sub)}</p></div>`, '100mm');
-      showToast('Table QR sticker sent to printer!', 'success');
+      fitlitePrintHtml(`${tbl.label} QR Standee (4x6 in)`, `<img src="${stand.dataUrl}" class="standee-img" alt="${escHtml(tbl.label)} QR Standee" />`, '102mm');
+      showToast('4x6 inch Table QR Standee sent to printer!', 'success');
     });
     document.getElementById('btn-close-sim')?.addEventListener('click', () => {
       document.getElementById('scan-sim-modal').classList.add('hidden');

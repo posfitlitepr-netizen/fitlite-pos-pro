@@ -4,6 +4,8 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -11,15 +13,19 @@ import android.graphics.Color;
 import android.graphics.ImageDecoder;
 import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.Drawable;
+import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Base64;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
@@ -34,6 +40,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
@@ -46,6 +53,7 @@ import org.json.JSONObject;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
@@ -57,6 +65,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String APP_START_URL = APP_BASE_URL + "/?app=android&v=" + BuildConfig.VERSION_CODE;
 
     private WebView webView;
+    private WebView activePrintWebView;
     private View splashOverlay;
     private View offlineOverlay;
     private ValueCallback<Uri[]> fileUploadCallback;
@@ -462,6 +471,109 @@ public class MainActivity extends AppCompatActivity {
                         pm.print(title, adapter, new PrintAttributes.Builder().build());
                     }
                 } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void printHtmlDocument(String htmlContent, String jobTitle) {
+            final String safeHtml = htmlContent == null ? "" : htmlContent;
+            final String title = (jobTitle != null && !jobTitle.trim().isEmpty()) ? jobTitle.trim() : "FitLite Print";
+            if (safeHtml.isEmpty()) return;
+            mainHandler.post(() -> {
+                try {
+                    if (isFinishing() || isDestroyed()) return;
+                    WebView pwv = new WebView(MainActivity.this);
+                    WebSettings pws = pwv.getSettings();
+                    pws.setJavaScriptEnabled(false);
+                    pws.setDefaultTextEncodingName("UTF-8");
+                    pws.setLoadsImagesAutomatically(true);
+                    pwv.setBackgroundColor(Color.WHITE);
+                    final boolean[] printed = new boolean[]{false};
+                    pwv.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public void onPageFinished(WebView view, String url) {
+                            if (printed[0] || isFinishing() || isDestroyed()) return;
+                            printed[0] = true;
+                            mainHandler.postDelayed(() -> {
+                                if (isFinishing() || isDestroyed()) return;
+                                try {
+                                    PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                                    if (pm != null) {
+                                        PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(title);
+                                        pm.print(title, adapter, new PrintAttributes.Builder()
+                                                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                                                .build());
+                                    }
+                                } catch (Exception ignored) {
+                                }
+                            }, 120L);
+                        }
+                    });
+                    activePrintWebView = pwv;
+                    pwv.loadDataWithBaseURL(APP_BASE_URL, safeHtml, "text/html", "UTF-8", null);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Print unavailable on this device.", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void saveImageToGallery(String dataUrl, String rawFileName) {
+            if (dataUrl == null || dataUrl.trim().isEmpty()) {
+                emitJsEvent("__onFitLiteImageSaved", -1, "Empty image data");
+                return;
+            }
+            executor.execute(() -> {
+                try {
+                    String b64 = dataUrl.trim();
+                    int commaIdx = b64.indexOf(',');
+                    if (commaIdx >= 0) b64 = b64.substring(commaIdx + 1);
+                    byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                    if (bytes == null || bytes.length == 0) {
+                        emitJsEvent("__onFitLiteImageSaved", -1, "Invalid image data");
+                        return;
+                    }
+                    String baseName = (rawFileName == null || rawFileName.trim().isEmpty())
+                            ? ("FitLite-QR-" + System.currentTimeMillis() + ".png")
+                            : rawFileName.trim().replaceAll("[^a-zA-Z0-9._-]", "_");
+                    if (!baseName.toLowerCase().endsWith(".png")) baseName += ".png";
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        ContentResolver resolver = getContentResolver();
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Images.Media.DISPLAY_NAME, baseName);
+                        values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                        values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/FitLite.Pro");
+                        values.put(MediaStore.Images.Media.IS_PENDING, 1);
+                        Uri uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                        if (uri == null) throw new Exception("MediaStore insert failed");
+                        try (OutputStream out = resolver.openOutputStream(uri)) {
+                            if (out == null) throw new Exception("Unable to open gallery stream");
+                            out.write(bytes);
+                            out.flush();
+                        }
+                        values.clear();
+                        values.put(MediaStore.Images.Media.IS_PENDING, 0);
+                        resolver.update(uri, values, null, null);
+                    } else {
+                        File picDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "FitLite.Pro");
+                        if (!picDir.exists() && !picDir.mkdirs()) {
+                            picDir = new File(getExternalFilesDir(Environment.DIRECTORY_PICTURES), "FitLite.Pro");
+                            if (!picDir.exists()) picDir.mkdirs();
+                        }
+                        File outFile = new File(picDir, baseName);
+                        try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                            fos.write(bytes);
+                            fos.flush();
+                        }
+                        MediaScannerConnection.scanFile(MainActivity.this, new String[]{outFile.getAbsolutePath()}, new String[]{"image/png"}, null);
+                    }
+                    final String savedName = baseName;
+                    mainHandler.post(() -> Toast.makeText(MainActivity.this, "Saved to Gallery: Pictures/FitLite.Pro/" + savedName, Toast.LENGTH_LONG).show());
+                    emitJsEvent("__onFitLiteImageSaved", 1, savedName);
+                } catch (Exception e) {
+                    emitJsEvent("__onFitLiteImageSaved", -1, e.getMessage() != null ? e.getMessage() : "Save failed");
                 }
             });
         }
