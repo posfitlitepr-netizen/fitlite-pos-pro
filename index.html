@@ -35,7 +35,7 @@
         if (isAndroidApp && !isSa) {
           document.documentElement.classList.add('boot-hide-website', 'boot-android-app');
           var onboardDone = false;
-          try { onboardDone = localStorage.getItem('fitlite_onboarded_v1') === '1'; } catch (eo) {}
+          try { onboardDone = localStorage.getItem('fitlite_onboarded_v2') === '1'; } catch (eo) {}
           if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin' && sess.user.role !== 'PlatformTeam' && tok) {
             document.documentElement.classList.add('boot-hide-gates', 'app-logged-in');
           } else {
@@ -61,7 +61,12 @@
   </script>
   <style>
     html.boot-hide-website #public-website,
-    html.boot-android-app #public-website { display: none !important; }
+    html.boot-android-app #public-website,
+    html.boot-android-app #fitlite-boot-splash {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
     html.boot-android-app #btn-close-auth-gate,
     html.boot-android-app #btn-auth-back-site,
     html.boot-android-app #btn-back-to-website,
@@ -77,7 +82,8 @@
     #android-onboarding, #android-status-screen, #android-auth-wave { display: none !important; }
     html.boot-android-app #android-auth-app-badge { display: flex; }
     html.boot-android-app .android-hide-wordmark { display: none !important; }
-    html.boot-android-app.boot-android-onboarding:not(.app-logged-in) #android-onboarding { display: flex !important; }
+    html.boot-android-app.boot-android-onboarding:not(.app-logged-in) #android-onboarding,
+    html.boot-android-app #android-onboarding.is-tour-open { display: flex !important; }
     html.boot-android-app.boot-android-onboarding:not(.app-logged-in) #auth-gate { display: none !important; }
     html.boot-android-app #android-status-screen.is-open { display: flex !important; }
     html.boot-android-app #auth-gate,
@@ -134,6 +140,16 @@
     html.boot-android-app.app-logged-in #android-more-sheet > div:last-child {
       background-color: #FCF9EE !important;
       border-top-color: #E5DFCE !important;
+    }
+    html.boot-android-app #setup-loading-overlay {
+      background: rgba(252, 249, 238, 0.98) !important;
+    }
+    html.boot-android-app #setup-loading-overlay > div {
+      background: #FCF9EE !important;
+      border-color: #E5DFCE !important;
+    }
+    html.boot-android-app #setup-progress-bar {
+      background: linear-gradient(90deg, #E5AF3A, #0B4F30) !important;
     }
     html.boot-android-app #gate-heading {
       color: #0B4F30 !important;
@@ -6215,12 +6231,16 @@
           </button>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button type="button" id="btn-mob-check-update" class="py-2.5 px-3 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold text-xs flex items-center justify-center gap-1.5">
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button type="button" id="btn-mob-check-update" class="py-2.5 px-2 rounded-xl border border-[#E5AF3A]/60 bg-[#FFF7DF] text-[#0B4F30] font-bold text-xs flex items-center justify-center gap-1">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span id="mob-app-ver-label">App v2.1.1</span>
+            <span id="mob-app-ver-label">App v2.3.2</span>
           </button>
-          <button type="button" id="btn-mob-sheet-logout" class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+          <button type="button" id="btn-mob-replay-tour" class="py-2.5 px-2 rounded-xl border border-[#0B4F30]/25 bg-[#E7F4EC] text-[#0B4F30] font-bold text-xs flex items-center justify-center gap-1">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span>App Tour</span>
+          </button>
+          <button type="button" id="btn-mob-sheet-logout" class="py-2.5 px-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             <span>Logout</span>
           </button>
@@ -21313,7 +21333,11 @@
     }
     if (_isPwaStandalone()) _hideAllPwaInstallBtns();
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      if (window.__FITLITE_ANDROID_APP__ || document.documentElement.classList.contains('boot-android-app')) {
+        navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+      } else {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      }
     }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
@@ -21969,7 +21993,8 @@
     // Normal browser tabs, website visits, and browser refreshes bypass this splash immediately.
     (function initFitLiteStartupSplash() {
       const splash = document.getElementById('fitlite-boot-splash');
-      if (window.__FITLITE_PREVIEW__) { if (splash) { splash.classList.add('boot-done'); splash.style.display = 'none'; } return; }
+      const isNativeAndroid = window.__FITLITE_ANDROID_APP__ || Boolean(window.FitLiteNative) || document.documentElement.classList.contains('boot-android-app') || new URLSearchParams(location.search || '').get('app') === 'android' || /FitLiteAndroidApp/i.test(navigator.userAgent || '');
+      if (window.__FITLITE_PREVIEW__ || isNativeAndroid) { if (splash) { splash.classList.add('boot-done'); splash.style.display = 'none'; } return; }
       const isPwaLaunch = window.matchMedia('(display-mode: standalone)').matches ||
         window.matchMedia('(display-mode: window-controls-overlay)').matches ||
         window.matchMedia('(display-mode: minimal-ui)').matches ||
@@ -22869,6 +22894,10 @@
         const found = await window.checkAndroidAppForceUpdate();
         if (!found && typeof showToast === 'function') showToast('You are already on the latest FitLite.Pro Android build!', 'success');
       });
+      document.getElementById('btn-mob-replay-tour')?.addEventListener('click', () => {
+        closeAndroidMoreSheet();
+        if (typeof window.openAndroidOnboardingTour === 'function') window.openAndroidOnboardingTour();
+      });
 
       window.__fitliteAndroidBack = function() {
         const fuModal = document.getElementById('android-force-update-modal');
@@ -22919,13 +22948,18 @@
         });
       }
       function finishAndroidOnboarding(mode) {
-        try { localStorage.setItem('fitlite_onboarded_v1', '1'); } catch {}
+        try { localStorage.setItem('fitlite_onboarded_v2', '1'); } catch {}
         document.documentElement.classList.remove('boot-android-onboarding');
-        document.documentElement.classList.add('boot-open-auth-gate');
-        if (mode && typeof setAuthGateMode === 'function') setAuthGateMode(mode);
+        document.getElementById('android-onboarding')?.classList.remove('is-tour-open');
+        if (!window.state?.authenticated) {
+          document.documentElement.classList.add('boot-open-auth-gate');
+          if (mode && typeof setAuthGateMode === 'function') setAuthGateMode(mode);
+        }
       }
       window.openAndroidOnboardingTour = function() {
         setAoSlide(0);
+        const onb = document.getElementById('android-onboarding');
+        if (onb) onb.classList.add('is-tour-open');
         document.documentElement.classList.add('boot-android-onboarding');
       };
       document.getElementById('btn-ao-skip')?.addEventListener('click', () => finishAndroidOnboarding('login'));

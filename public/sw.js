@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitlite-pos-pwa-v25';
+const CACHE_NAME = 'fitlite-pos-pwa-v26';
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',
@@ -32,8 +32,8 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
-  // Never intercept or cache live API / Socket.IO traffic
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io/')) return;
+  // Never intercept or cache live API, Socket.IO, or Android APK shell requests
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io/') || url.searchParams.get('app') === 'android') return;
 
   e.respondWith(
     fetch(e.request)

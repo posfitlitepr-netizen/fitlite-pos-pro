@@ -90,13 +90,23 @@ app.use('/downloads', express.static(path.join(__dirname, 'public', 'downloads')
     }
   }
 }));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res, filePath) => {
+    const low = String(filePath).toLowerCase();
+    if (low.endsWith('index.html') || low.endsWith('sw.js')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    }
+  }
+}));
 app.get([
   '/superadmin', '/about', '/privacy-policy', '/refund-policy', '/terms-and-conditions',
   '/cookie-policy', '/data-policy', '/delivery-policy', '/contact', '/grievance',
   '/partner-support', '/faq', '/pricing', '/android-app', '/app',
   '/store/:slug', '/qr', '/qr/:slug', '/qr/:slug/:tableKey'
-], (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  return res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 
 function authMiddleware(req, res, next) {
   const header = req.headers.authorization || '';

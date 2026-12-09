@@ -54,7 +54,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends AppCompatActivity {
 
     private static final String APP_BASE_URL = "https://pos.getfood.store";
-    private static final String APP_START_URL = APP_BASE_URL + "/?app=android";
+    private static final String APP_START_URL = APP_BASE_URL + "/?app=android&v=" + BuildConfig.VERSION_CODE;
 
     private WebView webView;
     private View splashOverlay;
@@ -68,6 +68,22 @@ public class MainActivity extends AppCompatActivity {
     private boolean mainFrameError = false;
     private boolean jsReadyCalled = false;
     private File pendingInstallApkFile = null;
+    private int splashDotIdx = 0;
+    private View splashDot1;
+    private View splashDot2;
+    private View splashDot3;
+
+    private final Runnable splashDotRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (splashDismissed || splashOverlay == null || splashOverlay.getVisibility() != View.VISIBLE) return;
+            splashDotIdx = (splashDotIdx + 1) % 3;
+            if (splashDot1 != null) splashDot1.setBackgroundResource(splashDotIdx == 0 ? R.drawable.dot_splash_active : R.drawable.dot_splash_inactive);
+            if (splashDot2 != null) splashDot2.setBackgroundResource(splashDotIdx == 1 ? R.drawable.dot_splash_active : R.drawable.dot_splash_inactive);
+            if (splashDot3 != null) splashDot3.setBackgroundResource(splashDotIdx == 2 ? R.drawable.dot_splash_active : R.drawable.dot_splash_inactive);
+            mainHandler.postDelayed(this, 360L);
+        }
+    };
 
     private final Runnable loadTimeoutRunnable = () -> {
         if (!splashDismissed && !jsReadyCalled) {
@@ -86,8 +102,20 @@ public class MainActivity extends AppCompatActivity {
         splashOverlay = findViewById(R.id.splash_overlay);
         offlineOverlay = findViewById(R.id.offline_overlay);
         Button btnRetry = findViewById(R.id.btn_offline_retry);
+        splashDot1 = findViewById(R.id.splash_dot_1);
+        splashDot2 = findViewById(R.id.splash_dot_2);
+        splashDot3 = findViewById(R.id.splash_dot_3);
         bindAnimatedGif(findViewById(R.id.img_splash_chef), R.drawable.chef_splash);
         bindAnimatedGif(findViewById(R.id.img_offline_chef), R.drawable.chef_offline);
+
+        try {
+            android.content.SharedPreferences sp = getSharedPreferences("fitlite_prefs", Context.MODE_PRIVATE);
+            if (sp.getInt("last_apk_vc", 0) != BuildConfig.VERSION_CODE) {
+                webView.clearCache(true);
+                sp.edit().putInt("last_apk_vc", BuildConfig.VERSION_CODE).apply();
+            }
+        } catch (Exception ignored) {
+        }
 
         filePickerLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -144,6 +172,8 @@ public class MainActivity extends AppCompatActivity {
         jsReadyCalled = false;
         splashStartedAt = System.currentTimeMillis();
         webView.setBackgroundColor(Color.parseColor("#063C23"));
+        mainHandler.removeCallbacks(splashDotRunnable);
+        mainHandler.postDelayed(splashDotRunnable, 360L);
         webView.loadUrl(APP_START_URL);
         mainHandler.postDelayed(loadTimeoutRunnable, 16000);
     }
@@ -181,7 +211,7 @@ public class MainActivity extends AppCompatActivity {
     private void verifyDomPaintedOrShowOffline() {
         if (mainFrameError || isFinishing() || isDestroyed()) return;
         webView.evaluateJavascript(
-                "(function(){ try { var ao=document.getElementById('android-onboarding'); var ag=document.getElementById('auth-gate'); var mn=document.querySelector('main'); var aoV=ao && getComputedStyle(ao).display!=='none'; var agV=ag && getComputedStyle(ag).display!=='none'; var appV=document.documentElement.classList.contains('app-logged-in'); return (aoV || agV || appV || (mn && mn.children.length>0 && document.documentElement.classList.contains('boot-android-app'))) ? 'READY' : 'EMPTY'; } catch(e){ return 'ERR'; } })()",
+                "(function(){ try { var ao=document.getElementById('android-onboarding'); var ag=document.getElementById('auth-gate'); var pw=document.getElementById('public-website'); var bs=document.getElementById('fitlite-boot-splash'); if(pw && getComputedStyle(pw).display!=='none') return 'WAIT_CSS'; if(bs && getComputedStyle(bs).display!=='none') return 'WAIT_BS'; var aoV=ao && getComputedStyle(ao).display!=='none'; var agV=ag && getComputedStyle(ag).display!=='none'; var appV=document.documentElement.classList.contains('app-logged-in'); return (aoV || agV || appV) ? 'READY' : 'EMPTY'; } catch(e){ return 'ERR'; } })()",
                 res -> {
                     if ("\"READY\"".equals(res)) {
                         hideSplashSafely();
@@ -300,13 +330,14 @@ public class MainActivity extends AppCompatActivity {
         if (splashDismissed) return;
         mainHandler.removeCallbacks(loadTimeoutRunnable);
         long elapsed = System.currentTimeMillis() - splashStartedAt;
-        long waitMs = Math.max(0L, 750L - elapsed);
+        long waitMs = Math.max(0L, 1400L - elapsed);
         mainHandler.postDelayed(() -> {
             if (splashDismissed || mainFrameError) return;
             splashDismissed = true;
+            mainHandler.removeCallbacks(splashDotRunnable);
             offlineOverlay.setVisibility(View.GONE);
             webView.setBackgroundColor(Color.parseColor("#FCF9EE"));
-            splashOverlay.animate().alpha(0f).setDuration(240).withEndAction(() -> splashOverlay.setVisibility(View.GONE)).start();
+            splashOverlay.animate().alpha(0f).setDuration(260).withEndAction(() -> splashOverlay.setVisibility(View.GONE)).start();
         }, waitMs);
     }
 
