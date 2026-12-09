@@ -227,8 +227,41 @@
       border-radius: 9999px !important;
     }
     html.boot-android-app #app-topbar button svg { color: #FCF9EE !important; stroke: #FCF9EE !important; }
-    html.boot-android-app #android-pos-quickjump { display: grid !important; }
+    html.boot-android-app .view-section {
+      contain: none !important;
+      animation: none !important;
+      transform: none !important;
+    }
+    html.boot-android-app #toast-container {
+      top: auto !important;
+      bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+      left: 12px !important;
+      right: 12px !important;
+      pointer-events: none !important;
+    }
+    html.boot-android-app #toast-container > div {
+      pointer-events: none !important;
+      background: rgba(6, 60, 35, 0.94) !important;
+      border-color: rgba(229, 175, 58, 0.45) !important;
+      padding: 8px 12px !important;
+      border-radius: 14px !important;
+    }
+    html.boot-android-app #android-pos-quickjump {
+      display: grid !important;
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 30 !important;
+      background: rgba(247, 244, 234, 0.96) !important;
+      backdrop-filter: blur(8px) !important;
+      padding: 6px !important;
+      margin: -4px -4px 10px -4px !important;
+      border-radius: 16px !important;
+      border: 1px solid #E5DFCE !important;
+      box-shadow: 0 4px 12px -4px rgba(6, 60, 35, 0.10) !important;
+    }
     html.boot-android-app #android-menu-tabs { display: grid !important; }
+    html.boot-android-app .android-settings-hide { display: none !important; }
+    html.boot-android-app #view-auth .android-mob-only-inline { display: inline-flex !important; }
     @media (max-width: 1023px) {
       html.boot-android-app .android-mob-hidden { display: none !important; }
     }
@@ -241,23 +274,40 @@
       border-radius: 18px !important;
     }
     html.boot-android-app #counter-table-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-      gap: 6px !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
     }
     html.boot-android-app #counter-table-grid > button,
     html.boot-android-app #counter-table-grid > div {
-      padding: 8px 6px !important;
-      border-radius: 13px !important;
-      font-size: 11px !important;
+      padding: 10px 8px !important;
+      min-height: 76px !important;
+      border-radius: 14px !important;
+      font-size: 12px !important;
+      touch-action: manipulation !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+    html.boot-android-app #counter-table-grid .counter-tbl-btn.ring-2 {
+      border: 2px solid #0B4F30 !important;
+      box-shadow: 0 0 0 2px rgba(11, 79, 48, 0.16) !important;
+      background: #EAF6EF !important;
     }
     html.boot-android-app #counter-seat-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-      gap: 6px !important;
+      gap: 7px !important;
     }
     html.boot-android-app #counter-seat-grid > button {
-      padding: 7px 8px !important;
-      border-radius: 12px !important;
+      padding: 8px 8px !important;
+      min-height: 68px !important;
+      border-radius: 13px !important;
       font-size: 11px !important;
+      touch-action: manipulation !important;
+    }
+    html.boot-android-app #counter-seat-grid .counter-seat-card.ring-2 {
+      border: 2px solid #0B4F30 !important;
+      box-shadow: 0 0 0 2px rgba(11, 79, 48, 0.14) !important;
+      background: #EAF6EF !important;
     }
     html.boot-android-app #counter-quick-add {
       gap: 7px !important;
@@ -3989,11 +4039,11 @@
 
       <!-- VIEW 1: COUNTER MANAGER POS & PREMIUM BILLING -->
       <section id="view-counter" class="view-section hidden">
-        <!-- Android APK Compact Quick-Jump Strip (All 3 sections stay visible in smooth scroll) -->
+        <!-- Android APK Sticky Quick-Jump Strip (All 3 sections stay visible in smooth scroll) -->
         <div id="android-pos-quickjump" class="hidden grid-cols-3 gap-1.5 mb-2.5 text-[11px] font-bold">
-          <button type="button" onclick="document.getElementById('android-pos-card-tables')?.scrollIntoView({behavior:'smooth',block:'start'})" class="py-1.5 px-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">1. Tables</button>
-          <button type="button" onclick="document.getElementById('android-pos-card-menu')?.scrollIntoView({behavior:'smooth',block:'start'})" class="py-1.5 px-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">2. Dishes</button>
-          <button type="button" onclick="document.getElementById('android-pos-card-bill')?.scrollIntoView({behavior:'smooth',block:'start'})" class="py-1.5 px-2 rounded-full bg-[#0B4F30] text-white shadow-sm active:scale-95 transition">3. Bill &amp; Pay &darr;</button>
+          <button id="btn-jump-pos-tables" type="button" onclick="window.jumpAndroidPosSection && window.jumpAndroidPosSection('tables')" class="py-1.5 px-2 rounded-full bg-[#0B4F30] text-white shadow-sm active:scale-95 transition">1. Tables</button>
+          <button id="btn-jump-pos-menu" type="button" onclick="window.jumpAndroidPosSection && window.jumpAndroidPosSection('menu')" class="py-1.5 px-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">2. Dishes</button>
+          <button id="btn-jump-pos-bill" type="button" onclick="window.jumpAndroidPosSection && window.jumpAndroidPosSection('bill')" class="py-1.5 px-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">3. Bill &amp; Pay &darr;</button>
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
@@ -4723,7 +4773,7 @@
 
       <section id="view-auth" class="view-section hidden">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div class="lg:col-span-5 liquid-glass rounded-lg p-5 space-y-4">
+          <div class="android-settings-hide lg:col-span-5 liquid-glass rounded-lg p-5 space-y-4">
             <div class="flex items-center justify-between">
               <div>
                 <h2 class="text-base font-bold text-slate-900">Account Session &amp; Security</h2>
@@ -4745,64 +4795,69 @@
               <div>
                 <div class="flex flex-wrap items-center gap-2">
                   <h3 class="text-base font-bold text-slate-900">Restaurant Profile &amp; Bill UPI QR</h3>
-                  <span id="prof-rest-id-badge" class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono-bill font-bold text-[11px]">FL-101</span>
-                  <span id="prof-verify-badge" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Verified</span>
+                  <span id="prof-rest-id-badge" class="android-settings-hide px-2 py-0.5 rounded bg-slate-900 text-white font-mono-bill font-bold text-[11px]">FL-101</span>
+                  <span id="prof-verify-badge" class="android-settings-hide px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">Verified</span>
                 </div>
-                <p class="text-xs text-slate-500 mt-1">Manage your verified restaurant details, bill branding, address, and UPI QR.</p>
+                <p class="text-xs text-slate-500 mt-1">Manage your verified restaurant name, email ID, and UPI QR.</p>
               </div>
               <div class="flex items-center gap-2">
-                <button id="btn-edit-profile" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Edit Profile</button>
+                <button id="btn-edit-profile" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Edit Name &amp; UPI</button>
               </div>
             </div>
 
             <!-- Read-Only Profile & Protected Registration Summary -->
             <div id="prof-readonly-summary" class="space-y-3 text-xs">
               <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
-                <div id="prof-ro-logo" class="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-400 overflow-hidden shrink-0">LOGO</div>
+                <div id="prof-ro-logo" class="android-settings-hide w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-400 overflow-hidden shrink-0">LOGO</div>
                 <div class="min-w-0 flex-1">
+                  <p class="hidden android-mob-only-inline text-[10px] uppercase font-bold tracking-wider text-emerald-800">Restaurant Name</p>
                   <p id="prof-ro-name" class="text-sm font-extrabold text-slate-900 truncate">—</p>
-                  <p id="prof-ro-owner" class="text-[11px] text-slate-600 truncate">Owner: —</p>
+                  <p id="prof-ro-owner" class="android-settings-hide text-[11px] text-slate-600 truncate">Owner: —</p>
                 </div>
-                <span id="prof-ro-plan" class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-800 shrink-0">Free Forever</span>
+                <button type="button" onclick="document.getElementById('btn-edit-profile')?.click()" class="hidden android-mob-only-inline px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 shrink-0">Change Name</button>
+                <span id="prof-ro-plan" class="android-settings-hide px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-800 shrink-0">Free Forever</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                <div class="android-settings-hide p-2.5 rounded-lg border border-slate-200 bg-white">
                   <p class="text-[10px] text-slate-500 uppercase font-semibold">Permanent Restaurant ID</p>
                   <p id="prof-ro-id" class="font-mono-bill font-bold text-slate-900 mt-0.5">—</p>
                 </div>
                 <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
                   <div class="flex items-center justify-between gap-1">
-                    <p class="text-[10px] text-slate-500 uppercase font-semibold">Registered Email</p>
-                    <button id="btn-prof-change-email-toggle" type="button" class="text-[10px] font-bold text-amber-700 hover:underline">Change (OTP)</button>
+                    <p class="text-[10px] text-slate-500 uppercase font-semibold">Registered Email ID</p>
+                    <button id="btn-prof-change-email-toggle" type="button" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md hover:underline">Change Email</button>
                   </div>
-                  <p id="prof-ro-email" class="font-semibold text-slate-900 mt-0.5 break-all">—</p>
+                  <p id="prof-ro-email" class="font-semibold text-slate-900 mt-1 break-all">—</p>
                 </div>
-                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                <div class="android-settings-hide p-2.5 rounded-lg border border-slate-200 bg-white">
                   <p class="text-[10px] text-slate-500 uppercase font-semibold">Registered Mobile</p>
                   <p id="prof-ro-mobile" class="font-mono-bill font-semibold text-slate-900 mt-0.5">—</p>
                 </div>
-                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                <div class="android-settings-hide p-2.5 rounded-lg border border-slate-200 bg-white">
                   <p class="text-[10px] text-slate-500 uppercase font-semibold">City &amp; Tax Mode</p>
                   <p id="prof-ro-city-tax" class="font-semibold text-slate-900 mt-0.5">—</p>
                 </div>
-                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                <div class="android-settings-hide p-2.5 rounded-lg border border-slate-200 bg-white">
                   <p class="text-[10px] text-slate-500 uppercase font-semibold">GSTIN</p>
                   <p id="prof-ro-gstin" class="font-mono-bill font-semibold text-slate-900 mt-0.5">—</p>
                 </div>
                 <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
-                  <p class="text-[10px] text-slate-500 uppercase font-semibold">Merchant UPI ID</p>
-                  <p id="prof-ro-upi" class="font-mono-bill font-semibold text-slate-900 mt-0.5 break-all">—</p>
+                  <div class="flex items-center justify-between gap-1">
+                    <p class="text-[10px] text-slate-500 uppercase font-semibold">Merchant UPI ID (Bill QR)</p>
+                    <button id="btn-prof-edit-upi-quick" type="button" onclick="document.getElementById('btn-edit-profile')?.click(); setTimeout(() => { const u = document.getElementById('prof-upi'); if (u) { u.focus(); u.select(); } }, 60);" class="hidden android-mob-only-inline text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">Update / Replace UPI</button>
+                  </div>
+                  <p id="prof-ro-upi" class="font-mono-bill font-semibold text-slate-900 mt-1 break-all">—</p>
                 </div>
-                <div class="sm:col-span-2 p-2.5 rounded-lg border border-slate-200 bg-white">
+                <div class="android-settings-hide sm:col-span-2 p-2.5 rounded-lg border border-slate-200 bg-white">
                   <p class="text-[10px] text-slate-500 uppercase font-semibold">Business Address</p>
                   <p id="prof-ro-address" class="text-slate-800 mt-0.5 break-words">—</p>
                 </div>
-                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                <div class="android-settings-hide p-2.5 rounded-lg border border-slate-200 bg-white">
                   <p class="text-[10px] text-slate-500 uppercase font-semibold">Registration Date</p>
                   <p id="prof-ro-regdate" class="font-semibold text-slate-900 mt-0.5">—</p>
                 </div>
-                <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                <div class="android-settings-hide p-2.5 rounded-lg border border-slate-200 bg-white">
                   <p class="text-[10px] text-slate-500 uppercase font-semibold">Verification &amp; Last Updated</p>
                   <p id="prof-ro-status-time" class="font-semibold text-slate-900 mt-0.5">—</p>
                 </div>
@@ -4829,7 +4884,7 @@
             <!-- Edit Profile Form (Hidden until Edit Profile clicked) -->
             <div id="prof-edit-form" class="hidden space-y-4">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div class="sm:col-span-2 flex flex-wrap items-center gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50">
+                <div class="android-settings-hide sm:col-span-2 flex flex-wrap items-center gap-3 p-3 rounded-lg border border-gray-200 bg-gray-50">
                   <div id="prof-logo-preview" class="w-12 h-12 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-xs font-bold text-gray-400 overflow-hidden shrink-0">
                     LOGO
                   </div>
@@ -4839,7 +4894,7 @@
                   </div>
                   <button id="btn-clear-logo" type="button" class="text-xs font-semibold text-rose-600 hover:text-rose-800 px-2 py-1">Remove</button>
                 </div>
-                <div>
+                <div class="android-settings-hide">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Permanent Restaurant ID (Locked)</label>
                   <input id="prof-id-locked" type="text" readonly class="w-full rounded-lg border border-slate-200 bg-slate-100 text-slate-600 px-3 py-2 text-sm font-mono-bill cursor-not-allowed" />
                 </div>
@@ -4847,15 +4902,15 @@
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Name *</label>
                   <input id="prof-name" type="text" value="" placeholder="Enter Restaurant Name" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm" />
                 </div>
-                <div>
+                <div class="android-settings-hide">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
                   <input id="prof-city" type="text" value="" placeholder="e.g., Pune" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm" />
                 </div>
-                <div>
+                <div class="android-settings-hide">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Mobile (10 digits)</label>
                   <input id="prof-mobile" type="tel" maxlength="10" value="" placeholder="10-digit mobile" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-mono-bill" />
                 </div>
-                <div>
+                <div class="android-settings-hide">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">GSTIN (for GST Bills)</label>
                   <input id="prof-gstin" type="text" value="" placeholder="Enter GSTIN or leave blank" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-mono-bill uppercase" />
                 </div>
@@ -4863,15 +4918,15 @@
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Merchant UPI ID (VPA) for Bill QR</label>
                   <input id="prof-upi" type="text" value="" placeholder="e.g., yourhotel@okaxis" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-mono-bill" />
                 </div>
-                <div class="sm:col-span-2">
+                <div class="android-settings-hide sm:col-span-2">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Address (printed on Bills)</label>
                   <input id="prof-address" type="text" value="" placeholder="Enter Restaurant Address" class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm" />
                 </div>
-                <div class="sm:col-span-2">
+                <div class="android-settings-hide sm:col-span-2">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Google Maps Link</label>
                   <input id="prof-maps" type="url" value="" placeholder="https://maps.google.com/..." class="w-full rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-xs" />
                 </div>
-                <div id="topbar-tax-control" class="sm:col-span-2">
+                <div id="topbar-tax-control" class="android-settings-hide sm:col-span-2">
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Default Billing Tax / GST Mode</label>
                   <div class="flex items-center gap-2">
                     <select id="topbar-gst-select" class="flex-1 rounded-lg border border-slate-300 bg-white/90 px-3 py-2 text-sm font-semibold text-slate-900 focus:outline-none cursor-pointer">
@@ -4897,7 +4952,7 @@
             </div>
 
             <!-- Promotional Email Subscribe / Unsubscribe Preferences -->
-            <div class="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="android-settings-hide pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div class="flex items-center gap-2">
                   <h4 class="text-sm font-bold text-gray-900">Email Offers &amp; Product Updates</h4>
@@ -4911,7 +4966,7 @@
             </div>
 
             <!-- Linked Desktop Devices (Remote Logout like WhatsApp Web) -->
-            <div class="pt-4 border-t border-gray-200 space-y-3">
+            <div class="android-settings-hide pt-4 border-t border-gray-200 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 class="text-sm font-bold text-gray-900">Linked Desktop Devices</h4>
@@ -10449,8 +10504,9 @@
       const nextCustomGst = Number(document.getElementById('topbar-custom-gst')?.value ?? state.customGstRate ?? 5);
 
       if (!nextName || nextName.length < 2) return showProfErr('Restaurant Name (minimum 2 characters) is required.');
-      if (nextMobileRaw && !/^\d{10}$/.test(nextMobileDigits)) return showProfErr('Contact mobile must be a valid 10-digit number.');
-      if (nextMaps && !/^https?:\/\/.+/i.test(nextMaps)) return showProfErr('Google Maps Link must start with http:// or https://.');
+      const isAndroidSettingsOnly = document.documentElement.classList.contains('boot-android-app');
+      if (!isAndroidSettingsOnly && nextMobileRaw && !/^\d{10}$/.test(nextMobileDigits)) return showProfErr('Contact mobile must be a valid 10-digit number.');
+      if (!isAndroidSettingsOnly && nextMaps && !/^https?:\/\/.+/i.test(nextMaps)) return showProfErr('Google Maps Link must start with http:// or https://.');
       if (nextUpi && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+$/.test(nextUpi)) return showProfErr('Enter a valid UPI ID (e.g., outlet@okaxis) or leave blank.');
 
       const btn = document.getElementById('btn-save-profile');
@@ -23079,26 +23135,61 @@
       document.getElementById('btn-mob-menu-tab-catalog')?.addEventListener('click', () => window.setAndroidMenuTab('catalog'));
       document.getElementById('btn-mob-menu-tab-form')?.addEventListener('click', () => window.setAndroidMenuTab('form'));
 
-      window.setAndroidPosTab = function(tab) {
-        const tC = document.getElementById('android-pos-card-tables');
-        const mC = document.getElementById('android-pos-card-menu');
-        const bC = document.getElementById('android-pos-card-bill');
-        const tBtn = document.getElementById('btn-pos-tab-tables');
-        const mBtn = document.getElementById('btn-pos-tab-menu');
-        const bBtn = document.getElementById('btn-pos-tab-bill');
-        const mode = (tab === 'menu' || tab === 'bill') ? tab : 'tables';
-        tC?.classList.toggle('android-pos-hidden', mode !== 'tables');
-        mC?.classList.toggle('android-pos-hidden', mode !== 'menu');
-        bC?.classList.toggle('android-pos-hidden', mode !== 'bill');
-        const act = 'py-2 px-2 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1';
-        const inact = 'py-2 px-2 rounded-full text-[#4A5D52] text-xs font-bold transition flex items-center justify-center gap-1';
-        if (tBtn) tBtn.className = mode === 'tables' ? act : inact;
-        if (mBtn) mBtn.className = mode === 'menu' ? act : inact;
-        if (bBtn) bBtn.className = mode === 'bill' ? act : inact;
+      window.jumpAndroidPosSection = function(sec) {
+        const mode = (sec === 'menu' || sec === 'bill') ? sec : 'tables';
+        const cardId = mode === 'bill' ? 'android-pos-card-bill' : (mode === 'menu' ? 'android-pos-card-menu' : 'android-pos-card-tables');
+        const target = document.getElementById(cardId);
+        const mainEl = document.querySelector('#app-sidebar + div > main') || document.querySelector('main');
+        const updatePills = (activeSec) => {
+          const actCls = 'py-1.5 px-2 rounded-full bg-[#0B4F30] text-white shadow-sm active:scale-95 transition';
+          const idleCls = 'py-1.5 px-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition';
+          const bt = document.getElementById('btn-jump-pos-tables');
+          const bm = document.getElementById('btn-jump-pos-menu');
+          const bb = document.getElementById('btn-jump-pos-bill');
+          if (bt) bt.className = activeSec === 'tables' ? actCls : idleCls;
+          if (bm) bm.className = activeSec === 'menu' ? actCls : idleCls;
+          if (bb) bb.className = activeSec === 'bill' ? actCls : idleCls;
+        };
+        updatePills(mode);
+        window._fitlitePosScrollLockUntil = Date.now() + 750;
+        if (target && mainEl) {
+          const stickBar = document.getElementById('android-pos-quickjump');
+          const stickH = (stickBar && stickBar.offsetHeight) ? stickBar.offsetHeight + 8 : 48;
+          const mRect = mainEl.getBoundingClientRect();
+          const tRect = target.getBoundingClientRect();
+          const topTarget = mode === 'tables' ? 0 : Math.max(0, mainEl.scrollTop + (tRect.top - mRect.top) - stickH);
+          try { mainEl.scrollTo({ top: topTarget, behavior: 'smooth' }); }
+          catch (_) { mainEl.scrollTop = topTarget; }
+          target.style.transition = 'box-shadow 0.25s ease';
+          target.style.boxShadow = '0 0 0 2px #0B4F30';
+          setTimeout(() => { if (target) target.style.boxShadow = ''; }, 900);
+        }
       };
-      document.getElementById('btn-pos-tab-tables')?.addEventListener('click', () => window.setAndroidPosTab('tables'));
-      document.getElementById('btn-pos-tab-menu')?.addEventListener('click', () => window.setAndroidPosTab('menu'));
-      document.getElementById('btn-pos-tab-bill')?.addEventListener('click', () => window.setAndroidPosTab('bill'));
+      (function bindAndroidPosScrollTracker() {
+        const mainEl = document.querySelector('#app-sidebar + div > main') || document.querySelector('main');
+        if (!mainEl || mainEl._fitlitePosScrollBound) return;
+        mainEl._fitlitePosScrollBound = true;
+        mainEl.addEventListener('scroll', () => {
+          if (window._fitlitePosScrollLockUntil && Date.now() < window._fitlitePosScrollLockUntil) return;
+          if (!document.documentElement.classList.contains('boot-android-app')) return;
+          const vc = document.getElementById('view-counter');
+          if (!vc || vc.classList.contains('hidden')) return;
+          const bC = document.getElementById('android-pos-card-bill');
+          const mC = document.getElementById('android-pos-card-menu');
+          const mTop = mainEl.getBoundingClientRect().top + 90;
+          let activeSec = 'tables';
+          if (bC && bC.getBoundingClientRect().top <= mTop + 140) activeSec = 'bill';
+          else if (mC && mC.getBoundingClientRect().top <= mTop + 40) activeSec = 'menu';
+          const actCls = 'py-1.5 px-2 rounded-full bg-[#0B4F30] text-white shadow-sm active:scale-95 transition';
+          const idleCls = 'py-1.5 px-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition';
+          const bt = document.getElementById('btn-jump-pos-tables');
+          const bm = document.getElementById('btn-jump-pos-menu');
+          const bb = document.getElementById('btn-jump-pos-bill');
+          if (bt) bt.className = activeSec === 'tables' ? actCls : idleCls;
+          if (bm) bm.className = activeSec === 'menu' ? actCls : idleCls;
+          if (bb) bb.className = activeSec === 'bill' ? actCls : idleCls;
+        }, { passive: true });
+      })();
 
       window.__fitliteAndroidBack = function() {
         const fuModal = document.getElementById('android-force-update-modal');
