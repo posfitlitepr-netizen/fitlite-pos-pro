@@ -34,6 +34,9 @@
         if (theme === 'dark') document.documentElement.classList.add('dark-mode');
         if (isAndroidApp && !isSa) {
           document.documentElement.classList.add('boot-hide-website', 'boot-android-app');
+          if (sp.get('insets') === '1') {
+            document.documentElement.style.setProperty('--android-top-safe', '12px');
+          }
           var onboardDone = false;
           try { onboardDone = localStorage.getItem('fitlite_onboarded_v2') === '1'; } catch (eo) {}
           if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin' && sess.user.role !== 'PlatformTeam' && tok) {
@@ -189,10 +192,21 @@
     }
     /* Android APK Logged-In Mobile App Chrome & Unified Forest Green + Cream Design */
     html.boot-android-app #app-topbar {
+      height: auto !important;
+      min-height: 60px !important;
+      padding: var(--android-top-safe, max(34px, env(safe-area-inset-top))) 16px 14px 16px !important;
+      border-bottom-left-radius: 22px !important;
+      border-bottom-right-radius: 22px !important;
       background: linear-gradient(135deg, #063C23 0%, #0B4F30 100%) !important;
       border-bottom: 1.5px solid rgba(229, 175, 58, 0.35) !important;
       color: #FFFFFF !important;
-      box-shadow: 0 6px 18px -6px rgba(6, 60, 35, 0.4) !important;
+      box-shadow: 0 8px 22px -8px rgba(6, 60, 35, 0.45) !important;
+    }
+    html.boot-android-app #android-onboarding > div:first-child,
+    html.boot-android-app #android-status-screen > div:first-child,
+    html.boot-android-app #android-force-update-modal > div:first-child,
+    html.boot-android-app #auth-gate-shell {
+      padding-top: var(--android-top-safe, max(30px, env(safe-area-inset-top))) !important;
     }
     html.boot-android-app #app-topbar #mobile-brand-dot,
     html.boot-android-app #app-topbar #mobile-brand-wordmark,
@@ -213,10 +227,12 @@
       border-radius: 9999px !important;
     }
     html.boot-android-app #app-topbar button svg { color: #FCF9EE !important; stroke: #FCF9EE !important; }
-    html.boot-android-app #android-pos-home-bar { display: block !important; }
+    html.boot-android-app #android-pos-seg { display: grid !important; }
+    html.boot-android-app .android-pos-only { display: flex !important; }
     html.boot-android-app #android-menu-tabs { display: grid !important; }
     @media (max-width: 1023px) {
-      html.boot-android-app .android-mob-hidden { display: none !important; }
+      html.boot-android-app .android-mob-hidden,
+      html.boot-android-app .android-pos-hidden { display: none !important; }
     }
     html.boot-android-app.app-logged-in main .liquid-glass {
       background: #FFFDF8 !important;
@@ -262,7 +278,7 @@
       align-items: center;
       justify-content: space-around;
       gap: 4px;
-      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+      padding: 6px 8px calc(14px + env(safe-area-inset-bottom));
       background: rgba(252, 249, 238, 0.97);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
@@ -2349,15 +2365,20 @@
     <header id="app-topbar" class="h-14 liquid-glass border-x-0 border-t-0 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20">
       <div class="flex items-center gap-3 min-w-0">
         <!-- Android APK Brand Crest (Hidden outside Android App) -->
-        <div id="android-topbar-crest" class="hidden items-center gap-2 min-w-0">
-          <svg viewBox="0 0 88 48" class="w-8 h-5 shrink-0" fill="none" aria-hidden="true">
-            <circle cx="44" cy="10" r="4.5" fill="#E5AF3A" />
-            <path d="M16 34 C16 18 28 13 44 13 C60 13 72 18 72 34 Z" fill="#F2BA41" stroke="#D1941E" stroke-width="2" />
-            <rect x="8" y="34" width="72" height="5.5" rx="2.75" fill="#D99B26" />
-          </svg>
+        <div id="android-topbar-crest" class="hidden items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-white/12 border border-[#E5AF3A]/40 flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 88 48" class="w-7 h-4" fill="none" aria-hidden="true">
+              <circle cx="44" cy="10" r="4.5" fill="#E5AF3A" />
+              <path d="M16 34 C16 18 28 13 44 13 C60 13 72 18 72 34 Z" fill="#F2BA41" stroke="#D1941E" stroke-width="2" />
+              <rect x="8" y="34" width="72" height="5.5" rx="2.75" fill="#D99B26" />
+            </svg>
+          </div>
           <div class="min-w-0 leading-tight">
-            <div class="text-sm font-extrabold tracking-tight text-white">FitLite.<span class="text-[#E5AF3A]">Pro</span></div>
-            <p id="android-topbar-subtitle" class="text-[10px] font-semibold text-emerald-100/90 truncate">Home POS</p>
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="android-topbar-brand" class="text-[15px] font-extrabold tracking-tight text-white truncate">FitLite.<span class="text-[#E5AF3A]">Pro</span></span>
+              <span id="android-topbar-plan" class="px-1.5 py-0.5 rounded-full bg-[#E5AF3A] text-[#063C23] text-[9px] font-extrabold uppercase shrink-0">FREE</span>
+            </div>
+            <p id="android-topbar-subtitle" class="text-[11px] font-medium text-emerald-100/90 truncate">Tables &amp; Billing</p>
           </div>
         </div>
         <div id="mobile-brand-dot" class="lg:hidden w-7 h-7 rounded-md bg-zinc-900 text-white text-xs font-bold flex items-center justify-center shrink-0"><i data-lucide="utensils-crossed" class="w-4 h-4 text-amber-400"></i></div>
@@ -3931,45 +3952,13 @@
 
       <!-- VIEW 1: COUNTER MANAGER POS & PREMIUM BILLING -->
       <section id="view-counter" class="view-section hidden">
-        <!-- Android APK Native Mobile Home Hero & Quick Shortcuts (Hidden on Desktop/Web) -->
-        <div id="android-pos-home-bar" class="hidden mb-3.5 space-y-2.5">
-          <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#063C23] via-[#0B4F30] to-[#0D5B37] text-white p-4 shadow-xl border border-[#E5AF3A]/30">
-            <div class="relative z-10 flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <span class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#F5C249]">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live Restaurant POS
-                </span>
-                <h2 id="android-home-rest-name" class="text-lg font-extrabold tracking-tight text-white truncate mt-0.5">FitLite.Pro Outlet</h2>
-              </div>
-              <span id="android-home-plan-pill" class="px-2.5 py-1 rounded-full bg-[#E5AF3A] text-[#063C23] text-[10px] font-extrabold uppercase shrink-0 shadow">FREE</span>
-            </div>
-            <div class="relative z-10 grid grid-cols-4 gap-2 mt-3.5">
-              <button type="button" onclick="if(typeof switchView==='function')switchView('online_orders')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl bg-white/12 hover:bg-white/20 text-[10px] font-bold text-white border border-white/10 transition active:scale-95">
-                <i data-lucide="shopping-bag" class="w-4 h-4 text-[#F5C249]"></i>
-                <span>Orders</span>
-              </button>
-              <button type="button" onclick="if(typeof switchView==='function')switchView('menu')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl bg-white/12 hover:bg-white/20 text-[10px] font-bold text-white border border-white/10 transition active:scale-95">
-                <i data-lucide="utensils-crossed" class="w-4 h-4 text-[#F5C249]"></i>
-                <span>Menu</span>
-              </button>
-              <button type="button" onclick="if(typeof switchView==='function')switchView('customer')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl bg-white/12 hover:bg-white/20 text-[10px] font-bold text-white border border-white/10 transition active:scale-95">
-                <i data-lucide="qr-code" class="w-4 h-4 text-[#F5C249]"></i>
-                <span>QRs</span>
-              </button>
-              <button type="button" onclick="if(typeof switchView==='function')switchView('history')" class="flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl bg-white/12 hover:bg-white/20 text-[10px] font-bold text-white border border-white/10 transition active:scale-95">
-                <i data-lucide="receipt" class="w-4 h-4 text-[#F5C249]"></i>
-                <span>Bills</span>
-              </button>
-            </div>
-            <svg viewBox="0 0 390 26" preserveAspectRatio="none" class="pointer-events-none absolute inset-x-0 bottom-0 w-full h-4 opacity-30" aria-hidden="true">
-              <path d="M0,12 C120,0 260,26 390,6 L390,26 L0,26 Z" fill="#E5AF3A" />
-            </svg>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
-            <button type="button" onclick="document.getElementById('counter-table-grid')?.scrollIntoView({behavior:'smooth',block:'center'})" class="py-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">1. Tables</button>
-            <button type="button" onclick="document.getElementById('counter-menu-search')?.scrollIntoView({behavior:'smooth',block:'center'})" class="py-2 rounded-full bg-white border border-[#E5DFCE] text-[#0B4F30] shadow-xs active:scale-95 transition">2. Dishes</button>
-            <button type="button" onclick="document.getElementById('bill-preview-box')?.scrollIntoView({behavior:'smooth',block:'center'})" class="py-2 rounded-full bg-[#0B4F30] text-white shadow-sm active:scale-95 transition">3. Bill &amp; Pay</button>
-          </div>
+        <!-- Android APK Native 3-Tab Mobile POS Workflow (Tables -> Add Dishes -> Bill & Pay) -->
+        <div id="android-pos-seg" class="hidden grid-cols-3 gap-1.5 mb-3 p-1 rounded-full bg-[#EFE9D6] border border-[#E5DFCE] shadow-xs">
+          <button id="btn-pos-tab-tables" type="button" class="py-2 px-2 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold shadow-sm transition">Tables</button>
+          <button id="btn-pos-tab-menu" type="button" class="py-2 px-2 rounded-full text-[#4A5D52] text-xs font-bold transition">Add Dishes</button>
+          <button id="btn-pos-tab-bill" type="button" class="py-2 px-2 rounded-full text-[#4A5D52] text-xs font-bold transition flex items-center justify-center gap-1">
+            <span>Bill</span><span id="android-pos-tab-bill-badge" class="hidden px-1.5 py-0.2 rounded-full bg-[#E5AF3A] text-[#063C23] text-[10px] font-extrabold"></span>
+          </button>
         </div>
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
 
@@ -3977,7 +3966,7 @@
           <div class="xl:col-span-7 space-y-3 min-w-0">
 
             <!-- Card 1: Tables & Seats -->
-            <div class="liquid-glass rounded-lg p-3 space-y-3">
+            <div id="android-pos-card-tables" class="liquid-glass rounded-lg p-3 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <h2 class="text-sm font-bold text-slate-900">1. Select Table</h2>
@@ -4008,11 +3997,14 @@
                   </div>
                 </div>
                 <div id="counter-seat-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+                <button type="button" onclick="if(typeof window.setAndroidPosTab==='function')window.setAndroidPosTab('menu')" class="android-pos-only hidden w-full mt-2 py-3 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold items-center justify-center gap-1.5 shadow-md active:scale-95 transition">
+                  <span>Add Dishes to Selected Seat</span><span>&rarr;</span>
+                </button>
               </div>
             </div>
 
             <!-- Card 2: Tap to Add Item -->
-            <div class="liquid-glass rounded-lg p-3 space-y-2.5">
+            <div id="android-pos-card-menu" class="android-pos-hidden liquid-glass rounded-lg p-3 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-sm font-bold text-slate-900">Menu / <span id="counter-selected-label" class="text-indigo-700">Table 1 • Seat 1</span></h3>
                 <span class="text-[11px] text-slate-500">Click to add</span>
@@ -4033,12 +4025,15 @@
                 </select>
               </div>
               <div id="counter-quick-add" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+              <button type="button" onclick="if(typeof window.setAndroidPosTab==='function')window.setAndroidPosTab('bill')" class="android-pos-only hidden w-full mt-2 py-3 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold items-center justify-center gap-1.5 shadow-md active:scale-95 transition">
+                <span>View Live Bill &amp; Pay</span><span>&rarr;</span>
+              </button>
             </div>
 
           </div>
 
           <!-- Right: Live Bill & Payment (All-in-One) -->
-          <div class="xl:col-span-5 min-w-0 liquid-glass rounded-lg p-3 space-y-3 xl:sticky xl:top-4">
+          <div id="android-pos-card-bill" class="xl:col-span-5 android-pos-hidden min-w-0 liquid-glass rounded-lg p-3 space-y-3 xl:sticky xl:top-4">
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tax Mode</label>
@@ -7957,11 +7952,12 @@
       const isAndroidBoot = document.documentElement.classList.contains('boot-android-app');
       const mobSub = document.getElementById('android-topbar-subtitle');
       if (mobSub) mobSub.textContent = VIEW_TITLES[view] || 'Home POS';
-      if (isAndroidBoot && view === 'counter') {
-        const hrn = document.getElementById('android-home-rest-name');
-        const hpp = document.getElementById('android-home-plan-pill');
-        if (hrn) hrn.textContent = window.state?.profile?.restaurantName || 'FitLite.Pro Outlet';
-        if (hpp) hpp.textContent = (window.state?.subscription?.planId || 'FREE') + ' PLAN';
+      if (isAndroidBoot) {
+        const tBrand = document.getElementById('android-topbar-brand');
+        const tPlan = document.getElementById('android-topbar-plan');
+        const rName = (window.state?.profile?.restaurantName || '').trim();
+        if (tBrand) tBrand.innerHTML = rName ? rName.replace(/</g, '&lt;') : 'FitLite.<span class="text-[#E5AF3A]">Pro</span>';
+        if (tPlan) tPlan.textContent = (window.state?.subscription?.planId || 'FREE') + ' PLAN';
       }
       if (view !== 'sa_email_marketing') {
         const etf = document.getElementById('et-preview-frame');
@@ -23053,6 +23049,27 @@
       };
       document.getElementById('btn-mob-menu-tab-catalog')?.addEventListener('click', () => window.setAndroidMenuTab('catalog'));
       document.getElementById('btn-mob-menu-tab-form')?.addEventListener('click', () => window.setAndroidMenuTab('form'));
+
+      window.setAndroidPosTab = function(tab) {
+        const tC = document.getElementById('android-pos-card-tables');
+        const mC = document.getElementById('android-pos-card-menu');
+        const bC = document.getElementById('android-pos-card-bill');
+        const tBtn = document.getElementById('btn-pos-tab-tables');
+        const mBtn = document.getElementById('btn-pos-tab-menu');
+        const bBtn = document.getElementById('btn-pos-tab-bill');
+        const mode = (tab === 'menu' || tab === 'bill') ? tab : 'tables';
+        tC?.classList.toggle('android-pos-hidden', mode !== 'tables');
+        mC?.classList.toggle('android-pos-hidden', mode !== 'menu');
+        bC?.classList.toggle('android-pos-hidden', mode !== 'bill');
+        const act = 'py-2 px-2 rounded-full bg-[#0B4F30] text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1';
+        const inact = 'py-2 px-2 rounded-full text-[#4A5D52] text-xs font-bold transition flex items-center justify-center gap-1';
+        if (tBtn) tBtn.className = mode === 'tables' ? act : inact;
+        if (mBtn) mBtn.className = mode === 'menu' ? act : inact;
+        if (bBtn) bBtn.className = mode === 'bill' ? act : inact;
+      };
+      document.getElementById('btn-pos-tab-tables')?.addEventListener('click', () => window.setAndroidPosTab('tables'));
+      document.getElementById('btn-pos-tab-menu')?.addEventListener('click', () => window.setAndroidPosTab('menu'));
+      document.getElementById('btn-pos-tab-bill')?.addEventListener('click', () => window.setAndroidPosTab('bill'));
 
       window.__fitliteAndroidBack = function() {
         const fuModal = document.getElementById('android-force-update-modal');
