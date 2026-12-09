@@ -260,7 +260,8 @@
       box-shadow: 0 4px 12px -4px rgba(6, 60, 35, 0.10) !important;
     }
     html.boot-android-app #android-menu-tabs { display: grid !important; }
-    html.boot-android-app .android-settings-hide { display: none !important; }
+    html.boot-android-app .android-settings-hide,
+    html.boot-android-app #topbar-role-pill { display: none !important; }
     html.boot-android-app #view-auth .android-mob-only-inline { display: inline-flex !important; }
     @media (max-width: 1023px) {
       html.boot-android-app .android-mob-hidden { display: none !important; }
@@ -364,8 +365,8 @@
       z-index: 45;
       align-items: center;
       justify-content: space-around;
-      gap: 4px;
-      padding: 6px 8px calc(14px + env(safe-area-inset-bottom));
+      gap: 2px;
+      padding: 6px 6px calc(14px + env(safe-area-inset-bottom));
       background: rgba(252, 249, 238, 0.97);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
@@ -4327,7 +4328,7 @@
 
       <!-- VIEW 5: STAFF ATTENDANCE SCREEN & ADMIN PAYROLL -->
       <section id="view-staff" class="view-section hidden">
-        <div class="space-y-3">
+        <div id="staff-admin-portal" class="space-y-3">
           <!-- Top Header + 10 Internal Navigation Tabs -->
           <div class="liquid-glass rounded-xl p-3 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -4580,6 +4581,130 @@
               <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Statutory Deduction (%)</label><input id="sm-set-stat" type="number" class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono-bill" /></div>
             </div>
             <div class="flex justify-end"><button type="button" onclick="smSaveSettings()" class="px-4 py-2 rounded-lg bg-slate-900 text-white font-bold">Save Staff Settings</button></div>
+          </div>
+        </div>
+        </div>
+
+        <!-- STAFF SELF-SERVICE MOBILE PORTAL (Automatically shown when a Staff Member logs in) -->
+        <div id="staff-self-portal" class="hidden space-y-3">
+          <!-- Staff Hero & Shift Banner -->
+          <div class="liquid-glass rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="sp-avatar" class="w-12 h-12 rounded-2xl bg-[#0B4F30] text-white font-extrabold text-base flex items-center justify-center shrink-0 shadow-sm">ST</div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <h2 id="sp-name" class="text-base font-extrabold text-slate-900 truncate">Staff Member</h2>
+                    <span id="sp-empid" class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[#0B4F30] font-mono-bill text-[10px] font-bold">EMP-001</span>
+                  </div>
+                  <p id="sp-role-dept" class="text-xs text-slate-600 truncate mt-0.5">Role • Department</p>
+                </div>
+              </div>
+              <span id="sp-duty-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border bg-amber-50 text-amber-800 border-amber-200 shrink-0">OFF DUTY</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="text-[10px] font-semibold text-slate-500 uppercase">Today In</p>
+                <p id="sp-today-in" class="font-mono-bill font-bold text-slate-900 mt-0.5">&mdash;</p>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="text-[10px] font-semibold text-slate-500 uppercase">Today Out</p>
+                <p id="sp-today-out" class="font-mono-bill font-bold text-slate-900 mt-0.5">&mdash;</p>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                <p class="text-[10px] font-semibold text-slate-500 uppercase">Days Present</p>
+                <p id="sp-days-present" class="font-mono-bill font-bold text-emerald-700 mt-0.5">0</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Native Staff Sub-Tabs -->
+          <div id="sp-tabs" class="grid grid-cols-4 gap-1 bg-white p-1 rounded-2xl border border-[#E5DFCE] text-[11px] font-bold shadow-xs">
+            <button type="button" data-sptab="duty" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('duty')" class="sp-tab-btn py-2 px-1 rounded-xl bg-[#0B4F30] text-white shadow-xs transition">Punch</button>
+            <button type="button" data-sptab="profile" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('profile')" class="sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition">Profile</button>
+            <button type="button" data-sptab="history" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('history')" class="sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition">History</button>
+            <button type="button" data-sptab="leaves" onclick="window.switchStaffPortalTab && window.switchStaffPortalTab('leaves')" class="sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition">Leaves</button>
+          </div>
+
+          <!-- TAB A: PUNCH IN / OUT & PERMITTED QUICK ACCESS -->
+          <div id="sp-panel-duty" class="sp-panel space-y-3">
+            <div id="sp-punch-card" class="liquid-glass rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p class="text-[10px] uppercase font-bold tracking-wider text-emerald-800">Daily Attendance</p>
+                  <p id="sp-shift" class="text-xs font-bold text-slate-800 mt-0.5">Morning Shift</p>
+                </div>
+                <span id="sp-live-clock" class="font-mono-bill text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800">--:-- IST</span>
+              </div>
+              <button id="btn-sp-punch" type="button" onclick="window.handleStaffSelfPunch && window.handleStaffSelfPunch()" class="w-full py-3.5 px-4 rounded-2xl bg-[#0B4F30] hover:bg-[#063C23] text-white font-extrabold text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+                <i data-lucide="log-in" class="w-4 h-4"></i>
+                <span id="btn-sp-punch-label">Tap to Punch In</span>
+              </button>
+              <p id="sp-punch-hint" class="text-[11px] text-slate-500 text-center">One-tap check-in synced live with your restaurant manager.</p>
+            </div>
+
+            <div class="liquid-glass rounded-2xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Your Permitted Workspaces</h3>
+                <span id="sp-perm-count-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Active</span>
+              </div>
+              <div id="sp-permitted-shortcuts" class="grid grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+
+          <!-- TAB B: STAFF PROFILE DETAILS & PERMISSIONS -->
+          <div id="sp-panel-profile" class="sp-panel hidden space-y-3">
+            <div class="liquid-glass rounded-2xl p-4 space-y-3 text-xs">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h3 class="text-sm font-extrabold text-slate-900">My Profile &amp; Employment Details</h3>
+                <span id="sp-prof-status" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Active</span>
+              </div>
+              <div id="sp-profile-details-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+            <div class="liquid-glass rounded-2xl p-4 space-y-2 text-xs">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Assigned Permissions</h3>
+              <div id="sp-permissions-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- TAB C: ATTENDANCE PUNCH HISTORY -->
+          <div id="sp-panel-history" class="sp-panel hidden space-y-2.5">
+            <div class="liquid-glass rounded-2xl p-4 space-y-2.5 text-xs">
+              <h3 class="text-sm font-extrabold text-slate-900">Attendance &amp; Punch History</h3>
+              <div id="sp-att-history-list" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- TAB D: APPLY LEAVE & STATUS -->
+          <div id="sp-panel-leaves" class="sp-panel hidden space-y-3">
+            <div id="sp-leave-form-card" class="liquid-glass rounded-2xl p-4 space-y-2.5 text-xs">
+              <h3 class="text-sm font-extrabold text-slate-900">Apply for Leave</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Leave Type</label>
+                  <select id="sp-leave-type" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs">
+                    <option>Casual Leave</option>
+                    <option>Sick Leave</option>
+                    <option>Emergency Leave</option>
+                    <option>Half Day</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Date</label>
+                  <input id="sp-leave-date" type="date" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-600 mb-0.5">Reason *</label>
+                <input id="sp-leave-reason" type="text" maxlength="200" placeholder="Reason for leave..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs" />
+              </div>
+              <button id="btn-sp-apply-leave" type="button" onclick="window.handleStaffSelfLeave && window.handleStaffSelfLeave()" class="w-full py-2.5 rounded-xl bg-[#0B4F30] text-white font-bold text-xs shadow-sm active:scale-95 transition">Submit Leave Request</button>
+            </div>
+            <div class="liquid-glass rounded-2xl p-4 space-y-2 text-xs">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">My Leave Requests</h3>
+              <div id="sp-leaves-list" class="space-y-2"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -6322,6 +6447,11 @@
 
     <!-- ANDROID APK EXCLUSIVE BOTTOM NAVIGATION BAR (HIDDEN OUTSIDE MOBILE APP) -->
     <nav id="mobile-bottom-nav" aria-label="Mobile App Bottom Navigation">
+      <!-- Staff Portal Primary Duty Tab (Shown for Staff roles) -->
+      <button type="button" data-view="staff" class="mob-nav-btn mob-nav-rest mob-nav-staff-btn hidden relative">
+        <i data-lucide="user-check" class="w-5 h-5 shrink-0"></i>
+        <span class="text-[10px] font-semibold">Duty</span>
+      </button>
       <!-- Restaurant Navigation Tabs -->
       <button type="button" data-view="counter" class="mob-nav-btn mob-nav-rest relative">
         <i data-lucide="layout-grid" class="w-5 h-5 shrink-0"></i>
@@ -6388,19 +6518,19 @@
             <i data-lucide="qr-code" class="w-5 h-5 text-amber-500"></i>
             <span>Table QRs</span>
           </button>
-          <button type="button" data-view="online_store" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+          <button type="button" data-view="online_store" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="store" class="w-5 h-5 text-emerald-600"></i>
             <span>Online Store</span>
           </button>
           <button type="button" data-view="staff" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i>
-            <span>Staff</span>
+            <span id="mob-sheet-staff-label">Staff</span>
           </button>
-          <button type="button" data-view="whatsapp" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+          <button type="button" data-view="whatsapp" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="message-circle" class="w-5 h-5 text-emerald-500"></i>
             <span>WhatsApp</span>
           </button>
-          <button type="button" data-view="plans" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+          <button type="button" data-view="plans" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="crown" class="w-5 h-5 text-amber-500"></i>
             <span>Plans</span>
           </button>
@@ -6408,11 +6538,11 @@
             <i data-lucide="life-buoy" class="w-5 h-5 text-sky-600"></i>
             <span>Support</span>
           </button>
-          <button type="button" data-view="auth" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+          <button type="button" data-view="auth" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="settings" class="w-5 h-5 text-slate-600 dark:text-zinc-300"></i>
             <span>Settings</span>
           </button>
-          <button type="button" data-view="versions" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+          <button type="button" data-view="versions" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="git-branch" class="w-5 h-5 text-orange-500"></i>
             <span>Versions</span>
           </button>
@@ -8003,6 +8133,54 @@
       return order.find(k => perms[k]) || 'sa_help';
     };
 
+    window.isStaffPortalRole = function(u) {
+      const r = String((u || state?.user)?.role || '').trim();
+      return Boolean(r && r !== 'Restaurant Owner' && r !== 'Superadmin' && r !== 'PlatformTeam' && r !== 'CA');
+    };
+    window.getCurrentStaffRecord = function() {
+      const u = state?.user || {};
+      const list = Array.isArray(state?.staff) ? state.staff : [];
+      const uEmail = String(u.email || '').trim().toLowerCase();
+      const uMob = String(u.mobile || '').replace(/\D/g, '');
+      const uEmp = String(u.empId || '').trim().toLowerCase();
+      return list.find(s =>
+        (u.id && s.id === u.id) ||
+        (uEmp && String(s.empId || '').trim().toLowerCase() === uEmp) ||
+        (uEmail && String(s.email || '').trim().toLowerCase() === uEmail) ||
+        (uMob.length >= 10 && String(s.mobile || '').replace(/\D/g, '') === uMob)
+      ) || null;
+    };
+    window.getEffectiveUserPermissions = function() {
+      const u = state?.user || {};
+      if (isPlatformPortalUser(u)) return state.rolePermissions['Superadmin'];
+      if (!isStaffPortalRole(u)) {
+        return state.rolePermissions[u.role] || state.rolePermissions['Restaurant Owner'];
+      }
+      const rec = getCurrentStaffRecord();
+      const baseSp = smDefaultPerms(u.role || 'Staff');
+      const sp = Object.assign({}, baseSp, rec?.customPerms || rec?.permissions || {}, u.permissions || {});
+      const canCounter = Boolean(sp.pos_counter || sp.pos_tables || sp.pos_manual || sp.pos_bills || sp.pos_pay);
+      const canOrders = Boolean(sp.pos_orders || sp.pos_accept || sp.pos_status || sp.pos_kitchen);
+      const canMenu = Boolean(sp.pos_menu_view || sp.pos_menu_avail);
+      const canBills = Boolean(sp.pos_bills || sp.pos_pay || sp.pos_reports);
+      return {
+        sa_support: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_transactions: false, sa_help: false, sa_company_team: false, sa_storage: false, sa_maintenance: false, sa_email_marketing: false, sa_versions: false, sa_legal: false, superadmin: false,
+        staff: true,
+        counter: canCounter,
+        online_orders: canOrders,
+        menu: canMenu,
+        history: canBills,
+        customer: Boolean(sp.pos_tables),
+        support: true,
+        online_store: false,
+        whatsapp: false,
+        plans: false,
+        auth: false,
+        versions: false,
+        _sp: sp
+      };
+    };
+
     function switchView(view) {
       if (!view || typeof view !== 'string') return;
       const isSaView = view === 'superadmin' || view.startsWith('sa_');
@@ -8018,9 +8196,18 @@
         if (typeof showToast === 'function') showToast('You do not have permission for this module. Ask Superadmin to enable it.', 'error');
         return;
       }
+      const isStaffUser = isStaffPortalRole(state.user);
+      if (isStaffUser && !isSaView && !window.__FITLITE_PREVIEW__) {
+        const effPerms = getEffectiveUserPermissions();
+        if (effPerms[view] === false) {
+          if (typeof showToast === 'function') showToast('This module is not enabled in your staff permissions.', 'error');
+          view = 'staff';
+        }
+      }
       closeUpgradePopup();
       const lockFeat = VIEW_FEATURE_LOCKS[view];
-      const isViewLocked = Boolean(lockFeat && !hasPlanFeature(lockFeat) && state.user?.role !== 'Superadmin');
+      const skipStaffFeatureLock = isStaffUser && view === 'staff';
+      const isViewLocked = Boolean(!skipStaffFeatureLock && lockFeat && !hasPlanFeature(lockFeat) && state.user?.role !== 'Superadmin');
       if (!isViewLocked && !isSaView) {
         state.lastUnlockedView = view;
       }
@@ -8035,7 +8222,11 @@
       document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
       const isAndroidBoot = document.documentElement.classList.contains('boot-android-app');
       const mobSub = document.getElementById('android-topbar-subtitle');
-      if (mobSub) mobSub.textContent = VIEW_TITLES[view] || 'Home POS';
+      if (mobSub) {
+        mobSub.textContent = (isStaffPortalRole(state.user) && view === 'staff')
+          ? `${state.user?.name || 'Staff'} • ${state.user?.role || 'Staff'}`
+          : (VIEW_TITLES[view] || 'Home POS');
+      }
       if (isAndroidBoot) {
         const tBrand = document.getElementById('android-topbar-brand');
         const tPlan = document.getElementById('android-topbar-plan');
@@ -8058,19 +8249,23 @@
       document.querySelectorAll('.mob-nav-btn').forEach(btn => {
         if (btn.id === 'btn-mob-nav-more') return;
         const isActive = btn.dataset.view === view;
+        const roleCls = btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest';
+        const staffCls = btn.classList.contains('mob-nav-staff-btn') ? ' mob-nav-staff-btn' : '';
         btn.className = isActive
-          ? ('mob-nav-btn ' + (btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest') + ' mob-nav-active relative flex flex-col items-center justify-center gap-0.5 px-2.5 py-1 rounded-xl text-[10px] font-bold min-w-[54px] bg-[#0B4F30] text-white shadow-sm')
-          : ('mob-nav-btn ' + (btn.classList.contains('mob-nav-sa') ? 'mob-nav-sa' : 'mob-nav-rest') + ' relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium min-w-[54px] text-[#4A5D52] hover:text-[#0B4F30]');
+          ? (`mob-nav-btn ${roleCls}${staffCls} mob-nav-active relative flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold min-w-[44px] max-w-[78px] bg-[#0B4F30] text-white shadow-sm`)
+          : (`mob-nav-btn ${roleCls}${staffCls} relative flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-medium min-w-[44px] max-w-[78px] text-[#4A5D52] hover:text-[#0B4F30]`);
       });
       const moreSheet = document.getElementById('android-more-sheet');
       if (moreSheet) moreSheet.classList.remove('is-open');
-      const bottomPrimaryViews = ['counter', 'online_orders', 'menu', 'history', 'superadmin', 'sa_restaurants', 'sa_plans', 'sa_help'];
+      const bottomPrimaryViews = isStaffPortalRole(state.user)
+        ? ['staff', 'counter', 'online_orders', 'menu', 'history']
+        : ['counter', 'online_orders', 'menu', 'history', 'superadmin', 'sa_restaurants', 'sa_plans', 'sa_help'];
       const moreBtn = document.getElementById('btn-mob-nav-more');
       if (moreBtn) {
         const inMore = !bottomPrimaryViews.includes(view);
         moreBtn.className = inMore
-          ? 'mob-nav-btn mob-nav-active relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold min-w-[52px] bg-slate-900 text-white shadow-sm'
-          : 'mob-nav-btn relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium min-w-[52px] text-slate-600 hover:text-slate-900';
+          ? 'mob-nav-btn mob-nav-active relative flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-bold min-w-[44px] max-w-[78px] bg-[#0B4F30] text-white shadow-sm'
+          : 'mob-nav-btn relative flex-1 flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-xl text-[10px] font-medium min-w-[44px] max-w-[78px] text-[#4A5D52] hover:text-[#0B4F30]';
       }
       document.querySelectorAll('.mob-sheet-btn').forEach(b => {
         const act = b.dataset.view === view;
@@ -8207,15 +8402,21 @@
 
 
 
-      const isWaiter = state.user.role === 'Waiter';
+      const effPermsCounter = getEffectiveUserPermissions();
+      const spCounter = effPermsCounter._sp || {};
+      const disableBilling = isStaffPortalRole(state.user) ? !(spCounter.pos_pay || spCounter.pos_bills) : (state.user.role === 'Waiter');
       ['btn-settle-cash', 'btn-settle-upi', 'btn-counter-cashfree', 'btn-merge-table-seats'].forEach(bid => {
         const b = document.getElementById(bid);
         if (b) {
-          b.disabled = isWaiter;
-          b.classList.toggle('opacity-40', isWaiter);
-          b.classList.toggle('cursor-not-allowed', isWaiter);
+          b.disabled = disableBilling;
+          b.classList.toggle('opacity-40', disableBilling);
+          b.classList.toggle('cursor-not-allowed', disableBilling);
         }
       });
+      const discInp = document.getElementById('counter-discount');
+      if (discInp && isStaffPortalRole(state.user)) {
+        discInp.disabled = !spCounter.pos_disc;
+      }
       renderBillPreview();
     }
 
@@ -9022,7 +9223,18 @@
             mobile: savedRec.mobile,
             email: savedRec.email,
             role: savedRec.role,
+            department: savedRec.department,
             shift: savedRec.shift,
+            salary: savedRec.salary,
+            salaryType: savedRec.salaryType,
+            joiningDate: savedRec.joiningDate,
+            bankHolder: savedRec.bankHolder,
+            bankName: savedRec.bankName,
+            bankAcc: savedRec.bankAcc,
+            ifsc: savedRec.ifsc,
+            upiId: savedRec.upiId,
+            address: savedRec.address,
+            permissions: savedRec.permissions,
             mpinOrPassword: mpinRaw || '',
             isUpdate: Boolean(editId)
           })
@@ -9214,7 +9426,270 @@
       a.click();
     };
 
+    let _activeStaffSelfTab = 'duty';
+    window.switchStaffPortalTab = function(tab) {
+      _activeStaffSelfTab = ['duty', 'profile', 'history', 'leaves'].includes(tab) ? tab : 'duty';
+      document.querySelectorAll('#sp-tabs .sp-tab-btn').forEach(b => {
+        const act = b.dataset.sptab === _activeStaffSelfTab;
+        b.className = act
+          ? 'sp-tab-btn py-2 px-1 rounded-xl bg-[#0B4F30] text-white shadow-xs transition'
+          : 'sp-tab-btn py-2 px-1 rounded-xl text-[#4A5D52] transition';
+      });
+      ['duty', 'profile', 'history', 'leaves'].forEach(t => {
+        document.getElementById('sp-panel-' + t)?.classList.toggle('hidden', t !== _activeStaffSelfTab);
+      });
+    };
+
+    window.handleStaffSelfPunch = async function() {
+      const eff = getEffectiveUserPermissions();
+      const sp = eff._sp || {};
+      if (sp.att_punch === false) {
+        if (typeof showToast === 'function') showToast('Punch In/Out permission is disabled by your manager.', 'error');
+        return;
+      }
+      const me = getCurrentStaffRecord() || state.user;
+      const nextAction = me.onDuty ? 'PUNCH_OUT' : 'PUNCH_IN';
+      const btn = document.getElementById('btn-sp-punch');
+      if (btn) btn.disabled = true;
+      try {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        const tStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+        const todayIso = new Date().toISOString().slice(0, 10);
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const r = await fetch('/api/staff/punch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ action: nextAction, gps: 'Mobile App', hasSelfie: false })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            if (typeof showToast === 'function') showToast(d.error || 'Could not record punch.', 'error');
+            return;
+          }
+          me.onDuty = Boolean(d.onDuty);
+          me.inTime = d.inTime || (nextAction === 'PUNCH_IN' ? tStr : me.inTime);
+          me.outTime = d.outTime || (nextAction === 'PUNCH_OUT' ? tStr : '—');
+          if (Number.isFinite(Number(d.daysPresent))) me.daysPresent = Number(d.daysPresent);
+          if (d.attendanceLogs) me.attendanceLogs = d.attendanceLogs;
+        } else {
+          me.onDuty = nextAction === 'PUNCH_IN';
+          if (me.onDuty) { me.inTime = tStr; me.outTime = '—'; me.daysPresent = Number(me.daysPresent || 0) + 1; }
+          else { me.outTime = tStr; }
+          me.attendanceLogs = me.attendanceLogs || {};
+          me.attendanceLogs[todayIso] = { inTime: me.inTime || tStr, outTime: me.outTime || '--:--', status: 'Present' };
+        }
+        if (state.user) {
+          state.user.onDuty = me.onDuty;
+          state.user.inTime = me.inTime;
+          state.user.outTime = me.outTime;
+          state.user.daysPresent = me.daysPresent;
+          state.user.attendanceLogs = me.attendanceLogs;
+        }
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        renderStaffSelfPortal();
+        if (typeof showToast === 'function') showToast(me.onDuty ? `Punched In at ${me.inTime}!` : `Punched Out at ${me.outTime}!`, 'success');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.handleStaffSelfLeave = async function() {
+      const eff = getEffectiveUserPermissions();
+      const sp = eff._sp || {};
+      if (sp.leave_apply === false) {
+        if (typeof showToast === 'function') showToast('Leave request permission is disabled.', 'error');
+        return;
+      }
+      const type = document.getElementById('sp-leave-type')?.value || 'Casual Leave';
+      const date = document.getElementById('sp-leave-date')?.value || new Date().toISOString().slice(0, 10);
+      const reason = (document.getElementById('sp-leave-reason')?.value || '').trim();
+      if (!reason) {
+        if (typeof showToast === 'function') showToast('Please enter a brief reason for leave.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-sp-apply-leave');
+      if (btn) btn.disabled = true;
+      try {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        const me = getCurrentStaffRecord() || state.user;
+        let newLeave = { id: 'lv_' + Date.now(), staffId: me.id, staffName: me.name, name: me.name, type, date, reason, status: 'Pending' };
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const r = await fetch('/api/staff/leaves', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ type, date, reason })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && d.item) newLeave = d.item;
+        }
+        state.leaveRequests = state.leaveRequests || [];
+        state.leaveRequests.unshift(newLeave);
+        if (document.getElementById('sp-leave-reason')) document.getElementById('sp-leave-reason').value = '';
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        renderStaffSelfPortal();
+        if (typeof showToast === 'function') showToast('Leave request sent to manager!', 'success');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    function renderStaffSelfPortal() {
+      const u = state.user || {};
+      const rec = getCurrentStaffRecord() || {};
+      const eff = getEffectiveUserPermissions();
+      const sp = eff._sp || {};
+      const fullName = rec.name || u.name || 'Staff Member';
+      const empId = rec.empId || u.empId || u.id || 'STAFF';
+      const role = rec.role || u.role || 'Staff';
+      const dept = rec.department || u.department || 'Operations';
+      const shift = rec.shift || u.shift || 'Morning Shift (09:00 AM – 05:00 PM)';
+      const onDuty = Boolean(rec.onDuty ?? u.onDuty);
+      const inTime = rec.inTime || u.inTime || '—';
+      const outTime = rec.outTime || u.outTime || '—';
+      const daysPresent = Number(rec.daysPresent ?? u.daysPresent ?? 0);
+      const salary = Number(rec.salary ?? u.salary ?? 0);
+      const salType = rec.salaryType || u.salaryType || 'Monthly';
+      const mobile = rec.mobile || u.mobile || '';
+      const email = rec.email || u.email || '';
+      const joinDate = rec.joiningDate || u.joiningDate || '—';
+      const upi = rec.upiId || u.upiId || '—';
+      const bankAcc = rec.bankAcc || u.bankAcc || '';
+      const bankName = rec.bankName || u.bankName || '';
+      const maskedAcc = bankAcc ? ('••••' + String(bankAcc).slice(-4) + (bankName ? ` (${bankName})` : '')) : 'Not added';
+
+      const ini = fullName.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'ST';
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setT('sp-avatar', ini);
+      setT('sp-name', fullName);
+      setT('sp-empid', empId);
+      setT('sp-role-dept', `${role} • ${dept} • ${state.profile?.restaurantName || 'FitLite.Pro'}`);
+      setT('sp-today-in', inTime);
+      setT('sp-today-out', outTime);
+      setT('sp-days-present', String(daysPresent));
+      setT('sp-shift', shift);
+      setT('sp-live-clock', new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST');
+
+      const badge = document.getElementById('sp-duty-badge');
+      if (badge) {
+        badge.textContent = onDuty ? 'ON DUTY' : 'OFF DUTY';
+        badge.className = onDuty
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-extrabold border bg-emerald-50 text-emerald-800 border-emerald-200 shrink-0'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-extrabold border bg-amber-50 text-amber-800 border-amber-200 shrink-0';
+      }
+      const pBtn = document.getElementById('btn-sp-punch');
+      const pLbl = document.getElementById('btn-sp-punch-label');
+      const pHint = document.getElementById('sp-punch-hint');
+      const canPunch = sp.att_punch !== false;
+      if (pBtn && pLbl) {
+        pBtn.disabled = !canPunch;
+        pBtn.className = !canPunch
+          ? 'w-full py-3.5 px-4 rounded-2xl bg-slate-200 text-slate-500 font-extrabold text-sm cursor-not-allowed flex items-center justify-center gap-2'
+          : (onDuty
+            ? 'w-full py-3.5 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2'
+            : 'w-full py-3.5 px-4 rounded-2xl bg-[#0B4F30] hover:bg-[#063C23] text-white font-extrabold text-sm shadow-md active:scale-95 transition flex items-center justify-center gap-2');
+        pLbl.textContent = !canPunch ? 'Punch Disabled by Manager' : (onDuty ? 'Tap to Punch Out (End Shift)' : 'Tap to Punch In (Start Shift)');
+      }
+      if (pHint) pHint.textContent = onDuty ? `Clocked in since ${inTime}. Tap above when finishing shift.` : 'Tap above to clock in for your shift.';
+
+      const shortcuts = [
+        { view: 'counter', ok: eff.counter, label: 'Counter POS & Tables', sub: sp.pos_bills || sp.pos_pay ? 'Take orders & settle bills' : 'Manage tables & orders' },
+        { view: 'online_orders', ok: eff.online_orders, label: 'Live Orders', sub: 'Accept & update order status' },
+        { view: 'menu', ok: eff.menu, label: 'Food Menu', sub: sp.pos_menu_avail ? 'View & toggle availability' : 'View dish menu' },
+        { view: 'history', ok: eff.history, label: 'Bill History', sub: 'Receipts & invoices' },
+        { view: 'customer', ok: eff.customer, label: 'Table QRs', sub: 'View table ordering QR codes' }
+      ].filter(x => x.ok);
+      setT('sp-perm-count-badge', `${shortcuts.length} Active`);
+      const scBox = document.getElementById('sp-permitted-shortcuts');
+      if (scBox) {
+        scBox.innerHTML = shortcuts.length ? shortcuts.map(sc => `
+          <button type="button" onclick="switchView('${sc.view}')" class="p-3 rounded-xl border border-[#E5DFCE] bg-[#FAF7EE] hover:bg-[#E7F4EC] text-left transition active:scale-95">
+            <p class="text-xs font-extrabold text-[#0B4F30]">${sc.label} &rarr;</p>
+            <p class="text-[10px] text-slate-600 mt-0.5">${sc.sub}</p>
+          </button>
+        `).join('') : '<p class="col-span-2 text-xs text-slate-500">Attendance &amp; Leave access active. Contact manager for POS workspace access.</p>';
+      }
+
+      const detGrid = document.getElementById('sp-profile-details-grid');
+      if (detGrid) {
+        const rows = [
+          ['Full Name', fullName],
+          ['Staff ID', empId],
+          ['Designation', role],
+          ['Department', dept],
+          ['Shift Timing', shift],
+          ['Joining Date', joinDate],
+          ['Mobile Number', mobile ? `+91 ${mobile}` : '—'],
+          ['Email Address', email || '—'],
+          ['Salary', salary > 0 ? `₹${salary.toLocaleString('en-IN')} / ${salType}` : 'Confidential / Not set'],
+          ['UPI / Bank A/C', upi !== '—' ? `${upi} • ${maskedAcc}` : maskedAcc]
+        ];
+        detGrid.innerHTML = rows.map(([k, v]) => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[10px] font-bold uppercase text-slate-500">${k}</p>
+            <p class="font-semibold text-slate-900 mt-0.5 break-all">${String(v).replace(/</g, '&lt;')}</p>
+          </div>
+        `).join('');
+      }
+      const permLabels = [];
+      SM_PERM_GROUPS.forEach(g => g.items.forEach(([k, lbl]) => {
+        if (sp[k]) permLabels.push(lbl);
+      }));
+      const permEl = document.getElementById('sp-permissions-list');
+      if (permEl) {
+        permEl.innerHTML = permLabels.length
+          ? permLabels.map(lbl => `<span class="px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#0B4F30] text-[10px] font-bold">${lbl}</span>`).join('')
+          : '<span class="text-xs text-slate-400">Standard staff permissions</span>';
+      }
+
+      const logsObj = Object.assign({}, rec.attendanceByDate || {}, rec.attendanceLogs || {}, u.attendanceLogs || {});
+      const entries = Object.entries(logsObj).sort((a, b) => b[0].localeCompare(a[0]));
+      const histEl = document.getElementById('sp-att-history-list');
+      if (histEl) {
+        histEl.innerHTML = entries.length ? entries.slice(0, 20).map(([dt, lg]) => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-slate-900">${dt}</p>
+              <p class="text-[10px] text-emerald-700 font-semibold">${lg.status || 'Present'}</p>
+            </div>
+            <div class="text-right font-mono-bill text-[11px] text-slate-700">
+              In: <strong>${lg.inTime || '—'}</strong><br />Out: <strong>${lg.outTime || '—'}</strong>
+            </div>
+          </div>
+        `).join('') : '<p class="text-xs text-slate-400 py-4 text-center">No attendance logs yet. Tap Punch In to start today\'s shift!</p>';
+      }
+
+      const lvDateEl = document.getElementById('sp-leave-date');
+      if (lvDateEl && !lvDateEl.value) lvDateEl.value = new Date().toISOString().slice(0, 10);
+      document.getElementById('sp-leave-form-card')?.classList.toggle('hidden', sp.leave_apply === false);
+      const myLeaves = (state.leaveRequests || []).filter(l => l.staffId === (rec.id || u.id) || (empId && l.empId === empId) || (l.staffName && l.staffName === fullName));
+      const lvList = document.getElementById('sp-leaves-list');
+      if (lvList) {
+        lvList.innerHTML = myLeaves.length ? myLeaves.map(l => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-slate-900">${l.type || 'Leave'} • ${l.date || 'Today'}</p>
+              <p class="text-[10px] text-slate-600">${String(l.reason || '').replace(/</g, '&lt;')}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${l.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : l.status === 'Rejected' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'}">${l.status || 'Pending'}</span>
+          </div>
+        `).join('') : '<p class="text-xs text-slate-400 text-center py-3">No leave requests submitted yet.</p>';
+      }
+      window.switchStaffPortalTab(_activeStaffSelfTab);
+      if (window.lucide) lucide.createIcons();
+    }
+
     function renderStaffView() {
+      const isStaffSelf = isStaffPortalRole(state.user);
+      const admPortal = document.getElementById('staff-admin-portal');
+      const selfPortal = document.getElementById('staff-self-portal');
+      if (isStaffSelf) {
+        if (admPortal) admPortal.classList.add('hidden');
+        if (selfPortal) selfPortal.classList.remove('hidden');
+        renderStaffSelfPortal();
+        return;
+      }
+      if (admPortal) admPortal.classList.remove('hidden');
+      if (selfPortal) selfPortal.classList.add('hidden');
       applyViewFeatureLock("view-staff", "staffManagement", true);
       const mod = ensureSmState();
       const staff = state.staff || [];
@@ -9634,18 +10109,37 @@
 
     function applySidebarPermissions() {
       const isPlatformUser = isPlatformPortalUser(state.user);
-      const perms = isPlatformUser ? state.rolePermissions['Superadmin'] : (state.rolePermissions[state.user.role] || state.rolePermissions['Restaurant Owner']);
+      const isStaffUser = isStaffPortalRole(state.user);
+      const perms = getEffectiveUserPermissions();
       const waGlobalOn = !!state.globalFeatures.whatsappAutomation;
       const viewLocks = {
         customer: !hasPlanFeature('staticTableQr'),
         online_orders: !hasPlanFeature('onlineOrdering'),
         online_store: !hasPlanFeature('onlineOrdering'),
-        staff: !hasPlanFeature('staffManagement')
+        staff: isStaffUser ? false : !hasPlanFeature('staffManagement')
       };
+
+      document.querySelectorAll('.mob-nav-staff-btn').forEach(b => b.classList.toggle('hidden', !isStaffUser));
+      document.querySelectorAll('.mob-owner-only').forEach(b => b.classList.toggle('hidden', isStaffUser));
+      const mobStaffLbl = document.getElementById('mob-sheet-staff-label');
+      if (mobStaffLbl) mobStaffLbl.textContent = isStaffUser ? 'Duty & Profile' : 'Staff';
+      if (isStaffUser && perms._sp) {
+        const canEditMenu = Boolean(perms._sp.pos_menu_avail);
+        document.getElementById('btn-mob-menu-tab-form')?.classList.toggle('hidden', !canEditMenu);
+        if (!canEditMenu && typeof window.setAndroidMenuTab === 'function') window.setAndroidMenuTab('catalog');
+      }
 
       document.querySelectorAll('.nav-btn, .mob-nav-btn, .mob-sheet-btn').forEach(btn => {
         if (btn.id === 'btn-mob-nav-more') { btn.classList.remove('hidden'); return; }
         const v = btn.dataset.view;
+        if (btn.classList.contains('mob-nav-staff-btn')) {
+          btn.classList.toggle('hidden', !isStaffUser || isPlatformUser);
+          return;
+        }
+        if (btn.classList.contains('mob-owner-only') && isStaffUser) {
+          btn.classList.add('hidden');
+          return;
+        }
         if (v === 'whatsapp' && !waGlobalOn && !isPlatformUser) {
           btn.classList.add('hidden');
           return;
@@ -13939,7 +14433,32 @@
           if (rest.staffModule && typeof rest.staffModule === 'object') state.staffModule = rest.staffModule;
           if (Array.isArray(data.leaveRequests)) state.leaveRequests = data.leaveRequests;
           if (Array.isArray(rest.cashfreeLogs)) state.cashfreeLogs = rest.cashfreeLogs;
-          if (Array.isArray(data.staff)) state.staff = data.staff;
+          if (Array.isArray(data.staff)) {
+            state.staff = data.staff;
+            if (isStaffPortalRole(state.user)) {
+              const matchedStaff = getCurrentStaffRecord();
+              if (matchedStaff) {
+                state.user.empId = matchedStaff.empId || state.user.empId;
+                state.user.department = matchedStaff.department || state.user.department;
+                state.user.shift = matchedStaff.shift || state.user.shift;
+                state.user.salary = matchedStaff.salary ?? state.user.salary;
+                state.user.salaryType = matchedStaff.salaryType || state.user.salaryType;
+                state.user.joiningDate = matchedStaff.joiningDate || state.user.joiningDate;
+                state.user.bankName = matchedStaff.bankName || state.user.bankName;
+                state.user.bankAcc = matchedStaff.bankAcc || state.user.bankAcc;
+                state.user.ifsc = matchedStaff.ifsc || state.user.ifsc;
+                state.user.upiId = matchedStaff.upiId || state.user.upiId;
+                state.user.onDuty = Boolean(matchedStaff.onDuty);
+                state.user.inTime = matchedStaff.inTime || state.user.inTime;
+                state.user.outTime = matchedStaff.outTime || state.user.outTime;
+                state.user.daysPresent = Number(matchedStaff.daysPresent || 0);
+                state.user.attendanceLogs = matchedStaff.attendanceLogs || state.user.attendanceLogs;
+                if (matchedStaff.customPerms || matchedStaff.permissions) {
+                  state.user.permissions = matchedStaff.customPerms || matchedStaff.permissions;
+                }
+              }
+            }
+          }
           if (Array.isArray(data.notifications)) state.inAppNotifications = data.notifications;
           if (Array.isArray(data.activeOffers)) {
             state.activeOffers = data.activeOffers;
@@ -14096,10 +14615,27 @@
         state.saInspecting = false;
         state.user = {
           id: serverUser?.id || '',
+          empId: serverUser?.empId || serverUser?.id || '',
           name: serverUser?.name || (matchedRest ? (matchedRest.name + ' Owner') : loginId.split('@')[0]),
           email: serverUser?.email || (rawIdentifier.includes('@') ? loginId : ''),
           mobile: serverUser?.mobile || matchedRest?.mobile || '',
           role: serverUser?.role || 'Restaurant Owner',
+          department: serverUser?.department || '',
+          shift: serverUser?.shift || '',
+          salary: Number(serverUser?.salary || 0),
+          salaryType: serverUser?.salaryType || 'Monthly',
+          joiningDate: serverUser?.joiningDate || '',
+          bankHolder: serverUser?.bankHolder || '',
+          bankName: serverUser?.bankName || '',
+          bankAcc: serverUser?.bankAcc || '',
+          ifsc: serverUser?.ifsc || '',
+          upiId: serverUser?.upiId || '',
+          address: serverUser?.address || '',
+          onDuty: Boolean(serverUser?.onDuty),
+          inTime: serverUser?.inTime || '—',
+          outTime: serverUser?.outTime || '—',
+          daysPresent: Number(serverUser?.daysPresent || 0),
+          attendanceLogs: serverUser?.attendanceLogs || {},
           companyRole: serverUser?.companyRole || '',
           permissions: serverUser?.permissions || {},
           isSuperAdmin: isSaLogin,
@@ -14116,7 +14652,8 @@
         if (isSaLogin) {
           switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
         } else {
-          const defView = (state.rolePermissions?.[state.user.role]?.counter === false) ? 'staff' : 'counter';
+          const effP = getEffectiveUserPermissions();
+          const defView = isStaffPortalRole(state.user) ? 'staff' : (effP.counter === false ? 'staff' : 'counter');
           if (typeof window.consumePendingDeepLink === 'function') {
             await window.consumePendingDeepLink(defView);
           } else {
@@ -20919,8 +21456,9 @@
 
       const offerCode = (pending?.claimOffer || savedOffer?.code || '').trim().toUpperCase();
       let targetView = VALID_DEEPLINK_VIEWS[String(pending?.go || '').toLowerCase().trim()] || (offerCode ? 'plans' : fallbackView);
-      if (typeof VIEW_FEATURE_LOCKS !== 'undefined' && VIEW_FEATURE_LOCKS[targetView] && !hasPlanFeature(VIEW_FEATURE_LOCKS[targetView])) {
-        targetView = 'counter';
+      const bypassStaffSelfLock = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state.user) && targetView === 'staff');
+      if (!bypassStaffSelfLock && typeof VIEW_FEATURE_LOCKS !== 'undefined' && VIEW_FEATURE_LOCKS[targetView] && !hasPlanFeature(VIEW_FEATURE_LOCKS[targetView])) {
+        targetView = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state.user)) ? 'staff' : 'counter';
       }
 
       if (offerCode) {
@@ -21519,12 +22057,13 @@
               document.getElementById('superadmin-gate')?.classList.add('hidden');
               document.getElementById('public-website')?.classList.add('hidden');
               document.documentElement.classList.add('app-logged-in');
-              let targetView = s.activeView || (isSaUser ? getFirstAllowedSaView() : 'counter');
+              let targetView = s.activeView || (isSaUser ? getFirstAllowedSaView() : (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state.user) ? 'staff' : 'counter'));
               if (isSaUser && (!targetView.startsWith('sa_') && targetView !== 'superadmin' || (state.user.role === 'PlatformTeam' && !hasSaModulePermission(targetView)))) {
                 targetView = getFirstAllowedSaView();
               }
-              if (!isSaUser && typeof VIEW_FEATURE_LOCKS !== 'undefined' && VIEW_FEATURE_LOCKS[targetView] && !hasPlanFeature(VIEW_FEATURE_LOCKS[targetView])) {
-                targetView = 'counter';
+              const bypassSelfReload = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state.user) && targetView === 'staff');
+              if (!isSaUser && !bypassSelfReload && typeof VIEW_FEATURE_LOCKS !== 'undefined' && VIEW_FEATURE_LOCKS[targetView] && !hasPlanFeature(VIEW_FEATURE_LOCKS[targetView])) {
+                targetView = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state.user)) ? 'staff' : 'counter';
               }
               if (typeof switchView === 'function') switchView(targetView);
               if (typeof renderAll === 'function') renderAll();

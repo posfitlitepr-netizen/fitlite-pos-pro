@@ -916,14 +916,31 @@ app.post('/api/auth/login', (req, res) => {
     token,
     user: {
       id: user.id,
+      empId: user.empId || user.id,
       restId: user.restId,
       name: user.name,
       email: user.email || '',
       mobile: user.mobile || '',
       role: user.role,
+      department: user.department || '',
+      shift: user.shift || '',
+      salary: Number(user.salary || 0),
+      salaryType: user.salaryType || 'Monthly',
+      joiningDate: user.joiningDate || '',
+      bankHolder: user.bankHolder || '',
+      bankName: user.bankName || '',
+      bankAcc: user.bankAcc || '',
+      ifsc: user.ifsc || '',
+      upiId: user.upiId || '',
+      address: user.address || '',
+      onDuty: Boolean(user.onDuty),
+      inTime: user.inTime || '—',
+      outTime: user.outTime || '—',
+      daysPresent: Number(user.daysPresent || 0),
+      attendanceLogs: user.attendanceLogs || {},
       companyRole: teamMemberRec?.role || undefined,
       teamMemberId: teamMemberRec?.id || undefined,
-      permissions: teamMemberRec?.permissions || undefined
+      permissions: teamMemberRec?.permissions || user.customPerms || user.permissions || undefined
     },
     restaurant: restObj ? {
       id: restObj.id,
@@ -1168,7 +1185,19 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
           outTime: prev ? prev.outTime : '—',
           onDuty: prev ? !!prev.onDuty : false,
           attendanceLogs: prev?.attendanceLogs || {},
-          customPerms: (s?.customPerms && typeof s.customPerms === 'object') ? s.customPerms : prev?.customPerms,
+          permissions: (s?.permissions && typeof s.permissions === 'object') ? s.permissions : prev?.permissions,
+          customPerms: (s?.customPerms && typeof s.customPerms === 'object') ? s.customPerms : ((s?.permissions && typeof s.permissions === 'object') ? s.permissions : prev?.customPerms),
+          department: s?.department ? String(s.department).slice(0, 80) : prev?.department,
+          joiningDate: s?.joiningDate ? String(s.joiningDate).slice(0, 30) : prev?.joiningDate,
+          employmentType: s?.employmentType ? String(s.employmentType).slice(0, 40) : prev?.employmentType,
+          salaryType: s?.salaryType ? String(s.salaryType).slice(0, 30) : prev?.salaryType,
+          bankHolder: s?.bankHolder !== undefined ? String(s.bankHolder).slice(0, 120) : prev?.bankHolder,
+          bankName: s?.bankName !== undefined ? String(s.bankName).slice(0, 120) : prev?.bankName,
+          bankAcc: s?.bankAcc !== undefined ? String(s.bankAcc).slice(0, 60) : prev?.bankAcc,
+          ifsc: s?.ifsc !== undefined ? String(s.ifsc).slice(0, 30) : prev?.ifsc,
+          upiId: s?.upiId !== undefined ? String(s.upiId).slice(0, 120) : prev?.upiId,
+          address: s?.address !== undefined ? String(s.address).slice(0, 240) : prev?.address,
+          dob: s?.dob !== undefined ? String(s.dob).slice(0, 30) : prev?.dob,
           shift: s?.shift ? String(s.shift).slice(0, 120) : prev?.shift,
           mpinHash: safePin || prev?.mpinHash || bcrypt.hashSync('1234', 10)
         };
@@ -1219,6 +1248,7 @@ app.post('/api/restaurant/staff/send-welcome', authMiddleware, async (req, res) 
 
   db.staff = db.staff || [];
   let rec = db.staff.find(u => u.restId === rest.id && (u.id === staffId || (empId && u.empId === empId)));
+  const incomingPerms = (b.permissions && typeof b.permissions === 'object') ? b.permissions : undefined;
   if (!rec) {
     rec = {
       id: staffId,
@@ -1229,6 +1259,18 @@ app.post('/api/restaurant/staff/send-welcome', authMiddleware, async (req, res) 
       email,
       role,
       shift,
+      department: String(b.department || '').slice(0, 80),
+      salary: Number(b.salary || 0),
+      salaryType: String(b.salaryType || 'Monthly').slice(0, 30),
+      joiningDate: String(b.joiningDate || '').slice(0, 30),
+      bankHolder: String(b.bankHolder || '').slice(0, 120),
+      bankName: String(b.bankName || '').slice(0, 120),
+      bankAcc: String(b.bankAcc || '').slice(0, 60),
+      ifsc: String(b.ifsc || '').slice(0, 30),
+      upiId: String(b.upiId || '').slice(0, 120),
+      address: String(b.address || '').slice(0, 240),
+      permissions: incomingPerms,
+      customPerms: incomingPerms,
       status: 'Active',
       daysPresent: 0,
       leaves: 0,
@@ -1246,6 +1288,17 @@ app.post('/api/restaurant/staff/send-welcome', authMiddleware, async (req, res) 
     if (email) rec.email = email;
     if (role) rec.role = role;
     if (shift) rec.shift = shift;
+    if (b.department) rec.department = String(b.department).slice(0, 80);
+    if (b.salary !== undefined) rec.salary = Number(b.salary || 0);
+    if (b.salaryType) rec.salaryType = String(b.salaryType).slice(0, 30);
+    if (b.joiningDate) rec.joiningDate = String(b.joiningDate).slice(0, 30);
+    if (b.bankHolder !== undefined) rec.bankHolder = String(b.bankHolder).slice(0, 120);
+    if (b.bankName !== undefined) rec.bankName = String(b.bankName).slice(0, 120);
+    if (b.bankAcc !== undefined) rec.bankAcc = String(b.bankAcc).slice(0, 60);
+    if (b.ifsc !== undefined) rec.ifsc = String(b.ifsc).slice(0, 30);
+    if (b.upiId !== undefined) rec.upiId = String(b.upiId).slice(0, 120);
+    if (b.address !== undefined) rec.address = String(b.address).slice(0, 240);
+    if (incomingPerms) { rec.permissions = incomingPerms; rec.customPerms = incomingPerms; }
     if (secret.length >= 4) rec.mpinHash = bcrypt.hashSync(secret, 10);
   }
   writeDb(db);
@@ -5853,6 +5906,10 @@ app.post('/api/staff/punch', authMiddleware, (req, res) => {
   const db = readDb();
   const member = (db.staff || []).find(s => s.id === req.user.id);
   if (!member) return res.status(404).json({ error: 'Staff account not found' });
+  const mPerms = member.customPerms || member.permissions || {};
+  if (mPerms.att_punch === false) {
+    return res.status(403).json({ error: 'Self Punch In/Out permission is disabled by your manager.' });
+  }
   const now = new Date();
   const key = getIstDateStr(now);
   const tStr = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
@@ -5870,7 +5927,15 @@ app.post('/api/staff/punch', authMiddleware, (req, res) => {
   }
   writeDb(db);
   io.to(`rest_${member.restId}`).emit('staff_attendance_updated', { restId: member.restId, staffId: member.id, action, time: tStr });
-  res.json({ ok: true, onDuty: member.onDuty, log: member.attendanceLogs[key] });
+  res.json({
+    ok: true,
+    onDuty: member.onDuty,
+    inTime: member.inTime,
+    outTime: member.outTime,
+    daysPresent: member.daysPresent,
+    log: member.attendanceLogs[key],
+    attendanceLogs: member.attendanceLogs
+  });
 });
 
 
