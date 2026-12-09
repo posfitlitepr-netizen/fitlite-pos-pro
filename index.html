@@ -212,6 +212,7 @@
     html.boot-android-app #app-topbar #mobile-brand-wordmark,
     html.boot-android-app #app-topbar #topbar-title,
     html.boot-android-app #app-topbar #btn-topbar-logout,
+    html.boot-android-app #app-topbar #btn-mobile-menu-left,
     html.boot-android-app #app-topbar #btn-mobile-more-menu {
       display: none !important;
     }
@@ -380,6 +381,38 @@
     }
     html.boot-android-app.app-logged-in #android-more-sheet.is-open {
       display: flex !important;
+    }
+    /* Critical Zero-Delay Header Layout & Sticky Rendering (Mobile Chrome / Google App / Desktop) */
+    #public-website > header,
+    #customer-storefront > header,
+    #app-topbar {
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      width: 100%;
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+    }
+    #public-website > header {
+      background: rgba(255, 255, 255, 0.96);
+    }
+    #app-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 3.5rem;
+      background: #ffffff;
+    }
+    html.dark-mode #app-topbar,
+    body.dark-mode #app-topbar {
+      background: #000000;
+    }
+    .hdr-inline-svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+      flex-shrink: 0;
     }
   </style>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -990,15 +1023,15 @@
   <!-- PUBLIC WEBSITE: FITLITE.PRO (https://pos.getfood.store) -->
   <div id="public-website" class="fixed inset-0 z-[95] overflow-y-auto bg-[#FAFAF9] text-stone-900">
     <!-- Sticky Apple Liquid Glass Navbar -->
-    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-xl border-b border-stone-200/80">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <button type="button" data-site-page="home" class="site-nav-trigger flex items-center gap-2.5 text-left shrink-0">
-          <div class="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center shadow-sm">
-            <i data-lucide="utensils-crossed" class="w-4 h-4"></i>
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-xl border-b border-stone-200/80">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <button type="button" data-site-page="home" class="site-nav-trigger flex items-center gap-2 text-left shrink-0 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-4 h-4"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></svg>
           </div>
-          <div class="leading-none">
-            <span class="block text-base font-extrabold tracking-tight text-stone-900">FitLite<span class="text-orange-600">.Pro</span></span>
-            <span class="block text-[10px] font-medium text-stone-500 mt-0.5">Powered by GetFood.store</span>
+          <div class="leading-none min-w-0">
+            <span class="block text-sm sm:text-base font-extrabold tracking-tight text-stone-900 whitespace-nowrap">FitLite<span class="text-orange-600">.Pro</span></span>
+            <span class="block text-[9.5px] sm:text-[10px] font-medium text-stone-500 mt-0.5 whitespace-nowrap">Powered by GetFood.store</span>
           </div>
         </button>
 
@@ -1011,12 +1044,12 @@
           <button type="button" data-site-page="contact" class="site-nav-btn hover:text-stone-900 transition">Contact</button>
         </nav>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button id="site-btn-theme" type="button" aria-label="Toggle Light / Dark Mode" title="Toggle Light / Dark Mode" class="w-8 h-8 rounded-lg border border-stone-200 bg-white hover:bg-stone-100 flex items-center justify-center text-stone-700 transition">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-4 h-4"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           </button>
-          <button id="site-btn-login" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 transition">Login</button>
-          <button id="site-btn-start" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white transition">Start Free</button>
+          <button id="site-btn-login" type="button" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 transition whitespace-nowrap">Login</button>
+          <button id="site-btn-start" type="button" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white transition whitespace-nowrap">Start Free</button>
         </div>
       </div>
       <!-- Mobile quick nav -->
@@ -2319,7 +2352,7 @@
       <!-- App Brand Header -->
       <div class="h-14 px-5 flex items-center justify-between border-b border-slate-200 sidebar-header-border">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div id="sidebar-brand-logo" class="w-7 h-7 rounded-md bg-slate-900 text-white flex items-center justify-center font-bold text-sm overflow-hidden shrink-0"><i data-lucide="utensils-crossed" class="w-4 h-4 text-amber-400"></i></div>
+          <div id="sidebar-brand-logo" class="w-7 h-7 rounded-md bg-slate-900 text-amber-400 flex items-center justify-center font-bold text-sm overflow-hidden shrink-0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-4 h-4"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></svg></div>
           <div class="sb-hide-collapsed min-w-0">
             <p id="sidebar-brand-name" class="text-sm font-bold text-slate-900 leading-none truncate">FitLite.<span class="text-amber-500">Pos</span></p>
             <p id="sidebar-brand-sub" class="text-[11px] text-slate-500 mt-0.5">Restaurant OS</p>
@@ -2328,8 +2361,8 @@
         <button id="btn-sidebar-collapse" type="button" title="Collapse / Expand Menu" class="hidden lg:inline-flex p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-900 shrink-0 transition">
           <i data-lucide="panel-left-close" class="w-4 h-4"></i>
         </button>
-        <button id="btn-mobile-sidebar-close" type="button" title="Close Menu" class="lg:hidden p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-900 shrink-0 transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
+        <button id="btn-mobile-sidebar-close" type="button" title="Close Menu" class="lg:hidden p-1.5 rounded-md hover:bg-slate-100 text-slate-600 hover:text-slate-900 shrink-0 transition">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="hdr-inline-svg w-4 h-4"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
@@ -2417,8 +2450,8 @@
       </nav>
     </div>
 
-    <!-- Customized Interactive Staff Session Footer -->
-    <div class="hidden lg:block p-2.5 border-t border-slate-200 sidebar-footer-border relative z-10 space-y-2">
+    <!-- Customized Interactive Staff Session Footer (Visible in Desktop Sidebar & Mobile Drawer) -->
+    <div class="p-2.5 border-t border-slate-200 sidebar-footer-border relative z-10 space-y-2 shrink-0">
       <button id="sidebar-plan-card" type="button" title="Manage Plan" class="w-full rounded-xl p-2.5 bg-slate-900 text-white border border-slate-800 hover:bg-slate-800 flex items-center justify-between gap-2 text-left transition">
         <div class="flex items-center gap-2.5 min-w-0">
           <i data-lucide="crown" class="w-4 h-4 text-amber-400 shrink-0"></i>
@@ -2450,8 +2483,12 @@
   <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
 
     <!-- Top Application Bar -->
-    <header id="app-topbar" class="h-14 liquid-glass border-x-0 border-t-0 px-4 sm:px-6 flex items-center justify-between gap-3 shrink-0 sticky top-0 z-20">
-      <div class="flex items-center gap-3 min-w-0">
+    <header id="app-topbar" class="h-14 liquid-glass border-x-0 border-t-0 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 shrink-0 sticky top-0 z-40">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <!-- Mobile Browser Hamburger Drawer Button (Hidden on Desktop & Android APK) -->
+        <button id="btn-mobile-menu-left" type="button" title="Open Navigation Menu" aria-label="Open Navigation Menu" class="lg:hidden w-8 h-8 rounded-md bg-white hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-800 shrink-0 transition">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="hdr-inline-svg w-4 h-4"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
         <!-- Android APK Brand Crest (Hidden outside Android App) -->
         <div id="android-topbar-crest" class="hidden items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-2xl bg-white/12 border border-[#E5AF3A]/40 flex items-center justify-center shrink-0">
@@ -2469,25 +2506,28 @@
             <p id="android-topbar-subtitle" class="text-[11px] font-medium text-emerald-100/90 truncate">Tables &amp; Billing</p>
           </div>
         </div>
-        <div id="mobile-brand-dot" class="lg:hidden w-7 h-7 rounded-md bg-zinc-900 text-white text-xs font-bold flex items-center justify-center shrink-0"><i data-lucide="utensils-crossed" class="w-4 h-4 text-amber-400"></i></div>
-        <span id="mobile-brand-wordmark" class="sm:hidden text-sm font-extrabold text-slate-900 tracking-tight whitespace-nowrap">FitLite.<span class="text-amber-500">Pos</span></span>
+        <div id="mobile-brand-dot" class="lg:hidden w-7 h-7 rounded-md bg-zinc-900 text-amber-400 text-xs font-bold flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-4 h-4"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></svg>
+        </div>
+        <span id="mobile-brand-wordmark" class="sm:hidden text-xs font-extrabold text-slate-900 tracking-tight whitespace-nowrap truncate">FitLite.<span class="text-amber-500">Pos</span></span>
         <h1 id="topbar-title" class="hidden sm:block text-sm sm:text-base font-bold text-slate-900 truncate">Counter POS</h1>
-        <button id="btn-back-superadmin" type="button" class="hidden px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold shrink-0">&larr; Back to Superadmin</button>
+        <button id="btn-back-superadmin" type="button" class="hidden px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold shrink-0 whitespace-nowrap">&larr; Back to Superadmin</button>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btn-install-pwa" type="button" title="Install App" class="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
-          <i data-lucide="download" class="w-3.5 h-3.5"></i> Install App
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btn-install-pwa" type="button" title="Install App" class="hidden inline-flex items-center gap-1 h-8 px-2 sm:px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-[11px] sm:text-xs font-medium text-slate-700 whitespace-nowrap shrink-0 transition">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-3.5 h-3.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span class="hidden sm:inline">Install App</span><span class="sm:hidden">App</span>
         </button>
-        <button id="btn-topbar-refresh" type="button" title="Refresh Page" aria-label="Refresh Page" class="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <button id="btn-topbar-refresh" type="button" title="Refresh Page" aria-label="Refresh Page" class="inline-flex items-center justify-center gap-1.5 h-8 w-8 sm:w-auto sm:px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 shrink-0 transition">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-3.5 h-3.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
           <span class="hidden sm:inline">Refresh</span>
         </button>
-        <button id="btn-theme-toggle" type="button" aria-label="Toggle Dark / Light Mode" title="Toggle Dark / Light Mode" class="w-8 h-8 rounded-md bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 transition">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <button id="btn-theme-toggle" type="button" aria-label="Toggle Dark / Light Mode" title="Toggle Dark / Light Mode" class="w-8 h-8 rounded-md bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 shrink-0 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-4 h-4"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
         </button>
-        <div id="topbar-notif-wrap" class="relative">
-          <button id="topbar-notif-btn" type="button" title="Online Order Alerts" class="w-8 h-8 rounded-md bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center relative transition">
-            <i data-lucide="bell" class="w-4 h-4 text-slate-700"></i>
+        <div id="topbar-notif-wrap" class="relative shrink-0">
+          <button id="topbar-notif-btn" type="button" title="Online Order Alerts" class="w-8 h-8 rounded-md bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center relative text-slate-700 transition">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-4 h-4"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
             <span id="topbar-notif-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
           </button>
           <div id="topbar-notif-popover" class="hidden absolute right-0 mt-2 w-[calc(100vw-1.5rem)] sm:w-80 max-w-sm liquid-glass rounded-2xl border border-slate-200 shadow-2xl p-3 z-50 space-y-2.5">
@@ -2504,8 +2544,8 @@
         <button id="btn-topbar-logout" type="button" class="hidden sm:inline-flex lg:hidden items-center gap-1 h-8 px-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
           <i data-lucide="log-out" class="w-3 h-3"></i> Logout
         </button>
-        <button id="btn-mobile-more-menu" type="button" title="Open Full Menu" aria-label="Open Full Sidebar Menu" class="lg:hidden w-8 h-8 rounded-md bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 transition">
-          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+        <button id="btn-mobile-more-menu" type="button" title="Open Full Menu" aria-label="Open Full Sidebar Menu" class="hidden w-8 h-8 rounded-md bg-white hover:bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-700 transition">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="hdr-inline-svg w-4 h-4"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
         </button>
       </div>
     </header>
@@ -14845,6 +14885,12 @@
     }
 
     document.getElementById('btn-mobile-more-menu')?.addEventListener('click', () => {
+      document.getElementById('topbar-notif-popover')?.classList.add('hidden');
+      const sb = document.getElementById('app-sidebar');
+      if (sb && sb.classList.contains('translate-x-0')) closeMobileSidebar();
+      else openMobileSidebar();
+    });
+    document.getElementById('btn-mobile-menu-left')?.addEventListener('click', () => {
       document.getElementById('topbar-notif-popover')?.classList.add('hidden');
       const sb = document.getElementById('app-sidebar');
       if (sb && sb.classList.contains('translate-x-0')) closeMobileSidebar();
