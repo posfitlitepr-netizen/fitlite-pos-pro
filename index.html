@@ -27,9 +27,29 @@
         var isSa = p.endsWith('/superadmin') || p.indexOf('/superadmin/') !== -1 || location.hash === '#superadmin';
         var isAndroidApp = sp.get('app') === 'android' || /FitLiteAndroidApp/i.test(navigator.userAgent || '') || Boolean(window.FitLiteNative);
         window.__FITLITE_ANDROID_APP__ = isAndroidApp;
-        var rawSess = localStorage.getItem('fitlite_session_v1');
+        function _bootJwtRole(t) {
+          try {
+            var b = String(t || '').split('.')[1];
+            if (!b) return '';
+            var d = JSON.parse(atob(b.replace(/-/g, '+').replace(/_/g, '/')));
+            return (d && d.role) || '';
+          } catch (e) { return ''; }
+        }
+        var rawSaSess = localStorage.getItem('fitlite_sa_session_v1');
+        var saTok = localStorage.getItem('fitlite_sa_token');
+        var legacyTok = localStorage.getItem('fitlite_token');
+        var legacyRole = _bootJwtRole(legacyTok);
+        if (!saTok && (legacyRole === 'Superadmin' || legacyRole === 'PlatformTeam')) {
+          saTok = legacyTok;
+          try { localStorage.setItem('fitlite_sa_token', saTok); } catch (e) {}
+          if (!rawSaSess && localStorage.getItem('fitlite_session_v1')) {
+            rawSaSess = localStorage.getItem('fitlite_session_v1');
+            try { localStorage.setItem('fitlite_sa_session_v1', rawSaSess); } catch (e) {}
+          }
+        }
+        var rawSess = isSa ? rawSaSess : localStorage.getItem('fitlite_session_v1');
         var sess = rawSess ? JSON.parse(rawSess) : null;
-        var tok = localStorage.getItem('fitlite_token');
+        var tok = isSa ? saTok : legacyTok;
         var theme = localStorage.getItem('fitlite_theme');
         if (theme === 'dark') document.documentElement.classList.add('dark-mode');
         if (isAndroidApp && !isSa) {
@@ -7798,6 +7818,87 @@
       }
     }
 
+    function _decodeJwtPayloadSafe(tok) {
+      try {
+        const b64 = String(tok || '').split('.')[1];
+        if (!b64) return null;
+        return JSON.parse(atob(b64.replace(/-/g, '+').replace(/_/g, '/')));
+      } catch { return null; }
+    }
+    function isSaPathNow() {
+      const p = (window.location.pathname || '').toLowerCase();
+      const h = (window.location.hash || '').toLowerCase();
+      const q = new URLSearchParams(window.location.search || '').get('portal');
+      return p.endsWith('/superadmin') || p.includes('/superadmin/') || h === '#superadmin' || q === 'superadmin';
+    }
+    function getSaAuthToken() {
+      try {
+        const saTok = localStorage.getItem('fitlite_sa_token') || '';
+        if (saTok) {
+          const p = _decodeJwtPayloadSafe(saTok);
+          if (p && (p.role === 'Superadmin' || p.role === 'PlatformTeam')) return saTok;
+        }
+        const leg = localStorage.getItem('fitlite_token') || '';
+        const lp = _decodeJwtPayloadSafe(leg);
+        if (lp && (lp.role === 'Superadmin' || lp.role === 'PlatformTeam')) {
+          localStorage.setItem('fitlite_sa_token', leg);
+          return leg;
+        }
+      } catch {}
+      return '';
+    }
+    function getActiveAuthToken(forceSa = false) {
+      const onSa = forceSa || isSaPathNow() || (typeof state !== 'undefined' && state?.user && (state.user.role === 'Superadmin' || state.user.role === 'PlatformTeam'));
+      if (onSa) return getSaAuthToken();
+      try {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        const p = _decodeJwtPayloadSafe(tok);
+        if (p && (p.role === 'Superadmin' || p.role === 'PlatformTeam')) return '';
+        return tok;
+      } catch { return ''; }
+    }
+    if (!window.__fitliteFetchPatched) {
+      window.__fitliteFetchPatched = true;
+      const _nativeFetch = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        try {
+          const urlStr = typeof input === 'string' ? input : (input?.url || '');
+          const isApi = urlStr.startsWith('/api/') || urlStr.includes('/api/');
+          if (isApi && !urlStr.includes('/api/auth/')) {
+            const isSaEndpoint = urlStr.includes('/api/superadmin/') || (urlStr.includes('/api/state') && isSaPathNow()) || (urlStr.includes('/api/support/tickets') && isSaPathNow());
+            const onSaPortal = isSaPathNow() || (typeof state !== 'undefined' && state?.user && (state.user.role === 'Superadmin' || state.user.role === 'PlatformTeam') && !state.saInspecting);
+            if (isSaEndpoint || (onSaPortal && !urlStr.includes('/api/public/'))) {
+              const saTok = getSaAuthToken();
+              const hdrs = new Headers((init && init.headers) || (typeof input !== 'string' && input?.headers) || {});
+              const curAuth = hdrs.get('Authorization') || '';
+              const curTok = curAuth.startsWith('Bearer ') ? curAuth.slice(7).trim() : '';
+              const curRole = _decodeJwtPayloadSafe(curTok)?.role || '';
+              if (saTok && curRole !== 'Superadmin' && curRole !== 'PlatformTeam') {
+                hdrs.set('Authorization', 'Bearer ' + saTok);
+                init = { ...(init || {}), headers: hdrs };
+              }
+            }
+          }
+          const resp = await _nativeFetch(input, init);
+          if (resp.status === 403 || resp.status === 401) {
+            const urlStr2 = typeof input === 'string' ? input : (input?.url || '');
+            if (urlStr2.includes('/api/superadmin/') && isSaPathNow()) {
+              const cloned = await resp.clone().json().catch(() => ({}));
+              if (/Superadmin access required|Invalid or expired token|Unauthorized/i.test(String(cloned?.error || ''))) {
+                try { localStorage.removeItem('fitlite_sa_token'); } catch {}
+                if (typeof showToast === 'function') showToast('Superadmin session expired or replaced. Please sign in to Superadmin.', 'error');
+                const sg = document.getElementById('superadmin-gate');
+                if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
+              }
+            }
+          }
+          return resp;
+        } catch (err) {
+          return _nativeFetch(input, init);
+        }
+      };
+    }
+
     const state = {
       activeView: 'counter',
       onlineOrders: [],
@@ -11204,7 +11305,7 @@
       if (mobEl) mobEl.textContent = state.user?.mobile ? `+91 ${state.user.mobile}` : (state.user?.email || '');
       safeRenderCall(applySidebarPermissions);
       const av = state.activeView;
-      if (av === 'superadmin') { safeRenderCall(() => renderSuperadminView()); safeRenderCall(() => renderSaRecentOutletsAndDonut()); }
+      if (av === 'superadmin') { safeRenderCall(() => renderSuperadminView()); safeRenderCall(() => renderSaRecentOutletsAndDonut()); if (typeof renderSaDashboardLookup === 'function') safeRenderCall(() => renderSaDashboardLookup()); }
       else if (av === 'online_orders') safeRenderCall(() => renderOnlineOrdersView());
       else if (av === 'menu') safeRenderCall(() => renderMenuManagerView());
       else if (av === 'online_store') safeRenderCall(() => renderOnlineStoreView());
@@ -11244,9 +11345,23 @@
       if (btn.dataset.view) btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
     function logoutUser() {
-      const wasSa = (typeof isSuperadminRoute === 'function' && isSuperadminRoute()) || state.user?.role === 'Superadmin';
+      const wasSa = (typeof isSuperadminRoute === 'function' && isSuperadminRoute()) || (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user));
       const isAndroidShell = !!(window.__FITLITE_ANDROID_APP__ || window.FitLiteNative);
-      try { localStorage.removeItem('fitlite_session_v1'); localStorage.removeItem('fitlite_token'); } catch(e){}
+      try {
+        if (wasSa) {
+          localStorage.removeItem('fitlite_sa_session_v1');
+          localStorage.removeItem('fitlite_sa_token');
+          localStorage.removeItem('fitlite_sa_cache_v1');
+          const legRole = _decodeJwtPayloadSafe(localStorage.getItem('fitlite_token'))?.role || '';
+          if (legRole === 'Superadmin' || legRole === 'PlatformTeam') {
+            localStorage.removeItem('fitlite_token');
+            localStorage.removeItem('fitlite_session_v1');
+          }
+        } else {
+          localStorage.removeItem('fitlite_session_v1');
+          localStorage.removeItem('fitlite_token');
+        }
+      } catch(e){}
       document.documentElement.classList.remove('boot-hide-gates', 'app-logged-in');
       document.getElementById('android-more-sheet')?.classList.remove('is-open');
       if (isAndroidShell) {
@@ -13542,27 +13657,30 @@
           lastSyncedUpdatedAt: state.lastSyncedUpdatedAt || null,
           savedAt: Date.now()
         };
+        const isSaCtx = isSaPathNow() || (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user));
         if (state.authenticated && state.user) {
-          localStorage.setItem('fitlite_session_v1', JSON.stringify({
+          const sessObj = {
             authenticated: true,
             user: state.user,
-            activeView: state.activeView || 'counter',
+            activeView: state.activeView || (isSaCtx ? 'superadmin' : 'counter'),
             saInspecting: !!state.saInspecting,
             profile: state.profile || {},
             subscription: state.subscription || null,
             overrides: state.overrides || {},
             restrictions: state.restrictions || {},
             customLimits: state.customLimits || {}
-          }));
+          };
+          localStorage.setItem(isSaCtx ? 'fitlite_sa_session_v1' : 'fitlite_session_v1', JSON.stringify(sessObj));
         }
-        localStorage.setItem('fitlite_temp_test_v1', JSON.stringify(snap));
-        if (!skipCloudSync) scheduleRestaurantCloudSync();
+        localStorage.setItem(isSaCtx ? 'fitlite_sa_cache_v1' : 'fitlite_temp_test_v1', JSON.stringify(snap));
+        if (!skipCloudSync && !isSaCtx) scheduleRestaurantCloudSync();
       } catch (e) {}
     }
 
     function loadTempTestState() {
       try {
-        const raw = localStorage.getItem('fitlite_temp_test_v1');
+        const isSaCtx = isSaPathNow() || (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user));
+        const raw = localStorage.getItem(isSaCtx ? 'fitlite_sa_cache_v1' : 'fitlite_temp_test_v1');
         if (!raw) return;
         const d = JSON.parse(raw);
         if (Array.isArray(d.restaurants) && d.restaurants.length) state.restaurants = d.restaurants;
@@ -13600,9 +13718,15 @@
       } catch (e) {}
     }
 
-    // Live cross-tab sync between Restaurant POS and Superadmin Control Center
+    // Live cross-tab sync between Restaurant POS and Superadmin Control Center (without sharing tokens/overwrite)
     window.addEventListener('storage', (ev) => {
-      if (ev.key === 'fitlite_temp_test_v1') {
+      if (isSaPathNow()) {
+        if (ev.key === 'fitlite_sa_cache_v1') loadTempTestState();
+        if (ev.key === 'fitlite_temp_test_v1' || ev.key === 'fitlite_token' || ev.key === 'fitlite_sa_cache_v1') {
+          if (typeof scheduleRealtimeHydrate === 'function') scheduleRealtimeHydrate(true, 100);
+          else if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
+        }
+      } else if (ev.key === 'fitlite_temp_test_v1') {
         loadTempTestState();
         if (typeof hydrateFromBackend === 'function') hydrateFromBackend();
         else if (typeof renderAll === 'function') renderAll();
@@ -13971,7 +14095,7 @@
       const btn = document.getElementById('btn-sam-reset-pass');
       const passInp = document.getElementById('sam-temp-pass-input');
       const passMsg = document.getElementById('sam-pass-status-msg');
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
       try {
         let newTemp = 'Fit@' + Math.floor(100000 + Math.random() * 900000);
@@ -14118,7 +14242,7 @@
       if (err) err.classList.add('hidden');
       if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok && !window.__FITLITE_PREVIEW__) {
           const res = targetIds.length === 1
             ? await fetch('/api/superadmin/restaurants/' + encodeURIComponent(targetIds[0]), {
@@ -14223,7 +14347,7 @@
       const btn = document.getElementById('btn-save-sa-manage');
       if (btn) { btn.disabled = true; btn.textContent = 'Saving to Server...'; }
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok && !window.__FITLITE_PREVIEW__) {
           const res = await fetch('/api/superadmin/restaurants/' + encodeURIComponent(r.id), {
             method: 'PUT',
@@ -14939,7 +15063,7 @@
           if (!planHas) r.overrides[key] = true;
         }
         if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: `${currentlyActive ? 'Restricted' : 'Enabled'} ${key} for ${r.name}`, actor: 'Superadmin' });
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok && !window.__FITLITE_PREVIEW__) {
           fetch('/api/superadmin/restaurants/' + encodeURIComponent(r.id), {
             method: 'PUT',
@@ -14974,7 +15098,7 @@
       const cname = document.getElementById('sa-cfg-comp-name')?.value.trim() || 'fitlite.pro';
       const cupi = document.getElementById('sa-cfg-comp-upi')?.value.trim() || '';
       state.companyPayment = { name: cname, upiId: cupi };
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (tok && !window.__FITLITE_PREVIEW__) {
         try {
           await fetch('/api/superadmin/company-payment', {
@@ -15011,7 +15135,7 @@
       if (!p) return;
       const reasonInput = !approve ? (window.prompt('Rejection / failure reason (sent to restaurant):', 'UTR not matched in bank statement') ?? null) : '';
       if (!approve && reasonInput === null) return;
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (tok && !window.__FITLITE_PREVIEW__) {
         try {
           const endpoint = approve ? 'approve' : 'reject';
@@ -15052,7 +15176,7 @@
       const reason = window.prompt('Refund reason / reference note:', 'Refunded by Superadmin');
       if (reason === null) return;
       const downgradeToFree = window.confirm('Also downgrade this restaurant back to FREE plan? Click OK to downgrade or Cancel to keep current plan.');
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (tok && !window.__FITLITE_PREVIEW__) {
         const res = await fetch(`/api/superadmin/payments/${encodeURIComponent(id)}/refund`, {
           method: 'POST',
@@ -15078,7 +15202,7 @@
     }
 
     async function handleCashfreeSync(orderId, markFailed = false) {
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (!tok || window.__FITLITE_PREVIEW__) return;
       let reason = '';
       if (markFailed) {
@@ -15196,7 +15320,7 @@
       }
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok && !window.__FITLITE_PREVIEW__) {
           const res = await fetch('/api/superadmin/payments/record', {
             method: 'POST',
@@ -15381,7 +15505,7 @@
       const filtered = all.filter(t => {
         if (stFilter !== 'ALL' && t.status !== stFilter) return false;
         if (q) {
-          const hay = `${t.id || ''} ${t.restaurant || ''} ${t.restId || ''} ${t.subject || ''} ${t.category || ''} ${t.mobile || ''}`.toLowerCase();
+          const hay = `${t.id || ''} ${t.restaurant || ''} ${t.restId || ''} ${t.email || ''} ${t.subject || ''} ${t.category || ''} ${t.mobile || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -15461,7 +15585,7 @@
         if (r) {
           r.status = r.status === 'Active' ? 'Banned' : 'Active';
           if (state.saAuditLogs) state.saAuditLogs.unshift({ time: 'Just now', action: `${r.status === 'Active' ? 'Activated' : 'Suspended'} ${r.name} (${r.id})`, actor: 'Superadmin' });
-          const tok = localStorage.getItem('fitlite_token') || '';
+          const tok = getActiveAuthToken() || '';
           if (tok && !window.__FITLITE_PREVIEW__) {
             fetch('/api/superadmin/restaurants/' + encodeURIComponent(r.id), {
               method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
@@ -15519,7 +15643,7 @@
         const r = (state.restaurants || []).find(x => x.id === togBtn.dataset.saToggle);
         if (r) {
           r.status = r.status === 'Active' ? 'Banned' : 'Active';
-          const tok = localStorage.getItem('fitlite_token') || '';
+          const tok = getActiveAuthToken() || '';
           if (tok && !window.__FITLITE_PREVIEW__) {
             fetch('/api/superadmin/restaurants/' + encodeURIComponent(r.id), {
               method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
@@ -15545,7 +15669,7 @@
       const retryBtn = e.target.closest('[data-sa-retry-setup]');
       if (retryBtn) {
         const rid = retryBtn.dataset.saRetrySetup;
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok && !window.__FITLITE_PREVIEW__) {
           fetch(`/api/superadmin/restaurants/${encodeURIComponent(rid)}/retry-setup`, {
             method: 'POST', headers: { Authorization: 'Bearer ' + tok }
@@ -15653,7 +15777,7 @@
     }
     function ensureSocketConnected() {
       if (window.__FITLITE_PREVIEW__ || typeof window.io !== 'function') return;
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken();
       if (!tok) return;
       if (_fitliteSocket) {
         const tokChanged = _fitliteSocket._boundToken !== tok;
@@ -15830,7 +15954,7 @@
     let _lastHydrateRawText = '';
 
     async function hydrateFromBackend(forceSync = false) {
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (!tok || window.__FITLITE_PREVIEW__) return false;
       ensureSocketConnected();
       const isLoginForce = forceSync === 'login' || isPlatformPortalUser(state.user);
@@ -15852,7 +15976,8 @@
           }
           const data = JSON.parse(rawText);
           _lastHydrateRawText = rawText;
-          if (isPlatformPortalUser(state.user) && Array.isArray(data.restaurants)) {
+          if (isPlatformPortalUser(state.user)) {
+            if (!Array.isArray(data.restaurants)) return false;
           if (data.userPermissions && state.user?.role === 'PlatformTeam') {
             state.user.permissions = data.userPermissions;
             if (data.companyRole) state.user.companyRole = data.companyRole;
@@ -16599,7 +16724,7 @@
             errEl.classList.remove('hidden');
             return;
           }
-          if (data.token) localStorage.setItem('fitlite_token', data.token);
+          if (data.token) localStorage.setItem('fitlite_sa_token', data.token);
           loggedUser = {
             name: data.user.name || 'Superadmin',
             email: data.user.email || email,
@@ -16645,7 +16770,7 @@
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) return showFpErr(d.error || 'Could not update password.');
-        if (d.token) localStorage.setItem('fitlite_token', d.token);
+        if (d.token) localStorage.setItem('fitlite_sa_token', d.token);
         state.authenticated = true;
         state.user = {
           name: d.user?.name || _pendingSaForcePass.name,
@@ -17795,7 +17920,7 @@
         localStorage.setItem('fitlite_menu_draft_v1', JSON.stringify(MENU));
       } catch (e) {}
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (!tok) return;
         const r = await fetch('/api/store/menu', {
           method: 'PUT',
@@ -18177,7 +18302,7 @@
     async function updateSupportTicketStatus(ticketId, nextStatus) {
       const cur = (state.supportTickets || []).find(t => t.id === ticketId);
       if (!cur) return;
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       const isSa = isPlatformPortalUser(state.user);
       if (tok && !window.__FITLITE_PREVIEW__) {
         const url = isSa
@@ -18211,7 +18336,7 @@
       const cur = (state.supportTickets || []).find(t => t.id === ticketId);
       if (!txt || !cur) return;
       const isSa = isPlatformPortalUser(state.user);
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (tok && !window.__FITLITE_PREVIEW__) {
         try {
           const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/reply`, {
@@ -18249,7 +18374,7 @@
 
     let _lastSupportTicketsJson = '';
     async function syncSupportTicketsFromBackend(force = false) {
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken();
       if (!tok || window.__FITLITE_PREVIEW__) return;
       if (_supportSyncPromise && !force) return _supportSyncPromise;
       _lastSupportSyncAt = Date.now();
@@ -18387,7 +18512,7 @@
       if (!subject || !msg) { showToast('Enter subject and message.'); return; }
       const btn = document.getElementById('btn-sup-submit-tkt');
       if (btn) btn.disabled = true;
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       let created = null;
       try {
         if (tok && !window.__FITLITE_PREVIEW__) {
@@ -18714,18 +18839,27 @@
 
     function renderSaRecentOutletsAndDonut() {
       const tbody = document.getElementById('sa-recent-outlets-body');
+      const dashQ = (document.getElementById('sa-support-search')?.value || '').trim().toLowerCase();
       if (tbody) {
         const canOutlets = state.user?.role === 'Superadmin' || hasSaModulePermission('sa_restaurants');
-        if (!state.restaurants.length) {
-          tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">No outlets onboarded yet. Click "+ Add New Outlet".</td></tr>';
+        const listSrc = dashQ
+          ? (state.restaurants || []).filter(r => `${r.id} ${r.name} ${r.ownerName || ''} ${r.email || ''} ${r.mobile || ''} ${r.city || ''} ${r.plan || ''}`.toLowerCase().includes(dashQ))
+          : (state.restaurants || []).slice(0, 6);
+        if (!listSrc.length) {
+          tbody.innerHTML = dashQ
+            ? '<tr><td colspan="6" class="py-6 text-center text-slate-400">No outlets matching your search.</td></tr>'
+            : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No outlets onboarded yet. Click "+ Add New Outlet".</td></tr>';
         } else {
-          tbody.innerHTML = state.restaurants.slice(0, 6).map((r, i) => `
+          tbody.innerHTML = listSrc.slice(0, 12).map((r, i) => `
             <tr class="hover:bg-slate-50/60">
               <td class="py-2 pr-2 font-mono-bill text-slate-500">${i + 1}</td>
-              <td class="py-2 pr-2 font-bold text-slate-900">${r.name} <span class="text-[10px] font-normal text-slate-400">(${r.id})</span></td>
-              <td class="py-2 pr-2 font-semibold">${r.plan}</td>
-              <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${r.status}</span></td>
-              <td class="py-2 pr-2 font-mono-bill text-slate-600">+91 ${r.mobile}</td>
+              <td class="py-2 pr-2">
+                <div class="font-bold text-slate-900">${escapeHtmlSafe(r.name)} <span class="text-[10px] font-normal text-slate-400">(${escapeHtmlSafe(r.id)})</span></div>
+                ${r.email ? `<div class="text-[10px] text-slate-500">${escapeHtmlSafe(r.email)}</div>` : ''}
+              </td>
+              <td class="py-2 pr-2 font-semibold">${escapeHtmlSafe(r.plan)}</td>
+              <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escapeHtmlSafe(r.status)}</span></td>
+              <td class="py-2 pr-2 font-mono-bill text-slate-600">+91 ${escapeHtmlSafe(r.mobile || '')}</td>
               <td class="py-2 text-right space-x-1">
                 ${canOutlets ? `<button type="button" data-sa-edit="${r.id}" class="sa-rec-edit px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Edit</button><button type="button" data-sa-pos="${r.id}" class="sa-rec-pos px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">View</button><button type="button" data-sa-delete="${r.id}" class="sa-rec-del px-2 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-semibold">Delete</button>` : '<span class="text-[10px] text-slate-400">View only</span>'}
               </td>
@@ -19109,7 +19243,7 @@
     };
 
     window.deleteSctMember = async function(id) {
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (tok && !window.__FITLITE_PREVIEW__) {
         const res = await fetch('/api/superadmin/company-team/' + encodeURIComponent(id), {
           method: 'DELETE',
@@ -19130,7 +19264,7 @@
     };
 
     window.setSctMemberStatus = async function(id, status) {
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (tok && !window.__FITLITE_PREVIEW__) {
         const res = await fetch('/api/superadmin/company-team/' + encodeURIComponent(id), {
           method: 'PUT',
@@ -19154,7 +19288,7 @@
     };
 
     window.toggleSctTaskStatus = async function(id) {
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (tok && !window.__FITLITE_PREVIEW__) {
         const res = await fetch('/api/superadmin/company-team/tasks/' + encodeURIComponent(id), {
           method: 'PATCH',
@@ -19180,7 +19314,7 @@
       const m = sct.members.find(x => x.id === id);
       if (!m) return;
       const nextStatus = m.payoutStatus === 'Paid' ? 'Pending' : 'Paid';
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (tok && !window.__FITLITE_PREVIEW__) {
         const res = await fetch('/api/superadmin/company-team/' + encodeURIComponent(id), {
           method: 'PUT',
@@ -19461,7 +19595,7 @@
         return;
       }
       const btn = document.getElementById('btn-sct-save-member');
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (tok && !window.__FITLITE_PREVIEW__) {
         if (btn) { btn.disabled = true; btn.textContent = 'Adding & Sending Email...'; }
         try {
@@ -19529,7 +19663,7 @@
         return;
       }
       const btn = document.getElementById('btn-sct-prof-save');
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (tok && !window.__FITLITE_PREVIEW__) {
         if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
         try {
@@ -19559,7 +19693,7 @@
     });
     document.getElementById('btn-sct-prof-resend')?.addEventListener('click', async () => {
       const id = document.getElementById('sct-prof-id')?.value;
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (!id || !tok || window.__FITLITE_PREVIEW__) return;
       const btn = document.getElementById('btn-sct-prof-resend');
       if (btn) { btn.disabled = true; btn.textContent = 'Sending Temp Password...'; }
@@ -19591,7 +19725,7 @@
 
     // Retry Pending Team Invites + Superadmin SMTP / Email Provider Setup Modal
     async function triggerRetryPendingTeamInvites() {
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (!tok || window.__FITLITE_PREVIEW__) return;
       const btn = document.getElementById('btn-sct-retry-pending');
       if (btn) btn.disabled = true;
@@ -19628,7 +19762,7 @@
       const m = document.getElementById('sa-smtp-config-modal');
       if (!m) return;
       document.getElementById('sa-smtp-test-msg')?.classList.add('hidden');
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       let cfg = state.smtpSettings || {};
       if (tok && !window.__FITLITE_PREVIEW__) {
         try {
@@ -19652,7 +19786,7 @@
     }
 
     async function saveSaSmtpConfig() {
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (!tok || window.__FITLITE_PREVIEW__) return true;
       const payload = {
         provider: document.getElementById('sa-smtp-provider').value,
@@ -19692,7 +19826,7 @@
       if (!(await saveSaSmtpConfig())) return;
       const msgEl = document.getElementById('sa-smtp-test-msg');
       if (msgEl) { msgEl.className = 'text-[11px] font-semibold rounded-lg px-3 py-2 bg-slate-100 text-slate-700'; msgEl.textContent = 'Testing email delivery...'; msgEl.classList.remove('hidden'); }
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       const r = await fetch('/api/superadmin/smtp-settings/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
@@ -19729,7 +19863,7 @@
       if (!title) return;
       const assignee = document.getElementById('sct-task-assignee')?.value || 'Unassigned';
       const priority = document.getElementById('sct-task-priority')?.value || 'Medium';
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (tok && !window.__FITLITE_PREVIEW__) {
         const res = await fetch('/api/superadmin/company-team/tasks', {
           method: 'POST',
@@ -19828,10 +19962,97 @@
 
     // (Duplicate legacy MPIN signup listener removed — unified with Email/Password signup above)
 
+    function renderSaDashboardLookup() {
+      const box = document.getElementById('sa-lookup-result');
+      const q = (document.getElementById('sa-support-search')?.value || '').trim().toLowerCase();
+      if (!box) return;
+      if (!q) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        return;
+      }
+      const restMatches = (state.restaurants || []).filter(r =>
+        `${r.id || ''} ${r.name || ''} ${r.ownerName || ''} ${r.email || ''} ${r.mobile || ''} ${r.city || ''} ${r.plan || ''}`.toLowerCase().includes(q)
+      ).slice(0, 6);
+      const tktMatches = (state.supportTickets || []).filter(t =>
+        `${t.id || ''} ${t.restId || ''} ${t.restaurant || ''} ${t.email || ''} ${t.mobile || ''} ${t.subject || ''} ${t.status || ''}`.toLowerCase().includes(q)
+      ).slice(0, 6);
+      const payMatches = [
+        ...((state.paymentRequests || []).map(p => ({ ref: p.id, utr: p.utr, restId: p.restId, restName: p.restName || p.restaurant || '', amount: p.amount, status: p.status }))),
+        ...((state.cashfreeOrders || []).map(o => ({ ref: o.orderId, utr: o.orderId, restId: o.restId, restName: o.restName || '', amount: o.paidAmount ?? o.expectedAmount, status: o.status })))
+      ].filter(p => `${p.ref || ''} ${p.utr || ''} ${p.restId || ''} ${p.restName || ''}`.toLowerCase().includes(q)).slice(0, 4);
+
+      if (!restMatches.length && !tktMatches.length && !payMatches.length) {
+        box.innerHTML = `<div class="flex items-center justify-between text-xs text-slate-500"><span>No restaurant, email, support ticket, or transaction found for "<strong>${escapeHtmlSafe(q)}</strong>".</span><button type="button" onclick="document.getElementById('btn-sa-clear-lookup')?.click()" class="text-[11px] font-semibold text-slate-700 underline">Clear</button></div>`;
+        box.classList.remove('hidden');
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="space-y-2.5 text-xs">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+            <span class="font-bold text-slate-900">Instant Lookup Results (${restMatches.length} Outlets · ${tktMatches.length} Tickets · ${payMatches.length} Payments)</span>
+            <button type="button" onclick="document.getElementById('btn-sa-clear-lookup')?.click()" class="text-[11px] font-semibold text-slate-500 hover:text-slate-900">✕ Close</button>
+          </div>
+          ${restMatches.length ? `
+            <div class="space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Matching Outlets</p>
+              ${restMatches.map(r => `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2">
+                  <div>
+                    <div class="font-bold text-slate-900">${escapeHtmlSafe(r.name)} <span class="font-mono-bill text-[10px] text-slate-500">(${escapeHtmlSafe(r.id)} · ${escapeHtmlSafe(r.plan || 'FREE')})</span></div>
+                    <div class="text-[11px] text-slate-600">${escapeHtmlSafe(r.email || '—')}${r.mobile ? ' · +91 ' + escapeHtmlSafe(r.mobile) : ''} · ${escapeHtmlSafe(r.status || 'Active')}</div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="window.openRestaurantProfileScreen('${escapeHtmlSafe(r.id)}')" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Edit</button>
+                    <button type="button" onclick="window.inspectRestaurantPos('${escapeHtmlSafe(r.id)}')" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">Inspect POS</button>
+                    <button type="button" onclick="window.openSaDeleteRestModal('${escapeHtmlSafe(r.id)}')" class="px-2 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-semibold">Delete</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+          ${tktMatches.length ? `
+            <div class="space-y-1.5">
+              <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Matching Support Tickets</p>
+              ${tktMatches.map(t => `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/40 p-2">
+                  <div>
+                    <div class="font-bold text-slate-900"><span class="font-mono-bill">${escapeHtmlSafe(t.id)}</span> · ${escapeHtmlSafe(t.subject || 'Support')}</div>
+                    <div class="text-[11px] text-slate-600">${escapeHtmlSafe(t.restaurant || t.restId || '')}${t.email ? ' · ' + escapeHtmlSafe(t.email) : ''} · <span class="font-semibold">${escapeHtmlSafe(t.status || 'Open')}</span></div>
+                  </div>
+                  <button type="button" onclick="if(typeof openSahTicketModal==='function') openSahTicketModal('${escapeHtmlSafe(t.id)}'); else switchView('sa_help');" class="px-2.5 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">Open Ticket</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+          ${payMatches.length ? `
+            <div class="space-y-1">
+              <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Matching Payments</p>
+              ${payMatches.map(p => `
+                <div class="flex items-center justify-between rounded border border-slate-200 bg-white px-2 py-1.5 text-[11px]">
+                  <span><strong class="font-mono-bill">${escapeHtmlSafe(p.ref)}</strong> · ${escapeHtmlSafe(p.restName || p.restId)} · ₹${Number(p.amount || 0)}</span>
+                  <span class="font-bold">${escapeHtmlSafe(p.status)}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+      box.classList.remove('hidden');
+    }
+    window.renderSaDashboardLookup = renderSaDashboardLookup;
+
+    document.getElementById('sa-support-search')?.addEventListener('input', () => {
+      renderSaDashboardLookup();
+      if (typeof renderSaRecentOutletsAndDonut === 'function') renderSaRecentOutletsAndDonut();
+    });
+
     // === WIRE ALL SUPERADMIN BUTTONS & ACTIONS ===
     document.getElementById('btn-sa-clear-lookup')?.addEventListener('click', () => {
-      const inp = document.getElementById('sa-global-search');
+      const inp = document.getElementById('sa-support-search');
       if (inp) inp.value = '';
+      renderSaDashboardLookup();
       if (typeof renderSuperadminView === 'function') renderSuperadminView();
       if (typeof renderSaRecentOutletsAndDonut === 'function') renderSaRecentOutletsAndDonut();
       if (typeof saveTempTestState === 'function') saveTempTestState();
@@ -20006,7 +20227,7 @@
         restrictions.mpinAttendance = true;
       }
 
-      const saTok = localStorage.getItem('fitlite_token') || '';
+      const saTok = getActiveAuthToken() || '';
       let serverRest = null;
       if (saTok && !window.__FITLITE_PREVIEW__) {
         try {
@@ -20107,7 +20328,7 @@
       const freeLimit = Number(document.getElementById('sa-cfg-free-limit')?.value || 100);
       const growthPrice = Number(document.getElementById('sa-cfg-growth-price')?.value ?? 499);
       const proPrice = Number(document.getElementById('sa-cfg-pro-price')?.value ?? 999);
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       btn.disabled = true;
       btn.textContent = 'Saving...';
       try {
@@ -20179,7 +20400,7 @@
       if (chks[1]) gfPayload.autoActivateOutlet = chks[1].checked;
       if (chks[2]) gfPayload.showPlansPublic = chks[2].checked;
       if (chks[3]) gfPayload.enableFreePlan = chks[3].checked;
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       btn.disabled = true;
       btn.textContent = 'Saving...';
       try {
@@ -20421,7 +20642,7 @@
         grievanceOfficer: document.getElementById('sal-grievance-off')?.value.trim() || '',
         address: document.getElementById('sal-address')?.value.trim() || ''
       };
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       try {
         if (tok && !window.__FITLITE_PREVIEW__) {
           const res = await fetch('/api/superadmin/legal', {
@@ -20644,7 +20865,7 @@
       const sbCard = document.getElementById('store-builder-card');
       if (!sbCard) return;
       try {
-        const res = await fetch('/api/store/config', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('fitlite_token') || '') }, cache: 'no-store' });
+        const res = await fetch('/api/store/config', { headers: { Authorization: 'Bearer ' + (getActiveAuthToken() || '') }, cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         if (!data.ok) return;
@@ -20731,7 +20952,7 @@
         try { localStorage.setItem('fitlite_store_builder_draft_v1', JSON.stringify(payload)); } catch (e) {}
         const res = await fetch('/api/store/config', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('fitlite_token') || '') },
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (getActiveAuthToken() || '') },
           body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -20817,7 +21038,7 @@
       const box = document.getElementById('live-online-orders-list');
       if (!box) return;
       try {
-        const res = await fetch('/api/store/orders', { headers: { Authorization: 'Bearer ' + (localStorage.getItem('fitlite_token') || '') } });
+        const res = await fetch('/api/store/orders', { headers: { Authorization: 'Bearer ' + (getActiveAuthToken() || '') } });
         if (!res.ok) return;
         const data = await res.json();
         const orders = data.orders || [];
@@ -20858,7 +21079,7 @@
           b.addEventListener('click', async () => {
             await fetch('/api/store/orders/' + b.dataset.ordId + '/status', {
               method: 'PATCH',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (localStorage.getItem('fitlite_token') || '') },
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (getActiveAuthToken() || '') },
               body: JSON.stringify({ status: b.dataset.ordSt })
             });
             loadLiveOnlineOrders(true);
@@ -21128,7 +21349,7 @@
 
     async function loadVersionsView() {
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok) {
           const res = await fetch('/api/versions', { headers: { Authorization: 'Bearer ' + tok } });
           if (res.ok) {
@@ -21223,7 +21444,7 @@
         if (step) step.textContent = 'Validating version & permissions...';
       }
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok) {
           await fetch('/api/restaurant/version/switch', {
             method: 'POST',
@@ -21383,7 +21604,7 @@
       rel.audienceMode = 'PUBLIC_ALL';
       rel.channel = 'latest';
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok) {
           await fetch(`/api/superadmin/releases/${encodeURIComponent(ver)}/promote`, {
             method: 'PATCH',
@@ -21414,7 +21635,7 @@
       }
       const norm = ver.startsWith('v') ? ver : ('v' + ver);
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok) {
           await fetch('/api/superadmin/releases', {
             method: 'POST',
@@ -21540,7 +21761,7 @@
 
     async function loadSaStorageFromBackend(force = false) {
       if (sasLoadingPromise && !force) return sasLoadingPromise;
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (!tok || window.__FITLITE_PREVIEW__) {
         renderSaStorageView();
         return null;
@@ -21779,7 +22000,7 @@
     window.openSaStorageResetModal = openSaStorageResetModal;
 
     async function executeSaStorageReset(scope, restId = null) {
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       if (!tok) {
         if (typeof showToast === 'function') showToast('Superadmin session token required.', 'error');
         return;
@@ -21879,7 +22100,7 @@
       _saMaintLastSyncAt = Date.now();
       _saMaintSyncPromise = (async () => {
         try {
-          const tok = localStorage.getItem('fitlite_token') || '';
+          const tok = getActiveAuthToken() || '';
           const isJwtSuper = (() => {
             try { return tok && JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'Superadmin'; } catch { return false; }
           })();
@@ -21996,7 +22217,7 @@
             b.addEventListener('click', async () => {
               const mId = b.dataset.mntId;
               const nextSt = b.dataset.mntSt;
-              const tok = localStorage.getItem('fitlite_token') || '';
+              const tok = getActiveAuthToken() || '';
               b.disabled = true;
               try {
                 if (tok && !window.__FITLITE_PREVIEW__) {
@@ -22073,7 +22294,7 @@
       };
       let createdItem = null;
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok && !window.__FITLITE_PREVIEW__) {
           const res = await fetch('/api/superadmin/maintenance', {
             method: 'POST',
@@ -22116,7 +22337,7 @@
         if (typeof showToast === 'function') showToast('Please review & check the Refund & Cancellation Policy box first.');
         return;
       }
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (!tok && !window.__FITLITE_PREVIEW__) {
         if (typeof showToast === 'function') showToast('Please sign in first to upgrade your plan.', 'error');
         return;
@@ -22195,7 +22416,7 @@
         const params = new URLSearchParams(window.location.search);
         const cfOrderId = params.get('cf_order_id');
         if (!cfOrderId) return;
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         const planId = params.get('planId') || '';
         const billingCycle = params.get('billingCycle') || 'monthly';
         const res = await fetch('/api/payments/cashfree/verify', {
@@ -22224,7 +22445,7 @@
 
     document.getElementById('btn-sad-retry-setup')?.addEventListener('click', async () => {
       if (!state.saSelectedRestId) return;
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (!tok || window.__FITLITE_PREVIEW__) return;
       const btn = document.getElementById('btn-sad-retry-setup');
       if (btn) { btn.disabled = true; btn.textContent = 'Retrying...'; }
@@ -22318,7 +22539,7 @@
 
       const btn = document.getElementById('btn-sad-save-all');
       if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
-      const tok = localStorage.getItem('fitlite_token');
+      const tok = getActiveAuthToken();
       try {
         if (tok && !window.__FITLITE_PREVIEW__) {
           const res = await fetch('/api/superadmin/restaurants/' + encodeURIComponent(r.id), {
@@ -22796,7 +23017,7 @@
       if (btn) { btn.disabled = true; btn.textContent = 'Sending Emails...'; }
       let serverCampaign = null;
       try {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (tok && !window.__FITLITE_PREVIEW__) {
           const r = await fetch('/api/superadmin/email-campaigns/send', {
             method: 'POST',
@@ -22958,7 +23179,7 @@
     async function claimAndApplyOfferCode(code) {
       const clean = String(code || '').toUpperCase().trim();
       if (!clean) { if (typeof showToast === 'function') showToast('Enter an offer or coupon code.', 'error'); return false; }
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (tok && !window.__FITLITE_PREVIEW__) {
         const res = await fetch('/api/offers/claim', {
           method: 'POST',
@@ -23019,7 +23240,7 @@
       state.activeClaimedOffer = null;
       document.getElementById('plan-offer-banner')?.classList.add('hidden');
       try { localStorage.removeItem('fitlite_pending_offer_v1'); } catch (e) {}
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (tok && !window.__FITLITE_PREVIEW__) {
         fetch('/api/offers/claim', { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok }, keepalive: true }).catch(() => {});
       }
@@ -23219,7 +23440,7 @@
         const hasSavedAuth = (() => {
           try {
             const s = JSON.parse(localStorage.getItem('fitlite_session_v1') || 'null');
-            return Boolean(s && s.authenticated && s.user && localStorage.getItem('fitlite_token'));
+            return Boolean(s && s.authenticated && s.user && getActiveAuthToken());
           } catch (e) { return false; }
         })();
 
@@ -23285,7 +23506,7 @@
     document.getElementById('btn-approve-desktop-pair')?.addEventListener('click', async () => {
       const code = (document.getElementById('in-approve-pair-code')?.value || '').trim().toUpperCase();
       if (!code) { if (typeof showToast === 'function') showToast('Enter the Desktop Pair Code first.', 'error'); return; }
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (!tok) { if (typeof showToast === 'function') showToast('Please log in on the live server first to approve desktop devices.', 'error'); return; }
       try {
         const r = await fetch('/api/auth/qr/approve', {
@@ -23450,7 +23671,7 @@
       if (!r) return;
       let newTemp = 'Fit@' + Math.floor(100000 + Math.random() * 900000);
       let emailSent = false;
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (tok) {
         try {
           const res = await fetch(`/api/superadmin/restaurants/${encodeURIComponent(r.id)}/regenerate-password`, {
@@ -23504,7 +23725,7 @@
       const r = (state.restaurants || []).find(x => x.id === state.saSelectedRestId);
       if (!r || !ver) return;
       r.activeVersion = ver;
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = getActiveAuthToken() || '';
       if (tok) {
         fetch('/api/superadmin/restaurants/' + encodeURIComponent(r.id), {
           method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
@@ -23736,30 +23957,34 @@
           return;
         }
         if (typeof loadTempTestState === 'function') loadTempTestState();
-        const rawSess = localStorage.getItem('fitlite_session_v1');
+        const rawSess = localStorage.getItem(isSaRoute ? 'fitlite_sa_session_v1' : 'fitlite_session_v1')
+          || (isSaRoute ? localStorage.getItem('fitlite_session_v1') : null);
         if (rawSess) {
           const s = JSON.parse(rawSess);
           if (s && s.authenticated && s.user) {
+            const saTokCheck = isSaRoute ? getSaAuthToken() : '';
+            if (isSaRoute && !saTokCheck) {
+              // Ignore any non-Superadmin session stored by a Restaurant tab on this browser
+              document.getElementById('auth-gate')?.classList.add('hidden');
+              document.getElementById('public-website')?.classList.add('hidden');
+              const sg = document.getElementById('superadmin-gate');
+              if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
+              return;
+            }
             state.authenticated = true;
             state.user = s.user;
             state.saInspecting = false;
-            if (isSaRoute && !isPlatformPortalUser(state.user)) {
-              try {
-                const rawTok = localStorage.getItem('fitlite_token') || '';
-                const b64 = rawTok.split('.')[1];
-                if (b64) {
-                  const tokPayload = JSON.parse(atob(b64.replace(/-/g, '+').replace(/_/g, '/')));
-                  if (tokPayload && (tokPayload.role === 'Superadmin' || tokPayload.role === 'PlatformTeam')) {
-                    state.user = Object.assign({}, state.user, {
-                      id: tokPayload.id || state.user.id,
-                      role: tokPayload.role,
-                      restId: tokPayload.restId || 'PLATFORM',
-                      restaurantId: tokPayload.restId || 'PLATFORM',
-                      email: tokPayload.email || state.user.email
-                    });
-                  }
-                }
-              } catch {}
+            if (isSaRoute && saTokCheck && !isPlatformPortalUser(state.user)) {
+              const tokPayload = _decodeJwtPayloadSafe(saTokCheck);
+              if (tokPayload && (tokPayload.role === 'Superadmin' || tokPayload.role === 'PlatformTeam')) {
+                state.user = Object.assign({}, state.user, {
+                  id: tokPayload.id || state.user.id,
+                  role: tokPayload.role,
+                  restId: tokPayload.restId || 'PLATFORM',
+                  restaurantId: tokPayload.restId || 'PLATFORM',
+                  email: tokPayload.email || state.user.email
+                });
+              }
             }
             if (s.profile && s.profile.restaurantName) state.profile = Object.assign({}, state.profile, s.profile);
             if (s.subscription && s.subscription.planId) state.subscription = Object.assign({}, state.subscription, s.subscription);
@@ -23768,7 +23993,7 @@
             if (s.customLimits && typeof s.customLimits === 'object') state.customLimits = s.customLimits;
 
             const isSaUser = state.user.role === 'Superadmin' || state.user.role === 'PlatformTeam';
-            const tok = localStorage.getItem('fitlite_token');
+            const tok = isSaRoute ? saTokCheck : getActiveAuthToken();
             if ((isSaRoute && isSaUser && tok) || (!isSaRoute && !isSaUser && tok)) {
               document.getElementById('auth-gate')?.classList.add('hidden');
               document.getElementById('superadmin-gate')?.classList.add('hidden');
@@ -24159,7 +24384,7 @@
       }
 
       async function loadOfficialTemplates() {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (!tok || window.__FITLITE_PREVIEW__) return;
         try {
           const r = await fetch('/api/superadmin/email-templates', { headers: { Authorization: 'Bearer ' + tok } });
@@ -24213,7 +24438,7 @@
       });
 
       document.getElementById('btn-et-save')?.addEventListener('click', async () => {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (!tok || !etSelectedId) return;
         const payload = {
           enabled: !!document.getElementById('et-ed-enabled')?.checked,
@@ -24239,7 +24464,7 @@
       });
 
       document.getElementById('btn-et-restore')?.addEventListener('click', async () => {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         if (!tok || !etSelectedId) return;
         const r = await fetch('/api/superadmin/email-templates/' + encodeURIComponent(etSelectedId) + '/restore', {
           method: 'POST',
@@ -24256,7 +24481,7 @@
       });
 
       document.getElementById('btn-et-send-test')?.addEventListener('click', async () => {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         const to = (document.getElementById('et-test-email')?.value || '').trim();
         if (!to.includes('@')) { if (typeof showToast === 'function') showToast('Enter a valid test email address.'); return; }
         const curTpl = etTemplates.find(t => t.id === etSelectedId);
@@ -24299,7 +24524,7 @@
       window.__refreshEtUserPicker = () => { if (etUserPicker) etUserPicker.render(); };
 
       document.getElementById('btn-et-mkt-send')?.addEventListener('click', async () => {
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         const audience = document.getElementById('et-mkt-audience')?.value || 'ALL';
         const scheduledAt = document.getElementById('et-mkt-schedule')?.value || '';
         const curTpl = etTemplates.find(t => t.id === etSelectedId);
@@ -24647,7 +24872,7 @@
 
         // STEP 2: Real Session Verification
         setBadge('session', 'Verifying...', 'fbs-st-run');
-        const tok = localStorage.getItem('fitlite_token') || '';
+        const tok = getActiveAuthToken() || '';
         let sessionValid = false;
         let needsSetup = false;
         if (tok) {
@@ -24922,7 +25147,7 @@
 
       function focusActiveSearchBar() {
         const candidates = state?.activeView === 'sa_restaurants'
-          ? ['sa-rest-search', 'sa-global-search']
+          ? ['sao-filter-q', 'sa-support-search']
           : state?.activeView === 'sa_transactions'
             ? ['sat-filter-q']
             : state?.activeView === 'sa_help'
@@ -24935,7 +25160,7 @@
                     ? ['hist-search']
                     : state?.activeView === 'menu'
                       ? ['menu-search']
-                      : ['sa-global-search', 'counter-menu-search', 'cf-search'];
+                      : ['sa-support-search', 'counter-menu-search', 'cf-search'];
         for (const id of candidates) {
           const el = document.getElementById(id);
           if (el && el.offsetParent !== null) {
@@ -25371,7 +25596,7 @@
             if (audOk) targetRel = pushEv;
           }
           if (!targetRel) {
-            const tok = localStorage.getItem('fitlite_token') || '';
+            const tok = getActiveAuthToken() || '';
             if (tok) {
               const vr = await fetch('/api/versions', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
               if (vr.ok) {
