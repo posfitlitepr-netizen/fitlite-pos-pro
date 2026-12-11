@@ -883,6 +883,7 @@ app.post('/api/auth/login', (req, res) => {
       return res.status(403).json({ accountStatus: rest.status === 'Banned' ? 'BLOCKED' : 'SUSPENDED', error: 'Restaurant account is suspended/banned' });
     }
     if (rest) {
+      rest.lastLoginAt = new Date().toISOString();
       const sub = ent.resolveActiveSubscription(rest);
       activePlanId = sub.planId || 'FREE';
       if (user.role === 'CA' && !ent.hasFeature(db, rest, 'caAccess').allowed) {
@@ -892,6 +893,12 @@ app.post('/api/auth/login', (req, res) => {
         return res.status(403).json({ error: 'Staff login requires Starter plan or higher.' });
       }
       writeDb(db);
+      io.to('superadmin').emit('state:updated', {
+        restId: rest.id,
+        action: 'user_login',
+        actor: user.name || user.role,
+        updatedAt: rest.lastLoginAt
+      });
     }
   } else if (teamMemberRec) {
     teamMemberRec.lastActive = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) + ' Today';
@@ -1215,7 +1222,7 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
     rest.syncVersion = curVer + 1;
     rest.updatedAt = new Date().toISOString();
     writeDb(db);
-    io.to(`rest_${rest.id}`).emit('state:updated', {
+    io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', {
       restId: rest.id,
       updatedAt: rest.updatedAt,
       syncVersion: rest.syncVersion,
@@ -1370,7 +1377,7 @@ app.put('/api/restaurant/staff/permissions', authMiddleware, (req, res) => {
   rec.permissions = nextPerms;
   rec.customPerms = nextPerms;
   writeDb(db);
-  io.to(`rest_${req.user.restId}`).emit('state:updated', { restId: req.user.restId, updatedAt: new Date().toISOString(), staffPermissionsUpdated: rec.id });
+  io.to(`rest_${req.user.restId}`).to('superadmin').emit('state:updated', { restId: req.user.restId, updatedAt: new Date().toISOString(), staffPermissionsUpdated: rec.id });
   res.json({ ok: true, staffId: rec.id, permissions: rec.permissions });
 });
 
@@ -1603,7 +1610,7 @@ app.post('/api/orders/add', authMiddleware, requireFeature('counterPos'), (req, 
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
   rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey, seatIdx, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', { restId: rest.id, tableKey, seatIdx, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
   res.json({ ok: true, seat, warningLevel: visitCheck.warningLevel, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
@@ -1652,7 +1659,7 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
   rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey, seatIdx, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', { restId: rest.id, tableKey, seatIdx, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt, billSettled: bill.id });
   res.json({ ok: true, bill, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
@@ -1822,8 +1829,10 @@ app.post('/api/restaurant/onboarding-ack', authMiddleware, async (req, res) => {
   const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
   if (rest) {
     rest.onboardingCompleted = true;
+    rest.updatedAt = new Date().toISOString();
     writeDb(db);
     await flushPersistence();
+    io.to('superadmin').emit('restaurant_updated', { restId: rest.id, action: 'onboarding_completed', updatedAt: rest.updatedAt, source: 'onboarding_ack' });
   }
   res.json({ ok: true });
 });
@@ -1835,6 +1844,15 @@ app.post('/api/subscriptions/pay', authMiddleware, (req, res) => {
   if (!result.ok) return res.status(400).json(result);
   writeDb(db);
   const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  io.to('superadmin').emit('restaurant_updated', {
+    restId: req.user.restId,
+    action: 'payment_requested',
+    requestId: result.request?.id || '',
+    amount: result.request?.amount || 0,
+    targetId: result.request?.targetId || '',
+    name: rest?.name || req.user.restId,
+    source: 'manual_payment_request'
+  });
   if (rest && rest.email && rest.email.includes('@')) {
     sendOfficialTemplateEmail(db, 'pay_pending', {
       to: rest.email,
@@ -2420,6 +2438,7 @@ app.post('/api/public/support', (req, res) => {
   if (isGrievance) db.grievances.unshift(entry);
   else db.supportSubmissions.unshift(entry);
   writeDb(db);
+  io.to('superadmin').emit('support_ticket_updated', { action: 'created', actorRole: 'Restaurant', ticketId: entry.refId });
   if (email && email.includes('@')) {
     sendOfficialTemplateEmail(db, 'sup_ticket_created', {
       to: email,
@@ -3136,6 +3155,14 @@ app.post('/api/payments/cashfree/order', authMiddleware, async (req, res) => {
     const data = await r.json();
     if (!r.ok) return res.status(400).json({ error: data.message || 'Cashfree order creation failed' });
 
+    io.to('superadmin').emit('restaurant_updated', {
+      restId: rest.id,
+      action: 'cashfree_order_created',
+      orderId: data.order_id,
+      amount: data.order_amount,
+      source: 'cashfree_order'
+    });
+
     res.json({
       ok: true,
       orderId: data.order_id,
@@ -3465,6 +3492,11 @@ io.on('connection', (socket) => {
   } else if (socket.user?.restId) {
     socket.join(`rest_${socket.user.restId}`);
   }
+  socket.on('join_superadmin', () => {
+    if (socket.user?.role === 'Superadmin' || socket.user?.role === 'PlatformTeam') {
+      socket.join('superadmin');
+    }
+  });
   socket.on('join_restaurant', (restId) => {
     if (!restId || typeof restId !== 'string') return;
     if (socket.user?.role === 'Superadmin' || socket.user?.role === 'PlatformTeam' || socket.user?.restId === restId) {
@@ -3786,8 +3818,8 @@ app.post('/api/public/qr-order', async (req, res) => {
       };
     });
 
-    io.to(`rest_${rest.id}`).emit('dinein_qr_order', { restId: rest.id, tableKey: matchedTKey, seatIdx: finalIdx, seatNo: seat.seatNo, added, guest: seat.guest, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
-    io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, tableKey: matchedTKey, seatIdx: finalIdx, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+    io.to(`rest_${rest.id}`).to('superadmin').emit('dinein_qr_order', { restId: rest.id, tableKey: matchedTKey, seatIdx: finalIdx, seatNo: seat.seatNo, added, guest: seat.guest, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+    io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', { restId: rest.id, tableKey: matchedTKey, seatIdx: finalIdx, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
     res.json({
       ok: true,
       tableKey: matchedTKey,
@@ -3891,7 +3923,7 @@ app.put('/api/store/menu', authMiddleware, async (req, res) => {
   rest.updatedAt = new Date().toISOString();
   writeDb(db);
   await flushPersistence();
-  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
   res.json({ ok: true, menu: rest.menu, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
@@ -3964,8 +3996,8 @@ app.patch('/api/store/orders/:orderId/status', authMiddleware, (req, res) => {
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
   rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to(`rest_${rest.id}`).emit('online_order_updated', { restId: rest.id, orderId: order.id, status: order.status, syncVersion: rest.syncVersion });
-  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('online_order_updated', { restId: rest.id, orderId: order.id, status: order.status, syncVersion: rest.syncVersion });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
   res.json({ ok: true, order, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
@@ -4343,8 +4375,8 @@ app.post('/api/customer/orders', customerAuthMiddleware, (req, res) => {
   rest.updatedAt = nowIso;
 
   writeDb(db);
-  io.to(`rest_${rest.id}`).emit('new_online_order', { restId: rest.id, order: newOrder, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
-  io.to(`rest_${rest.id}`).emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('new_online_order', { restId: rest.id, order: newOrder, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
   res.status(201).json({ ok: true, order: newOrder });
 });
 
@@ -4363,7 +4395,7 @@ app.post('/api/customer/orders/:orderId/cancel', customerAuthMiddleware, (req, r
       ord.updatedAt = new Date().toISOString();
       ord.statusHistory.push({ status: 'Cancelled', at: ord.updatedAt, by: 'Customer' });
       writeDb(db);
-      io.to(`rest_${r.id}`).emit('online_order_updated', { restId: r.id, orderId: ord.id, status: 'Cancelled' });
+      io.to(`rest_${r.id}`).to('superadmin').emit('online_order_updated', { restId: r.id, orderId: ord.id, status: 'Cancelled' });
       return res.json({ ok: true, order: ord });
     }
   }

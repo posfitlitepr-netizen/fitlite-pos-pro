@@ -15633,9 +15633,21 @@
     });
 
     let _fitliteSocket = null;
+    let _saRealtimeTimer = null;
+    function scheduleRealtimeHydrate(force = true, delayMs = 200) {
+      if (typeof hydrateFromBackend !== 'function') return;
+      clearTimeout(_saRealtimeTimer);
+      _saRealtimeTimer = setTimeout(() => {
+        hydrateFromBackend(force).catch(() => {});
+      }, delayMs);
+    }
     function joinRestaurantSocketRoom() {
+      if (!_fitliteSocket || !_fitliteSocket.connected) return;
+      if (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user)) {
+        _fitliteSocket.emit('join_superadmin');
+      }
       const restId = state.user?.restId || state.user?.restaurantId;
-      if (_fitliteSocket && _fitliteSocket.connected && restId) {
+      if (restId) {
         _fitliteSocket.emit('join_restaurant', restId);
       }
     }
@@ -15655,20 +15667,27 @@
         return;
       }
       try {
-        _fitliteSocket = window.io({ auth: { token: tok }, transports: ['websocket', 'polling'] });
+        _fitliteSocket = window.io({ auth: { token: tok }, transports: ['polling', 'websocket'] });
         _fitliteSocket._boundToken = tok;
+        _fitliteSocket._hasConnectedOnce = false;
         _fitliteSocket.on('connect', () => {
           joinRestaurantSocketRoom();
+          if (_fitliteSocket._hasConnectedOnce && state.authenticated) {
+            scheduleRealtimeHydrate(true, 150);
+          }
+          _fitliteSocket._hasConnectedOnce = true;
         });
         _fitliteSocket.on('restaurant_updated', async (payload) => {
           const myId = state.user?.restId || state.user?.restaurantId;
-          const isSuper = state.user?.role === 'Superadmin';
+          const isSuper = typeof isPlatformPortalUser === 'function' ? isPlatformPortalUser(state.user) : state.user?.role === 'Superadmin';
           if (!state.authenticated) return;
           if (!payload?.restId || payload.restId === 'ALL' || payload.restId === myId || isSuper) {
-            await hydrateFromBackend(true);
+            scheduleRealtimeHydrate(true, 120);
             if (isSuper && typeof showToast === 'function') {
               if (payload?.action === 'registered') showToast(`New restaurant registered: ${payload.name || ''} (${payload.restId})`, 'success');
               else if (payload?.action === 'profile_updated') showToast(`Restaurant profile updated: ${payload.name || payload.restId}`, 'info');
+              else if (payload?.action === 'payment_requested') showToast(`New payment request from ${payload.name || payload.restId} (₹${payload.amount || 0})`, 'info');
+              else if (payload?.action === 'cashfree_order_created') showToast(`Checkout started by ${payload.restId} (₹${payload.amount || 0})`, 'info');
               else if (payload?.action === 'deleted') showToast(`Restaurant deleted: ${payload.name || payload.restId}`, 'info');
               else if (payload?.action === 'bulk_deleted') showToast(`Deleted ${payload.deletedCount || ''} restaurant(s) cleanly.`, 'info');
             } else if (!isSuper && payload?.restId === myId && payload?.planId && typeof showToast === 'function') {
@@ -15686,7 +15705,12 @@
         });
         _fitliteSocket.on('state:updated', (p) => {
           const myId = state.user?.restId || state.user?.restaurantId;
-          if (!state.authenticated || !myId) return;
+          const isSuper = typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user);
+          if (!state.authenticated || (!myId && !isSuper)) return;
+          if (isSuper) {
+            scheduleRealtimeHydrate(true, 220);
+            return;
+          }
           if (p?.restId && p.restId !== myId) return;
           if (p?.sourceClientId && p.sourceClientId === _fitliteClientId) {
             if (p.syncVersion && Number(p.syncVersion) >= Number(state.syncVersion || 1)) {
@@ -15699,19 +15723,28 @@
         });
         _fitliteSocket.on('dinein_qr_order', (ev) => {
           const myId = state.user?.restId || state.user?.restaurantId;
-          if (!state.authenticated || !ev || (myId && ev.restId !== myId)) return;
+          const isSuper = typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user);
+          if (!state.authenticated || !ev) return;
+          if (isSuper) { scheduleRealtimeHydrate(true, 250); return; }
+          if (myId && ev.restId !== myId) return;
           if (typeof showToast === 'function') showToast(`New Table QR Order on ${ev.tableKey || 'Table'}!`, 'success');
           if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
         });
         _fitliteSocket.on('new_online_order', (ev) => {
           const myId = state.user?.restId || state.user?.restaurantId;
-          if (!state.authenticated || !ev || (myId && ev.restId !== myId)) return;
+          const isSuper = typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user);
+          if (!state.authenticated || !ev) return;
+          if (isSuper) { scheduleRealtimeHydrate(true, 250); return; }
+          if (myId && ev.restId !== myId) return;
           if (typeof showToast === 'function') showToast(`New Online Order #${ev.order?.id || ''}!`, 'success');
           if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
         });
         _fitliteSocket.on('online_order_updated', (ev) => {
           const myId = state.user?.restId || state.user?.restaurantId;
-          if (!state.authenticated || !ev || (myId && ev.restId !== myId)) return;
+          const isSuper = typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user);
+          if (!state.authenticated || !ev) return;
+          if (isSuper) { scheduleRealtimeHydrate(true, 250); return; }
+          if (myId && ev.restId !== myId) return;
           if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
         });
         _fitliteSocket.on('offer_published', (off) => {
@@ -23792,7 +23825,12 @@
               if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
               if (state.authenticated) hydrateFromBackend();
             }
-          }, 45000);
+          }, 12000);
+          setInterval(() => {
+            if (document.visibilityState === 'visible' && state.authenticated && typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user)) {
+              ensureSocketConnected();
+            }
+          }, 10000);
           setInterval(() => {
             if (document.visibilityState === 'visible' && state.authenticated && typeof syncSupportTicketsFromBackend === 'function') {
               if (state.activeView === 'support' || state.activeView === 'sa_support' || state.activeView === 'sa_help') {
