@@ -131,15 +131,35 @@ function getPlanCatalog(db) {
   return catalog;
 }
 
-// Enforce expiry -> auto downgrade to Free Forever (preserving all restaurant data)
+// Enforce expiry & 3-day scheduled Free downgrade -> auto downgrade to Free Forever (preserving all restaurant data)
 function resolveActiveSubscription(rest, nowIso) {
   const now = nowIso ? new Date(nowIso) : new Date();
   const sub = rest.subscription;
+  if (!sub) return sub;
+  if (sub.planId !== 'FREE' && sub.scheduledDowngrade && sub.scheduledDowngrade.status === 'PENDING' && sub.scheduledDowngrade.effectiveAt) {
+    const effAt = new Date(sub.scheduledDowngrade.effectiveAt);
+    if (!Number.isNaN(effAt.getTime()) && now >= effAt) {
+      sub.planId = sub.scheduledDowngrade.targetPlanId || 'FREE';
+      rest.plan = sub.planId;
+      sub.status = 'ACTIVE';
+      sub.billingCycle = 'monthly';
+      sub.expiresAt = null;
+      sub.graceUntil = null;
+      sub.downgradedAt = now.toISOString();
+      sub.scheduledDowngrade = {
+        ...sub.scheduledDowngrade,
+        status: 'COMPLETED',
+        completedAt: now.toISOString()
+      };
+      return sub;
+    }
+  }
   if (sub.planId !== 'FREE' && sub.expiresAt) {
     const exp = new Date(sub.expiresAt);
     const graceEnd = sub.graceUntil ? new Date(sub.graceUntil) : exp;
     if (now > graceEnd) {
       sub.planId = 'FREE';
+      rest.plan = 'FREE';
       sub.status = 'ACTIVE';
       sub.billingCycle = 'monthly';
       sub.expiresAt = null;
@@ -292,16 +312,26 @@ function approvePaymentRequest(db, requestId, adminNote) {
 
   const now = new Date();
   if (reqObj.type === 'PLAN') {
+    const prevPlanId = (rest.subscription && rest.subscription.planId) || rest.plan || 'FREE';
     const exp = new Date(now);
     if (reqObj.billingCycle === 'yearly') exp.setFullYear(exp.getFullYear() + 1);
     else exp.setMonth(exp.getMonth() + 1);
+    rest.plan = reqObj.targetId;
     rest.subscription = {
       planId: reqObj.targetId,
       status: 'ACTIVE',
       billingCycle: reqObj.billingCycle,
       activatedAt: now.toISOString(),
       expiresAt: reqObj.targetId === 'FREE' ? null : exp.toISOString(),
-      graceUntil: null
+      graceUntil: null,
+      scheduledDowngrade: null
+    };
+    rest.pendingPlanWelcome = {
+      id: 'PW-' + Date.now().toString(36).toUpperCase(),
+      planId: reqObj.targetId,
+      prevPlanId,
+      source: 'superadmin_approval',
+      activatedAt: now.toISOString()
     };
   } else if (reqObj.type === 'ADDON') {
     if (rest.subscription.planId === 'FREE') {

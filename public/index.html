@@ -4812,6 +4812,17 @@
       <!-- VIEW 7: PLANS, PRICING, ADD-ONS & MANUAL UPI BILLING -->
       <section id="view-plans" class="view-section hidden">
         <div class="space-y-5">
+          <!-- 3-Day Scheduled Downgrade Warning & Live Countdown Banner -->
+          <div id="plan-downgrade-countdown-banner" class="hidden rounded-xl border-2 border-rose-300 bg-rose-50 p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div class="space-y-1 min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wide">Downgrade Scheduled (3-Day Timer)</span>
+                <span id="dg-countdown-clock" class="px-2.5 py-0.5 rounded-md bg-white border border-rose-300 font-mono-bill text-xs font-extrabold text-rose-700">2d 23h 59m 59s</span>
+              </div>
+              <p id="dg-countdown-desc" class="text-xs font-semibold text-rose-950">Your paid plan remains active until the 3-day cooling-off timer ends, after which it switches to Free Forever (no refund).</p>
+            </div>
+            <button id="btn-cancel-scheduled-downgrade" type="button" class="spring-btn px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Cancel Downgrade &amp; Keep Plan</button>
+          </div>
           <div id="plan-notifications-bar" class="hidden space-y-2"></div>
           <div id="plan-offer-banner" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3">
             <div class="space-y-0.5">
@@ -7201,6 +7212,199 @@
     </div>
   </div>
 
+  <!-- PAID -> FREE DOWNGRADE WARNING, TERMS & CONDITIONS & 3-DAY TIMER MODAL -->
+  <div id="downgrade-warning-modal" class="fixed inset-0 z-[125] bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 border border-rose-200">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="w-6 h-6"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <span class="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-rose-100 text-rose-800">Important Warning • Please Read Carefully</span>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Downgrade to Free Forever Plan?</h3>
+          <p id="dg-modal-sub" class="text-xs text-slate-600 mt-0.5">Switching from your active Paid Subscription to Free Plan takes effect after a 3-day cooling-off timer.</p>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-rose-50/90 border border-rose-200 p-3.5 space-y-2 text-xs text-rose-950">
+        <p class="font-extrabold text-rose-800 uppercase text-[11px] tracking-wide">Downgrade Terms &amp; Conditions:</p>
+        <ul class="space-y-1.5 list-disc pl-4 leading-relaxed">
+          <li><strong>No Refund Policy:</strong> Any remaining days or unused balance of your active Paid Subscription will be <strong>permanently forfeited with NO REFUND</strong>.</li>
+          <li><strong>Loss of Paid Features:</strong> After the 3-day timer completes, paid features lock automatically (Free limit: 3 Tables, 100 monthly visits, 0 Staff accounts, Online Storefront &amp; Table QR Ordering disabled). Your existing bills and menu data stay safe.</li>
+          <li><strong>3-Day Cancel Window (72 Hours):</strong> Your Paid Plan stays active for <strong>3 days</strong> from confirmation so you can click <strong>"Cancel Downgrade"</strong> anytime before the timer expires.</li>
+        </ul>
+      </div>
+
+      <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-xs text-slate-800 select-none">
+        <input id="dg-accept-terms-cb" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 shrink-0" />
+        <span><strong>I have read and agree to the Terms &amp; Conditions.</strong> I understand my subscription benefits will end with <strong>no refund</strong>, and my plan will switch to Free after the <strong>3-day timer</strong> unless I cancel it first.</span>
+      </label>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <button id="btn-dg-cancel-keep" type="button" class="spring-btn py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Keep My Paid Plan</button>
+        <button id="btn-dg-confirm" type="button" disabled class="spring-btn py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-bold">Confirm 3-Day Downgrade</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN PLAN ACTIVATION WELCOME & STEP-BY-STEP FEATURE GUIDE -->
+  <div id="plan-welcome-fullscreen" class="fixed inset-0 z-[130] bg-gradient-to-br from-slate-950 via-[#0b1f3a] to-[#063c23] text-white hidden flex-col overflow-y-auto">
+    <div class="max-w-4xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10 flex-1 flex flex-col justify-between gap-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold uppercase tracking-wide" id="pw-source-badge">Plan Activated</span>
+          <span class="px-2.5 py-1 rounded-full bg-white/10 text-emerald-200 text-[11px] font-semibold" id="pw-step-pill">Step 1 of 3</span>
+        </div>
+        <button id="btn-pw-skip" type="button" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white/90">Close &amp; Go to POS</button>
+      </div>
+
+      <div class="space-y-5 flex-1 flex flex-col justify-center">
+        <div class="text-center space-y-2 max-w-2xl mx-auto">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center shadow-xl">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="w-9 h-9"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+          </div>
+          <h1 id="pw-hero-title" class="text-2xl sm:text-4xl font-extrabold tracking-tight">Welcome to Growth Plan!</h1>
+          <p id="pw-hero-sub" class="text-xs sm:text-sm text-slate-200">Your FitLite.Pro workspace is now upgraded. Follow this step-by-step guide to use every unlocked feature.</p>
+        </div>
+
+        <!-- Step Progress Bar -->
+        <div class="w-full max-w-xl mx-auto grid grid-cols-3 gap-2">
+          <button type="button" data-pw-jump="0" class="pw-prog-btn h-2 rounded-full bg-amber-400 transition"></button>
+          <button type="button" data-pw-jump="1" class="pw-prog-btn h-2 rounded-full bg-white/20 transition"></button>
+          <button type="button" data-pw-jump="2" class="pw-prog-btn h-2 rounded-full bg-white/20 transition"></button>
+        </div>
+
+        <!-- Dynamic Step Content Card -->
+        <div id="pw-step-content" class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-6 space-y-4"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
+        <button id="btn-pw-prev" type="button" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-bold disabled:opacity-40">&larr; Previous</button>
+        <button id="btn-pw-next" type="button" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold shadow-lg">Next Step &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN NEW REGISTRATION TOUR & SETUP WIZARD -->
+  <div id="signup-setup-tour-fullscreen" class="fixed inset-0 z-[128] bg-[#FCF9EE] text-slate-900 hidden flex-col overflow-y-auto">
+    <div class="max-w-4xl w-full mx-auto px-4 sm:px-8 py-6 sm:py-10 flex-1 flex flex-col justify-between gap-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="px-3 py-1 rounded-full bg-[#0B4F30] text-white text-[11px] font-extrabold uppercase tracking-wide">First-Time Setup &amp; Tour</span>
+          <span id="tour-step-pill" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">Step 1 of 4</span>
+        </div>
+        <button id="btn-tour-skip" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700">Skip Tour</button>
+      </div>
+
+      <div class="w-full grid grid-cols-4 gap-2">
+        <div class="tour-bar h-2 rounded-full bg-[#0B4F30]"></div>
+        <div class="tour-bar h-2 rounded-full bg-slate-200"></div>
+        <div class="tour-bar h-2 rounded-full bg-slate-200"></div>
+        <div class="tour-bar h-2 rounded-full bg-slate-200"></div>
+      </div>
+
+      <!-- Step Panels -->
+      <div class="bg-white border border-[#E5DFCE] rounded-2xl p-5 sm:p-7 shadow-sm flex-1 flex flex-col justify-center space-y-5">
+        <!-- Step 1: Outlet Profile & UPI Quick Setup -->
+        <div class="tour-step-pane space-y-4" data-tour-step="0">
+          <div class="space-y-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Welcome to FitLite.Pro!</p>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">1. Setup Your Restaurant Profile &amp; UPI Billing</h2>
+            <p class="text-xs text-slate-600">Verify your outlet details so printed bills &amp; Table QR standees show your exact details. Outlet ID: <strong id="tour-rest-id" class="font-mono-bill text-slate-900">FL-101</strong></p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Restaurant Name</label>
+              <input id="tour-inp-name" type="text" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-semibold" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">City</label>
+              <input id="tour-inp-city" type="text" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">Merchant UPI ID (For Bill QR)</label>
+              <input id="tour-inp-upi" type="text" placeholder="e.g. mycafe@okaxis" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-mono-bill" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">GST / Tax Mode</label>
+              <select id="tour-inp-tax" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 font-semibold">
+                <option value="GST_5">5% GST (Restaurant Standard)</option>
+                <option value="GST_12">12% GST</option>
+                <option value="GST_18">18% GST</option>
+                <option value="NON_GST">Non-GST / Bill of Supply</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2: Quick Menu Starter -->
+        <div class="tour-step-pane hidden space-y-4" data-tour-step="1">
+          <div class="space-y-1">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">2. Add Your First Dishes (Or Load Sample Menu)</h2>
+            <p class="text-xs text-slate-600">Add a dish now or load 6 popular dishes with 1 tap so you can start testing Counter billing immediately.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-emerald-950">Quick Starter Menu Pack (6 Popular Items)</p>
+              <p class="text-[11px] text-emerald-800">Paneer Tikka, Veg Biryani, Cold Coffee, Masala Dosa, Butter Naan, Gulab Jamun</p>
+            </div>
+            <button id="btn-tour-load-sample" type="button" class="px-4 py-2 rounded-xl bg-[#0B4F30] hover:bg-emerald-900 text-white text-xs font-bold shrink-0">Load Sample Dishes</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <input id="tour-dish-name" type="text" placeholder="Custom dish name" class="rounded-xl border border-slate-300 px-3 py-2" />
+            <input id="tour-dish-price" type="number" min="1" placeholder="Price (₹)" class="rounded-xl border border-slate-300 px-3 py-2" />
+            <button id="btn-tour-add-dish" type="button" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-3">+ Add Dish</button>
+          </div>
+          <p id="tour-menu-count-note" class="text-xs font-semibold text-slate-600">Current Menu Items: 0</p>
+        </div>
+
+        <!-- Step 3: Interactive Feature & Screen Tour -->
+        <div class="tour-step-pane hidden space-y-4" data-tour-step="2">
+          <div class="space-y-1">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">3. Quick Tour of Your FitLite.Pro Workspace</h2>
+            <p class="text-xs text-slate-600">Everything you need for daily restaurant billing, QR menus, and staff management:</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+              <p class="font-extrabold text-slate-900">1. Counter POS &amp; Bill Print</p>
+              <p class="text-slate-600">Select Table &amp; Seat, add dishes, apply discount, and settle via Cash or UPI with instant thermal/PDF Bill Print.</p>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+              <p class="font-extrabold text-slate-900">2. Paytm-Size Table QR Standees</p>
+              <p class="text-slate-600">Download 4&times;6 inch printable Table QR standees directly to your Phone Gallery or Laptop from Table QRs &amp; Online.</p>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+              <p class="font-extrabold text-slate-900">3. Staff Accounts &amp; Permissions</p>
+              <p class="text-slate-600">Create Waiter, Cashier &amp; Kitchen logins with exact module permissions, live Punch In/Out &amp; salary tracking.</p>
+            </div>
+            <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+              <p class="font-extrabold text-slate-900">4. Mobile APK + Laptop Cloud Sync</p>
+              <p class="text-slate-600">All orders, bills, and menu edits sync live across your Android APK, Mobile browser, and Desktop PC.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4: Launch Confirmation -->
+        <div class="tour-step-pane hidden space-y-4 text-center py-4" data-tour-step="3">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-[#0B4F30] flex items-center justify-center">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-8 h-8"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h2 class="text-2xl font-extrabold text-slate-900">You Are Ready to Start Billing!</h2>
+          <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">Your workspace is live on Free Forever Plan. Explore Counter POS or check Plans anytime when you want Table QR &amp; Staff unlocks.</p>
+          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+            <button id="btn-tour-go-pos" type="button" class="px-5 py-2.5 rounded-xl bg-[#0B4F30] hover:bg-emerald-900 text-white text-xs font-extrabold">Launch Counter POS &rarr;</button>
+            <button id="btn-tour-go-plans" type="button" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold">Explore Paid Plans</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <button id="btn-tour-prev" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold disabled:opacity-40">&larr; Back</button>
+        <button id="btn-tour-next" type="button" class="px-6 py-2.5 rounded-xl bg-[#0B4F30] hover:bg-emerald-900 text-white text-xs font-extrabold">Save &amp; Continue &rarr;</button>
+      </div>
+    </div>
+  </div>
+
 
   <!-- MOBILE-APP STYLE CUSTOMER DINE-IN QR & ONLINE STOREFRONT (Android Material 3 + iOS Safe Area) -->
   <div id="customer-storefront" class="fixed inset-0 z-[105] bg-[#EEF2F6] overflow-y-auto hidden">
@@ -9488,17 +9692,23 @@
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
         statusBadge.textContent = 'Active • No Expiry';
         cancelBtn.classList.add('hidden');
+      } else if (sub.scheduledDowngrade && sub.scheduledDowngrade.status === 'PENDING') {
+        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+        statusBadge.textContent = 'Downgrade Scheduled (3-Day Timer)';
+        cancelBtn.classList.remove('hidden');
+        cancelBtn.textContent = 'Cancel Downgrade';
       } else if (sub.status === 'ACTIVE') {
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
         statusBadge.textContent = 'Active';
         cancelBtn.classList.remove('hidden');
-        cancelBtn.textContent = 'Cancel Plan';
+        cancelBtn.textContent = 'Downgrade / Cancel Plan';
       } else {
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
         statusBadge.textContent = 'Cancelled (Active till expiry)';
         cancelBtn.classList.remove('hidden');
         cancelBtn.textContent = 'Reactivate Plan';
       }
+      if (typeof window.syncDowngradeCountdownBanner === 'function') window.syncDowngradeCountdownBanner();
 
       document.getElementById('plan-reset-note').textContent = sub.planId === 'FREE'
         ? `Activated: ${sub.activatedAt} • No Expiry • Visits reset on ${sub.resetDate}`
@@ -9599,8 +9809,8 @@
                 ${p.highlights.map(h => `<li class="flex items-start gap-1"><span class="text-emerald-600 font-bold">✓</span><span>${h}</span></li>`).join('')}
               </ul>
             </div>
-            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : matchedOff ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? 'Downgrade to Free' : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : 'Upgrade Plan'}
+            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : (p.id === 'FREE' && sub.scheduledDowngrade?.status === 'PENDING') ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold border border-amber-300' : matchedOff ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : 'Upgrade Plan'}
             </button>
           </div>
         `;
@@ -10636,17 +10846,23 @@
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
         statusBadge.textContent = 'Active • No Expiry';
         cancelBtn.classList.add('hidden');
+      } else if (sub.scheduledDowngrade && sub.scheduledDowngrade.status === 'PENDING') {
+        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+        statusBadge.textContent = 'Downgrade Scheduled (3-Day Timer)';
+        cancelBtn.classList.remove('hidden');
+        cancelBtn.textContent = 'Cancel Downgrade';
       } else if (sub.status === 'ACTIVE') {
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
         statusBadge.textContent = 'Active';
         cancelBtn.classList.remove('hidden');
-        cancelBtn.textContent = 'Cancel Plan';
+        cancelBtn.textContent = 'Downgrade / Cancel Plan';
       } else {
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
         statusBadge.textContent = 'Cancelled (Active till expiry)';
         cancelBtn.classList.remove('hidden');
         cancelBtn.textContent = 'Reactivate Plan';
       }
+      if (typeof window.syncDowngradeCountdownBanner === 'function') window.syncDowngradeCountdownBanner();
 
       document.getElementById('plan-reset-note').textContent = sub.planId === 'FREE'
         ? `Activated: ${sub.activatedAt} • No Expiry • Visits reset on ${sub.resetDate}`
@@ -10747,8 +10963,8 @@
                 ${p.highlights.map(h => `<li class="flex items-start gap-1"><span class="text-emerald-600 font-bold">✓</span><span>${h}</span></li>`).join('')}
               </ul>
             </div>
-            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : matchedOff ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? 'Downgrade to Free' : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : 'Upgrade Plan'}
+            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : (p.id === 'FREE' && sub.scheduledDowngrade?.status === 'PENDING') ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold border border-amber-300' : matchedOff ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : 'Upgrade Plan'}
             </button>
           </div>
         `;
@@ -12487,12 +12703,11 @@
       if (planId === state.subscription.planId) return;
       const plan = state.plansCatalog.find(p => p.id === planId);
       if (planId === 'FREE') {
-        state.subscription.planId = 'FREE';
-        state.subscription.status = 'ACTIVE';
-        state.subscription.expiresAt = null;
-        renderPlansView();
-        applySidebarPermissions();
-        showToast('Downgraded to Free Forever. All existing data preserved.');
+        if (state.subscription?.scheduledDowngrade?.status === 'PENDING') {
+          if (typeof window.cancelScheduledDowngrade === 'function') window.cancelScheduledDowngrade();
+        } else if (typeof window.openDowngradeWarningModal === 'function') {
+          window.openDowngradeWarningModal();
+        }
         return;
       }
       const baseAmt = state.billingCycleView === 'yearly' ? plan.yearlyPrice : plan.price;
@@ -12605,14 +12820,379 @@
     });
 
     document.getElementById('btn-cancel-reactivate-plan')?.addEventListener('click', () => {
-      if (state.subscription.status === 'ACTIVE') {
-        state.subscription.status = 'CANCELLED';
-        showToast('Plan cancelled. Remains active until end of paid period.');
-      } else {
-        state.subscription.status = 'ACTIVE';
-        showToast('Plan reactivated without data loss!', 'success');
+      if (state.subscription?.planId === 'FREE') return;
+      if (state.subscription?.scheduledDowngrade?.status === 'PENDING') {
+        if (typeof window.cancelScheduledDowngrade === 'function') window.cancelScheduledDowngrade();
+      } else if (typeof window.openDowngradeWarningModal === 'function') {
+        window.openDowngradeWarningModal();
       }
-      renderPlansView();
+    });
+
+    // === 1) 3-DAY SCHEDULED DOWNGRADE WARNING, T&C, COUNTDOWN & CANCEL ===
+    let _dgCountdownTimer = null;
+    window.syncDowngradeCountdownBanner = function syncDowngradeCountdownBanner() {
+      const banner = document.getElementById('plan-downgrade-countdown-banner');
+      const clock = document.getElementById('dg-countdown-clock');
+      const desc = document.getElementById('dg-countdown-desc');
+      if (_dgCountdownTimer) { clearInterval(_dgCountdownTimer); _dgCountdownTimer = null; }
+      const sd = state.subscription?.scheduledDowngrade;
+      if (!banner || !sd || sd.status !== 'PENDING' || !sd.effectiveAt || state.subscription?.planId === 'FREE') {
+        banner?.classList.add('hidden');
+        return;
+      }
+      banner.classList.remove('hidden');
+      const effMs = Date.parse(sd.effectiveAt);
+      if (desc) {
+        desc.textContent = `Downgrade from ${sd.fromPlanId || state.subscription.planId} to Free Forever takes effect on ${new Date(effMs).toLocaleString('en-IN')}. Paid features remain active until then — no refund on cancellation.`;
+      }
+      const tick = () => {
+        const diff = Math.max(0, effMs - Date.now());
+        if (clock) {
+          const d = Math.floor(diff / 86400000);
+          const h = Math.floor((diff % 86400000) / 3600000);
+          const m = Math.floor((diff % 3600000) / 60000);
+          const s = Math.floor((diff % 60000) / 1000);
+          clock.textContent = `${d}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+        }
+        if (diff <= 0) {
+          clearInterval(_dgCountdownTimer);
+          _dgCountdownTimer = null;
+          if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
+        }
+      };
+      tick();
+      _dgCountdownTimer = setInterval(tick, 1000);
+    };
+
+    window.openDowngradeWarningModal = function openDowngradeWarningModal() {
+      const m = document.getElementById('downgrade-warning-modal');
+      const cb = document.getElementById('dg-accept-terms-cb');
+      const confirmBtn = document.getElementById('btn-dg-confirm');
+      const subEl = document.getElementById('dg-modal-sub');
+      const curName = (typeof getActivePlanObj === 'function' ? getActivePlanObj()?.name : state.subscription?.planId) || 'Paid';
+      if (subEl) subEl.textContent = `You are currently on ${curName} Plan. Read Terms & Conditions carefully before scheduling the 3-day downgrade to Free Forever.`;
+      if (cb) cb.checked = false;
+      if (confirmBtn) confirmBtn.disabled = true;
+      m?.classList.remove('hidden');
+      m?.classList.add('flex');
+    };
+
+    window.cancelScheduledDowngrade = async function cancelScheduledDowngrade() {
+      const tok = localStorage.getItem('fitlite_token') || '';
+      try {
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const r = await fetch('/api/restaurant/plan/cancel-downgrade', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || 'Could not cancel downgrade.');
+          if (d.subscription) state.subscription = Object.assign({}, state.subscription, d.subscription);
+        } else {
+          state.subscription.scheduledDowngrade = null;
+          state.subscription.status = 'ACTIVE';
+        }
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        renderPlansView();
+        applySidebarPermissions();
+        showToast('Downgrade cancelled! Your Paid Plan continues uninterrupted.', 'success');
+      } catch (e) {
+        showToast(e.message || 'Failed to cancel downgrade', 'error');
+      }
+    };
+
+    document.getElementById('dg-accept-terms-cb')?.addEventListener('change', (e) => {
+      const btn = document.getElementById('btn-dg-confirm');
+      if (btn) btn.disabled = !e.target.checked;
+    });
+    document.getElementById('btn-dg-cancel-keep')?.addEventListener('click', () => {
+      const m = document.getElementById('downgrade-warning-modal');
+      m?.classList.add('hidden');
+      m?.classList.remove('flex');
+    });
+    document.getElementById('btn-cancel-scheduled-downgrade')?.addEventListener('click', () => {
+      window.cancelScheduledDowngrade();
+    });
+    document.getElementById('btn-dg-confirm')?.addEventListener('click', async () => {
+      const cb = document.getElementById('dg-accept-terms-cb');
+      if (!cb || !cb.checked) {
+        showToast('Please read and accept the Terms & Conditions first.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-dg-confirm');
+      if (btn) { btn.disabled = true; btn.textContent = 'Scheduling...'; }
+      try {
+        const tok = localStorage.getItem('fitlite_token') || '';
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const r = await fetch('/api/restaurant/plan/request-downgrade', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ acceptedTerms: true })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || 'Could not schedule downgrade');
+          if (d.subscription) state.subscription = Object.assign({}, state.subscription, d.subscription);
+        } else {
+          state.subscription.scheduledDowngrade = {
+            targetPlanId: 'FREE',
+            fromPlanId: state.subscription.planId,
+            requestedAt: new Date().toISOString(),
+            effectiveAt: new Date(Date.now() + 3 * 86400000).toISOString(),
+            status: 'PENDING'
+          };
+        }
+        const m = document.getElementById('downgrade-warning-modal');
+        m?.classList.add('hidden');
+        m?.classList.remove('flex');
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        renderPlansView();
+        showToast('3-day Free downgrade timer started! You can cancel anytime within 72 hours.', 'success');
+      } catch (e) {
+        showToast(e.message || 'Downgrade request failed', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirm 3-Day Downgrade'; }
+      }
+    });
+
+    // === 2) FULL-SCREEN PLAN WELCOME & STEP-BY-STEP FEATURE WALKTHROUGH ===
+    let _pwStep = 0;
+    let _pwPlanId = 'GROWTH';
+    let _pwSource = 'cashfree_payment';
+    window.__FITLITE_SHOWN_WELCOMES__ = window.__FITLITE_SHOWN_WELCOMES__ || new Set();
+
+    function getPlanWelcomeGuides(planId) {
+      const p = String(planId || 'GROWTH').toUpperCase();
+      const catPlan = (state.plansCatalog || []).find(x => x.id === p) || {};
+      const lim = catPlan.limits || {};
+      const fmtCap = (v) => (v === Infinity || v === null || v === undefined || v > 999999) ? 'Unlimited' : String(v);
+      const featureStepsByPlan = {
+        FREE: [
+          { title: 'Counter POS & Billing', desc: 'Take Counter/Table orders, apply GST/Non-GST & print bills cleanly.' },
+          { title: 'Menu & Bill History', desc: 'Add unlimited dishes and check daily sales history.' }
+        ],
+        STARTER: [
+          { title: '1. Download 4×6" Table QR Standees', desc: 'Open Table QRs & Online to save Paytm-style Table QR Standees directly to your Phone Gallery or Laptop.' },
+          { title: '2. Dynamic UPI QR on Every Bill', desc: 'Add your Merchant UPI ID in Settings so every printed & settled bill shows an instant Scan & Pay QR.' },
+          { title: '3. Add Up to 3 Staff Accounts', desc: 'Create Waiter/Cashier logins with custom module permissions.' }
+        ],
+        GROWTH: [
+          { title: '1. Seat-Wise Ordering & Group Merge', desc: 'Manage 4 independent seats per table or merge guest bills in 1 tap on Counter POS.' },
+          { title: '2. Branded Online Store (*.getfood.store)', desc: 'Publish your direct Zomato-style online ordering store with zero commission.' },
+          { title: '3. Staff Attendance & CA Export', desc: 'Enable MPIN Punch In/Out for up to 10 staff + CSV GST sales export for your CA.' }
+        ],
+        PRO: [
+          { title: '1. Full Hotel Waitlist & Alert System', desc: 'Manage full-house queues, 75 tables, and 3 thermal/minimal/royal bill themes.' },
+          { title: '2. Complete HR & Salary Payroll Engine', desc: 'Approve staff leaves, track working days, and auto-calculate monthly salaries.' },
+          { title: '3. Priority Support & Custom Role Matrix', desc: 'Assign granular module permissions for up to 30 staff & 5 admin managers.' }
+        ],
+        ENTERPRISE: [
+          { title: '1. Unlimited Visits, Tables & Staff', desc: 'Zero caps across tables, staff, CA logins, desktop links, and monthly visits.' },
+          { title: '2. Multi-Outlet Command Control', desc: 'Manage multiple branches, brand-white-label bills, and custom role templates.' },
+          { title: '3. Paytm-Style QR & Dedicated Support', desc: 'Deploy branded QR standees across unlimited tables with priority SLA support.' }
+        ]
+      };
+      const items = featureStepsByPlan[p] || featureStepsByPlan.GROWTH;
+      const stats = [
+        { k: 'Monthly Visits', v: fmtCap(lim.monthlyVisits ?? (p === 'ENTERPRISE' ? Infinity : p === 'PRO' ? 10000 : p === 'GROWTH' ? 3000 : p === 'STARTER' ? 1000 : 100)) },
+        { k: 'Tables Supported', v: fmtCap(lim.tables ?? (p === 'ENTERPRISE' ? Infinity : p === 'PRO' ? 75 : p === 'GROWTH' ? 25 : p === 'STARTER' ? 10 : 3)) },
+        { k: 'Staff Logins', v: fmtCap(lim.staffAccounts ?? (p === 'ENTERPRISE' ? Infinity : p === 'PRO' ? 30 : p === 'GROWTH' ? 10 : p === 'STARTER' ? 3 : 0)) },
+        { k: 'Linked Devices', v: fmtCap(lim.desktopDevices ?? (p === 'ENTERPRISE' ? Infinity : p === 'PRO' ? 15 : p === 'GROWTH' ? 5 : p === 'STARTER' ? 2 : 1)) }
+      ];
+      return { name: catPlan.name || p, highlights: catPlan.highlights || [], items, stats };
+    }
+
+    function renderPlanWelcomeStep() {
+      const info = getPlanWelcomeGuides(_pwPlanId);
+      const pill = document.getElementById('pw-step-pill');
+      const box = document.getElementById('pw-step-content');
+      const prevBtn = document.getElementById('btn-pw-prev');
+      const nextBtn = document.getElementById('btn-pw-next');
+      if (pill) pill.textContent = `Step ${_pwStep + 1} of 3`;
+      document.querySelectorAll('.pw-prog-btn').forEach((b, idx) => {
+        b.className = `pw-prog-btn h-2 rounded-full transition ${idx <= _pwStep ? 'bg-amber-400' : 'bg-white/20'}`;
+      });
+      if (prevBtn) prevBtn.disabled = _pwStep === 0;
+      if (nextBtn) nextBtn.textContent = _pwStep === 2 ? 'Start Using Plan \u2192' : 'Next Step \u2192';
+      if (!box) return;
+
+      if (_pwStep === 0) {
+        box.innerHTML = `
+          <div class="space-y-3">
+            <h3 class="text-sm sm:text-base font-extrabold text-amber-300">Step 1: Unlocked Quotas &amp; Plan Power (${escHtml(info.name)})</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${info.stats.map(s => `<div class="rounded-xl bg-white/10 border border-white/15 p-3 text-center"><p class="text-[11px] text-slate-300">${escHtml(s.k)}</p><p class="text-lg font-extrabold text-white mt-0.5">${escHtml(s.v)}</p></div>`).join('')}
+            </div>
+            ${info.highlights.length ? `<div class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-emerald-100">${info.highlights.map(h => `<div class="flex items-center gap-1.5"><span class="text-amber-400 font-bold">✓</span><span>${escHtml(h)}</span></div>`).join('')}</div>` : ''}
+          </div>`;
+      } else if (_pwStep === 1) {
+        box.innerHTML = `
+          <div class="space-y-3">
+            <h3 class="text-sm sm:text-base font-extrabold text-amber-300">Step 2: How to Use Your Unlocked Features</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${info.items.map(it => `<div class="rounded-xl bg-white/10 border border-white/15 p-3.5 space-y-1.5"><p class="text-xs font-extrabold text-white">${escHtml(it.title)}</p><p class="text-[11px] text-slate-200 leading-relaxed">${escHtml(it.desc)}</p></div>`).join('')}
+            </div>
+          </div>`;
+      } else {
+        box.innerHTML = `
+          <div class="space-y-3 text-center">
+            <h3 class="text-sm sm:text-base font-extrabold text-amber-300">Step 3: Jump Right Into Your Upgraded Tools</h3>
+            <p class="text-xs text-slate-200">Pick any shortcut below to start using your ${escHtml(info.name)} features right away:</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <button type="button" data-pw-go="counter" class="pw-go-btn py-3 px-4 rounded-xl bg-white text-slate-950 font-extrabold text-xs hover:bg-amber-50 transition">Open Counter POS</button>
+              <button type="button" data-pw-go="customer" class="pw-go-btn py-3 px-4 rounded-xl bg-emerald-500 text-white font-extrabold text-xs hover:bg-emerald-400 transition">Table QR Standees</button>
+              <button type="button" data-pw-go="staff" class="pw-go-btn py-3 px-4 rounded-xl bg-white/15 border border-white/25 text-white font-extrabold text-xs hover:bg-white/25 transition">Staff &amp; Payroll</button>
+            </div>
+          </div>`;
+        box.querySelectorAll('.pw-go-btn').forEach(btn => {
+          btn.addEventListener('click', () => closePlanWelcomeScreen(btn.dataset.pwGo));
+        });
+      }
+    }
+
+    window.openPlanWelcomeScreen = function openPlanWelcomeScreen(planId, source = 'cashfree_payment', meta = {}) {
+      if (meta?.id) window.__FITLITE_SHOWN_WELCOMES__.add(meta.id);
+      _pwPlanId = String(planId || state.subscription?.planId || 'GROWTH').toUpperCase();
+      _pwSource = source;
+      _pwStep = 0;
+      const info = getPlanWelcomeGuides(_pwPlanId);
+      const badge = document.getElementById('pw-source-badge');
+      const hero = document.getElementById('pw-hero-title');
+      const sub = document.getElementById('pw-hero-sub');
+      const srcLabel = source === 'superadmin_approval' || source === 'superadmin_switch'
+        ? 'Activated by Superadmin'
+        : source === 'cashfree_payment'
+          ? 'Automatic Payment Verified'
+          : 'Plan Upgraded';
+      if (badge) badge.textContent = srcLabel;
+      if (hero) hero.textContent = `Welcome to ${info.name} Plan!`;
+      if (sub) sub.textContent = `${state.profile?.restaurantName || 'Your Restaurant'} is now active on ${info.name}. Explore your step-by-step unlocked features below.`;
+      renderPlanWelcomeStep();
+      const el = document.getElementById('plan-welcome-fullscreen');
+      el?.classList.remove('hidden');
+      el?.classList.add('flex');
+    };
+
+    async function closePlanWelcomeScreen(goView) {
+      const el = document.getElementById('plan-welcome-fullscreen');
+      el?.classList.add('hidden');
+      el?.classList.remove('flex');
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        fetch('/api/restaurant/welcome-ack', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } }).catch(() => {});
+      }
+      if (goView && typeof switchView === 'function') switchView(goView);
+    }
+
+    document.getElementById('btn-pw-prev')?.addEventListener('click', () => { if (_pwStep > 0) { _pwStep--; renderPlanWelcomeStep(); } });
+    document.getElementById('btn-pw-next')?.addEventListener('click', () => {
+      if (_pwStep < 2) { _pwStep++; renderPlanWelcomeStep(); }
+      else closePlanWelcomeScreen('counter');
+    });
+    document.getElementById('btn-pw-skip')?.addEventListener('click', () => closePlanWelcomeScreen('counter'));
+    document.querySelectorAll('.pw-prog-btn').forEach(b => {
+      b.addEventListener('click', () => { _pwStep = Number(b.dataset.pwJump || 0); renderPlanWelcomeStep(); });
+    });
+
+    // === 3) FULL-SCREEN REGISTRATION TOUR & QUICK SETUP WIZARD ===
+    let _tourStep = 0;
+    function renderSignupTourStep() {
+      const pill = document.getElementById('tour-step-pill');
+      if (pill) pill.textContent = `Step ${_tourStep + 1} of 4`;
+      document.querySelectorAll('.tour-bar').forEach((b, idx) => {
+        b.className = `tour-bar h-2 rounded-full ${idx <= _tourStep ? 'bg-[#0B4F30]' : 'bg-slate-200'}`;
+      });
+      document.querySelectorAll('.tour-step-pane').forEach(p => {
+        p.classList.toggle('hidden', Number(p.dataset.tourStep) !== _tourStep);
+      });
+      const prev = document.getElementById('btn-tour-prev');
+      const next = document.getElementById('btn-tour-next');
+      if (prev) prev.disabled = _tourStep === 0;
+      if (next) next.textContent = _tourStep === 3 ? 'Finish Setup & Start Billing \u2192' : (_tourStep === 0 ? 'Save & Continue \u2192' : 'Next Step \u2192');
+      const cntEl = document.getElementById('tour-menu-count-note');
+      if (cntEl) cntEl.textContent = `Current Menu Items: ${MENU.length}`;
+    }
+
+    window.openSignupSetupTour = function openSignupSetupTour() {
+      _tourStep = 0;
+      const ridEl = document.getElementById('tour-rest-id');
+      const nEl = document.getElementById('tour-inp-name');
+      const cEl = document.getElementById('tour-inp-city');
+      const uEl = document.getElementById('tour-inp-upi');
+      const tEl = document.getElementById('tour-inp-tax');
+      if (ridEl) ridEl.textContent = state.profile?.restId || state.user?.restId || 'FL-101';
+      if (nEl) nEl.value = state.profile?.restaurantName || '';
+      if (cEl) cEl.value = state.profile?.city || 'Pune';
+      if (uEl) uEl.value = state.profile?.upiId || '';
+      if (tEl) tEl.value = state.taxMode || 'GST_5';
+      renderSignupTourStep();
+      const wrap = document.getElementById('signup-setup-tour-fullscreen');
+      wrap?.classList.remove('hidden');
+      wrap?.classList.add('flex');
+    };
+
+    async function finishSignupSetupTour(targetView = 'counter') {
+      window.__fitliteTourDismissed = true;
+      const wrap = document.getElementById('signup-setup-tour-fullscreen');
+      wrap?.classList.add('hidden');
+      wrap?.classList.remove('flex');
+      const tok = localStorage.getItem('fitlite_token') || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        fetch('/api/restaurant/onboarding-ack', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } }).catch(() => {});
+      }
+      if (typeof renderAll === 'function') renderAll();
+      if (targetView && typeof switchView === 'function') switchView(targetView);
+    }
+
+    document.getElementById('btn-tour-prev')?.addEventListener('click', () => { if (_tourStep > 0) { _tourStep--; renderSignupTourStep(); } });
+    document.getElementById('btn-tour-next')?.addEventListener('click', async () => {
+      if (_tourStep === 0) {
+        const n = (document.getElementById('tour-inp-name')?.value || '').trim();
+        const c = (document.getElementById('tour-inp-city')?.value || '').trim();
+        const u = (document.getElementById('tour-inp-upi')?.value || '').trim();
+        const t = document.getElementById('tour-inp-tax')?.value || 'GST_5';
+        if (n.length >= 2) state.profile.restaurantName = n;
+        if (c) state.profile.city = c;
+        state.profile.upiId = u;
+        state.taxMode = t;
+        if (typeof saveTempTestState === 'function') saveTempTestState();
+        if (typeof syncRestaurantStateToBackend === 'function') await syncRestaurantStateToBackend(true).catch(() => {});
+      }
+      if (_tourStep < 3) { _tourStep++; renderSignupTourStep(); }
+      else finishSignupSetupTour('counter');
+    });
+    document.getElementById('btn-tour-skip')?.addEventListener('click', () => finishSignupSetupTour('counter'));
+    document.getElementById('btn-tour-go-pos')?.addEventListener('click', () => finishSignupSetupTour('counter'));
+    document.getElementById('btn-tour-go-plans')?.addEventListener('click', () => finishSignupSetupTour('plans'));
+
+    document.getElementById('btn-tour-load-sample')?.addEventListener('click', async () => {
+      const starterItems = [
+        { id: 'm-' + Date.now() + '-1', name: 'Paneer Tikka', price: 240, category: 'Starters', veg: true, inStock: true },
+        { id: 'm-' + Date.now() + '-2', name: 'Veg Dum Biryani', price: 220, category: 'Main Course', veg: true, inStock: true },
+        { id: 'm-' + Date.now() + '-3', name: 'Butter Naan', price: 55, category: 'Breads', veg: true, inStock: true },
+        { id: 'm-' + Date.now() + '-4', name: 'Masala Dosa', price: 130, category: 'South Indian', veg: true, inStock: true },
+        { id: 'm-' + Date.now() + '-5', name: 'Cold Coffee', price: 110, category: 'Beverages', veg: true, inStock: true },
+        { id: 'm-' + Date.now() + '-6', name: 'Gulab Jamun', price: 80, category: 'Desserts', veg: true, inStock: true }
+      ];
+      starterItems.forEach(it => {
+        if (!MENU.some(m => m.name.toLowerCase() === it.name.toLowerCase())) MENU.push(it);
+      });
+      if (typeof saveTempTestState === 'function') saveTempTestState();
+      if (typeof syncRestaurantStateToBackend === 'function') await syncRestaurantStateToBackend(true).catch(() => {});
+      renderSignupTourStep();
+      showToast('6 sample dishes added to your Menu!', 'success');
+    });
+
+    document.getElementById('btn-tour-add-dish')?.addEventListener('click', async () => {
+      const dn = (document.getElementById('tour-dish-name')?.value || '').trim();
+      const dp = Number(document.getElementById('tour-dish-price')?.value || 0);
+      if (!dn || dp <= 0) { showToast('Enter dish name and price > 0', 'error'); return; }
+      MENU.push({ id: 'm-' + Date.now(), name: dn, price: dp, category: 'Main Course', veg: true, inStock: true });
+      document.getElementById('tour-dish-name').value = '';
+      document.getElementById('tour-dish-price').value = '';
+      if (typeof saveTempTestState === 'function') saveTempTestState();
+      if (typeof syncRestaurantStateToBackend === 'function') await syncRestaurantStateToBackend(true).catch(() => {});
+      renderSignupTourStep();
+      showToast(`Added "${dn}" (₹${dp})!`, 'success');
     });
 
     document.getElementById('btn-sim-next-month')?.addEventListener('click', () => {
@@ -15178,8 +15758,17 @@
             status: rest.subscription?.status || 'ACTIVE',
             billingCycle: rest.subscription?.billingCycle || 'monthly',
             expiresAt: rest.subscription?.expiresAt || null,
+            scheduledDowngrade: rest.subscription?.scheduledDowngrade || null,
             monthlyVisits: rest.usage?.completedVisits ?? state.subscription?.monthlyVisits ?? 0
           });
+          if (rest.pendingPlanWelcome && rest.pendingPlanWelcome.id && (state.user?.role === 'Restaurant Owner' || state.user?.role === 'Counter Manager') && typeof window.openPlanWelcomeScreen === 'function') {
+            if (!window.__FITLITE_SHOWN_WELCOMES__ || !window.__FITLITE_SHOWN_WELCOMES__.has(rest.pendingPlanWelcome.id)) {
+              setTimeout(() => window.openPlanWelcomeScreen(rest.pendingPlanWelcome.planId, rest.pendingPlanWelcome.source, rest.pendingPlanWelcome), 150);
+            }
+          }
+          if (rest.onboardingCompleted === false && state.user?.role === 'Restaurant Owner' && !window.__fitliteTourDismissed && typeof window.openSignupSetupTour === 'function') {
+            setTimeout(() => window.openSignupSetupTour(), 250);
+          }
           if (document.documentElement.classList.contains('boot-android-app') && typeof window.showAndroidStatusScreen === 'function') {
             const rStat = String(rest.status || '').trim();
             const sStat = String(rest.subscription?.status || '').toUpperCase();
@@ -21416,6 +22005,9 @@
               mpModal?.classList.remove('flex');
               if (typeof hydrateFromBackend === 'function') await hydrateFromBackend(true);
               if (typeof renderAll === 'function') renderAll();
+              if (typeof window.openPlanWelcomeScreen === 'function') {
+                window.openPlanWelcomeScreen(verData.planId || targetId, 'cashfree_payment');
+              }
             } else {
               if (typeof showToast === 'function') showToast(verData.error || 'Payment verification pending');
             }
@@ -21453,6 +22045,9 @@
           showToast(`Cashfree Payment Verified (${cfOrderId})!`, 'success');
           if (typeof hydrateFromBackend === 'function') await hydrateFromBackend(true);
           if (typeof renderAll === 'function') renderAll();
+          if (typeof window.openPlanWelcomeScreen === 'function') {
+            window.openPlanWelcomeScreen(data.planId || planId, 'cashfree_payment');
+          }
         }
         window.history.replaceState({}, '', window.location.pathname);
       } catch (e) {}
@@ -22953,6 +23548,7 @@
         switchView('counter');
       }
       if (typeof renderAll === 'function') renderAll();
+      if (typeof window.openSignupSetupTour === 'function') window.openSignupSetupTour();
       if (typeof showToast === 'function') showToast('Welcome to FitLite.Pro!', 'success');
     });
 

@@ -712,7 +712,8 @@ app.post('/api/auth/signup', async (req, res) => {
       waitlist: [],
       billHistory: [],
       onlineOrders: [],
-      inventory: []
+      inventory: [],
+      onboardingCompleted: false
     };
     newRest.storeConfig = defaultStoreConfig(newRest);
     recordOwnerSupportPassword(newRest, password, 'owner_updated');
@@ -1667,6 +1668,166 @@ app.get('/api/history/export.csv', authMiddleware, requireFeature('csvExport'), 
   res.send(csv);
 });
 
+function markPendingPlanWelcome(rest, nextPlanId, prevPlanId, source) {
+  if (!rest) return;
+  const nextP = String(nextPlanId || rest.subscription?.planId || rest.plan || 'FREE').toUpperCase();
+  const prevP = String(prevPlanId || 'FREE').toUpperCase();
+  rest.pendingPlanWelcome = {
+    id: 'PW-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 5).toUpperCase(),
+    planId: nextP,
+    prevPlanId: prevP,
+    source: source || 'plan_switch',
+    activatedAt: new Date().toISOString()
+  };
+}
+
+// Scheduled 3-Day Free Downgrade Worker (auto-executes when effectiveAt <= now)
+async function processScheduledPlanDowngrades() {
+  try {
+    const db = readDb();
+    let changed = false;
+    const now = new Date();
+    const nowIso = now.toISOString();
+    for (const rest of (db.restaurants || [])) {
+      const sd = rest.subscription?.scheduledDowngrade;
+      if (sd && sd.status === 'PENDING' && sd.effectiveAt && Date.parse(sd.effectiveAt) <= now.getTime()) {
+        const fromPlan = rest.subscription.planId || rest.plan || 'FREE';
+        ent.resolveActiveSubscription(rest, nowIso);
+        rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+        rest.updatedAt = nowIso;
+        db.notifications = db.notifications || [];
+        db.notifications.unshift({
+          id: 'N-' + Date.now() + '-' + rest.id,
+          restId: rest.id,
+          title: 'Downgraded to Free Forever',
+          message: `Your 3-day grace timer ended. Plan switched from ${fromPlan} to Free Forever. All existing data is preserved.`,
+          createdAt: nowIso,
+          read: false
+        });
+        db.auditLogs = db.auditLogs || [];
+        db.auditLogs.unshift({
+          time: nowIso,
+          actor: 'System Scheduler',
+          action: `3-day scheduled downgrade completed for ${rest.name} (${rest.id}): ${fromPlan} -> FREE`
+        });
+        changed = true;
+        io.to(`rest_${rest.id}`).emit('restaurant_updated', { restId: rest.id, planId: 'FREE', source: 'scheduled_downgrade_completed' });
+        io.to('superadmin').emit('restaurant_updated', { restId: rest.id, planId: 'FREE', source: 'scheduled_downgrade_completed' });
+      }
+    }
+    if (changed) {
+      writeDb(db);
+      await flushPersistence();
+    }
+  } catch (e) {}
+}
+const _downgradeSchedulerTimer = setInterval(processScheduledPlanDowngrades, 60000);
+if (_downgradeSchedulerTimer.unref) _downgradeSchedulerTimer.unref();
+
+// 6b. 3-Day Scheduled Free Downgrade + Cancel + Plan Welcome / Setup Tour Acknowledgements
+app.post('/api/restaurant/plan/request-downgrade', authMiddleware, async (req, res) => {
+  if (!['Restaurant Owner', 'Counter Manager'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only Restaurant Owner or Counter Manager can request plan downgrade.' });
+  }
+  const acceptedTerms = Boolean(req.body?.acceptedTerms);
+  if (!acceptedTerms) {
+    return res.status(400).json({ error: 'Please read and accept the Terms & Conditions (No Refund & Subscription Loss warning) before scheduling downgrade.' });
+  }
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found.' });
+  ent.resolveActiveSubscription(rest);
+  const curPlan = String(rest.subscription?.planId || rest.plan || 'FREE').toUpperCase();
+  if (curPlan === 'FREE') {
+    return res.status(400).json({ error: 'You are already on Free Forever plan.' });
+  }
+  const now = new Date();
+  const effectiveAt = new Date(now.getTime() + 3 * 86400000).toISOString();
+  rest.subscription = rest.subscription || {};
+  rest.subscription.scheduledDowngrade = {
+    targetPlanId: 'FREE',
+    fromPlanId: curPlan,
+    requestedAt: now.toISOString(),
+    effectiveAt,
+    acceptedTermsAt: now.toISOString(),
+    acceptedBy: req.user.email || req.user.name || 'Owner',
+    noRefundAcknowledged: true,
+    status: 'PENDING'
+  };
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = now.toISOString();
+  db.notifications = db.notifications || [];
+  db.notifications.unshift({
+    id: 'N-' + Date.now(),
+    restId: rest.id,
+    title: 'Free Plan Downgrade Scheduled (3-Day Timer)',
+    message: `Downgrade from ${curPlan} to Free Forever is scheduled for ${getIstDateStr(effectiveAt)}. Cancel anytime before the 3-day timer ends.`,
+    createdAt: now.toISOString(),
+    read: false
+  });
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: now.toISOString(),
+    actor: req.user.email || req.user.name || 'Owner',
+    action: `Scheduled 3-day Free downgrade for ${rest.name} (${rest.id}) from ${curPlan} (effective ${effectiveAt})`
+  });
+  writeDb(db);
+  await flushPersistence();
+  io.to(`rest_${rest.id}`).emit('restaurant_updated', { restId: rest.id, planId: curPlan, source: 'downgrade_scheduled' });
+  io.to('superadmin').emit('restaurant_updated', { restId: rest.id, planId: curPlan, source: 'downgrade_scheduled' });
+  res.json({ ok: true, subscription: rest.subscription, effectiveAt });
+});
+
+app.post('/api/restaurant/plan/cancel-downgrade', authMiddleware, async (req, res) => {
+  if (!['Restaurant Owner', 'Counter Manager'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only Restaurant Owner or Counter Manager can cancel plan downgrade.' });
+  }
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found.' });
+  if (!rest.subscription?.scheduledDowngrade || rest.subscription.scheduledDowngrade.status !== 'PENDING') {
+    return res.status(400).json({ error: 'No pending 3-day downgrade found to cancel.' });
+  }
+  const prevFrom = rest.subscription.scheduledDowngrade.fromPlanId || rest.subscription.planId;
+  rest.subscription.scheduledDowngrade = null;
+  rest.subscription.status = 'ACTIVE';
+  const nowIso = new Date().toISOString();
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = nowIso;
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: nowIso,
+    actor: req.user.email || req.user.name || 'Owner',
+    action: `Cancelled scheduled 3-day downgrade for ${rest.name} (${rest.id}); kept ${prevFrom}`
+  });
+  writeDb(db);
+  await flushPersistence();
+  io.to(`rest_${rest.id}`).emit('restaurant_updated', { restId: rest.id, planId: rest.subscription.planId, source: 'downgrade_cancelled' });
+  io.to('superadmin').emit('restaurant_updated', { restId: rest.id, planId: rest.subscription.planId, source: 'downgrade_cancelled' });
+  res.json({ ok: true, subscription: rest.subscription });
+});
+
+app.post('/api/restaurant/welcome-ack', authMiddleware, async (req, res) => {
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (rest) {
+    rest.pendingPlanWelcome = null;
+    writeDb(db);
+  }
+  res.json({ ok: true });
+});
+
+app.post('/api/restaurant/onboarding-ack', authMiddleware, async (req, res) => {
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (rest) {
+    rest.onboardingCompleted = true;
+    writeDb(db);
+    await flushPersistence();
+  }
+  res.json({ ok: true });
+});
+
 // 6. Manual Subscription Payment Submission (Pending Verification)
 app.post('/api/subscriptions/pay', authMiddleware, (req, res) => {
   const db = readDb();
@@ -1845,6 +2006,7 @@ app.post('/api/superadmin/payments/record', authMiddleware, requireSuperadmin, a
     const actDate = new Date(purchasedAtIso);
     const expDate = new Date(actDate);
     if (type === 'PLAN') {
+      const prevPlanId = (rest.subscription && rest.subscription.planId) || rest.plan || 'FREE';
       if (billingCycle === 'yearly') expDate.setFullYear(expDate.getFullYear() + 1);
       else expDate.setMonth(expDate.getMonth() + 1);
       rest.subscription = {
@@ -1854,9 +2016,11 @@ app.post('/api/superadmin/payments/record', authMiddleware, requireSuperadmin, a
         activatedAt: purchasedAtIso,
         expiresAt: targetId === 'FREE' ? null : expDate.toISOString(),
         graceUntil: null,
+        scheduledDowngrade: null,
         paymentGateway: gateway
       };
       rest.plan = targetId;
+      markPendingPlanWelcome(rest, targetId, prevPlanId, 'superadmin_approval');
       reqObj.activatedAt = purchasedAtIso;
       reqObj.expiresAt = rest.subscription.expiresAt;
     } else {
@@ -2766,6 +2930,7 @@ async function activateCashfreeOrderPayment({ orderId, restId, planId, billingCy
         expiresAt: addon.recurring ? exp.toISOString() : null
       });
     } else if (effPlan && ent.PLANS[effPlan]) {
+      const prevPlanId = (rest.subscription && rest.subscription.planId) || rest.plan || 'FREE';
       const exp = new Date(now);
       if (effCycle === 'yearly') exp.setFullYear(exp.getFullYear() + 1);
       else exp.setMonth(exp.getMonth() + 1);
@@ -2777,10 +2942,12 @@ async function activateCashfreeOrderPayment({ orderId, restId, planId, billingCy
         activatedAt: now.toISOString(),
         expiresAt: effPlan === 'FREE' ? null : exp.toISOString(),
         graceUntil: null,
+        scheduledDowngrade: null,
         paymentGateway: 'Cashfree',
         lastOrderId: orderId,
         appliedOfferCode: effCode || null
       };
+      markPendingPlanWelcome(rest, effPlan, prevPlanId, 'cashfree_payment');
     }
 
     if (effCode) {
@@ -6777,6 +6944,10 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, as
     rest.subscription.activatedAt = rest.subscription.activatedAt || new Date().toISOString();
     rest.subscription.expiresAt = nextPlan === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString();
     rest.subscription.graceUntil = null;
+    rest.subscription.scheduledDowngrade = null;
+    if (nextPlan !== prevPlan) {
+      markPendingPlanWelcome(rest, nextPlan, prevPlan, 'superadmin_switch');
+    }
   }
   if (b.activeVersion) rest.activeVersion = String(b.activeVersion).trim();
   if (b.customPrice !== undefined) rest.customPrice = Number(b.customPrice || 0);
