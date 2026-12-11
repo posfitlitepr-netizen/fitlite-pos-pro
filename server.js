@@ -7064,6 +7064,44 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, as
   res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db, true) });
 });
 
+/**
+ * Executes an atomic in-memory purge of a single restaurant and cleans up transient OTP/login/QR maps.
+ */
+function executeRestaurantDelete(db, restId) {
+  const purgeResult = purgeRestaurantData(db, restId);
+  if (!purgeResult) return null;
+
+  const freedEmailSet = new Set(purgeResult.freedEmails || []);
+  const freedMobileSet = new Set(purgeResult.freedMobiles || []);
+  for (const key of Array.from(emailOtpStore.keys())) {
+    const emailPart = key.includes(':') ? key.split(':').slice(1).join(':') : key;
+    if (freedEmailSet.has(String(emailPart).trim().toLowerCase())) emailOtpStore.delete(key);
+  }
+  for (const em of freedEmailSet) {
+    passwordResetOtps.delete(em);
+  }
+  for (const key of Array.from(loginAttempts.keys())) {
+    const targetPart = key.split(':').pop() || '';
+    if (freedEmailSet.has(targetPart.toLowerCase()) || freedMobileSet.has(targetPart)) {
+      loginAttempts.delete(key);
+    }
+  }
+  for (const [sid, sess] of Array.from(qrSessions.entries())) {
+    if (sess?.restId === restId || sess?.user?.restId === restId) {
+      qrSessions.delete(sid);
+    }
+  }
+  return purgeResult;
+}
+
+async function notifyAndDisconnectDeletedRestaurant(restId, name, reason = 'Deleted permanently by Superadmin') {
+  io.to(`rest_${restId}`).emit('restaurant_deleted', { restId, name, reason });
+  try {
+    const roomSockets = await io.in(`rest_${restId}`).fetchSockets();
+    roomSockets.forEach(s => { try { s.disconnect(true); } catch (e) {} });
+  } catch (e) {}
+}
+
 app.delete('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, async (req, res) => {
   const restId = String(req.params.id || '').trim();
   if (!restId) return res.status(400).json({ error: 'Restaurant ID is required.' });
@@ -7076,40 +7114,12 @@ app.delete('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin,
 
   try {
     const db = readDb();
-    const targetRest = (db.restaurants || []).find(r => r && r.id === restId);
-    if (!targetRest) {
-      return res.status(404).json({ error: 'Restaurant not found.' });
-    }
-
-    const purgeResult = purgeRestaurantData(db, restId);
+    const purgeResult = executeRestaurantDelete(db, restId);
     if (!purgeResult) {
       return res.status(404).json({ error: 'Restaurant not found.' });
     }
 
-    // Clear in-memory OTP, login lock, and QR pairing sessions tied to deleted restaurant/emails
-    const freedEmailSet = new Set(purgeResult.freedEmails || []);
-    const freedMobileSet = new Set(purgeResult.freedMobiles || []);
-    for (const key of Array.from(emailOtpStore.keys())) {
-      const emailPart = key.includes(':') ? key.split(':').slice(1).join(':') : key;
-      if (freedEmailSet.has(String(emailPart).trim().toLowerCase())) emailOtpStore.delete(key);
-    }
-    for (const em of freedEmailSet) {
-      passwordResetOtps.delete(em);
-    }
-    for (const key of Array.from(loginAttempts.keys())) {
-      const targetPart = key.split(':').pop() || '';
-      if (freedEmailSet.has(targetPart.toLowerCase()) || freedMobileSet.has(targetPart)) {
-        loginAttempts.delete(key);
-      }
-    }
-    for (const [sid, sess] of Array.from(qrSessions.entries())) {
-      if (sess?.restId === restId || sess?.user?.restId === restId) {
-        qrSessions.delete(sid);
-      }
-    }
-
-    // Best-effort clear any Supabase dedupe locks for this outlet so fresh re-signup emails send cleanly
-    for (const em of freedEmailSet) {
+    for (const em of (purgeResult.freedEmails || [])) {
       await releaseEmailDedupeKey(`welcome:${restId}:${em}`).catch(() => {});
       await releaseEmailDedupeKey(`outlet_created:${restId}:${em}`).catch(() => {});
     }
@@ -7123,13 +7133,11 @@ app.delete('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin,
     });
 
     writeDb(db);
-    await flushPersistence();
-
-    io.to(`rest_${restId}`).emit('restaurant_deleted', {
-      restId,
-      name: purgeResult.deletedRestaurant.name,
-      reason: 'Deleted permanently by Superadmin'
+    await flushPersistence().catch((err) => {
+      console.error('[sa-delete] flushPersistence warning:', err?.message || err);
     });
+
+    await notifyAndDisconnectDeletedRestaurant(restId, purgeResult.deletedRestaurant.name);
     io.to('superadmin').emit('restaurant_updated', {
       restId,
       action: 'deleted',
@@ -7137,10 +7145,6 @@ app.delete('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin,
       updatedAt: nowIso,
       source: 'superadmin_delete'
     });
-    try {
-      const roomSockets = await io.in(`rest_${restId}`).fetchSockets();
-      roomSockets.forEach(s => { try { s.disconnect(true); } catch (e) {} });
-    } catch (e) {}
 
     res.json({
       ok: true,
@@ -7150,6 +7154,101 @@ app.delete('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin,
       freedMobiles: purgeResult.freedMobiles,
       counts: purgeResult.counts
     });
+  } catch (err) {
+    console.error('[sa-delete] error:', err);
+    res.status(500).json({ error: err?.message || 'Failed to delete restaurant.' });
+  } finally {
+    await releaseDistributedLock(lockKey, lock.lockToken);
+  }
+});
+
+app.post('/api/superadmin/restaurants/bulk-delete', authMiddleware, requireSuperadmin, async (req, res) => {
+  const rawIds = Array.isArray(req.body?.restaurantIds)
+    ? req.body.restaurantIds
+    : (Array.isArray(req.body?.ids) ? req.body.ids : []);
+  const targetIds = Array.from(new Set(rawIds.map(x => String(x || '').trim()).filter(Boolean)));
+  if (!targetIds.length) {
+    return res.status(400).json({ error: 'Select at least one restaurant to delete.' });
+  }
+  if (targetIds.length > 200) {
+    return res.status(400).json({ error: 'Cannot delete more than 200 restaurants in a single batch.' });
+  }
+
+  const lockKey = 'sa_bulk_delete_rest';
+  const lock = await acquireDistributedLock(lockKey, 30000, { count: targetIds.length, actor: req.user?.email || 'Superadmin' });
+  if (!lock?.acquired) {
+    return res.status(409).json({ error: 'Another delete operation is in progress. Please retry in a moment.' });
+  }
+
+  try {
+    const db = readDb();
+    const deletedResults = [];
+    const notFoundIds = [];
+    const freedEmailsAll = new Set();
+    const freedMobilesAll = new Set();
+
+    for (const rid of targetIds) {
+      const purgeResult = executeRestaurantDelete(db, rid);
+      if (!purgeResult) {
+        notFoundIds.push(rid);
+        continue;
+      }
+      deletedResults.push(purgeResult);
+      (purgeResult.freedEmails || []).forEach(em => freedEmailsAll.add(em));
+      (purgeResult.freedMobiles || []).forEach(mb => freedMobilesAll.add(mb));
+    }
+
+    if (!deletedResults.length) {
+      return res.status(404).json({ error: 'None of the selected restaurants were found.' });
+    }
+
+    for (const pr of deletedResults) {
+      const rid = pr.deletedRestaurant.id;
+      for (const em of (pr.freedEmails || [])) {
+        await releaseEmailDedupeKey(`welcome:${rid}:${em}`).catch(() => {});
+        await releaseEmailDedupeKey(`outlet_created:${rid}:${em}`).catch(() => {});
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const deletedIds = deletedResults.map(pr => pr.deletedRestaurant.id);
+    const deletedNames = deletedResults.map(pr => pr.deletedRestaurant.name);
+    db.auditLogs = db.auditLogs || [];
+    db.auditLogs.unshift({
+      time: nowIso,
+      actor: req.user?.email || 'Superadmin',
+      action: `Bulk permanently deleted ${deletedIds.length} restaurant(s): ${deletedNames.slice(0, 5).join(', ')}${deletedNames.length > 5 ? ` +${deletedNames.length - 5} more` : ''} (${deletedIds.join(', ')})`
+    });
+
+    writeDb(db);
+    await flushPersistence().catch((err) => {
+      console.error('[sa-bulk-delete] flushPersistence warning:', err?.message || err);
+    });
+
+    for (const pr of deletedResults) {
+      await notifyAndDisconnectDeletedRestaurant(pr.deletedRestaurant.id, pr.deletedRestaurant.name);
+    }
+    io.to('superadmin').emit('restaurant_updated', {
+      restId: 'ALL',
+      action: 'bulk_deleted',
+      deletedIds,
+      deletedCount: deletedIds.length,
+      updatedAt: nowIso,
+      source: 'superadmin_bulk_delete'
+    });
+
+    res.json({
+      ok: true,
+      deletedIds,
+      deletedNames,
+      deletedCount: deletedIds.length,
+      notFoundIds,
+      freedEmails: Array.from(freedEmailsAll),
+      freedMobiles: Array.from(freedMobilesAll)
+    });
+  } catch (err) {
+    console.error('[sa-bulk-delete] error:', err);
+    res.status(500).json({ error: err?.message || 'Bulk delete failed.' });
   } finally {
     await releaseDistributedLock(lockKey, lock.lockToken);
   }
