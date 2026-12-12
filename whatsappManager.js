@@ -39,13 +39,17 @@ function normalizeWhatsAppDigits(raw) {
   return d;
 }
 
+function isPairedCreds(creds) {
+  return Boolean(creds && (creds.registered || (creds.me?.id && creds.account)));
+}
+
 function createDbAuthState(restId, BufferJSON, initAuthCreds, proto, opts = {}) {
   const serialize = (val) => JSON.parse(JSON.stringify(val, BufferJSON.replacer));
   const deserialize = (val) => val ? JSON.parse(JSON.stringify(val), BufferJSON.reviver) : null;
 
   const db = readDb();
   const existing = db.waSessions?.[restId] || {};
-  const canResume = Boolean(existing.creds && (existing.creds.registered || (opts.isRestart && existing.creds.me?.id)));
+  const canResume = Boolean(existing.creds && (isPairedCreds(existing.creds) || (opts.isRestart && existing.creds.me?.id)));
   let creds = canResume ? deserialize(existing.creds) : initAuthCreds();
   let keyStore = canResume && existing.keys ? deserialize(existing.keys) : {};
 
@@ -142,7 +146,7 @@ function getStatus(restId) {
     };
   }
   return {
-    status: persisted?.creds?.registered ? 'disconnected' : 'not_connected',
+    status: isPairedCreds(persisted?.creds) ? 'disconnected' : 'not_connected',
     connected: false,
     qrDataUrl: '',
     pairingCode: '',
@@ -306,6 +310,7 @@ async function connectRestaurantWhatsApp(restId, io, opts = {}) {
         curEntry.connectedAt = connectedAt;
         curEntry.lastError = '';
         curEntry.retries = 0;
+        if (authState?.creds) authState.creds.registered = true;
         await saveCreds({ phone: cleanPhone, pushName, connectedAt });
         emitStatus(restId, io);
         console.log(`[wa:${restId}] WhatsApp connected cleanly (+${cleanPhone} / ${pushName})`);
@@ -532,10 +537,10 @@ function restoreRegisteredSessions(io) {
   if (process.env.FITLITE_WA_TEST_MOCK === '1') return;
   try {
     const db = readDb();
-    const entries = Object.entries(db.waSessions || {}).filter(([, v]) => v && v.creds && v.creds.registered);
+    const entries = Object.entries(db.waSessions || {}).filter(([, v]) => v && isPairedCreds(v.creds));
     entries.slice(0, 25).forEach(([restId], idx) => {
       setTimeout(() => {
-        connectRestaurantWhatsApp(restId, io).catch(() => {});
+        connectRestaurantWhatsApp(restId, io, { isRestart: true }).catch(() => {});
       }, 2500 + idx * 900);
     });
   } catch (_) {}
