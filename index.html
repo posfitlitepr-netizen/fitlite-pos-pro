@@ -1855,7 +1855,7 @@
           <button id="btn-sa-fp-save" type="button" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Set Password &amp; Enter Portal &rarr;</button>
         </div>
         <p id="sa-login-err" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/60 border border-rose-800 rounded-lg px-3 py-2"></p>
-        <button id="btn-sa-gate-login" type="button" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition">
+        <button id="btn-sa-gate-login" type="button" class="w-full bg-amber-400 hover:bg-amber-300 disabled:opacity-80 disabled:cursor-wait text-slate-950 font-bold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
           Sign In to Control Center
         </button>
         
@@ -7897,6 +7897,26 @@
           return _nativeFetch(input, init);
         }
       };
+    }
+
+    function setAuthBtnLoading(btn, isLoading, loadingLabel = 'Please wait...') {
+      if (!btn) return;
+      if (isLoading) {
+        if (btn._origAuthHtml === undefined) btn._origAuthHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+        btn.classList.add('opacity-80', 'cursor-wait');
+        const safeLbl = String(loadingLabel || 'Please wait...').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        btn.innerHTML = `<span class="inline-flex items-center justify-center gap-2"><svg class="w-4 h-4 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg><span>${safeLbl}</span></span>`;
+      } else {
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.classList.remove('opacity-80', 'cursor-wait');
+        if (btn._origAuthHtml !== undefined) {
+          btn.innerHTML = btn._origAuthHtml;
+          delete btn._origAuthHtml;
+        }
+      }
     }
 
     const state = {
@@ -16216,7 +16236,6 @@
 
     document.getElementById('btn-gate-login')?.addEventListener('click', async () => {
       const loginBtn = document.getElementById('btn-gate-login');
-      const origBtnHtml = loginBtn ? loginBtn.innerHTML : '';
       const errEl = document.getElementById('gate-login-err');
       if (errEl) errEl.classList.add('hidden');
       const rawIdentifier = (document.getElementById('gate-login-email')?.value || '').trim();
@@ -16234,10 +16253,7 @@
         return;
       }
       const loginId = lowerIdent.includes('@') ? lowerIdent : (cleanDigits.length === 10 && cleanDigits.length === rawIdentifier.replace(/[\s+-]/g, '').length ? cleanDigits : lowerIdent);
-      if (loginBtn) {
-        loginBtn.disabled = true;
-        loginBtn.innerHTML = '<span>Signing in...</span>';
-      }
+      setAuthBtnLoading(loginBtn, true, 'Signing in...');
       try {
         let serverUser = null;
         let serverRest = null;
@@ -16283,7 +16299,10 @@
               if (sh) sh.textContent = 'First-time login security step';
               return;
             }
-            if (data.token) localStorage.setItem('fitlite_token', data.token);
+            if (data.token) {
+              if (data.user?.role === 'Superadmin' || data.user?.role === 'PlatformTeam') localStorage.setItem('fitlite_sa_token', data.token);
+              else localStorage.setItem('fitlite_token', data.token);
+            }
             serverUser = data.user || null;
             serverRest = data.restaurant || null;
             if (data.restaurant?.name) state.profile.restaurantName = data.restaurant.name;
@@ -16363,10 +16382,7 @@
         }
         if (typeof showToast === 'function') showToast('Logged in to ' + (isSaLogin ? 'FitLite.Pro Control Center' : (state.profile.restaurantName || 'FitLite.Pos')), 'success');
       } finally {
-        if (loginBtn) {
-          loginBtn.disabled = false;
-          loginBtn.innerHTML = origBtnHtml;
-        }
+        setAuthBtnLoading(loginBtn, false);
       }
     });
 
@@ -16672,7 +16688,7 @@
 
       const btn = document.getElementById('btn-gate-signup');
       _gsSubmitting = true;
-      if (btn) { btn.disabled = true; btn.innerHTML = '<span>Creating Account...</span>'; }
+      setAuthBtnLoading(btn, true, 'Creating Account...');
       try {
         await runRealAccountProvisioning({
           clientRequestId: getSignupRequestId(false),
@@ -16681,12 +16697,14 @@
         });
       } finally {
         _gsSubmitting = false;
-        if (btn) { btn.disabled = false; btn.innerHTML = '<span>Create Account</span><span>&rarr;</span>'; }
+        setAuthBtnLoading(btn, false);
       }
     });
 
     let _pendingSaForcePass = null;
     document.getElementById('btn-sa-gate-login')?.addEventListener('click', async () => {
+      const saBtn = document.getElementById('btn-sa-gate-login');
+      if (saBtn?.disabled) return;
       const errEl = document.getElementById('sa-login-err');
       errEl.classList.add('hidden');
       const email = (document.getElementById('sa-login-email')?.value || '').trim().toLowerCase();
@@ -16696,64 +16714,71 @@
         errEl.classList.remove('hidden');
         return;
       }
-      let loggedUser = { name: 'Superadmin', email, mobile: '', role: 'Superadmin', isSuperAdmin: true };
-      if (!window.__FITLITE_PREVIEW__) {
-        try {
-          const r = await fetch('/api/auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password: pass })
-          });
-          const data = await r.json();
-          if (!r.ok) {
-            errEl.textContent = data.error || 'Invalid email or password.';
+      setAuthBtnLoading(saBtn, true, 'Signing in...');
+      try {
+        let loggedUser = { name: 'Superadmin', email, mobile: '', role: 'Superadmin', isSuperAdmin: true };
+        if (!window.__FITLITE_PREVIEW__) {
+          try {
+            const r = await fetch('/api/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password: pass })
+            });
+            const data = await r.json();
+            if (!r.ok) {
+              errEl.textContent = data.error || 'Invalid email or password.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            if (data.mustChangePassword && data.tempToken) {
+              _pendingSaForcePass = { tempToken: data.tempToken, email: data.email || email, name: data.name || 'Team Member', companyRole: data.companyRole || '' };
+              document.getElementById('sa-fp-err')?.classList.add('hidden');
+              const fpSub = document.getElementById('sa-fp-sub');
+              if (fpSub) fpSub.textContent = `Welcome ${data.name || ''}! Set your permanent password to enter Control Center.`;
+              document.getElementById('sa-force-pass-box')?.classList.remove('hidden');
+              document.getElementById('sa-fp-new')?.focus();
+              return;
+            }
+            if (data.user?.role !== 'Superadmin' && data.user?.role !== 'PlatformTeam') {
+              errEl.textContent = 'Superadmin or Internal Team account required.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            if (data.token) localStorage.setItem('fitlite_sa_token', data.token);
+            loggedUser = {
+              name: data.user.name || 'Superadmin',
+              email: data.user.email || email,
+              mobile: data.user.mobile || '',
+              role: data.user.role,
+              companyRole: data.user.companyRole || '',
+              teamMemberId: data.user.teamMemberId || '',
+              permissions: data.user.permissions || null,
+              isSuperAdmin: true
+            };
+          } catch (err) {
+            errEl.textContent = 'Unable to connect to authentication server.';
             errEl.classList.remove('hidden');
             return;
           }
-          if (data.mustChangePassword && data.tempToken) {
-            _pendingSaForcePass = { tempToken: data.tempToken, email: data.email || email, name: data.name || 'Team Member', companyRole: data.companyRole || '' };
-            document.getElementById('sa-fp-err')?.classList.add('hidden');
-            const fpSub = document.getElementById('sa-fp-sub');
-            if (fpSub) fpSub.textContent = `Welcome ${data.name || ''}! Set your permanent password to enter Control Center.`;
-            document.getElementById('sa-force-pass-box')?.classList.remove('hidden');
-            document.getElementById('sa-fp-new')?.focus();
-            return;
-          }
-          if (data.user?.role !== 'Superadmin' && data.user?.role !== 'PlatformTeam') {
-            errEl.textContent = 'Superadmin or Internal Team account required.';
-            errEl.classList.remove('hidden');
-            return;
-          }
-          if (data.token) localStorage.setItem('fitlite_sa_token', data.token);
-          loggedUser = {
-            name: data.user.name || 'Superadmin',
-            email: data.user.email || email,
-            mobile: data.user.mobile || '',
-            role: data.user.role,
-            companyRole: data.user.companyRole || '',
-            teamMemberId: data.user.teamMemberId || '',
-            permissions: data.user.permissions || null,
-            isSuperAdmin: true
-          };
-        } catch (err) {
-          errEl.textContent = 'Unable to connect to authentication server.';
-          errEl.classList.remove('hidden');
-          return;
         }
+        state.authenticated = true;
+        state.user = loggedUser;
+        state.saInspecting = false;
+        document.getElementById('sa-force-pass-box')?.classList.add('hidden');
+        document.getElementById('superadmin-gate')?.classList.add('hidden');
+        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+        document.documentElement.classList.add('app-logged-in');
+        await hydrateFromBackend('login');
+        if (typeof saveTempTestState === 'function') saveTempTestState();
+        switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
+      } finally {
+        setAuthBtnLoading(saBtn, false);
       }
-      state.authenticated = true;
-      state.user = loggedUser;
-      state.saInspecting = false;
-      document.getElementById('sa-force-pass-box')?.classList.add('hidden');
-      document.getElementById('superadmin-gate')?.classList.add('hidden');
-      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
-      document.documentElement.classList.add('app-logged-in');
-      await hydrateFromBackend('login');
-      if (typeof saveTempTestState === 'function') saveTempTestState();
-      switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
     });
 
     document.getElementById('btn-sa-fp-save')?.addEventListener('click', async () => {
+      const fpBtn = document.getElementById('btn-sa-fp-save');
+      if (fpBtn?.disabled) return;
       const p1 = (document.getElementById('sa-fp-new')?.value || '').trim();
       const p2 = (document.getElementById('sa-fp-confirm')?.value || '').trim();
       const fpErr = document.getElementById('sa-fp-err');
@@ -16762,6 +16787,7 @@
       if (p1.length < 6) return showFpErr('Password must be at least 6 characters.');
       if (p1 !== p2) return showFpErr('Passwords do not match.');
       if (!_pendingSaForcePass?.tempToken) return showFpErr('Session expired. Please sign in again with your temporary password.');
+      setAuthBtnLoading(fpBtn, true, 'Saving & Signing In...');
       try {
         const r = await fetch('/api/auth/set-new-password', {
           method: 'POST',
@@ -16794,6 +16820,8 @@
         if (typeof showToast === 'function') showToast('Permanent password activated! Welcome to FitLite.Pro Team.', 'success');
       } catch (e) {
         showFpErr('Network error saving new password.');
+      } finally {
+        setAuthBtnLoading(fpBtn, false);
       }
     });
 
@@ -23579,7 +23607,7 @@
       btnSend?.addEventListener('click', async () => {
         const email = (emailIn?.value || '').trim().toLowerCase();
         if (!email.includes('@')) return showMsg('Enter a valid registered email address.', true);
-        btnSend.disabled = true; btnSend.textContent = 'Sending...';
+        setAuthBtnLoading(btnSend, true, 'Sending...');
         try {
           const r = await fetch('/api/auth/forgot-password', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -23591,7 +23619,7 @@
         } catch (e) {
           showMsg('Unable to reach server to send OTP email. Please try again.', true);
         } finally {
-          btnSend.disabled = false; btnSend.textContent = 'Send OTP';
+          setAuthBtnLoading(btnSend, false);
         }
       });
 
@@ -23602,7 +23630,7 @@
         if (!email.includes('@') || otp.length < 4 || newPassword.length < 6) {
           return showMsg('Enter email, 6-digit OTP, and new password (min 6 chars).', true);
         }
-        btnReset.disabled = true;
+        setAuthBtnLoading(btnReset, true, 'Resetting...');
         try {
           const r = await fetch('/api/auth/reset-password', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -23617,7 +23645,7 @@
         } catch (e) {
           showMsg('Server connection error while resetting password.', true);
         } finally {
-          btnReset.disabled = false;
+          setAuthBtnLoading(btnReset, false);
         }
       });
     }
@@ -23628,6 +23656,8 @@
   
     // === FIRST-TIME FORCE PASSWORD SAVE + SUPERADMIN REGENERATE TEMP PASSWORD ===
     document.getElementById('btn-gate-fp-save')?.addEventListener('click', async () => {
+      const fpBtn = document.getElementById('btn-gate-fp-save');
+      if (fpBtn?.disabled) return;
       const p1 = (document.getElementById('gate-fp-new')?.value || '').trim();
       const p2 = (document.getElementById('gate-fp-confirm')?.value || '').trim();
       const errEl = document.getElementById('gate-fp-err');
@@ -23636,34 +23666,39 @@
       if (p1.length < 6) return showErr('Password must be at least 6 characters.');
       if (p1 !== p2) return showErr('Passwords do not match.');
 
-      const pend = window._pendingForcePass || {};
-      if (pend.tempToken) {
-        try {
-          const r = await fetch('/api/auth/set-new-password', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tempToken: pend.tempToken, newPassword: p1 })
-          });
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok) return showErr(d.error || 'Could not update password.');
-          if (d.token) localStorage.setItem('fitlite_token', d.token);
-          if (d.restaurantName) state.profile.restaurantName = d.restaurantName;
-        } catch (e) {}
+      setAuthBtnLoading(fpBtn, true, 'Saving & Signing In...');
+      try {
+        const pend = window._pendingForcePass || {};
+        if (pend.tempToken) {
+          try {
+            const r = await fetch('/api/auth/set-new-password', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ tempToken: pend.tempToken, newPassword: p1 })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) return showErr(d.error || 'Could not update password.');
+            if (d.token) localStorage.setItem('fitlite_token', d.token);
+            if (d.restaurantName) state.profile.restaurantName = d.restaurantName;
+          } catch (e) {}
+        }
+        if (pend.restaurantId) {
+          const mr = (state.restaurants || []).find(x => x.id === pend.restaurantId);
+          if (mr) { mr.mustChangePassword = false; mr.tempPassword = p1; }
+        }
+        state.authenticated = true;
+        state.user = { name: (pend.restaurantName || 'Owner'), email: pend.email || '', role: 'Restaurant Owner', restaurantId: pend.restaurantId || '' };
+        document.getElementById('gate-force-pass-box')?.classList.add('hidden');
+        document.getElementById('auth-gate')?.classList.add('hidden');
+        document.getElementById('public-website')?.classList.add('hidden');
+        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+        document.documentElement.classList.add('app-logged-in');
+        await hydrateFromBackend('login');
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+        switchView('counter');
+        if (typeof showToast === 'function') showToast('Permanent password set! Welcome to FitLite.Pro', 'success');
+      } finally {
+        setAuthBtnLoading(fpBtn, false);
       }
-      if (pend.restaurantId) {
-        const mr = (state.restaurants || []).find(x => x.id === pend.restaurantId);
-        if (mr) { mr.mustChangePassword = false; mr.tempPassword = p1; }
-      }
-      state.authenticated = true;
-      state.user = { name: (pend.restaurantName || 'Owner'), email: pend.email || '', role: 'Restaurant Owner', restaurantId: pend.restaurantId || '' };
-      document.getElementById('gate-force-pass-box')?.classList.add('hidden');
-      document.getElementById('auth-gate')?.classList.add('hidden');
-      document.getElementById('public-website')?.classList.add('hidden');
-      document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
-      document.documentElement.classList.add('app-logged-in');
-      await hydrateFromBackend('login');
-      if (typeof saveTempTestState === 'function') saveTempTestState(true);
-      switchView('counter');
-      if (typeof showToast === 'function') showToast('Permanent password set! Welcome to FitLite.Pro', 'success');
     });
 
     document.getElementById('btn-sad-regen-pass')?.addEventListener('click', async () => {
