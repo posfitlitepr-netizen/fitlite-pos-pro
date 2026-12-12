@@ -5107,39 +5107,39 @@
           </div>
           <div id="plan-notifications-bar" class="hidden space-y-2"></div>
 
-          <!-- Top Active Plan Summary Hero Card (Soft Mint Banner matching SaaS Layout) -->
-          <div class="plans-hero-banner rounded-2xl p-4 sm:p-5 shadow-xs">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-              <div class="space-y-1 min-w-0">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold tracking-wide uppercase">Current Plan</span>
-                <h3 id="plan-current-title" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">Free Forever</h3>
-                <p id="plan-reset-note" class="text-xs text-slate-600">Core POS features • Activated: 01 Dec 2026 • No Expiry</p>
+          <!-- Top Active Plan Summary Hero Card (Responsive Grid across Mobile, Tablet & Desktop) -->
+          <div class="plans-hero-banner rounded-2xl p-4 sm:p-5 shadow-xs overflow-hidden">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
+              <div class="xl:col-span-4 space-y-1 min-w-0">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold tracking-wide uppercase whitespace-nowrap">Current Plan</span>
+                <h3 id="plan-current-title" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight truncate">Free Forever</h3>
+                <p id="plan-reset-note" class="text-xs text-slate-600 leading-relaxed">Core POS features • Activated: 01 Dec 2026 • No Expiry</p>
               </div>
 
-              <div class="grid grid-cols-3 gap-3 sm:gap-5 border-y lg:border-y-0 lg:border-x border-emerald-200/70 py-3 lg:py-0 lg:px-5 shrink-0">
-                <div class="space-y-1">
-                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400"></i> Plan Status</p>
-                  <span id="plan-status-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active</span>
+              <div class="xl:col-span-4 grid grid-cols-3 gap-2 sm:gap-4 border-y xl:border-y-0 xl:border-x border-emerald-200/70 py-3 xl:py-0 xl:px-4 min-w-0">
+                <div class="space-y-1 min-w-0">
+                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Status</p>
+                  <span id="plan-status-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap">Active</span>
                 </div>
-                <div class="space-y-1">
-                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i> Billing Cycle</p>
-                  <p id="plan-cycle-badge" class="text-xs font-bold text-slate-900">Free Forever</p>
+                <div class="space-y-1 min-w-0">
+                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Cycle</p>
+                  <p id="plan-cycle-badge" class="text-xs font-bold text-slate-900 truncate">Free Forever</p>
                 </div>
-                <div class="space-y-1">
-                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1"><i data-lucide="zap" class="w-3.5 h-3.5 text-slate-400"></i> Validity</p>
-                  <p id="plan-valid-summary" class="text-xs font-bold text-slate-900">No expiry</p>
+                <div class="space-y-1 min-w-0">
+                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="zap" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Valid Until</p>
+                  <p id="plan-valid-summary" class="text-xs font-bold text-slate-900 truncate">No expiry</p>
                 </div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2 shrink-0">
-                <button id="btn-plans-hero-upgrade" type="button" class="spring-btn px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
-                  <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i> Upgrade Plan
+              <div class="xl:col-span-4 flex flex-wrap xl:justify-end items-center gap-2 min-w-0">
+                <button id="btn-plans-hero-upgrade" type="button" class="spring-btn px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-xs inline-flex items-center gap-1.5 whitespace-nowrap transition">
+                  <i data-lucide="arrow-up" class="w-3.5 h-3.5 shrink-0"></i> Upgrade Plan
                 </button>
-                <button id="btn-plans-hero-compare" type="button" class="spring-btn px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
-                  <i data-lucide="scale" class="w-3.5 h-3.5 text-slate-500"></i> Compare Plans
+                <button id="btn-plans-hero-compare" type="button" class="spring-btn px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition">
+                  <i data-lucide="scale" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i> Compare Plans
                 </button>
-                <button id="btn-cancel-reactivate-plan" type="button" class="spring-btn px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
-                  Cancel Plan
+                <button id="btn-cancel-reactivate-plan" type="button" class="spring-btn px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold whitespace-nowrap transition">
+                  Downgrade Plan
                 </button>
               </div>
             </div>
@@ -10410,7 +10410,7 @@
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
         statusBadge.textContent = 'Active';
         cancelBtn.classList.remove('hidden');
-        cancelBtn.textContent = 'Downgrade / Cancel Plan';
+        cancelBtn.textContent = 'Downgrade Plan';
       } else {
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
         statusBadge.textContent = 'Cancelled (Active till expiry)';
@@ -10419,12 +10419,28 @@
       }
       if (typeof window.syncDowngradeCountdownBanner === 'function') window.syncDowngradeCountdownBanner();
 
+      const formatPlanDateReadable = (val) => {
+        if (!val) return '';
+        const s = String(val).trim();
+        const ms = Date.parse(s);
+        if (!Number.isFinite(ms)) return s;
+        try {
+          return new Date(ms).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        } catch (_) {
+          return s.slice(0, 10);
+        }
+      };
+      const actLabel = formatPlanDateReadable(sub.activatedAt) || '01 Dec 2026';
+      const rawExp = sub.expiresAt || sub.resetDate || '';
+      const expLabel = formatPlanDateReadable(rawExp) || 'Active';
+      const expMs = Date.parse(String(rawExp));
+      const daysLeft = Number.isFinite(expMs) ? Math.max(0, Math.ceil((expMs - Date.now()) / 86400000)) : 30;
       document.getElementById('plan-reset-note').textContent = sub.planId === 'FREE'
-        ? `Activated: ${sub.activatedAt} • Visits reset on ${sub.resetDate}`
-        : `Activated: ${sub.activatedAt} • Expires: ${sub.expiresAt || sub.resetDate} (30 days remaining)`;
+        ? `Activated: ${actLabel} • Visits reset ${formatPlanDateReadable(sub.resetDate)}`
+        : `Activated: ${actLabel} • ${daysLeft} days remaining`;
       const validSumEl = document.getElementById('plan-valid-summary');
       if (validSumEl) {
-        validSumEl.textContent = sub.planId === 'FREE' ? 'No expiry (Free Plan)' : (sub.expiresAt || sub.resetDate || 'Active');
+        validSumEl.textContent = sub.planId === 'FREE' ? 'No expiry (Free Plan)' : expLabel;
       }
 
       const notifBar = document.getElementById('plan-notifications-bar');
@@ -10607,7 +10623,7 @@
       const totalSpend = approvedList.reduce((acc, p) => acc + Number(p.amount || 0), 0);
       if (txCountEl) txCountEl.textContent = `${prList.length} record${prList.length === 1 ? '' : 's'}`;
       if (lastPayEl) lastPayEl.textContent = prList[0] ? `₹${Number(prList[0].amount || 0).toLocaleString('en-IN')} (${prList[0].status})` : 'No payments yet';
-      if (nextRenEl) nextRenEl.textContent = sub.planId === 'FREE' ? '— (Free Plan)' : (sub.expiresAt || sub.resetDate || 'Active');
+      if (nextRenEl) nextRenEl.textContent = sub.planId === 'FREE' ? '— (Free Plan)' : expLabel;
       if (totSpendEl) totSpendEl.textContent = `₹${totalSpend.toLocaleString('en-IN')}`;
 
       const payEl = document.getElementById('sub-payments-list');
@@ -11637,7 +11653,7 @@
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
         statusBadge.textContent = 'Active';
         cancelBtn.classList.remove('hidden');
-        cancelBtn.textContent = 'Downgrade / Cancel Plan';
+        cancelBtn.textContent = 'Downgrade Plan';
       } else {
         statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
         statusBadge.textContent = 'Cancelled (Active till expiry)';
@@ -11646,12 +11662,28 @@
       }
       if (typeof window.syncDowngradeCountdownBanner === 'function') window.syncDowngradeCountdownBanner();
 
+      const formatPlanDateReadable = (val) => {
+        if (!val) return '';
+        const s = String(val).trim();
+        const ms = Date.parse(s);
+        if (!Number.isFinite(ms)) return s;
+        try {
+          return new Date(ms).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        } catch (_) {
+          return s.slice(0, 10);
+        }
+      };
+      const actLabel = formatPlanDateReadable(sub.activatedAt) || '01 Dec 2026';
+      const rawExp = sub.expiresAt || sub.resetDate || '';
+      const expLabel = formatPlanDateReadable(rawExp) || 'Active';
+      const expMs = Date.parse(String(rawExp));
+      const daysLeft = Number.isFinite(expMs) ? Math.max(0, Math.ceil((expMs - Date.now()) / 86400000)) : 30;
       document.getElementById('plan-reset-note').textContent = sub.planId === 'FREE'
-        ? `Activated: ${sub.activatedAt} • Visits reset on ${sub.resetDate}`
-        : `Activated: ${sub.activatedAt} • Expires: ${sub.expiresAt || sub.resetDate} (30 days remaining)`;
+        ? `Activated: ${actLabel} • Visits reset ${formatPlanDateReadable(sub.resetDate)}`
+        : `Activated: ${actLabel} • ${daysLeft} days remaining`;
       const validSumEl = document.getElementById('plan-valid-summary');
       if (validSumEl) {
-        validSumEl.textContent = sub.planId === 'FREE' ? 'No expiry (Free Plan)' : (sub.expiresAt || sub.resetDate || 'Active');
+        validSumEl.textContent = sub.planId === 'FREE' ? 'No expiry (Free Plan)' : expLabel;
       }
 
       const notifBar = document.getElementById('plan-notifications-bar');
@@ -11834,7 +11866,7 @@
       const totalSpend = approvedList.reduce((acc, p) => acc + Number(p.amount || 0), 0);
       if (txCountEl) txCountEl.textContent = `${prList.length} record${prList.length === 1 ? '' : 's'}`;
       if (lastPayEl) lastPayEl.textContent = prList[0] ? `₹${Number(prList[0].amount || 0).toLocaleString('en-IN')} (${prList[0].status})` : 'No payments yet';
-      if (nextRenEl) nextRenEl.textContent = sub.planId === 'FREE' ? '— (Free Plan)' : (sub.expiresAt || sub.resetDate || 'Active');
+      if (nextRenEl) nextRenEl.textContent = sub.planId === 'FREE' ? '— (Free Plan)' : expLabel;
       if (totSpendEl) totSpendEl.textContent = `₹${totalSpend.toLocaleString('en-IN')}`;
 
       const payEl = document.getElementById('sub-payments-list');
