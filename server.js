@@ -7869,7 +7869,23 @@ app.post('/api/whatsapp/disconnect', authMiddleware, async (req, res) => {
 
 app.post('/api/whatsapp/send-bill', authMiddleware, async (req, res) => {
   if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
-  const result = await waManager.sendBillViaWhatsApp(req.user.restId, req.body || {}, io);
+  const body = req.body || {};
+  const db = readDb();
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  let enrichedBillData = body.billData && typeof body.billData === 'object' ? { ...body.billData } : null;
+  if (enrichedBillData && rest) {
+    const planId = String(rest.subscription?.planId || rest.plan || 'FREE').toUpperCase();
+    const feats = ent.getEffectiveFeatures ? ent.getEffectiveFeatures(rest) : {};
+    enrichedBillData.restaurantName = enrichedBillData.restaurantName || rest.name || 'FitLite.Pos';
+    enrichedBillData.address = enrichedBillData.address || rest.address || '';
+    enrichedBillData.phone = enrichedBillData.phone || rest.mobile || '';
+    enrichedBillData.gstin = enrichedBillData.gstin || rest.gstin || '';
+    enrichedBillData.upiId = enrichedBillData.upiId || rest.upiId || '';
+    if (enrichedBillData.showPoweredBy === undefined) {
+      enrichedBillData.showPoweredBy = planId === 'FREE' || !feats.removeBranding;
+    }
+  }
+  const result = await waManager.sendBillViaWhatsApp(req.user.restId, { ...body, billData: enrichedBillData }, io);
   if (!result.ok) return res.status(result.code === 'WA_NOT_CONNECTED' ? 409 : 400).json(result);
   res.json(result);
 });

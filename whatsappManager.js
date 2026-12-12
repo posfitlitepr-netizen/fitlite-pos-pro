@@ -1,5 +1,6 @@
 const QRCode = require('qrcode');
 const { readDb, writeDb, flushPersistence } = require('./db');
+const { renderBillReceiptPng, buildWhatsAppBillCaption } = require('./billImage');
 
 const waLogger = {
   level: 'warn',
@@ -466,14 +467,14 @@ function mockSimulateScan(restId, phone, pushName, io) {
   return { ok: true, status: getStatus(restId) };
 }
 
-async function sendBillViaWhatsApp(restId, { toPhone, customerName, message, billId, amount }, io) {
+async function sendBillViaWhatsApp(restId, { toPhone, customerName, message, billId, amount, billData }, io) {
   const digits = normalizeWhatsAppDigits(toPhone);
   if (!digits) {
     return { ok: false, code: 'INVALID_PHONE', error: 'Enter a valid 10-digit WhatsApp mobile number.' };
   }
   const cleanMsg = String(message || '').trim();
-  if (!cleanMsg) {
-    return { ok: false, code: 'EMPTY_MESSAGE', error: 'Message content is required.' };
+  if (!cleanMsg && !billData) {
+    return { ok: false, code: 'EMPTY_MESSAGE', error: 'Bill details or message content is required.' };
   }
 
   let entry = _activeSockets.get(restId);
@@ -486,9 +487,23 @@ async function sendBillViaWhatsApp(restId, { toPhone, customerName, message, bil
   }
 
   const jid = `${digits}@s.whatsapp.net`;
+  let sentPreview = cleanMsg.slice(0, 140);
   try {
-    await entry.sock.sendMessage(jid, { text: cleanMsg });
+    if (billData && typeof billData === 'object') {
+      const caption = buildWhatsAppBillCaption(billData);
+      const pngBuffer = await renderBillReceiptPng(billData);
+      await entry.sock.sendMessage(jid, {
+        image: pngBuffer,
+        mimetype: 'image/png',
+        fileName: `Bill-${String(billData.id || billId || 'INV').replace(/[^A-Za-z0-9_-]/g, '')}.png`,
+        caption
+      });
+      sentPreview = `[Image Bill] ${caption.slice(0, 120)}`;
+    } else {
+      await entry.sock.sendMessage(jid, { text: cleanMsg });
+    }
   } catch (err) {
+    console.error(`[wa:${restId}] sendBillViaWhatsApp error:`, err?.message || err);
     return { ok: false, code: 'SEND_FAILED', error: err.message || 'Failed to send WhatsApp message.' };
   }
 
@@ -499,11 +514,11 @@ async function sendBillViaWhatsApp(restId, { toPhone, customerName, message, bil
   const logItem = {
     id: 'WAMSG-' + Date.now().toString(36).toUpperCase(),
     toPhone: `+${digits}`,
-    customerName: String(customerName || '').trim(),
-    billId: String(billId || 'LIVE'),
-    amount: Number(amount || 0),
-    preview: cleanMsg.slice(0, 140),
-    status: 'Sent',
+    customerName: String(customerName || billData?.customerName || '').trim(),
+    billId: String(billId || billData?.id || 'LIVE'),
+    amount: Number(amount ?? billData?.total ?? billData?.grandTotal ?? 0),
+    preview: sentPreview,
+    status: 'Sent (Image)',
     sentAt: new Date().toISOString()
   };
   logs.unshift(logItem);

@@ -9072,30 +9072,71 @@
         return;
       }
       const isFreePlan = (state.subscription?.planId || 'FREE') === 'FREE';
-      const rName = isFreePlan ? 'FitLite.Pos' : (state.profile?.restaurantName || 'My Restaurant');
+      const rName = (state.profile?.restaurantName || '').trim() || (isFreePlan ? 'FitLite.Pos' : 'My Restaurant');
+      const rUpi = (state.profile?.upiId || '').trim();
+      const showPoweredBy = isFreePlan || !(typeof hasPlanFeature === 'function' && hasPlanFeature('removeBranding'));
       const items = Array.isArray(bill.items) ? bill.items : [];
       const cleanCustName = String(bill.customerName || '').trim();
+      const methodStr = String(bill.method || 'Cash').trim();
+      const paymentStatusStr = String(bill.paymentStatus || '').trim();
+      const subtotal = Number(bill.subtotal ?? items.reduce((s, it) => s + Number(it.price || 0) * Number(it.qty || 1), 0));
+      const discount = Number(bill.discount || 0);
+      const deliveryCharge = Number(bill.deliveryCharge || 0);
+      const total = Number(bill.total ?? bill.grandTotal ?? Math.max(0, subtotal - discount + deliveryCharge));
+      const taxLabel = bill.taxLabel || 'Non-GST';
+      const taxAmt = /non-gst/i.test(taxLabel) ? 0 : Number(bill.tax ?? Math.max(0, total - Math.max(0, subtotal - discount) - deliveryCharge));
+      const isCashOrPending = (!/cashfree/i.test(methodStr) && /\bcash\b|\bcod\b|pay at counter|unpaid|pre-bill|proforma/i.test(methodStr))
+        || /pending|unpaid|fail|due/i.test(paymentStatusStr);
+
+      const billData = {
+        id: bill.id || bill.billNo || 'LIVE',
+        date: bill.date || getIstDateStr(),
+        time: bill.time || nowTime(),
+        table: bill.table || bill.orderType || 'Counter',
+        duration: bill.duration || '',
+        method: methodStr,
+        paymentStatus: paymentStatusStr,
+        customerName: cleanCustName,
+        taxLabel,
+        subtotal,
+        discount,
+        deliveryCharge,
+        tax: taxAmt,
+        total,
+        items: items.map(it => ({
+          name: it.name,
+          qty: Number(it.qty || 1),
+          price: Number(it.price ?? it.unitPrice ?? 0)
+        })),
+        restaurantName: rName,
+        address: state.profile?.address || '',
+        phone: state.profile?.mobile || state.user?.mobile || '',
+        gstin: state.profile?.gstin || '',
+        upiId: rUpi,
+        showPoweredBy
+      };
+
       const lines = [
-        `*${rName}*`,
-        cleanCustName ? `Hello *${cleanCustName}*, here is your bill:` : null,
-        `Bill: #${bill.id || 'LIVE'} | ${bill.date || getIstDateStr()} ${bill.time || nowTime()}`,
-        `Table/Order: ${bill.table || 'Counter'}`,
-        `Payment: ${bill.method || 'Cash'}`,
-        '------------------------',
-        ...items.map(it => `${Number(it.qty || 1)}x ${it.name} - ₹${(Number(it.price || 0) * Number(it.qty || 1)).toFixed(2)}`),
-        '------------------------',
-        bill.discount > 0 ? `Discount: -₹${Number(bill.discount).toFixed(2)}` : null,
-        `Tax: ${bill.taxLabel || 'GST'}`,
-        `*Grand Total: ₹${Number(bill.total ?? bill.grandTotal ?? 0).toFixed(2)}*`,
-        state.profile?.upiId ? `UPI ID: ${state.profile.upiId}` : null,
-        'Thank you for visiting!'
+        `🧾 *${rName}* — Digital Bill *#${billData.id}*`,
+        cleanCustName ? `Hello *${cleanCustName}*, thank you for visiting!` : null,
+        `📅 ${billData.date} ${billData.time}  |  🍽️ ${billData.table}`,
+        `💳 *Payment:* ${methodStr}${paymentStatusStr ? ' (' + paymentStatusStr + ')' : ''}`,
+        '━━━━━━━━━━━━━━━━━━━━',
+        ...billData.items.map(it => `• ${it.qty}x ${it.name} — *₹${(it.price * it.qty).toFixed(2)}*`),
+        '━━━━━━━━━━━━━━━━━━━━',
+        discount > 0 ? `Discount: -₹${discount.toFixed(2)}` : null,
+        deliveryCharge > 0 ? `Delivery: ₹${deliveryCharge.toFixed(2)}` : null,
+        `Tax: ${taxLabel}${taxAmt > 0 ? ' (₹' + taxAmt.toFixed(2) + ')' : ''}`,
+        `💰 *Grand Total: ₹${total.toFixed(2)}*`,
+        isCashOrPending && rUpi ? `📲 *Pay via UPI ID:* ${rUpi}` : null,
+        showPoweredBy ? '_Thank you! Powered by FitLite.Pos_' : '_Thank you for visiting!_'
       ].filter(Boolean).join('\n');
 
-      let digits = String(phoneRaw || bill.customerPhone || '').replace(/\D/g, '');
+      let digits = String(phoneRaw || bill.customerPhone || bill.customerMobile || '').replace(/\D/g, '');
       if (digits.length === 10) digits = '91' + digits;
       else if (digits.length < 11 || digits.length > 15) digits = '';
 
-      // 1) Try Direct Backend Auto-Send from Restaurant's Linked WhatsApp QR Session (Vyapar-style)
+      // 1) Try Direct Backend Auto-Send from Restaurant's Linked WhatsApp QR Session (Image Receipt + QR / Status)
       const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
       if (digits && state.waStatus?.connected && tok && !window.__FITLITE_PREVIEW__) {
         try {
@@ -9105,9 +9146,10 @@
             body: JSON.stringify({
               toPhone: digits,
               customerName: cleanCustName,
-              billId: bill.id || 'LIVE',
-              amount: Number(bill.total ?? bill.grandTotal ?? 0),
-              message: lines
+              billId: billData.id,
+              amount: total,
+              message: lines,
+              billData
             })
           });
           const data = await resp.json().catch(() => ({}));
@@ -12875,6 +12917,7 @@
         table: label,
         duration: durStr,
         method: billMethod,
+        paymentStatus: billMethod === 'Cash' ? 'Cash (Pay Cash or Scan QR)' : 'Paid',
         customerName: custNameVal,
         customerPhone: custPhoneVal,
         taxLabel: state.taxMode === 'NON_GST' ? 'Non-GST' : `${state.taxMode === 'GST_18' ? 18 : state.taxMode === 'GST_12' ? 12 : state.taxMode === 'CUSTOM' ? state.customGstRate : 5}% GST`,
@@ -20209,15 +20252,16 @@
         id: 'TEST-101',
         date: getIstDateStr(),
         time: nowTime(),
-        table: 'WhatsApp Connect Test',
-        method: 'Paid',
-        taxLabel: 'GST 5%',
-        subtotal: 100,
+        table: 'Table 1 • Test',
+        method: 'Cash',
+        paymentStatus: 'Cash / Scan QR to Pay',
+        taxLabel: 'Non-GST',
+        subtotal: 480,
         discount: 0,
-        tax: 5,
-        total: 105,
+        tax: 0,
+        total: 480,
         customerName: 'Test Customer',
-        items: [{ name: 'Sample Bill Item', qty: 1, price: 100 }]
+        items: [{ name: 'Paneer Tikka', qty: 2, price: 240 }]
       }, phone);
       if (ok) renderWaConnectView();
     });
@@ -23281,10 +23325,34 @@
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">${o.status}</span>
+                <button type="button" data-ord-wa-id="${o.id}" class="btn-ord-wa px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">WA Bill</button>
                 ${btns}
               </div>
             </div>`;
         }).join('');
+        box.querySelectorAll('.btn-ord-wa').forEach(b => {
+          b.addEventListener('click', () => {
+            const o = orders.find(x => x.id === b.dataset.ordWaId);
+            if (!o) return;
+            shareBillOnWhatsApp({
+              id: o.billNo || ('INV-' + o.id),
+              date: String(o.createdAt || '').slice(0, 10) || getIstDateStr(),
+              time: nowTime(),
+              table: `Online (${o.orderType || 'Delivery'})`,
+              method: o.paymentMethod || 'Online',
+              paymentStatus: o.paymentStatus || 'Pending',
+              customerName: o.customerName || '',
+              customerPhone: o.customerMobile || '',
+              taxLabel: o.taxMode === 'NON_GST' ? 'Non-GST' : `${Number(o.taxRate || 5)}% GST`,
+              subtotal: Number(o.subtotal || 0),
+              discount: Number(o.discount || 0),
+              deliveryCharge: Number(o.deliveryCharge || 0),
+              tax: Number(o.gstAmount || 0),
+              total: Number(o.grandTotal || 0),
+              items: (o.items || []).map(it => ({ name: it.name, qty: it.qty, price: it.unitPrice ?? it.price ?? 0 }))
+            }, o.customerMobile || '');
+          });
+        });
         box.querySelectorAll('.btn-ord-status').forEach(b => {
           b.addEventListener('click', async () => {
             await fetch('/api/store/orders/' + b.dataset.ordId + '/status', {
