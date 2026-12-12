@@ -7027,20 +7027,20 @@
 
   <!-- Floating Live Preview Bar (Shown when previewing a Theme UI template without saving) -->
   <div id="theme-preview-banner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[142] max-w-[94vw] w-auto">
-    <div class="rounded-2xl bg-slate-900/95 text-white border border-white/20 shadow-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-2.5 backdrop-blur-md">
+    <div style="background:rgba(15,23,42,0.96);border:1px solid rgba(255,255,255,0.22);color:#ffffff;" class="rounded-2xl shadow-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-2.5 backdrop-blur-md">
       <div class="flex items-center gap-2 pr-1">
         <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-        <span class="text-xs font-bold whitespace-nowrap">Preview: <span id="tui-preview-name" class="text-amber-300">Theme</span></span>
-        <span class="hidden sm:inline text-[10px] text-slate-300">(Unsaved)</span>
+        <span class="text-xs font-bold whitespace-nowrap" style="color:#ffffff;">Preview: <span id="tui-preview-name" style="color:#fcd34d;">Theme</span></span>
+        <span class="hidden sm:inline text-[10px]" style="color:#cbd5e1;">(Unsaved)</span>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="btn-tui-preview-mode" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition whitespace-nowrap">
+        <button id="btn-tui-preview-mode" type="button" style="background:rgba(255,255,255,0.14);color:#ffffff;" class="px-2.5 py-1.5 rounded-lg hover:opacity-90 text-[11px] font-semibold transition whitespace-nowrap">
           Switch Mode
         </button>
-        <button id="btn-tui-preview-back" type="button" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition whitespace-nowrap">
+        <button id="btn-tui-preview-back" type="button" style="background:#334155;color:#ffffff;" class="px-3 py-1.5 rounded-lg hover:opacity-90 text-xs font-bold transition whitespace-nowrap">
           &larr; Go Back
         </button>
-        <button id="btn-tui-preview-apply" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm transition whitespace-nowrap">
+        <button id="btn-tui-preview-apply" type="button" style="background:#10b981;color:#022c22;" class="px-3.5 py-1.5 rounded-lg hover:opacity-95 text-xs font-extrabold shadow-sm transition whitespace-nowrap">
           Apply Theme
         </button>
       </div>
@@ -7048,24 +7048,24 @@
   </div>
 
   <!-- Smooth 5-Second Full-Screen Theme Setup Loader -->
-  <div id="theme-applying-overlay" class="hidden fixed inset-0 z-[150] bg-slate-950/92 backdrop-blur-xl items-center justify-center p-6 text-white">
-    <div class="max-w-sm w-full rounded-3xl bg-white/10 border border-white/20 p-6 sm:p-8 text-center shadow-2xl space-y-5">
+  <div id="theme-applying-overlay" style="background:rgba(2,6,23,0.94);color:#ffffff;" class="hidden fixed inset-0 z-[150] backdrop-blur-xl items-center justify-center p-6">
+    <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.20);color:#ffffff;" class="max-w-sm w-full rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5">
       <div class="relative w-24 h-24 mx-auto flex items-center justify-center">
-        <div class="absolute inset-0 rounded-full border-2 border-dashed border-amber-400/60 tui-spinner-outer"></div>
-        <div class="absolute inset-2 rounded-full border-2 border-emerald-400/70 border-t-transparent tui-spinner-inner"></div>
-        <img id="tui-apply-thumb" src="" alt="Theme preview" class="w-16 h-16 rounded-2xl object-cover shadow-lg border border-white/30 bg-slate-800" />
+        <div class="absolute inset-0 rounded-full border-2 border-dashed border-amber-400 tui-spinner-outer"></div>
+        <div class="absolute inset-2 rounded-full border-2 border-emerald-400 border-t-transparent tui-spinner-inner"></div>
+        <img id="tui-apply-thumb" src="" alt="Theme preview" style="background:#1e293b;border:2px solid rgba(255,255,255,0.35);" class="w-16 h-16 rounded-2xl object-cover shadow-lg" />
       </div>
       <div class="space-y-1.5">
-        <p class="text-base sm:text-lg font-extrabold tracking-tight">Setting up your theme...</p>
-        <p id="tui-apply-subtitle" class="text-xs text-slate-300">Personalizing your workspace &amp; card frames</p>
+        <p class="text-base sm:text-lg font-extrabold tracking-tight" style="color:#ffffff;">Setting up your theme...</p>
+        <p id="tui-apply-subtitle" class="text-xs font-medium" style="color:#cbd5e1;">Personalizing your workspace &amp; card frames</p>
       </div>
-      <div class="space-y-1.5">
-        <div class="h-2.5 w-full rounded-full bg-white/15 overflow-hidden p-0.5">
-          <div id="tui-apply-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-sky-400 transition-none" style="width: 0%;"></div>
+      <div class="space-y-2">
+        <div style="background:rgba(255,255,255,0.16);" class="h-3 w-full rounded-full overflow-hidden p-0.5">
+          <div id="tui-apply-bar" style="width:0%;background:linear-gradient(90deg,#fbbf24 0%,#34d399 55%,#38bdf8 100%);" class="h-full rounded-full transition-none"></div>
         </div>
-        <div class="flex items-center justify-between text-[11px] font-mono-bill text-slate-300">
-          <span id="tui-apply-step">Applying palette &amp; frames</span>
-          <span id="tui-apply-pct" class="font-bold text-amber-300">0%</span>
+        <div class="flex items-center justify-between text-[11px] font-mono-bill">
+          <span id="tui-apply-step" style="color:#e2e8f0;">Applying palette &amp; frames</span>
+          <span id="tui-apply-pct" class="font-bold" style="color:#fcd34d;">0%</span>
         </div>
       </div>
     </div>
