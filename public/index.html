@@ -233,7 +233,8 @@
     html.boot-android-app #app-topbar #topbar-title,
     html.boot-android-app #app-topbar #btn-topbar-logout,
     html.boot-android-app #app-topbar #btn-mobile-menu-left,
-    html.boot-android-app #app-topbar #btn-mobile-more-menu {
+    html.boot-android-app #app-topbar #btn-mobile-more-menu,
+    html.boot-android-app #app-topbar #topbar-profile-wrap {
       display: none !important;
     }
     html.boot-android-app #android-topbar-crest {
@@ -869,6 +870,13 @@
       background: #18181b !important;
       color: #f4f4f5 !important;
       border: 1px solid #27272a;
+    }
+    body.dark-mode #topbar-profile-wrap {
+      border-color: #27272a !important;
+    }
+    body.dark-mode #topbar-profile-btn:hover,
+    body.dark-mode #topbar-profile-menu button:hover {
+      background: rgba(255, 255, 255, 0.08) !important;
     }
 
     /* === THEME UI PACK VISUAL SYSTEM (LIGHT / DARK / ARTWORK / CARD FRAMES) === */
@@ -2740,6 +2748,37 @@
             </div>
             <div id="topbar-notif-list" class="max-h-64 overflow-y-auto space-y-2 text-xs"></div>
             <button id="btn-notif-open-orders" type="button" class="w-full py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800">Open Online Orders</button>
+          </div>
+        </div>
+        <!-- Compact Restaurant / Outlet Profile Chip (Matching Reference with FitLite Sizing) -->
+        <div id="topbar-profile-wrap" class="relative hidden sm:flex items-center shrink-0 pl-1.5 border-l border-slate-200/90">
+          <button id="topbar-profile-btn" type="button" title="Account &amp; Outlet Menu" class="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-slate-100/80 transition text-left">
+            <div id="topbar-profile-avatar" class="w-8 h-8 rounded-full border border-amber-400 bg-amber-50/80 text-amber-700 flex items-center justify-center overflow-hidden shrink-0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" x2="18" y1="17" y2="17"/></svg>
+            </div>
+            <div class="hidden md:block min-w-0 leading-tight">
+              <p id="topbar-profile-name" class="text-xs font-bold text-slate-900 truncate max-w-[138px]">My Restaurant</p>
+              <p id="topbar-profile-sub" class="text-[10px] font-medium text-slate-500 truncate max-w-[138px]">Restaurant &amp; Dine-In</p>
+            </div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden md:block w-3.5 h-3.5 text-slate-400 shrink-0"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="topbar-profile-menu" class="hidden absolute right-0 top-full mt-2 w-52 liquid-glass rounded-xl border border-slate-200 shadow-xl p-1.5 z-50 text-xs space-y-0.5">
+            <div class="px-2.5 py-1.5 border-b border-slate-200/70 mb-1">
+              <p id="topbar-menu-title" class="font-bold text-slate-900 truncate">My Restaurant</p>
+              <p id="topbar-menu-role" class="text-[10px] text-slate-500 truncate">Restaurant Owner</p>
+            </div>
+            <button type="button" data-tb-nav="auth" class="topbar-pmenu-rest w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 text-slate-700 font-medium text-left transition">
+              <i data-lucide="settings" class="w-3.5 h-3.5 text-slate-500"></i> Settings &amp; Profile
+            </button>
+            <button type="button" data-tb-nav="theme_ui" class="topbar-pmenu-rest w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 text-slate-700 font-medium text-left transition">
+              <i data-lucide="palette" class="w-3.5 h-3.5 text-violet-500"></i> Theme UI
+            </button>
+            <button type="button" data-tb-nav="plans" class="topbar-pmenu-rest w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 text-slate-700 font-medium text-left transition">
+              <i data-lucide="crown" class="w-3.5 h-3.5 text-amber-500"></i> Plans &amp; Billing
+            </button>
+            <button type="button" id="btn-tb-profile-logout" class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 text-rose-600 font-semibold text-left transition">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Logout
+            </button>
           </div>
         </div>
         <span id="topbar-role-pill" class="hidden text-[11px] font-semibold px-2.5 py-1 rounded-md bg-gray-100 text-gray-700 border border-gray-200">Staff</span>
@@ -12032,6 +12071,7 @@
         safeRenderCall(() => renderRestaurantProfilePanel());
       }
       safeRenderCall(() => renderTopbarNotifs());
+      safeRenderCall(() => typeof syncTopbarProfileChip === 'function' && syncTopbarProfileChip());
       safeRenderCall(() => renderMaintenanceBanner());
       safeRenderCall(() => updateSidebarPlanCard());
       safeRenderCall(() => syncSuspendedAccountOverlay());
@@ -19318,6 +19358,65 @@
         applyThemeUiVisuals(_tuiRuntime.savedThemeId || 'default', _tuiRuntime.savedMode || 'light', { preview: false });
       }
     };
+
+    function syncTopbarProfileChip() {
+      const avEl = document.getElementById('topbar-profile-avatar');
+      const nameEl = document.getElementById('topbar-profile-name');
+      const subEl = document.getElementById('topbar-profile-sub');
+      const mTitle = document.getElementById('topbar-menu-title');
+      const mRole = document.getElementById('topbar-menu-role');
+      const isPlatform = typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state?.user);
+      const isStaff = typeof isStaffPortalRole === 'function' && isStaffPortalRole(state?.user);
+      const restName = (state?.profile?.restaurantName || '').trim() || 'My Restaurant';
+      const dispTitle = isPlatform
+        ? (state?.user?.role === 'PlatformTeam' ? (state?.user?.name || 'Platform Team') : 'FitLite.Pro')
+        : restName;
+      const dispSub = isPlatform
+        ? (state?.user?.companyRole || 'Super Admin')
+        : (isStaff ? (state?.user?.name ? `${state.user.name} • ${state.user.role}` : state?.user?.role) : 'Restaurant & Dine-In');
+      if (nameEl) nameEl.textContent = dispTitle;
+      if (subEl) subEl.textContent = dispSub;
+      if (mTitle) mTitle.textContent = dispTitle;
+      if (mRole) mRole.textContent = state?.user?.role || 'Restaurant Owner';
+      if (avEl) {
+        if (!isPlatform && state?.profile?.logoDataUrl) {
+          avEl.innerHTML = `<img src="${state.profile.logoDataUrl}" alt="${escHtml(dispTitle)}" class="w-full h-full object-cover" />`;
+        } else {
+          avEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" x2="18" y1="17" y2="17"/></svg>';
+        }
+      }
+      document.querySelectorAll('.topbar-pmenu-rest').forEach(b => {
+        b.classList.toggle('hidden', isPlatform && !state?.saInspecting);
+      });
+    }
+    window.syncTopbarProfileChip = syncTopbarProfileChip;
+
+    document.getElementById('topbar-profile-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById('topbar-profile-menu');
+      if (!menu) return;
+      const willOpen = menu.classList.contains('hidden');
+      document.getElementById('topbar-notif-popover')?.classList.add('hidden');
+      menu.classList.toggle('hidden', !willOpen);
+      if (willOpen && typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+    });
+    document.getElementById('topbar-profile-menu')?.addEventListener('click', (e) => {
+      const navBtn = e.target.closest('[data-tb-nav]');
+      if (navBtn) {
+        document.getElementById('topbar-profile-menu')?.classList.add('hidden');
+        if (typeof switchView === 'function') switchView(navBtn.dataset.tbNav);
+        return;
+      }
+      if (e.target.closest('#btn-tb-profile-logout')) {
+        document.getElementById('topbar-profile-menu')?.classList.add('hidden');
+        if (typeof logoutUser === 'function') logoutUser();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('topbar-profile-wrap');
+      const menu = document.getElementById('topbar-profile-menu');
+      if (menu && wrap && !wrap.contains(e.target)) menu.classList.add('hidden');
+    });
 
     function toggleDarkLightTheme() {
       const next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
