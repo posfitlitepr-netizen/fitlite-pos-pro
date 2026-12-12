@@ -5116,18 +5116,18 @@
                 <p id="plan-reset-note" class="text-xs text-slate-600 leading-relaxed">Core POS features • Activated: 01 Dec 2026 • No Expiry</p>
               </div>
 
-              <div class="xl:col-span-4 grid grid-cols-3 gap-2 sm:gap-4 border-y xl:border-y-0 xl:border-x border-emerald-200/70 py-3 xl:py-0 xl:px-4 min-w-0">
+              <div class="xl:col-span-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-y xl:border-y-0 xl:border-x border-emerald-200/70 py-3 xl:py-0 xl:px-4 min-w-0">
                 <div class="space-y-1 min-w-0">
                   <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Status</p>
-                  <span id="plan-status-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap">Active</span>
+                  <span id="plan-status-badge" class="inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active</span>
                 </div>
                 <div class="space-y-1 min-w-0">
                   <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Cycle</p>
-                  <p id="plan-cycle-badge" class="text-xs font-bold text-slate-900 truncate">Free Forever</p>
+                  <p id="plan-cycle-badge" class="text-xs font-bold text-slate-900 whitespace-nowrap">Free Forever</p>
                 </div>
                 <div class="space-y-1 min-w-0">
                   <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="zap" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Valid Until</p>
-                  <p id="plan-valid-summary" class="text-xs font-bold text-slate-900 truncate">No expiry</p>
+                  <p id="plan-valid-summary" class="text-xs font-bold text-slate-900 whitespace-nowrap">No expiry</p>
                 </div>
               </div>
 
@@ -10398,22 +10398,26 @@
       document.getElementById('plan-cycle-badge').textContent = sub.planId === 'FREE' ? 'Free Forever' : (sub.billingCycle === 'yearly' ? 'Yearly' : 'Monthly');
 
       if (sub.planId === 'FREE') {
-        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
-        statusBadge.textContent = 'Active • No Expiry';
+        statusBadge.className = 'inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+        statusBadge.textContent = 'Active';
+        statusBadge.title = 'Active • No Expiry';
         cancelBtn.classList.add('hidden');
       } else if (sub.scheduledDowngrade && sub.scheduledDowngrade.status === 'PENDING') {
-        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
-        statusBadge.textContent = 'Downgrade Scheduled (3-Day Timer)';
+        statusBadge.className = 'inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+        statusBadge.textContent = 'Downgrading';
+        statusBadge.title = 'Downgrade Scheduled (3-Day Timer)';
         cancelBtn.classList.remove('hidden');
         cancelBtn.textContent = 'Cancel Downgrade';
       } else if (sub.status === 'ACTIVE') {
-        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        statusBadge.className = 'inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
         statusBadge.textContent = 'Active';
+        statusBadge.title = 'Active';
         cancelBtn.classList.remove('hidden');
         cancelBtn.textContent = 'Downgrade Plan';
       } else {
-        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
-        statusBadge.textContent = 'Cancelled (Active till expiry)';
+        statusBadge.className = 'inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
+        statusBadge.textContent = 'Cancelled';
+        statusBadge.title = 'Cancelled (Active till expiry)';
         cancelBtn.classList.remove('hidden');
         cancelBtn.textContent = 'Reactivate Plan';
       }
@@ -10449,7 +10453,7 @@
         notifBar.innerHTML = state.inAppNotifications.slice(0, 2).map(n => `
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex justify-between gap-2">
             <span><strong>${n.title}:</strong> ${n.message}</span>
-            <span class="text-[10px] text-blue-600 shrink-0">${n.time}</span>
+            <span class="text-[10px] text-blue-600 shrink-0">${escHtml(n.time || formatPlanDateReadable(n.createdAt) || 'Just now')}</span>
           </div>
         `).join('');
       } else {
@@ -11641,22 +11645,26 @@
       document.getElementById('plan-cycle-badge').textContent = sub.planId === 'FREE' ? 'Free Forever' : (sub.billingCycle === 'yearly' ? 'Yearly' : 'Monthly');
 
       if (sub.planId === 'FREE') {
-        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
-        statusBadge.textContent = 'Active • No Expiry';
+        statusBadge.className = 'inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+        statusBadge.textContent = 'Active';
+        statusBadge.title = 'Active • No Expiry';
         cancelBtn.classList.add('hidden');
       } else if (sub.scheduledDowngrade && sub.scheduledDowngrade.status === 'PENDING') {
-        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
-        statusBadge.textContent = 'Downgrade Scheduled (3-Day Timer)';
+        statusBadge.className = 'inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+        statusBadge.textContent = 'Downgrading';
+        statusBadge.title = 'Downgrade Scheduled (3-Day Timer)';
         cancelBtn.classList.remove('hidden');
         cancelBtn.textContent = 'Cancel Downgrade';
       } else if (sub.status === 'ACTIVE') {
-        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        statusBadge.className = 'inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
         statusBadge.textContent = 'Active';
+        statusBadge.title = 'Active';
         cancelBtn.classList.remove('hidden');
         cancelBtn.textContent = 'Downgrade Plan';
       } else {
-        statusBadge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
-        statusBadge.textContent = 'Cancelled (Active till expiry)';
+        statusBadge.className = 'inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200';
+        statusBadge.textContent = 'Cancelled';
+        statusBadge.title = 'Cancelled (Active till expiry)';
         cancelBtn.classList.remove('hidden');
         cancelBtn.textContent = 'Reactivate Plan';
       }
@@ -11692,7 +11700,7 @@
         notifBar.innerHTML = state.inAppNotifications.slice(0, 2).map(n => `
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex justify-between gap-2">
             <span><strong>${n.title}:</strong> ${n.message}</span>
-            <span class="text-[10px] text-blue-600 shrink-0">${n.time}</span>
+            <span class="text-[10px] text-blue-600 shrink-0">${escHtml(n.time || formatPlanDateReadable(n.createdAt) || 'Just now')}</span>
           </div>
         `).join('');
       } else {
@@ -17661,7 +17669,7 @@
             <div class="p-2.5 rounded-xl border ${n.unread ? 'bg-amber-50/90 border-amber-200' : 'bg-white border-slate-200'}">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-bold text-slate-900">${n.title}</span>
-                <span class="text-[10px] text-slate-400">${n.time}</span>
+                <span class="text-[10px] text-slate-400">${escHtml(n.time || 'Just now')}</span>
               </div>
               <p class="text-[11px] text-slate-600 mt-0.5">${n.desc}</p>
             </div>
