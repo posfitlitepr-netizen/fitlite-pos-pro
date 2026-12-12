@@ -7851,8 +7851,14 @@ app.get('/api/whatsapp/status', authMiddleware, (req, res) => {
 
 app.post('/api/whatsapp/connect', authMiddleware, async (req, res) => {
   if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
-  const st = await waManager.connectRestaurantWhatsApp(req.user.restId, io);
+  const st = await waManager.connectRestaurantWhatsApp(req.user.restId, io, { force: Boolean(req.body?.force) });
   res.json({ ok: true, ...st });
+});
+
+app.post('/api/whatsapp/pairing-code', authMiddleware, async (req, res) => {
+  if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
+  const r = await waManager.requestPairingCodeForRestaurant(req.user.restId, req.body?.phone, io);
+  res.status(r.ok ? 200 : 400).json(r);
 });
 
 app.post('/api/whatsapp/disconnect', authMiddleware, async (req, res) => {

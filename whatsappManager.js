@@ -1,15 +1,23 @@
 const QRCode = require('qrcode');
 const { readDb, writeDb, flushPersistence } = require('./db');
 
-const silentLogger = {
-  level: 'silent',
+const waLogger = {
+  level: 'warn',
   trace() {},
   debug() {},
   info() {},
-  warn() {},
-  error() {},
-  fatal() {},
-  child() { return silentLogger; }
+  warn(obj, msg) {
+    const detail = typeof obj === 'string' ? obj : (msg || obj?.msg || obj?.err?.message || '');
+    if (detail) console.warn('[wa:warn]', detail);
+  },
+  error(obj, msg) {
+    const detail = typeof obj === 'string' ? obj : (msg || obj?.msg || obj?.err?.message || '');
+    console.error('[wa:error]', detail, obj?.err?.stack ? '' : (obj?.trace || ''));
+  },
+  fatal(obj, msg) {
+    console.error('[wa:fatal]', msg || obj);
+  },
+  child() { return waLogger; }
 };
 
 let _baileysMod = null;
@@ -30,16 +38,21 @@ function normalizeWhatsAppDigits(raw) {
   return d;
 }
 
-function createDbAuthState(restId, BufferJSON, initAuthCreds, proto) {
+function createDbAuthState(restId, BufferJSON, initAuthCreds, proto, opts = {}) {
   const serialize = (val) => JSON.parse(JSON.stringify(val, BufferJSON.replacer));
   const deserialize = (val) => val ? JSON.parse(JSON.stringify(val), BufferJSON.reviver) : null;
 
   const db = readDb();
   const existing = db.waSessions?.[restId] || {};
-  let creds = existing.creds ? deserialize(existing.creds) : initAuthCreds();
-  let keyStore = existing.keys ? deserialize(existing.keys) : {};
+  const canResume = Boolean(existing.creds && (existing.creds.registered || (opts.isRestart && existing.creds.me?.id)));
+  let creds = canResume ? deserialize(existing.creds) : initAuthCreds();
+  let keyStore = canResume && existing.keys ? deserialize(existing.keys) : {};
 
   function persistAuthNow(extraMeta = {}) {
+    if (_saveTimers.has(restId)) {
+      clearTimeout(_saveTimers.get(restId));
+      _saveTimers.delete(restId);
+    }
     try {
       const curDb = readDb();
       curDb.waSessions = curDb.waSessions || {};
@@ -62,7 +75,7 @@ function createDbAuthState(restId, BufferJSON, initAuthCreds, proto) {
     _saveTimers.set(restId, setTimeout(() => {
       _saveTimers.delete(restId);
       persistAuthNow();
-    }, 350));
+    }, 60));
   }
 
   return {
@@ -100,6 +113,10 @@ function createDbAuthState(restId, BufferJSON, initAuthCreds, proto) {
       persistAuthNow(extraMeta);
       await flushPersistence().catch(() => {});
     },
+    flushAuth: async (extraMeta = {}) => {
+      persistAuthNow(extraMeta);
+      await flushPersistence().catch(() => {});
+    },
     persistAuthNow
   };
 }
@@ -114,6 +131,8 @@ function getStatus(restId) {
       status: live.status || 'disconnected',
       connected: live.status === 'connected',
       qrDataUrl: live.status === 'qr_ready' ? (live.qrDataUrl || '') : '',
+      pairingCode: live.pairingCode || '',
+      pairingPhone: live.pairingPhone || '',
       phone: live.phone || persisted.phone || '',
       pushName: live.pushName || persisted.pushName || '',
       connectedAt: live.connectedAt || persisted.connectedAt || '',
@@ -125,6 +144,8 @@ function getStatus(restId) {
     status: persisted?.creds?.registered ? 'disconnected' : 'not_connected',
     connected: false,
     qrDataUrl: '',
+    pairingCode: '',
+    pairingPhone: '',
     phone: persisted.phone || '',
     pushName: persisted.pushName || '',
     connectedAt: persisted.connectedAt || '',
@@ -140,9 +161,14 @@ function emitStatus(restId, io) {
   } catch (_) {}
 }
 
-async function connectRestaurantWhatsApp(restId, io) {
+async function connectRestaurantWhatsApp(restId, io, opts = {}) {
   const existingLive = _activeSockets.get(restId);
-  if (existingLive && (existingLive.status === 'connected' || existingLive.status === 'connecting' || existingLive.status === 'qr_ready')) {
+  if (opts.force && existingLive) {
+    if (existingLive.sock) {
+      try { existingLive.sock.end(undefined); } catch (_) {}
+    }
+    _activeSockets.delete(restId);
+  } else if (existingLive && (existingLive.status === 'connected' || existingLive.status === 'connecting' || existingLive.status === 'qr_ready')) {
     return getStatus(restId);
   }
 
@@ -156,6 +182,9 @@ async function connectRestaurantWhatsApp(restId, io) {
       async sendMessage(jid, content) {
         return { key: { id: 'MOCK-MSG-' + Date.now(), remoteJid: jid }, content };
       },
+      async requestPairingCode() {
+        return 'ABCD1234';
+      },
       async logout() {},
       end() {}
     };
@@ -163,6 +192,8 @@ async function connectRestaurantWhatsApp(restId, io) {
       sock: mockSock,
       status: 'qr_ready',
       qrDataUrl,
+      pairingCode: '',
+      pairingPhone: '',
       phone: '',
       pushName: '',
       connectedAt: '',
@@ -177,11 +208,13 @@ async function connectRestaurantWhatsApp(restId, io) {
     sock: null,
     status: 'connecting',
     qrDataUrl: '',
+    pairingCode: '',
+    pairingPhone: '',
     phone: '',
     pushName: '',
     connectedAt: '',
     lastError: '',
-    retries: existingLive?.retries || 0
+    retries: opts.isRestart ? 0 : (opts.force ? 0 : (existingLive?.retries || 0))
   };
   _activeSockets.set(restId, entry);
   emitStatus(restId, io);
@@ -189,27 +222,54 @@ async function connectRestaurantWhatsApp(restId, io) {
   try {
     const baileys = await getBaileys();
     const makeWASocket = baileys.makeWASocket || baileys.default;
-    const { DisconnectReason, BufferJSON, initAuthCreds, proto, fetchLatestBaileysVersion, makeCacheableSignalKeyStore } = baileys;
+    const {
+      DisconnectReason,
+      BufferJSON,
+      initAuthCreds,
+      proto,
+      Browsers,
+      fetchLatestWaWebVersion,
+      fetchLatestBaileysVersion,
+      makeCacheableSignalKeyStore
+    } = baileys;
 
-    const { state: authState, saveCreds } = createDbAuthState(restId, BufferJSON, initAuthCreds, proto);
+    const { state: authState, saveCreds, flushAuth } = createDbAuthState(restId, BufferJSON, initAuthCreds, proto, {
+      isRestart: Boolean(opts.isRestart)
+    });
+
     let versionTuple;
     try {
-      const vRes = await fetchLatestBaileysVersion();
+      const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new Error('version fetch timeout')), 4500));
+      const vRes = await Promise.race([
+        (typeof fetchLatestWaWebVersion === 'function' ? fetchLatestWaWebVersion() : fetchLatestBaileysVersion()),
+        timeoutP
+      ]);
       if (vRes?.version) versionTuple = vRes.version;
-    } catch (_) {}
+    } catch (_) {
+      try {
+        const fb = await fetchLatestBaileysVersion();
+        if (fb?.version) versionTuple = fb.version;
+      } catch (_) {}
+    }
+
+    const browserProfile = Browsers?.ubuntu ? Browsers.ubuntu('Chrome') : ['Ubuntu', 'Chrome', '22.04.4'];
+    console.log(`[wa:${restId}] Starting Baileys socket (isRestart=${Boolean(opts.isRestart)}, registered=${Boolean(authState.creds?.registered)}, version=${JSON.stringify(versionTuple || 'default')}, browser=${JSON.stringify(browserProfile)})`);
 
     const sock = makeWASocket({
       ...(versionTuple ? { version: versionTuple } : {}),
       auth: {
         creds: authState.creds,
-        keys: makeCacheableSignalKeyStore(authState.keys, silentLogger)
+        keys: makeCacheableSignalKeyStore(authState.keys, waLogger)
       },
-      logger: silentLogger,
+      logger: waLogger,
       printQRInTerminal: false,
-      browser: ['FitLite.Pos', 'Chrome', '120.0.0'],
+      browser: browserProfile,
+      countryCode: 'IN',
       syncFullHistory: false,
       markOnlineOnConnect: false,
-      connectTimeoutMs: 45000
+      connectTimeoutMs: 60000,
+      defaultQueryTimeoutMs: 60000,
+      qrTimeout: 45000
     });
     entry.sock = sock;
 
@@ -223,10 +283,11 @@ async function connectRestaurantWhatsApp(restId, io) {
       const { connection, lastDisconnect, qr } = update;
       if (qr) {
         try {
-          curEntry.qrDataUrl = await QRCode.toDataURL(qr, { width: 300, margin: 2 });
+          curEntry.qrDataUrl = await QRCode.toDataURL(qr, { width: 320, margin: 2 });
           curEntry.status = 'qr_ready';
           curEntry.lastError = '';
           emitStatus(restId, io);
+          console.log(`[wa:${restId}] QR code ready for scan`);
         } catch (err) {
           curEntry.lastError = err.message || 'QR generation failed';
         }
@@ -238,6 +299,7 @@ async function connectRestaurantWhatsApp(restId, io) {
         const connectedAt = new Date().toISOString();
         curEntry.status = 'connected';
         curEntry.qrDataUrl = '';
+        curEntry.pairingCode = '';
         curEntry.phone = cleanPhone;
         curEntry.pushName = pushName;
         curEntry.connectedAt = connectedAt;
@@ -245,15 +307,37 @@ async function connectRestaurantWhatsApp(restId, io) {
         curEntry.retries = 0;
         await saveCreds({ phone: cleanPhone, pushName, connectedAt });
         emitStatus(restId, io);
+        console.log(`[wa:${restId}] WhatsApp connected cleanly (+${cleanPhone} / ${pushName})`);
       } else if (connection === 'close') {
-        const statusCode = lastDisconnect?.error?.output?.statusCode || lastDisconnect?.error?.statusCode || 0;
-        const isLoggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401;
+        const errObj = lastDisconnect?.error;
+        const statusCode = errObj?.output?.statusCode || errObj?.statusCode || 0;
+        const errMsg = errObj?.message || '';
+        const isRestartReq = statusCode === DisconnectReason.restartRequired || statusCode === 515;
+        const isLoggedOut = statusCode === DisconnectReason.loggedOut || statusCode === 401 || statusCode === 403 || statusCode === 405;
+        console.warn(`[wa:${restId}] Connection closed: statusCode=${statusCode} restartReq=${isRestartReq} loggedOut=${isLoggedOut} err=${errMsg}`);
         curEntry.qrDataUrl = '';
-        if (isLoggedOut) {
+
+        if (isRestartReq) {
+          curEntry.retries = 0;
+          curEntry.status = 'connecting';
+          curEntry.lastError = 'Completing WhatsApp handshake...';
+          emitStatus(restId, io);
+          await flushAuth().catch(() => {});
+          setTimeout(() => {
+            const latest = _activeSockets.get(restId);
+            if (latest === curEntry) {
+              _activeSockets.delete(restId);
+              connectRestaurantWhatsApp(restId, io, { isRestart: true }).catch(() => {});
+            }
+          }, 150);
+        } else if (isLoggedOut) {
           curEntry.status = 'not_connected';
           curEntry.phone = '';
           curEntry.pushName = '';
-          curEntry.lastError = 'WhatsApp session logged out from phone. Please scan QR again.';
+          curEntry.pairingCode = '';
+          curEntry.lastError = statusCode === 405
+            ? 'WhatsApp declined browser session (405). Click Generate QR Code or try 8-Digit Pairing Code.'
+            : 'WhatsApp session logged out from phone. Please link again.';
           const curDb = readDb();
           if (curDb.waSessions && curDb.waSessions[restId]) {
             const logs = Array.isArray(curDb.waSessions[restId].logs) ? curDb.waSessions[restId].logs : [];
@@ -262,33 +346,80 @@ async function connectRestaurantWhatsApp(restId, io) {
           }
           _activeSockets.delete(restId);
           emitStatus(restId, io);
-        } else if (curEntry.retries < 3) {
+        } else if (curEntry.retries < 6) {
           curEntry.retries += 1;
           curEntry.status = 'connecting';
-          curEntry.lastError = 'Reconnecting WhatsApp session...';
+          curEntry.lastError = statusCode === 408
+            ? 'QR expired before scan. Generating fresh QR...'
+            : `Reconnecting WhatsApp session (${statusCode || 'retry'})...`;
           emitStatus(restId, io);
+          await flushAuth().catch(() => {});
+          const wasPaired = Boolean(authState.creds?.registered || authState.creds?.me?.id);
           setTimeout(() => {
             const latest = _activeSockets.get(restId);
             if (latest === curEntry) {
               _activeSockets.delete(restId);
-              connectRestaurantWhatsApp(restId, io).catch(() => {});
+              connectRestaurantWhatsApp(restId, io, { isRestart: wasPaired }).catch(() => {});
             }
-          }, 2500);
+          }, 1200);
         } else {
           curEntry.status = 'disconnected';
-          curEntry.lastError = 'Connection paused. Click Reconnect to generate a fresh QR.';
+          curEntry.lastError = `Link timed out (${statusCode || 'closed'}). Click Generate QR Code or use 8-Digit Pairing Code.`;
           _activeSockets.delete(restId);
           emitStatus(restId, io);
         }
       }
     });
   } catch (err) {
+    console.error(`[wa:${restId}] Init error:`, err?.message || err);
     entry.status = 'disconnected';
     entry.lastError = err.message || 'Could not initialize WhatsApp connection';
     _activeSockets.delete(restId);
     emitStatus(restId, io);
   }
   return getStatus(restId);
+}
+
+async function requestPairingCodeForRestaurant(restId, rawPhone, io) {
+  const digits = normalizeWhatsAppDigits(rawPhone);
+  if (!digits) {
+    return { ok: false, error: 'Enter a valid 10-digit WhatsApp mobile number (e.g. 9876543210).' };
+  }
+  await connectRestaurantWhatsApp(restId, io, { force: true });
+  const deadline = Date.now() + 12000;
+  let entry = _activeSockets.get(restId);
+  while (Date.now() < deadline) {
+    entry = _activeSockets.get(restId);
+    if (!entry) break;
+    if (entry.status === 'connected') {
+      return { ok: true, alreadyConnected: true, ...getStatus(restId) };
+    }
+    if (entry.sock && (entry.status === 'qr_ready' || entry.sock.isMock)) {
+      break;
+    }
+    await new Promise(r => setTimeout(r, 250));
+  }
+  entry = _activeSockets.get(restId);
+  if (!entry || !entry.sock) {
+    return { ok: false, error: 'WhatsApp socket could not initialize. Please try again.' };
+  }
+  try {
+    if (entry.sock.authState?.creds?.registered) {
+      return { ok: true, alreadyConnected: true, ...getStatus(restId) };
+    }
+    const code = await entry.sock.requestPairingCode(digits);
+    const formatted = String(code || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+    const displayCode = formatted.length === 8 ? `${formatted.slice(0, 4)}-${formatted.slice(4)}` : formatted;
+    entry.pairingCode = displayCode;
+    entry.pairingPhone = digits;
+    entry.lastError = '';
+    emitStatus(restId, io);
+    console.log(`[wa:${restId}] Generated pairing code for +${digits}`);
+    return { ok: true, pairingCode: displayCode, pairingPhone: digits, ...getStatus(restId) };
+  } catch (err) {
+    console.error(`[wa:${restId}] requestPairingCode error:`, err?.message || err);
+    return { ok: false, error: err?.message || 'Could not generate pairing code for this number.' };
+  }
 }
 
 async function disconnectRestaurantWhatsApp(restId, io) {
@@ -398,6 +529,7 @@ function restoreRegisteredSessions(io) {
 module.exports = {
   getStatus,
   connectRestaurantWhatsApp,
+  requestPairingCodeForRestaurant,
   disconnectRestaurantWhatsApp,
   sendBillViaWhatsApp,
   restoreRegisteredSessions,

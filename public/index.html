@@ -6993,6 +6993,8 @@
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <!-- Left: QR Scanner & Connected Card -->
             <div class="lg:col-span-5 liquid-glass rounded-2xl p-5 space-y-4 text-center">
+              <div id="wac-error-banner" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-left text-[11px] font-semibold text-rose-800"></div>
+
               <div id="wac-idle-box" class="space-y-3 py-4">
                 <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
                   <i data-lucide="smartphone" class="w-8 h-8"></i>
@@ -7020,6 +7022,19 @@
                   <p>1. Open <strong>WhatsApp</strong> or <strong>WhatsApp Business</strong> on your phone.</p>
                   <p>2. Tap <strong>Menu / Settings &rarr; Linked Devices &rarr; Link a Device</strong>.</p>
                   <p>3. Point your camera at this QR code. Status flips to <strong>Connected</strong> live.</p>
+                </div>
+              </div>
+
+              <div id="wac-pairing-alt-box" class="rounded-xl border border-slate-200 bg-slate-50/90 p-3 text-left space-y-2">
+                <p class="text-[11px] font-extrabold text-slate-800">Or Link with Phone Number (8-Digit Code)</p>
+                <p class="text-[11px] text-slate-500">Enter your 10-digit WhatsApp number &rarr; in WhatsApp tap <strong>Link a Device &rarr; Link with phone number instead</strong>.</p>
+                <div class="flex gap-2">
+                  <input id="wac-pairing-phone" type="tel" maxlength="12" placeholder="10-digit WhatsApp no." class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
+                  <button id="btn-wac-pairing-code" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Get Code</button>
+                </div>
+                <div id="wac-pairing-code-box" class="hidden rounded-lg bg-emerald-50 border border-emerald-300 px-3 py-2 text-center">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Enter This Code In WhatsApp</p>
+                  <p id="wac-pairing-code-val" class="text-xl font-extrabold font-mono-bill tracking-widest text-emerald-900 mt-0.5">—</p>
                 </div>
               </div>
 
@@ -19992,11 +20007,33 @@
 
       const isConn = Boolean(ws.connected || status === 'connected');
       const isQr = !isConn && (status === 'qr_ready' || status === 'connecting');
+      const errBanner = document.getElementById('wac-error-banner');
+      if (errBanner) {
+        if (!isConn && ws.lastError) {
+          errBanner.textContent = ws.lastError;
+          errBanner.classList.remove('hidden');
+        } else {
+          errBanner.textContent = '';
+          errBanner.classList.add('hidden');
+        }
+      }
       idleBox?.classList.toggle('hidden', isConn || isQr);
       qrBox?.classList.toggle('hidden', !isQr);
       connBox?.classList.toggle('hidden', !isConn);
       btnGen?.classList.toggle('hidden', isConn);
       btnDisc?.classList.toggle('hidden', !isConn);
+      const pairAlt = document.getElementById('wac-pairing-alt-box');
+      pairAlt?.classList.toggle('hidden', isConn);
+      const pairBox = document.getElementById('wac-pairing-code-box');
+      const pairVal = document.getElementById('wac-pairing-code-val');
+      if (pairBox && pairVal) {
+        if (!isConn && ws.pairingCode) {
+          pairVal.textContent = ws.pairingCode;
+          pairBox.classList.remove('hidden');
+        } else {
+          pairBox.classList.add('hidden');
+        }
+      }
 
       if (isQr && qrImg && qrLoad) {
         if (ws.qrDataUrl) {
@@ -20064,15 +20101,16 @@
       } catch (_) {}
     }
 
-    async function startWaConnectQr() {
+    async function startWaConnectQr(forceFresh = true) {
       const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
       if (!tok || window.__FITLITE_PREVIEW__) return showToast('Sign in to your restaurant account first.');
-      state.waStatus = { ...(state.waStatus || {}), status: 'connecting', qrDataUrl: '' };
+      state.waStatus = { ...(state.waStatus || {}), status: 'connecting', qrDataUrl: '', pairingCode: '', lastError: '' };
       renderWaConnectView();
       try {
         const res = await fetch('/api/whatsapp/connect', {
           method: 'POST',
-          headers: { Authorization: 'Bearer ' + tok }
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ force: Boolean(forceFresh) })
         });
         const d = await res.json().catch(() => ({}));
         if (res.ok && d.ok) {
@@ -20091,6 +20129,43 @@
         }
       } catch (_) {
         showToast('Network error generating WhatsApp QR.', 'error');
+      }
+    }
+
+    async function requestWaPairingCode() {
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
+      if (!tok || window.__FITLITE_PREVIEW__) return showToast('Sign in to your restaurant account first.');
+      const phone = (document.getElementById('wac-pairing-phone')?.value || '').trim();
+      if (phone.replace(/\D/g, '').length < 10) return showToast('Enter a valid 10-digit WhatsApp mobile number.', 'error');
+      const btn = document.getElementById('btn-wac-pairing-code');
+      const prev = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Generating...'; }
+      try {
+        const res = await fetch('/api/whatsapp/pairing-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ phone })
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.ok) {
+          state.waStatus = d;
+          renderWaConnectView();
+          if (_wacPollTimer) clearInterval(_wacPollTimer);
+          _wacPollTimer = setInterval(() => {
+            if (state.activeView !== 'wa_connect' || state.waStatus?.connected) {
+              if (state.waStatus?.connected && _wacPollTimer) { clearInterval(_wacPollTimer); _wacPollTimer = null; }
+              return;
+            }
+            refreshWaConnectStatus();
+          }, 2200);
+          showToast(d.pairingCode ? `Enter code ${d.pairingCode} in WhatsApp Linked Devices` : 'Pairing code ready!', 'success');
+        } else {
+          showToast(d.error || 'Could not generate pairing code.', 'error');
+        }
+      } catch (_) {
+        showToast('Network error generating pairing code.', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prev || 'Get Code'; }
       }
     }
 
@@ -20115,10 +20190,12 @@
     window.syncWaNavDot = syncWaNavDot;
     window.refreshWaConnectStatus = refreshWaConnectStatus;
     window.startWaConnectQr = startWaConnectQr;
+    window.requestWaPairingCode = requestWaPairingCode;
     window.disconnectWaConnect = disconnectWaConnect;
 
-    document.getElementById('btn-wac-connect')?.addEventListener('click', startWaConnectQr);
-    document.getElementById('btn-wac-connect-main')?.addEventListener('click', startWaConnectQr);
+    document.getElementById('btn-wac-connect')?.addEventListener('click', () => startWaConnectQr(true));
+    document.getElementById('btn-wac-connect-main')?.addEventListener('click', () => startWaConnectQr(true));
+    document.getElementById('btn-wac-pairing-code')?.addEventListener('click', requestWaPairingCode);
     document.getElementById('btn-wac-refresh')?.addEventListener('click', refreshWaConnectStatus);
     document.getElementById('btn-wac-disconnect')?.addEventListener('click', disconnectWaConnect);
     document.getElementById('wac-auto-send-toggle')?.addEventListener('change', (e) => {
