@@ -260,6 +260,14 @@
       right: 12px !important;
       pointer-events: none !important;
     }
+    body.is-account-suspended #app-sidebar,
+    body.is-account-suspended #app-topbar,
+    body.is-account-suspended main,
+    body.is-account-suspended #mobile-bottom-nav {
+      filter: blur(7px) saturate(0.8) !important;
+      pointer-events: none !important;
+      user-select: none !important;
+    }
     html.boot-android-app #toast-container > div {
       pointer-events: none !important;
       background: rgba(6, 60, 35, 0.94) !important;
@@ -4946,6 +4954,13 @@
       <!-- VIEW: RESTAURANT SUPPORT, TICKETS & FAQS -->
       <section id="view-support" class="view-section hidden">
         <div class="space-y-2.5">
+          <div id="suspended-support-banner" class="hidden rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-900">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wide">Account Suspended</span>
+              <span class="font-semibold">Limited Access — Only Support &amp; Help is accessible until Superadmin reactivates your account.</span>
+            </div>
+            <button id="btn-suspended-back-notice" type="button" class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold text-[11px] shrink-0">Back to Suspension Notice</button>
+          </div>
           <!-- Track Complaint / Support Ticket Status (Synced with Superadmin) -->
           <div class="liquid-glass rounded-xl p-4 space-y-2.5 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -7430,6 +7445,41 @@
   </div>
 
 
+  <!-- ACCOUNT SUSPENDED / BLOCKED BLURRED OVERLAY -->
+  <div id="account-suspended-blur-overlay" class="fixed inset-0 z-[138] bg-slate-950/55 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-200/90 text-center space-y-4 my-auto">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7"><circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/></svg>
+      </div>
+      <div class="space-y-1.5">
+        <span id="susp-ov-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold uppercase tracking-wider">Account Hold</span>
+        <h2 id="susp-ov-title" class="text-xl font-extrabold text-slate-900">Account Suspended</h2>
+        <p id="susp-ov-rest" class="text-xs font-bold text-slate-600 font-mono-bill"></p>
+        <p id="susp-ov-desc" class="text-xs text-slate-600 leading-relaxed">Your restaurant account has been suspended by FitLite.Pro Administration. POS billing, QR orders, and menu actions are paused.</p>
+      </div>
+
+      <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-left">
+        <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Contact Us</p>
+        <div class="flex items-center justify-between gap-2">
+          <a id="susp-ov-email" href="mailto:posfitlite.pr@gmail.com" class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900 hover:text-amber-700 break-all">
+            <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">✉</span>
+            <span id="susp-ov-email-text">posfitlite.pr@gmail.com</span>
+          </a>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Email</span>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-0.5">
+        <button id="btn-suspended-open-support" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+          <span>Go to Support &amp; Help Page</span>
+          <span>&rarr;</span>
+        </button>
+        <p class="text-[11px] text-slate-500">Click above to open the Support &amp; Help menu and message our team.</p>
+        <button id="btn-suspended-logout" type="button" class="w-full py-2 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MOBILE-APP STYLE CUSTOMER DINE-IN QR & ONLINE STOREFRONT (Android Material 3 + iOS Safe Area) -->
   <div id="customer-storefront" class="fixed inset-0 z-[105] bg-[#EEF2F6] overflow-y-auto hidden">
     <!-- Native Sticky Top App Bar -->
@@ -9165,6 +9215,65 @@
       };
     };
 
+    let _suspendedViewingSupport = false;
+    function isSuspendedAccountLocked() {
+      if (!state?.authenticated) return false;
+      if (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user)) return false;
+      const st = String(state.accountStatus || 'Active');
+      return st === 'Suspended' || st === 'Banned';
+    }
+    function syncSuspendedAccountOverlay() {
+      const ov = document.getElementById('account-suspended-blur-overlay');
+      const supBanner = document.getElementById('suspended-support-banner');
+      if (!isSuspendedAccountLocked()) {
+        document.body.classList.remove('is-account-suspended');
+        if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); ov.style.display = 'none'; }
+        if (supBanner) supBanner.classList.add('hidden');
+        return;
+      }
+      const isBanned = String(state.accountStatus) === 'Banned';
+      const badgeEl = document.getElementById('susp-ov-badge');
+      const titleEl = document.getElementById('susp-ov-title');
+      const restEl = document.getElementById('susp-ov-rest');
+      const descEl = document.getElementById('susp-ov-desc');
+      const emailLink = document.getElementById('susp-ov-email');
+      const emailTxt = document.getElementById('susp-ov-email-text');
+      const supportEmail = String(state.legalSettings?.partnerEmail || state.legalSettings?.customerEmail || 'posfitlite.pr@gmail.com').trim();
+      if (badgeEl) badgeEl.textContent = isBanned ? 'Account Suspended / Blocked' : 'Account Suspended';
+      if (titleEl) titleEl.textContent = isBanned ? 'Account Blocked & Suspended' : 'Account Suspended';
+      if (restEl) restEl.textContent = state.profile?.restaurantName ? `${state.profile.restaurantName}${state.profile?.restId ? ' (' + state.profile.restId + ')' : ''}` : '';
+      if (descEl) descEl.textContent = 'Your restaurant access has been temporarily suspended by FitLite.Pro Administration. Billing, QR orders, and POS operations are paused.';
+      if (emailLink) emailLink.href = 'mailto:' + supportEmail;
+      if (emailTxt) emailTxt.textContent = supportEmail;
+
+      if (_suspendedViewingSupport && state.activeView === 'support') {
+        document.body.classList.remove('is-account-suspended');
+        if (ov) { ov.classList.add('hidden'); ov.classList.remove('flex'); ov.style.display = 'none'; }
+        if (supBanner) supBanner.classList.remove('hidden');
+      } else {
+        document.body.classList.add('is-account-suspended');
+        if (ov) { ov.classList.remove('hidden'); ov.classList.add('flex'); ov.style.display = 'flex'; }
+        if (supBanner) supBanner.classList.add('hidden');
+        document.getElementById('android-status-screen')?.classList.remove('is-open');
+      }
+    }
+    window.syncSuspendedAccountOverlay = syncSuspendedAccountOverlay;
+
+    document.getElementById('btn-suspended-open-support')?.addEventListener('click', () => {
+      if (!isSuspendedAccountLocked()) { syncSuspendedAccountOverlay(); return; }
+      _suspendedViewingSupport = true;
+      switchView('support');
+      syncSuspendedAccountOverlay();
+      if (typeof syncSupportTicketsFromBackend === 'function') syncSupportTicketsFromBackend(true);
+    });
+    document.getElementById('btn-suspended-back-notice')?.addEventListener('click', () => {
+      _suspendedViewingSupport = false;
+      syncSuspendedAccountOverlay();
+    });
+    document.getElementById('btn-suspended-logout')?.addEventListener('click', () => {
+      if (typeof logoutUser === 'function') logoutUser();
+    });
+
     function switchView(view) {
       if (!view || typeof view !== 'string') return;
       const isSaView = view === 'superadmin' || view.startsWith('sa_');
@@ -9192,6 +9301,16 @@
       const lockFeat = VIEW_FEATURE_LOCKS[view];
       const skipStaffFeatureLock = isStaffUser && view === 'staff';
       const isViewLocked = Boolean(!skipStaffFeatureLock && lockFeat && !hasPlanFeature(lockFeat) && state.user?.role !== 'Superadmin');
+      if (isSuspendedAccountLocked()) {
+        if (view !== 'support' || !_suspendedViewingSupport) {
+          _suspendedViewingSupport = false;
+          if (view !== 'support' && state.activeView === 'support' && typeof showToast === 'function') {
+            showToast('Account suspended — only Support & Help page is accessible.', 'error');
+          }
+          syncSuspendedAccountOverlay();
+          if (state.activeView === 'support' && view !== 'support') return;
+        }
+      }
       if (!isViewLocked && !isSaView) {
         state.lastUnlockedView = view;
       }
@@ -11360,6 +11479,7 @@
       safeRenderCall(() => renderTopbarNotifs());
       safeRenderCall(() => renderMaintenanceBanner());
       safeRenderCall(() => updateSidebarPlanCard());
+      safeRenderCall(() => syncSuspendedAccountOverlay());
       scheduleLucideRefresh();
     }
 
@@ -11393,6 +11513,9 @@
         if (pw) { pw.classList.add('hidden'); pw.style.display = 'none'; }
       }
       state.authenticated = false;
+      state.accountStatus = 'Active';
+      _suspendedViewingSupport = false;
+      syncSuspendedAccountOverlay();
       state.activeView = '';
       state.staff = [];
       state.leaveRequests = [];
@@ -15837,8 +15960,20 @@
               else if (payload?.action === 'cashfree_order_created') showToast(`Checkout started by ${payload.restId} (₹${payload.amount || 0})`, 'info');
               else if (payload?.action === 'deleted') showToast(`Restaurant deleted: ${payload.name || payload.restId}`, 'info');
               else if (payload?.action === 'bulk_deleted') showToast(`Deleted ${payload.deletedCount || ''} restaurant(s) cleanly.`, 'info');
-            } else if (!isSuper && payload?.restId === myId && payload?.planId && typeof showToast === 'function') {
-              showToast(`Your plan is now updated to ${payload.planId}!`, 'success');
+            } else if (!isSuper && payload?.restId === myId && typeof showToast === 'function') {
+              if (payload?.status === 'Suspended' || payload?.status === 'Banned') {
+                state.accountStatus = payload.status;
+                _suspendedViewingSupport = false;
+                syncSuspendedAccountOverlay();
+                showToast(payload.status === 'Banned' ? 'Your restaurant account has been suspended.' : 'Your restaurant account has been suspended.', 'error');
+              } else if (payload?.status === 'Active' && (state.accountStatus === 'Suspended' || state.accountStatus === 'Banned')) {
+                state.accountStatus = 'Active';
+                _suspendedViewingSupport = false;
+                syncSuspendedAccountOverlay();
+                showToast('Your restaurant account has been reactivated!', 'success');
+              } else if (payload?.planId) {
+                showToast(`Your plan is now updated to ${payload.planId}!`, 'success');
+              }
             }
           }
         });
@@ -16078,14 +16213,12 @@
           if (rest.onboardingCompleted === false && state.user?.role === 'Restaurant Owner' && !window.__fitliteTourDismissed && typeof window.openSignupSetupTour === 'function') {
             setTimeout(() => window.openSignupSetupTour(), 250);
           }
+          const rStat = String(rest.status || 'Active').trim();
+          state.accountStatus = rStat;
+          if (rStat === 'Active') _suspendedViewingSupport = false;
           if (document.documentElement.classList.contains('boot-android-app') && typeof window.showAndroidStatusScreen === 'function') {
-            const rStat = String(rest.status || '').trim();
             const sStat = String(rest.subscription?.status || '').toUpperCase();
-            if (rStat === 'Banned') {
-              window.showAndroidStatusScreen('blocked', 'Your restaurant access has been blocked by administrator.');
-            } else if (rStat === 'Suspended') {
-              window.showAndroidStatusScreen('suspended', 'Your restaurant account access is temporarily on hold.');
-            } else if (sStat === 'EXPIRED' || sStat === 'TRIAL_ENDED') {
+            if (rStat !== 'Banned' && rStat !== 'Suspended' && (sStat === 'EXPIRED' || sStat === 'TRIAL_ENDED')) {
               window.showAndroidStatusScreen('trial', 'Choose a plan to continue using FitLite.Pro.');
             }
           }
@@ -16335,6 +16468,8 @@
         }
         const isSaLogin = Boolean(serverUser && (serverUser.role === 'Superadmin' || serverUser.role === 'PlatformTeam'));
         state.authenticated = true;
+        state.accountStatus = String(serverRest?.status || matchedRest?.status || 'Active');
+        _suspendedViewingSupport = false;
         state.saInspecting = false;
         state.user = {
           id: serverUser?.id || '',

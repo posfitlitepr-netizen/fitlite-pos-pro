@@ -879,9 +879,6 @@ app.post('/api/auth/login', (req, res) => {
   let activePlanId = 'FREE';
   if (user.restId !== 'PLATFORM') {
     const rest = db.restaurants.find(r => r.id === user.restId);
-    if (rest && (rest.status === 'Banned' || rest.status === 'Suspended')) {
-      return res.status(403).json({ accountStatus: rest.status === 'Banned' ? 'BLOCKED' : 'SUSPENDED', error: 'Restaurant account is suspended/banned' });
-    }
     if (rest) {
       rest.lastLoginAt = new Date().toISOString();
       const sub = ent.resolveActiveSubscription(rest);
@@ -953,6 +950,7 @@ app.post('/api/auth/login', (req, res) => {
     restaurant: restObj ? {
       id: restObj.id,
       name: restObj.name,
+      status: restObj.status || 'Active',
       email: restObj.email || '',
       mobile: restObj.mobile || '',
       plan: activePlanId,
@@ -1592,6 +1590,9 @@ app.post('/api/orders/add', authMiddleware, requireFeature('counterPos'), (req, 
   const { tableKey, seatIdx, item, source } = req.body;
   const db = req.db;
   const rest = req.rest;
+  if (rest && (rest.status === 'Banned' || rest.status === 'Suspended')) {
+    return res.status(403).json({ accountStatus: rest.status === 'Banned' ? 'BLOCKED' : 'SUSPENDED', error: 'Account is suspended. Please contact support.' });
+  }
   if (source === 'QR') {
     const qrCheck = ent.hasFeature(db, rest, 'staticTableQr');
     if (!qrCheck.allowed) return res.status(403).json({ error: 'FEATURE_LOCKED', featureKey: 'staticTableQr', minPlan: qrCheck.minPlan });
@@ -1622,6 +1623,9 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
   }
   const db = readDb();
   const rest = db.restaurants.find(r => r.id === req.user.restId);
+  if (rest && (rest.status === 'Banned' || rest.status === 'Suspended')) {
+    return res.status(403).json({ accountStatus: rest.status === 'Banned' ? 'BLOCKED' : 'SUSPENDED', error: 'Account is suspended. Please contact support.' });
+  }
   const tbl = rest?.tables?.[tableKey];
   const seat = tbl?.seats?.[seatIdx];
   if (!seat || seat.items.length === 0) return res.status(400).json({ error: 'No items to settle' });
@@ -7082,6 +7086,7 @@ app.put('/api/superadmin/restaurants/:id', authMiddleware, requireSuperadmin, as
   await flushPersistence();
   io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', {
     restId: rest.id,
+    status: rest.status || 'Active',
     planId: rest.subscription?.planId || rest.plan || 'FREE',
     emailChanged,
     updatedAt: rest.updatedAt,
