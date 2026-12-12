@@ -7559,6 +7559,27 @@
     </div>
   </div>
 
+  <!-- SUPERADMIN PAYMENT SCREENSHOT VIEWER & APPROVAL MODAL -->
+  <div id="sa-pay-ss-modal" class="fixed inset-0 z-[135] bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3">
+        <div>
+          <span class="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">Payment Proof Verification</span>
+          <h3 id="sapss-title" class="text-sm font-extrabold text-slate-900 mt-1">Payment Screenshot</h3>
+          <p id="sapss-meta" class="text-[11px] font-mono-bill text-slate-500">UTR: —</p>
+        </div>
+        <button id="btn-sapss-close" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Close</button>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-slate-50 p-2 flex items-center justify-center max-h-[60vh] overflow-hidden">
+        <img id="sapss-img" src="" alt="Payment proof screenshot" class="max-h-[55vh] w-auto object-contain rounded-lg" />
+      </div>
+      <div id="sapss-actions" class="grid grid-cols-2 gap-2.5">
+        <button id="btn-sapss-approve" type="button" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Approve &amp; Confirm Payment</button>
+        <button id="btn-sapss-reject" type="button" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold transition">Reject</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CLEAN MODERN UPGRADE PLAN POPUP MODAL -->
   <div id="upgrade-lock-modal" class="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-md hidden items-center justify-center p-4">
     <div class="upg-saas-card view-animate rounded-[24px] max-w-[400px] w-full p-6 text-left relative overflow-hidden">
@@ -7630,51 +7651,147 @@
     </div>
   </div>
 
-  <!-- MANUAL SUBSCRIPTION UPI PAYMENT & UTR SUBMISSION MODAL -->
-  <div id="manual-pay-modal" class="fixed inset-0 z-[96] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
-    <div class="liquid-glass rounded-xl max-w-md w-full p-5 shadow-2xl space-y-4 my-auto">
-      <div class="flex items-center justify-between border-b border-gray-200 pb-3">
-        <div>
-          <h3 id="mp-title" class="text-sm font-bold text-gray-900">Subscribe via Company UPI</h3>
-          <p id="mp-subtitle" class="text-[11px] text-gray-500">Manual Verification Workflow</p>
+  <!-- PAYMENT GATEWAY-STYLE UPI CHECKOUT MODAL (Direct QR + UPI Apps + Optional Screenshot + Processing State) -->
+  <div id="manual-pay-modal" class="fixed inset-0 z-[96] bg-slate-950/65 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
+      <!-- Gateway Top Header -->
+      <div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#064e3b 100%);color:#ffffff;" class="px-5 py-4 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-300"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">FitLite.Pro UPI Gateway</span>
+            </div>
+            <h3 id="mp-title" class="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">Upgrade Plan</h3>
+            <p id="mp-subtitle" class="text-[11px] text-slate-300 truncate">Instant UPI QR &amp; App Payment</p>
+          </div>
         </div>
-        <button id="btn-mp-close" type="button" class="text-xs font-semibold text-gray-500 hover:text-gray-900 px-2.5 py-1 rounded bg-gray-100">Close</button>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="text-right">
+            <p class="text-[10px] uppercase tracking-wider text-slate-300">Payable</p>
+            <p id="mp-amount" class="text-lg sm:text-xl font-extrabold text-amber-300 tabular-nums">&#8377;499</p>
+          </div>
+          <button id="btn-mp-close" type="button" aria-label="Close payment checkout" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
       </div>
-      <div id="mp-upi-not-configured" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800">
-        Manual Company UPI QR is not configured yet — you can pay online instantly via Cashfree below.
+
+      <div id="mp-upi-not-configured" class="hidden"></div>
+
+      <!-- Checkout Gateway Body -->
+      <div id="mp-upi-body" class="p-4 sm:p-6">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+          <!-- Left: Dynamic QR Code + Direct UPI App Buttons -->
+          <div class="md:col-span-5 rounded-2xl border border-slate-200 bg-slate-50/90 p-4 space-y-3.5 text-center">
+            <div class="space-y-0.5">
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">1. Scan &amp; Pay via UPI</p>
+              <p class="text-[10px] text-slate-500">Valid on all UPI apps across India</p>
+            </div>
+            <div class="mx-auto w-40 h-40 rounded-2xl bg-white p-2.5 border-2 border-emerald-500/30 shadow-sm flex items-center justify-center">
+              <div id="mp-qr-svg" class="w-full h-full"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+              <span id="mp-company-upi" class="font-mono-bill font-extrabold text-slate-900 truncate">sn.tyres@ptaxis</span>
+              <button id="btn-mp-copy-upi" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold shrink-0">Copy UPI</button>
+            </div>
+            <div class="space-y-1.5 text-left">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 text-center">Or Tap Direct App to Pay</p>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-upi-app="gpay" class="mp-upi-app-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-400 text-[11px] font-bold text-slate-800 flex items-center justify-center gap-1.5 transition">
+                  <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-blue-500 via-emerald-500 to-amber-500 shrink-0"></span>
+                  <span>Google Pay</span>
+                </button>
+                <button type="button" data-upi-app="phonepe" class="mp-upi-app-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-purple-50 hover:border-purple-400 text-[11px] font-bold text-slate-800 flex items-center justify-center gap-1.5 transition">
+                  <span class="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0"></span>
+                  <span>PhonePe</span>
+                </button>
+                <button type="button" data-upi-app="paytm" class="mp-upi-app-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-500 text-[11px] font-bold text-slate-800 flex items-center justify-center gap-1.5 transition">
+                  <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
+                  <span>Paytm</span>
+                </button>
+                <button type="button" data-upi-app="all" class="mp-upi-app-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-500 text-[11px] font-bold text-slate-800 flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                  <span>All UPI Apps</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: UTR Submission + Optional Payment Screenshot -->
+          <div class="md:col-span-7 space-y-3.5 text-xs">
+            <div>
+              <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">2. Submit UTR &amp; Payment Proof</p>
+              <p class="text-[11px] text-slate-500">Enter your 12-digit UPI UTR after completing payment. Attaching a screenshot speeds up verification.</p>
+            </div>
+            <div id="mp-manual-upi-fields" class="space-y-3">
+              <div>
+                <label for="mp-utr-input" class="block font-bold text-slate-800 mb-1">UTR / UPI Transaction ID *</label>
+                <input id="mp-utr-input" type="text" placeholder="e.g., 433612894512" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono-bill text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-800 mb-1">Payment Screenshot <span class="font-normal text-slate-500">(Optional)</span></label>
+                <label for="mp-ss-input" class="flex items-center justify-between gap-2 w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 px-3.5 py-2.5 cursor-pointer transition">
+                  <span class="flex items-center gap-2 text-slate-600 font-medium truncate">
+                    <i data-lucide="image-plus" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                    <span id="mp-ss-filename" class="truncate">Choose screenshot image (PNG / JPG)...</span>
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-800 shrink-0">Browse</span>
+                  <input id="mp-ss-input" type="file" accept="image/*" class="sr-only" />
+                </label>
+                <div id="mp-ss-preview-wrap" class="hidden mt-2 p-2 rounded-xl border border-emerald-200 bg-emerald-50/60 flex items-center justify-between gap-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="mp-ss-thumb" src="" alt="Screenshot preview" class="w-11 h-11 rounded-lg object-cover border border-slate-300 bg-white shrink-0" />
+                    <div class="min-w-0">
+                      <p class="text-[11px] font-bold text-emerald-900">Screenshot Ready</p>
+                      <p class="text-[10px] text-emerald-700 truncate">Will be attached for verification</p>
+                    </div>
+                  </div>
+                  <button id="btn-mp-ss-clear" type="button" class="px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 text-[10px] font-bold hover:bg-rose-50 shrink-0">Remove</button>
+                </div>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1.5">
+              <p><strong>Pre-Payment Summary:</strong> Digital SaaS subscription · INR (&#8377;) · Auto-downgrades to Free Forever on expiry; cancel future renewals anytime.</p>
+              <label class="flex items-start gap-2 cursor-pointer pt-0.5">
+                <input id="mp-legal-agree" type="checkbox" class="mt-0.5 rounded border-slate-300" />
+                <span>I confirm the payment details above and accept the <button type="button" data-open-policy="refund-policy" class="font-semibold text-slate-900 underline">Refund &amp; Cancellation Policy</button>.</span>
+              </label>
+            </div>
+            <button id="btn-mp-cashfree" type="button" class="hidden"></button>
+            <button id="btn-mp-submit" type="button" class="spring-btn w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition">
+              <span>Submit Payment &amp; Confirm</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
+        </div>
       </div>
-      <div id="mp-upi-body" class="space-y-3">
-        <div class="bg-gray-50 border border-gray-200 rounded-lg p-3.5 flex items-center gap-3.5">
-          <div id="mp-qr-svg" class="w-24 h-24 bg-white p-1.5 rounded-lg border border-gray-200 shrink-0"></div>
-          <div class="text-xs space-y-1 min-w-0">
-            <p class="text-gray-500">Payable Amount</p>
-            <p id="mp-amount" class="text-xl font-bold text-gray-900">₹499</p>
-            <p id="mp-company-upi" class="font-mono-bill font-semibold text-blue-700 truncate">fitlitepos@icici</p>
-            <p class="text-[10px] text-gray-500">GPay • PhonePe • Paytm • BHIM</p>
-          </div>
+
+      <!-- Post-Submit Payment Processing Screen -->
+      <div id="mp-processing-state" class="hidden p-6 sm:p-8 text-center space-y-4">
+        <div class="relative w-16 h-16 mx-auto rounded-full bg-amber-100 border-2 border-amber-300 text-amber-600 flex items-center justify-center">
+          <i data-lucide="clock" class="w-8 h-8 animate-pulse"></i>
         </div>
-        <div id="mp-manual-upi-fields" class="space-y-2.5 text-xs">
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">UTR / Transaction Reference Number *</label>
-            <input id="mp-utr-input" type="text" placeholder="e.g., 433612894512" class="w-full rounded-md border border-gray-300 px-3 py-2 font-mono-bill text-xs" />
-          </div>
-          <div>
-            <label class="block font-semibold text-gray-700 mb-1">Payment Screenshot (Optional)</label>
-            <input id="mp-ss-input" type="file" accept="image/*" class="block w-full text-xs text-gray-600" />
-          </div>
+        <div class="space-y-1.5">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold uppercase tracking-wide">
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+            Payment Processing
+          </span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">Payment Submitted — Confirming Shortly!</h3>
+          <p id="mp-proc-desc" class="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+            Your payment proof is under review. Once our verification team confirms your UTR and payment screenshot, your plan activates automatically.
+          </p>
         </div>
-        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-          <p><strong>Pre-Payment Summary:</strong> Digital SaaS subscription · INR (₹) · Auto-downgrades to Free Forever on expiry; cancel future renewals anytime.</p>
-          <label class="flex items-start gap-2 cursor-pointer pt-1">
-            <input id="mp-legal-agree" type="checkbox" class="mt-0.5 rounded border-slate-300" />
-            <span>I have reviewed the subscription details, applicable charges and <button type="button" data-open-policy="refund-policy" class="font-semibold text-slate-900 underline">Refund &amp; Cancellation Policy</button>.</span>
-          </label>
+        <div class="max-w-sm mx-auto rounded-2xl border border-slate-200 bg-slate-50 divide-y divide-slate-200 text-xs text-left">
+          <div class="px-4 py-2.5 flex justify-between"><span class="text-slate-500">Request ID</span><strong id="mp-proc-id" class="font-mono-bill text-slate-900">—</strong></div>
+          <div class="px-4 py-2.5 flex justify-between"><span class="text-slate-500">UTR Reference</span><strong id="mp-proc-utr" class="font-mono-bill text-slate-900">—</strong></div>
+          <div class="px-4 py-2.5 flex justify-between"><span class="text-slate-500">Amount Paid</span><strong id="mp-proc-amt" class="font-extrabold text-slate-900">&#8377;0</strong></div>
+          <div class="px-4 py-2.5 flex justify-between"><span class="text-slate-500">Screenshot Proof</span><strong id="mp-proc-ss" class="text-emerald-700">Optional / Not attached</strong></div>
         </div>
-        <button id="btn-mp-cashfree" type="button" class="spring-btn w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-md text-xs flex items-center justify-center gap-1.5">
-          <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Pay Online via Cashfree
-        </button>
-        <button id="btn-mp-submit" type="button" class="spring-btn w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-md text-xs">
-          Submit UTR for FitLite.Pro Billing Team Verification
+        <button id="btn-mp-proc-done" type="button" class="spring-btn px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-sm transition">
+          Done &amp; View Payment Status
         </button>
       </div>
     </div>
@@ -8427,7 +8544,7 @@
         cashfree: true,
         whatsappAutomation: false
       },
-      companyPayment: { name: 'fitlite.pro', upiId: '' },
+      companyPayment: { name: 'FitLite.Pro', upiId: 'sn.tyres@ptaxis' },
       billingCycleView: 'monthly',
       pendingPaymentTarget: null,
       subscription: {
@@ -10361,31 +10478,66 @@
       }
     }
 
+    let _mpScreenshotDataUrl = '';
+    let _mpScreenshotName = '';
+
+    function getCompanyUpiId() {
+      return (state.companyPayment && state.companyPayment.upiId && String(state.companyPayment.upiId).trim())
+        ? String(state.companyPayment.upiId).trim()
+        : 'sn.tyres@ptaxis';
+    }
+
+    function buildCompanyUpiUri(upiApp = 'all') {
+      const tgt = state.pendingPaymentTarget || {};
+      const upiId = getCompanyUpiId();
+      const amt = Number(tgt.amount || 0).toFixed(2);
+      const pn = encodeURIComponent(state.companyPayment?.name || 'FitLite.Pro');
+      const tn = encodeURIComponent(`${tgt.targetId || 'Plan'} Subscription`);
+      const qs = `pa=${encodeURIComponent(upiId)}&pn=${pn}&am=${amt}&cu=INR&tn=${tn}`;
+      if (upiApp === 'gpay') return `tez://upi/pay?${qs}`;
+      if (upiApp === 'phonepe') return `phonepe://pay?${qs}`;
+      if (upiApp === 'paytm') return `paytmmp://pay?${qs}`;
+      return `upi://pay?${qs}`;
+    }
+
+    function resetManualPayScreenshot() {
+      _mpScreenshotDataUrl = '';
+      _mpScreenshotName = '';
+      const fileIn = document.getElementById('mp-ss-input');
+      if (fileIn) fileIn.value = '';
+      const fnEl = document.getElementById('mp-ss-filename');
+      if (fnEl) fnEl.textContent = 'Choose screenshot image (PNG / JPG)...';
+      const wrap = document.getElementById('mp-ss-preview-wrap');
+      if (wrap) wrap.classList.add('hidden');
+      const img = document.getElementById('mp-ss-thumb');
+      if (img) img.removeAttribute('src');
+    }
+
     function openManualPayModal(type, targetId, title, amount) {
       const numAmt = Number(amount || 0);
       if (type === 'PLAN') state.selectedUpgradePlan = targetId;
       state.pendingPaymentTarget = { type, targetId, planId: type === 'PLAN' ? targetId : '', amount: numAmt, cycle: state.billingCycleView || state.billingCycle || 'monthly' };
       document.getElementById('mp-title').textContent = title;
-      document.getElementById('mp-subtitle').textContent = type === 'PLAN' ? `Billing Cycle: ${state.billingCycleView || 'monthly'}` : 'Add-on Pack Purchase';
-      const hasUpi = Boolean(state.companyPayment && state.companyPayment.upiId);
-      const cashfreeOn = !(state.globalFeatures && state.globalFeatures.cashfree === false);
-      document.getElementById('mp-upi-not-configured').classList.toggle('hidden', hasUpi);
-      document.getElementById('mp-upi-body').classList.toggle('hidden', !hasUpi && !cashfreeOn);
+      document.getElementById('mp-subtitle').textContent = type === 'PLAN' ? `Billing Cycle: ${(state.billingCycleView || 'monthly').toUpperCase()}` : 'Add-on Pack Purchase';
+      const activeUpi = getCompanyUpiId();
+      document.getElementById('mp-upi-not-configured')?.classList.add('hidden');
+      document.getElementById('mp-processing-state')?.classList.add('hidden');
+      document.getElementById('mp-upi-body')?.classList.remove('hidden');
+      document.getElementById('btn-mp-cashfree')?.classList.add('hidden');
+      document.getElementById('mp-manual-upi-fields')?.classList.remove('hidden');
+      document.getElementById('btn-mp-submit')?.classList.remove('hidden');
       document.getElementById('mp-amount').textContent = `₹${numAmt.toLocaleString('en-IN')}`;
-      document.getElementById('mp-manual-upi-fields')?.classList.toggle('hidden', !hasUpi);
-      document.getElementById('btn-mp-submit')?.classList.toggle('hidden', !hasUpi);
-      document.getElementById('mp-qr-svg')?.parentElement?.classList.toggle('hidden', !hasUpi && !cashfreeOn);
-      document.getElementById('btn-mp-cashfree')?.classList.toggle('hidden', !cashfreeOn);
-      if (hasUpi) {
-        document.getElementById('mp-company-upi').textContent = state.companyPayment.upiId;
-        document.getElementById('mp-qr-svg').innerHTML = generateQrSvg(`upi://pay?pa=${state.companyPayment.upiId}&pn=FitLitePos&am=${numAmt}&cu=INR`);
-        document.getElementById('mp-utr-input').value = '';
-      } else {
-        document.getElementById('mp-company-upi').textContent = 'Pay online via Cashfree PG';
-        document.getElementById('mp-qr-svg').innerHTML = '<div class="w-full h-full flex items-center justify-center text-[10px] font-bold text-indigo-700 text-center">Cashfree Online</div>';
+      document.getElementById('mp-company-upi').textContent = activeUpi;
+      const qrBox = document.getElementById('mp-qr-svg');
+      if (qrBox) {
+        qrBox.parentElement?.classList.remove('hidden');
+        qrBox.innerHTML = generateQrSvg(buildCompanyUpiUri('all'));
       }
+      document.getElementById('mp-utr-input').value = '';
+      resetManualPayScreenshot();
       document.getElementById('manual-pay-modal').classList.remove('hidden');
       document.getElementById('manual-pay-modal').classList.add('flex');
+      if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
     }
 
     function renderPlansView() {
@@ -10634,15 +10786,25 @@
       if (prList.length === 0) {
         payEl.innerHTML = `<p class="text-slate-400 text-center py-2">No subscription payment requests submitted yet.</p>`;
       } else {
-        payEl.innerHTML = prList.map(pr => `
+        payEl.innerHTML = prList.map(pr => {
+          const isPend = pr.status === 'Pending Verification';
+          const badgeText = isPend ? 'Payment Processing' : pr.status;
+          const badgeCls = pr.status === 'Approved'
+            ? 'bg-emerald-100 text-emerald-800'
+            : pr.status === 'Rejected'
+              ? 'bg-rose-100 text-rose-800'
+              : 'bg-amber-100 text-amber-900 border border-amber-200';
+          const whenStr = pr.time || formatPlanDateReadable(pr.createdAt) || 'Just now';
+          return `
           <div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <p class="font-bold text-slate-900 truncate">${pr.id} • ${pr.targetId} (₹${pr.amount})</p>
-              <p class="text-[11px] font-mono-bill text-slate-500 truncate">UTR: ${pr.utr} • ${pr.time}</p>
+              <p class="text-[11px] font-mono-bill text-slate-500 truncate">UTR: ${pr.utr} • ${whenStr}${pr.screenshotDataUrl ? ' • Screenshot ✓' : ''}</p>
+              ${isPend ? '<p class="text-[10px] font-semibold text-amber-700 mt-0.5">Payment will confirm shortly after verification</p>' : ''}
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${pr.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : pr.status === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}">${pr.status}</span>
-          </div>
-        `).join('');
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${badgeCls}">${badgeText}</span>
+          </div>`;
+        }).join('');
       }
       if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
     }
@@ -11881,15 +12043,25 @@
       if (prList.length === 0) {
         payEl.innerHTML = `<p class="text-slate-400 text-center py-2">No subscription payment requests submitted yet.</p>`;
       } else {
-        payEl.innerHTML = prList.map(pr => `
+        payEl.innerHTML = prList.map(pr => {
+          const isPend = pr.status === 'Pending Verification';
+          const badgeText = isPend ? 'Payment Processing' : pr.status;
+          const badgeCls = pr.status === 'Approved'
+            ? 'bg-emerald-100 text-emerald-800'
+            : pr.status === 'Rejected'
+              ? 'bg-rose-100 text-rose-800'
+              : 'bg-amber-100 text-amber-900 border border-amber-200';
+          const whenStr = pr.time || formatPlanDateReadable(pr.createdAt) || 'Just now';
+          return `
           <div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200 flex items-center justify-between gap-2">
             <div class="min-w-0">
               <p class="font-bold text-slate-900 truncate">${pr.id} • ${pr.targetId} (₹${pr.amount})</p>
-              <p class="text-[11px] font-mono-bill text-slate-500 truncate">UTR: ${pr.utr} • ${pr.time}</p>
+              <p class="text-[11px] font-mono-bill text-slate-500 truncate">UTR: ${pr.utr} • ${whenStr}${pr.screenshotDataUrl ? ' • Screenshot ✓' : ''}</p>
+              ${isPend ? '<p class="text-[10px] font-semibold text-amber-700 mt-0.5">Payment will confirm shortly after verification</p>' : ''}
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${pr.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : pr.status === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}">${pr.status}</span>
-          </div>
-        `).join('');
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${badgeCls}">${badgeText}</span>
+          </div>`;
+        }).join('');
       }
       if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
     }
@@ -13655,14 +13827,97 @@
       document.getElementById('manual-pay-modal').classList.remove('flex');
     });
 
+    document.getElementById('btn-mp-copy-upi')?.addEventListener('click', () => {
+      const upiId = getCompanyUpiId();
+      try { navigator.clipboard?.writeText(upiId); } catch (_) {}
+      showToast(`Copied UPI ID: ${upiId}`, 'success');
+    });
+
+    document.querySelectorAll('.mp-upi-app-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const appKey = btn.dataset.upiApp || 'all';
+        const deepUri = buildCompanyUpiUri(appKey);
+        const fallbackUri = buildCompanyUpiUri('all');
+        try {
+          if (window.FitLiteNative && typeof window.FitLiteNative.openUrl === 'function') {
+            window.FitLiteNative.openUrl(deepUri);
+          } else {
+            const a = document.createElement('a');
+            a.href = deepUri;
+            a.rel = 'noopener noreferrer';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            if (appKey !== 'all') {
+              setTimeout(() => {
+                if (document.visibilityState === 'visible') {
+                  const a2 = document.createElement('a');
+                  a2.href = fallbackUri;
+                  document.body.appendChild(a2);
+                  a2.click();
+                  a2.remove();
+                }
+              }, 900);
+            }
+          }
+          showToast('Opening UPI payment app — enter UTR once paid.', 'info');
+        } catch (_) {
+          showToast(`Scan the QR or pay to ${getCompanyUpiId()} via your UPI app.`, 'info');
+        }
+      });
+    });
+
+    document.getElementById('mp-ss-input')?.addEventListener('change', (e) => {
+      const file = e.target?.files?.[0];
+      if (!file) { resetManualPayScreenshot(); return; }
+      _mpScreenshotName = file.name || 'payment-screenshot.jpg';
+      const fnEl = document.getElementById('mp-ss-filename');
+      if (fnEl) fnEl.textContent = _mpScreenshotName;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const rawUrl = String(ev.target?.result || '');
+        if (!rawUrl.startsWith('data:image/')) return;
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 960;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          _mpScreenshotDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          const thumbEl = document.getElementById('mp-ss-thumb');
+          if (thumbEl) thumbEl.src = _mpScreenshotDataUrl;
+          document.getElementById('mp-ss-preview-wrap')?.classList.remove('hidden');
+        };
+        img.onerror = () => {
+          _mpScreenshotDataUrl = rawUrl.slice(0, 650000);
+          const thumbEl = document.getElementById('mp-ss-thumb');
+          if (thumbEl) thumbEl.src = _mpScreenshotDataUrl;
+          document.getElementById('mp-ss-preview-wrap')?.classList.remove('hidden');
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById('btn-mp-ss-clear')?.addEventListener('click', resetManualPayScreenshot);
+    document.getElementById('btn-mp-proc-done')?.addEventListener('click', () => {
+      document.getElementById('manual-pay-modal').classList.add('hidden');
+      document.getElementById('manual-pay-modal').classList.remove('flex');
+    });
+
     document.getElementById('btn-mp-submit')?.addEventListener('click', async () => {
+      const submitBtn = document.getElementById('btn-mp-submit');
+      if (submitBtn?.disabled) return;
       const utr = (document.getElementById('mp-utr-input').value || '').trim().toUpperCase();
       if (utr.length < 6) {
-        showToast('Enter a valid UTR / Transaction Reference (min 6 chars).');
+        showToast('Enter a valid UTR / Transaction Reference (min 6 chars).', 'error');
         return;
       }
       if (state.paymentRequests.some(p => p.utr === utr)) {
-        showToast('Duplicate UTR! This transaction reference was already submitted.');
+        showToast('Duplicate UTR! This transaction reference was already submitted.', 'error');
         return;
       }
       const tgt = state.pendingPaymentTarget || {};
@@ -13674,10 +13929,14 @@
         cycle: tgt.cycle || state.billingCycleView || 'monthly',
         billingCycle: tgt.cycle || state.billingCycleView || 'monthly',
         amount: Number(tgt.amount || 0),
-        utr
+        utr,
+        screenshotName: _mpScreenshotName || '',
+        screenshotDataUrl: _mpScreenshotDataUrl || ''
       };
-      if (tok && !window.__FITLITE_PREVIEW__) {
-        try {
+      let createdReq = null;
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        if (tok && !window.__FITLITE_PREVIEW__) {
           const r = await fetch('/api/subscriptions/pay', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
@@ -13688,26 +13947,45 @@
             showToast(d.error || 'Payment submission failed.', 'error');
             return;
           }
-          if (d.request) state.paymentRequests.unshift(d.request);
-        } catch (err) {
-          showToast('Network error submitting payment.', 'error');
-          return;
+          createdReq = d.request || null;
+          if (createdReq) state.paymentRequests.unshift(createdReq);
+        } else {
+          createdReq = {
+            id: 'PAYREQ-' + (1001 + state.paymentRequests.length),
+            restId: state.user?.restId || state.user?.restaurantId || 'FL-101',
+            restName: state.profile.restaurantName,
+            ...payload,
+            status: 'Pending Verification',
+            createdAt: new Date().toISOString()
+          };
+          state.paymentRequests.unshift(createdReq);
         }
-      } else {
-        state.paymentRequests.unshift({
-          id: 'PAYREQ-' + (1001 + state.paymentRequests.length),
-          restId: state.user?.restId || state.user?.restaurantId || 'FL-101',
-          restName: state.profile.restaurantName,
-          ...payload,
-          status: 'Pending Verification',
-          time: nowTime()
-        });
+      } catch (err) {
+        showToast('Network error submitting payment.', 'error');
+        return;
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-      document.getElementById('manual-pay-modal').classList.add('hidden');
-      document.getElementById('manual-pay-modal').classList.remove('flex');
       if (typeof hydrateFromBackend === 'function') await hydrateFromBackend();
       renderPlansView();
-      showToast('Payment submitted (Pending Verification)! FitLite.Pro Billing Team will approve after verifying UTR.', 'success');
+
+      document.getElementById('mp-upi-body')?.classList.add('hidden');
+      const procEl = document.getElementById('mp-processing-state');
+      if (procEl) {
+        const idEl = document.getElementById('mp-proc-id');
+        const utrEl = document.getElementById('mp-proc-utr');
+        const amtEl = document.getElementById('mp-proc-amt');
+        const ssEl = document.getElementById('mp-proc-ss');
+        if (idEl) idEl.textContent = createdReq?.id || 'PAYREQ';
+        if (utrEl) utrEl.textContent = utr;
+        if (amtEl) amtEl.textContent = `₹${Number(payload.amount || 0).toLocaleString('en-IN')}`;
+        if (ssEl) {
+          ssEl.textContent = payload.screenshotDataUrl ? 'Uploaded ✓' : 'Optional / Not attached';
+          ssEl.className = payload.screenshotDataUrl ? 'font-bold text-emerald-700' : 'text-slate-500';
+        }
+        procEl.classList.remove('hidden');
+      }
+      showToast('Payment Processing — your plan will confirm shortly after verification.', 'success');
     });
 
     function dismissUpgradeModalAndReturn() {
@@ -15405,16 +15683,17 @@
       if (payList) {
         payList.innerHTML = reqs.length ? reqs.map(p => `
           <div class="rounded-lg border border-slate-200 bg-white p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div>
+            <div class="min-w-0">
               <p class="font-bold text-slate-900">${p.restaurant || p.restName || 'Outlet'} · ${p.plan || p.targetId}</p>
-              <p class="text-[11px] text-slate-500 font-mono-bill">UTR: ${p.utr} · ₹${p.amount} · ${p.status}</p>
+              <p class="text-[11px] text-slate-500 font-mono-bill">UTR: ${p.utr} · ₹${p.amount} · ${p.status}${p.screenshotDataUrl ? ' · Screenshot Attached' : ''}</p>
             </div>
-            ${p.status === 'Pending Verification' ? `
-              <div class="flex gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${p.screenshotDataUrl ? `<button type="button" data-pay-view-ss="${p.id}" class="px-2.5 py-1 rounded bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 text-[10px] font-bold">View Screenshot</button>` : ''}
+              ${p.status === 'Pending Verification' ? `
                 <button type="button" data-pay-approve="${p.id}" class="px-2.5 py-1 rounded bg-emerald-600 text-white text-[10px] font-semibold">Approve</button>
                 <button type="button" data-pay-reject="${p.id}" class="px-2.5 py-1 rounded bg-rose-600 text-white text-[10px] font-semibold">Reject</button>
-              </div>
-            ` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded ${p.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${p.status}</span>`}
+              ` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded ${p.status === 'Approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${p.status}</span>`}
+            </div>
           </div>
         `).join('') : '<p class="text-xs text-slate-400">No manual UTR payment requests yet.</p>';
       }
@@ -15551,6 +15830,8 @@
           expiresAt: expIso,
           payStatus,
           rawStatus: p.status || 'Pending Verification',
+          screenshotDataUrl: p.screenshotDataUrl || '',
+          screenshotName: p.screenshotName || '',
           note: p.adminNote || '',
           liveSub: computeLiveSubMeta(rr)
         });
@@ -15662,7 +15943,10 @@
           const liveSub = computeLiveSubMeta(r);
           const lastPay = latestPayByRest.get(r.id);
           const lastPayBadge = lastPay
-            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${lastPay.payStatus === 'Approved' ? 'bg-emerald-50 text-emerald-700' : lastPay.payStatus === 'Pending' ? 'bg-amber-50 text-amber-700' : lastPay.payStatus === 'Failed' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'}">${escSat(lastPay.payStatus)} · ₹${Number(lastPay.amount || 0).toLocaleString('en-IN')}</span>`
+            ? `<div class="flex flex-wrap items-center gap-1">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${lastPay.payStatus === 'Approved' ? 'bg-emerald-50 text-emerald-700' : lastPay.payStatus === 'Pending' ? 'bg-amber-50 text-amber-700' : lastPay.payStatus === 'Failed' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'}">${escSat(lastPay.payStatus)} · ₹${Number(lastPay.amount || 0).toLocaleString('en-IN')}</span>
+                ${lastPay.screenshotDataUrl ? `<button type="button" data-pay-view-ss="${escSat(lastPay.id)}" class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 text-[10px] font-bold">Screenshot</button>` : ''}
+              </div>`
             : `<span class="text-[11px] text-slate-400">${planId === 'FREE' ? 'Free Tier' : 'Admin Assigned'}</span>`;
           return `
             <tr class="hover:bg-slate-50">
@@ -15737,23 +16021,26 @@
           : (p.gateway.includes('UPI') ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-700');
 
         let actionsHtml = '';
+        if (p.screenshotDataUrl) {
+          actionsHtml += `<button type="button" data-pay-view-ss="${escSat(p.id)}" class="px-2 py-1 rounded bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 text-[10px] font-bold">Screenshot</button> `;
+        }
         if (p.payStatus === 'Pending' && p.rowKind === 'paymentRequest') {
-          actionsHtml = `
+          actionsHtml += `
             <button type="button" data-pay-approve="${escSat(p.id)}" class="px-2 py-1 rounded bg-emerald-600 text-white text-[10px] font-semibold">Approve</button>
             <button type="button" data-pay-reject="${escSat(p.id)}" class="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-semibold">Reject</button>
           `;
         } else if (p.payStatus === 'Pending' && p.rowKind === 'cashfree') {
-          actionsHtml = `
+          actionsHtml += `
             <button type="button" data-cf-sync="${escSat(p.id)}" class="px-2 py-1 rounded bg-indigo-600 text-white text-[10px] font-semibold">Verify PG</button>
             <button type="button" data-cf-fail="${escSat(p.id)}" class="px-2 py-1 rounded bg-rose-600 text-white text-[10px] font-semibold">Mark Failed</button>
           `;
         } else if (p.payStatus === 'Approved' && (p.rowKind === 'paymentRequest' || p.rowKind === 'cashfree')) {
-          actionsHtml = `
+          actionsHtml += `
             <button type="button" onclick="window.openRestaurantProfileScreen('${escSat(p.restId)}')" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold text-slate-700">Manage</button>
             <button type="button" data-pay-refund="${escSat(p.id)}" class="px-2 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[10px] font-semibold text-rose-700">Refund</button>
           `;
         } else {
-          actionsHtml = `
+          actionsHtml += `
             <button type="button" data-sarp-open="${escSat(p.restId)}" data-sarp-plan="${escSat(p.planId)}" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">Record Retry</button>
             <button type="button" onclick="window.openRestaurantProfileScreen('${escSat(p.restId)}')" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold text-slate-700">Outlet</button>
           `;
@@ -16167,14 +16454,47 @@
       }
     });
 
+    function openSaPayScreenshotModal(payId) {
+      const pr = (state.paymentRequests || []).find(p => p.id === payId);
+      if (!pr || !pr.screenshotDataUrl) return showToast('No payment screenshot uploaded for this request.');
+      const m = document.getElementById('sa-pay-ss-modal');
+      if (!m) return;
+      m.dataset.payId = pr.id;
+      document.getElementById('sapss-title').textContent = `${pr.restaurant || pr.restName || pr.restId || 'Outlet'} • ${pr.targetId || pr.plan || 'Plan'} (₹${pr.amount || 0})`;
+      document.getElementById('sapss-meta').textContent = `Req: ${pr.id} • UTR: ${pr.utr || '—'} • ${pr.status || 'Pending'}`;
+      const img = document.getElementById('sapss-img');
+      if (img) img.src = pr.screenshotDataUrl;
+      document.getElementById('sapss-actions')?.classList.toggle('hidden', pr.status !== 'Pending Verification');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    document.getElementById('btn-sapss-close')?.addEventListener('click', () => {
+      document.getElementById('sa-pay-ss-modal')?.classList.add('hidden');
+      document.getElementById('sa-pay-ss-modal')?.classList.remove('flex');
+    });
+    document.getElementById('btn-sapss-approve')?.addEventListener('click', () => {
+      const id = document.getElementById('sa-pay-ss-modal')?.dataset.payId;
+      document.getElementById('sa-pay-ss-modal')?.classList.add('hidden');
+      document.getElementById('sa-pay-ss-modal')?.classList.remove('flex');
+      if (id) handlePaymentDecision(id, true);
+    });
+    document.getElementById('btn-sapss-reject')?.addEventListener('click', () => {
+      const id = document.getElementById('sa-pay-ss-modal')?.dataset.payId;
+      document.getElementById('sa-pay-ss-modal')?.classList.add('hidden');
+      document.getElementById('sa-pay-ss-modal')?.classList.remove('flex');
+      if (id) handlePaymentDecision(id, false);
+    });
+
     document.getElementById('sat-txns-body')?.addEventListener('click', (e) => {
+      const vs = e.target.closest('[data-pay-view-ss]');
       const ap = e.target.closest('[data-pay-approve]');
       const rj = e.target.closest('[data-pay-reject]');
       const rf = e.target.closest('[data-pay-refund]');
       const cs = e.target.closest('[data-cf-sync]');
       const cf = e.target.closest('[data-cf-fail]');
       const sr = e.target.closest('[data-sarp-open]');
-      if (ap) handlePaymentDecision(ap.dataset.payApprove, true);
+      if (vs) openSaPayScreenshotModal(vs.dataset.payViewSs);
+      else if (ap) handlePaymentDecision(ap.dataset.payApprove, true);
       else if (rj) handlePaymentDecision(rj.dataset.payReject, false);
       else if (rf) handlePaymentRefund(rf.dataset.payRefund);
       else if (cs) handleCashfreeSync(cs.dataset.cfSync, false);
@@ -16182,9 +16502,11 @@
       else if (sr) openSaRecordPayModal(sr.dataset.sarpOpen, sr.dataset.sarpPlan || '');
     });
     document.getElementById('sa-payment-requests-list')?.addEventListener('click', (e) => {
+      const vs = e.target.closest('[data-pay-view-ss]');
       const ap = e.target.closest('[data-pay-approve]');
       const rj = e.target.closest('[data-pay-reject]');
-      if (ap) handlePaymentDecision(ap.dataset.payApprove, true);
+      if (vs) openSaPayScreenshotModal(vs.dataset.payViewSs);
+      else if (ap) handlePaymentDecision(ap.dataset.payApprove, true);
       else if (rj) handlePaymentDecision(rj.dataset.payReject, false);
     });
 

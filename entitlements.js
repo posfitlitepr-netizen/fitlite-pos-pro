@@ -275,10 +275,10 @@ function getUsageWarning(used, cap) {
 }
 
 // Manual Payment & Verification Workflow
-function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount, utr, screenshotName }) {
-  if (!db.companyPayment || !db.companyPayment.upiId) {
-    return { ok: false, error: 'Company payment details are not configured by Super Admin.' };
-  }
+function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount, utr, screenshotName, screenshotDataUrl }) {
+  const effectiveUpi = (db.companyPayment && db.companyPayment.upiId)
+    ? String(db.companyPayment.upiId).trim()
+    : 'sn.tyres@ptaxis';
   const cleanUtr = String(utr || '').trim().toUpperCase();
   if (!cleanUtr || cleanUtr.length < 6) {
     return { ok: false, error: 'Valid UTR / Transaction Reference is required.' };
@@ -287,6 +287,8 @@ function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount
   if (dup) {
     return { ok: false, error: 'Duplicate UTR / Transaction Reference already submitted.' };
   }
+  const rawSs = String(screenshotDataUrl || '').trim();
+  const safeScreenshot = (rawSs.startsWith('data:image/') && rawSs.length <= 800000) ? rawSs : '';
   const reqObj = {
     id: 'PAYREQ-' + (1001 + db.paymentRequests.length),
     restId,
@@ -295,7 +297,10 @@ function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount
     billingCycle: billingCycle || 'monthly',
     amount: Number(amount),
     utr: cleanUtr,
-    screenshotName: screenshotName || '',
+    upiId: effectiveUpi,
+    gateway: 'Company UPI',
+    screenshotName: String(screenshotName || '').slice(0, 120),
+    screenshotDataUrl: safeScreenshot,
     status: 'Pending Verification',
     createdAt: new Date().toISOString()
   };

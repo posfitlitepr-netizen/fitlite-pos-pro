@@ -70,7 +70,7 @@ function createInitialData() {
 
   return {
     globalFeatures: { cashfree: true, razorpay: false, whatsappAutomation: false },
-    companyPayment: { upiId: process.env.COMPANY_UPI_ID || '', name: 'FitLite.Pro', note: 'Scan & Pay via any UPI App, then submit UTR below' },
+    companyPayment: { upiId: process.env.COMPANY_UPI_ID || 'sn.tyres@ptaxis', name: 'FitLite.Pro', note: 'Scan & Pay via any UPI App, then submit UTR below' },
     planOverrides: {},
     onlineOrderSeq: 1001,
     releases: [{
