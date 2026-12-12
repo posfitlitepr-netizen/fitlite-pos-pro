@@ -1023,6 +1023,16 @@
       border-color: #38bdf8 !important;
     }
 
+    /* Plans & Billing Modern SaaS Banner */
+    .plans-hero-banner {
+      background: linear-gradient(135deg, #eefbf3 0%, #f6fef9 55%, #ffffff 100%);
+      border: 1px solid #bbf7d0;
+    }
+    body.dark-mode .plans-hero-banner {
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.38) 0%, rgba(15, 23, 42, 0.92) 65%) !important;
+      border-color: rgba(16, 185, 129, 0.35) !important;
+    }
+
     @keyframes tui-spin-slow { to { transform: rotate(360deg); } }
     @keyframes tui-spin-rev { to { transform: rotate(-360deg); } }
     .tui-spinner-outer { animation: tui-spin-slow 1.6s linear infinite; }
@@ -5013,11 +5023,22 @@
       </section>
 
 
-      <!-- VIEW 7: PLANS, PRICING, ADD-ONS & MANUAL UPI BILLING -->
+      <!-- VIEW 7: PLANS, PRICING, ADD-ONS & MANUAL UPI BILLING (Modern SaaS UI) -->
       <section id="view-plans" class="view-section hidden">
-        <div class="space-y-5">
+        <div class="space-y-4">
+          <!-- Page Title Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="crown" class="w-5 h-5 text-amber-500"></i>
+                <span>Plans &amp; Billing</span>
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Manage your subscription, usage limits, add-ons, and billing in one place.</p>
+            </div>
+          </div>
+
           <!-- 3-Day Scheduled Downgrade Warning & Live Countdown Banner -->
-          <div id="plan-downgrade-countdown-banner" class="hidden rounded-xl border-2 border-rose-300 bg-rose-50 p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div id="plan-downgrade-countdown-banner" class="hidden rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
             <div class="space-y-1 min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wide">Downgrade Scheduled (3-Day Timer)</span>
@@ -5025,89 +5046,146 @@
               </div>
               <p id="dg-countdown-desc" class="text-xs font-semibold text-rose-950">Your paid plan remains active until the 3-day cooling-off timer ends, after which it switches to Free Forever (no refund).</p>
             </div>
-            <button id="btn-cancel-scheduled-downgrade" type="button" class="spring-btn px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Cancel Downgrade &amp; Keep Plan</button>
+            <button id="btn-cancel-scheduled-downgrade" type="button" class="spring-btn px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Cancel Downgrade &amp; Keep Plan</button>
           </div>
           <div id="plan-notifications-bar" class="hidden space-y-2"></div>
-          <div id="plan-offer-banner" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3">
+
+          <!-- Top Active Plan Summary Hero Card (Soft Mint Banner matching SaaS Layout) -->
+          <div class="plans-hero-banner rounded-2xl p-4 sm:p-5 shadow-xs">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="space-y-1 min-w-0">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold tracking-wide uppercase">Current Plan</span>
+                <h3 id="plan-current-title" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">Free Forever</h3>
+                <p id="plan-reset-note" class="text-xs text-slate-600">Core POS features • Activated: 01 Dec 2026 • No Expiry</p>
+              </div>
+
+              <div class="grid grid-cols-3 gap-3 sm:gap-5 border-y lg:border-y-0 lg:border-x border-emerald-200/70 py-3 lg:py-0 lg:px-5 shrink-0">
+                <div class="space-y-1">
+                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400"></i> Plan Status</p>
+                  <span id="plan-status-badge" class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active</span>
+                </div>
+                <div class="space-y-1">
+                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i> Billing Cycle</p>
+                  <p id="plan-cycle-badge" class="text-xs font-bold text-slate-900">Free Forever</p>
+                </div>
+                <div class="space-y-1">
+                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1"><i data-lucide="zap" class="w-3.5 h-3.5 text-slate-400"></i> Validity</p>
+                  <p id="plan-valid-summary" class="text-xs font-bold text-slate-900">No expiry</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button id="btn-plans-hero-upgrade" type="button" class="spring-btn px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
+                  <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i> Upgrade Plan
+                </button>
+                <button id="btn-plans-hero-compare" type="button" class="spring-btn px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="scale" class="w-3.5 h-3.5 text-slate-500"></i> Compare Plans
+                </button>
+                <button id="btn-cancel-reactivate-plan" type="button" class="spring-btn px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
+                  Cancel Plan
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resource Usage Quota Cards Row -->
+          <div id="plan-resource-bars" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3"></div>
+
+          <!-- Active Applied Offer & Promo Code Redemption Strip -->
+          <div id="plan-offer-banner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3">
             <div class="space-y-0.5">
               <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500 text-white">Offer Applied to Your Account</span>
               <h3 id="plan-offer-title" class="text-sm font-extrabold text-slate-900">Special Discount Applied!</h3>
               <p id="plan-offer-desc" class="text-xs text-amber-900"></p>
             </div>
             <div class="flex items-center gap-2">
-              <button id="btn-plan-offer-checkout" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Pay &amp; Activate Now &rarr;</button>
-              <button id="btn-plan-offer-clear" type="button" class="px-2.5 py-2 rounded-lg border border-amber-300 text-amber-900 text-xs font-semibold">Dismiss</button>
+              <button id="btn-plan-offer-checkout" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Pay &amp; Activate Now &rarr;</button>
+              <button id="btn-plan-offer-clear" type="button" class="px-3 py-2 rounded-xl border border-amber-300 text-amber-900 text-xs font-semibold">Dismiss</button>
             </div>
           </div>
 
-          <!-- Customer's Active Offers & Promo Code Redemption Funnel -->
-          <div id="plan-available-offers-section" class="liquid-glass rounded-xl p-4 space-y-3 border border-amber-200/80">
+          <div id="plan-available-offers-section" class="liquid-glass rounded-2xl p-4 space-y-3 border border-amber-200/80">
             <div class="flex flex-wrap items-center justify-between gap-2.5">
               <div>
-                <h3 class="text-sm font-bold text-gray-900 flex items-center gap-1.5">
+                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
                   <span>🎁</span><span>Your Exclusive Offers &amp; Promo Codes</span>
                 </h3>
-                <p class="text-[11px] text-gray-500">Any offer sent to your restaurant appears here automatically — click Apply to unlock discounted pricing.</p>
+                <p class="text-[11px] text-slate-500">Offers shared with your restaurant appear here automatically — click Apply to unlock discounted pricing.</p>
               </div>
               <div class="flex items-center gap-1.5 w-full sm:w-auto">
-                <input id="plan-coupon-code-input" type="text" placeholder="Enter coupon code (e.g. DIWALI25)" class="flex-1 sm:w-52 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill uppercase" />
-                <button id="btn-apply-plan-coupon" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Apply Code</button>
+                <input id="plan-coupon-code-input" type="text" placeholder="Enter code (e.g. DIWALI25)" class="flex-1 sm:w-48 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono-bill uppercase" />
+                <button id="btn-apply-plan-coupon" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Apply Code</button>
               </div>
             </div>
             <div id="plan-available-offers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
           </div>
 
-          <div class="liquid-glass rounded-lg p-5 space-y-4">
+          <!-- Pricing Plans Section ("Choose a Plan for Your Business") -->
+          <div id="plans-pricing-section" class="liquid-glass rounded-2xl p-4 sm:p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div class="flex flex-wrap items-center gap-2">
-                  <h2 id="plan-current-title" class="text-base font-bold text-gray-900">Free Forever</h2>
-                  <span id="plan-status-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Active</span>
-                  <span id="plan-cycle-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-gray-100 text-gray-700">Free Forever</span>
-                </div>
-                <p id="plan-reset-note" class="text-xs text-gray-500 mt-1">Activated: 01 Dec 2026 • No Expiry</p>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Choose a Plan for Your Business</h3>
+                <p class="text-xs text-slate-500">Free Forever has no expiry. Yearly billing saves ~17% (12 months for the price of 10).</p>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                
-                <button id="btn-cancel-reactivate-plan" type="button" class="spring-btn px-3 py-1.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold">
-                  Cancel Plan
+              <div class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 p-1 rounded-xl text-xs font-bold">
+                <button id="btn-cycle-monthly" type="button" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs">Monthly</button>
+                <button id="btn-cycle-yearly" type="button" class="px-3.5 py-1.5 rounded-lg text-slate-600 flex items-center gap-1.5">
+                  <span>Yearly</span>
+                  <span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">Save 17%</span>
                 </button>
               </div>
             </div>
-            <div id="plan-resource-bars" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 border-t border-gray-100"></div>
+            <div id="plans-pricing-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5"></div>
           </div>
 
-          <div class="liquid-glass rounded-lg p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 class="text-base font-bold text-gray-900">FitLite.Pos Subscription Plans</h3>
-                <p class="text-xs text-gray-500">Free Forever has no expiry. Yearly billing saves ~17% (12 months for price of 10).</p>
+          <!-- Bottom Row: Add-Ons (Left) + Billing & Transactions Summary & Receipts (Right) -->
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+            <div class="xl:col-span-7 liquid-glass rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="puzzle" class="w-4 h-4 text-slate-500"></i>
+                    <span>Add-Ons</span>
+                  </h3>
+                  <p class="text-[11px] text-slate-500">Extend FitLite.Pos with optional add-ons anytime (Paid plans only • Super Admin UPI approval).</p>
+                </div>
               </div>
-              <div class="flex items-center gap-1 bg-gray-100 p-1 rounded-lg text-xs font-semibold">
-                <button id="btn-cycle-monthly" type="button" class="px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm">Monthly</button>
-                <button id="btn-cycle-yearly" type="button" class="px-3 py-1 rounded-md text-gray-600">Yearly <span class="text-emerald-700 font-bold">(-17%)</span></button>
+              <div id="addons-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            </div>
+
+            <div class="xl:col-span-5 liquid-glass rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="receipt" class="w-4 h-4 text-slate-500"></i>
+                  <span>Billing &amp; Transactions</span>
+                </h3>
+                <span id="billing-tx-count" class="text-[11px] font-bold text-slate-500">0 records</span>
               </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50/70 divide-y divide-slate-200 text-xs">
+                <div class="px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-500 font-medium">Last Payment</span><strong id="billing-last-payment" class="text-slate-900">No payments yet</strong></div>
+                <div class="px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-500 font-medium">Next Renewal</span><strong id="billing-next-renewal" class="text-slate-900">— (Free Plan)</strong></div>
+                <div class="px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-500 font-medium">Total Spend</span><strong id="billing-total-spend" class="text-slate-900 tabular-nums">&#8377;0</strong></div>
+              </div>
+              <div id="sub-payments-list" class="space-y-2 text-xs max-h-56 overflow-y-auto"></div>
             </div>
-            <div id="plans-pricing-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3"></div>
           </div>
 
-          <div class="liquid-glass rounded-lg p-5 space-y-3">
-            <div>
-              <h3 class="text-sm font-bold text-gray-900">Resource Add-ons <span class="text-[11px] font-normal text-gray-500">(Paid plans only • Requires Super Admin UPI approval)</span></h3>
-            </div>
-            <div id="addons-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-7 liquid-glass rounded-lg p-4 space-y-3">
-              <h3 class="text-sm font-bold text-gray-900">Subscription Payment Records &amp; Receipts</h3>
-              <div id="sub-payments-list" class="space-y-2 text-xs"></div>
-            </div>
-            <div class="lg:col-span-5 liquid-glass rounded-lg p-4 space-y-2.5 text-xs text-gray-600">
-              <h3 class="text-sm font-bold text-gray-900">Billing FAQs &amp; Cancellation</h3>
-              <p><strong class="text-gray-900">Is Free Forever a trial?</strong> No. Free Forever has no expiry date and resets 100 visits monthly.</p>
-              <p><strong class="text-gray-900">Cancellation policy:</strong> Cancelled plans stay active until the paid period ends, then auto-downgrade to Free Forever without deleting any data.</p>
-              <p><strong class="text-gray-900">Manual UPI verification:</strong> Pay via Company UPI, submit UTR, and Super Admin activates your plan with a receipt.</p>
+          <!-- Billing FAQs Compact Grid -->
+          <div class="liquid-glass rounded-2xl p-4 sm:p-5">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Billing FAQs &amp; Cancellation</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600">
+              <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 p-3 space-y-1">
+                <p class="font-bold text-slate-900">Is Free Forever a trial?</p>
+                <p>No. Free Forever has no expiry date and automatically resets 100 visits every month.</p>
+              </div>
+              <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 p-3 space-y-1">
+                <p class="font-bold text-slate-900">Cancellation policy</p>
+                <p>Cancelled plans stay active until the paid period ends, then auto-downgrade to Free Forever without deleting data.</p>
+              </div>
+              <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 p-3 space-y-1">
+                <p class="font-bold text-slate-900">Manual UPI verification</p>
+                <p>Pay via Company UPI or Cashfree, submit UTR if needed, and Super Admin activates your plan with a receipt.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -10285,14 +10363,18 @@
       if (typeof window.syncDowngradeCountdownBanner === 'function') window.syncDowngradeCountdownBanner();
 
       document.getElementById('plan-reset-note').textContent = sub.planId === 'FREE'
-        ? `Activated: ${sub.activatedAt} • No Expiry • Visits reset on ${sub.resetDate}`
+        ? `Activated: ${sub.activatedAt} • Visits reset on ${sub.resetDate}`
         : `Activated: ${sub.activatedAt} • Expires: ${sub.expiresAt || sub.resetDate} (30 days remaining)`;
+      const validSumEl = document.getElementById('plan-valid-summary');
+      if (validSumEl) {
+        validSumEl.textContent = sub.planId === 'FREE' ? 'No expiry (Free Plan)' : (sub.expiresAt || sub.resetDate || 'Active');
+      }
 
       const notifBar = document.getElementById('plan-notifications-bar');
       if (state.inAppNotifications.length > 0) {
         notifBar.classList.remove('hidden');
         notifBar.innerHTML = state.inAppNotifications.slice(0, 2).map(n => `
-          <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900 flex justify-between gap-2">
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex justify-between gap-2">
             <span><strong>${n.title}:</strong> ${n.message}</span>
             <span class="text-[10px] text-blue-600 shrink-0">${n.time}</span>
           </div>
@@ -10304,33 +10386,46 @@
       const isEnt = sub.planId === 'ENTERPRISE';
       const physTables = Object.keys(state.tables).filter(k => k !== 'ONLINE').length;
       const metrics = [
-        { label: 'Monthly Visits', used: sub.monthlyVisits, cap: getEffectiveLimit('monthlyVisits') },
-        { label: 'Tables', used: physTables, cap: getEffectiveLimit('tables') },
-        { label: 'Menu Items', used: MENU.length, cap: getEffectiveLimit('menuItems') },
-        { label: 'Staff Accounts', used: state.staff.filter(x => x.role !== 'CA' && x.role !== 'Restaurant Owner').length, cap: getEffectiveLimit('staffAccounts') },
-        { label: 'CA Accounts', used: state.staff.filter(x => x.role === 'CA').length, cap: getEffectiveLimit('caAccounts') },
-        { label: 'Linked Devices', used: state.linkedDevices.length, cap: getEffectiveLimit('desktopDevices') }
+        { label: 'Monthly Visits', icon: 'users', used: sub.monthlyVisits, cap: getEffectiveLimit('monthlyVisits') },
+        { label: 'Tables', icon: 'layout-grid', used: physTables, cap: getEffectiveLimit('tables') },
+        { label: 'Menu Items', icon: 'utensils', used: MENU.length, cap: getEffectiveLimit('menuItems') },
+        { label: 'Staff Accounts', icon: 'user-check', used: state.staff.filter(x => x.role !== 'CA' && x.role !== 'Restaurant Owner').length, cap: getEffectiveLimit('staffAccounts') },
+        { label: 'CA Accounts', icon: 'briefcase', used: state.staff.filter(x => x.role === 'CA').length, cap: getEffectiveLimit('caAccounts') },
+        { label: 'Linked Devices', icon: 'monitor', used: state.linkedDevices.length, cap: getEffectiveLimit('desktopDevices') }
       ];
       document.getElementById('plan-resource-bars').innerHTML = metrics.map(m => {
         const unlim = isEnt || m.cap === Infinity;
-        const pct = unlim ? 100 : m.cap === 0 ? 100 : Math.min(100, Math.round((m.used / m.cap) * 100));
-        const barCls = unlim ? 'bg-emerald-600' : pct >= 100 ? 'bg-rose-600' : pct >= 75 ? 'bg-amber-500' : 'bg-slate-900';
+        const pct = unlim ? 100 : m.cap === 0 ? 0 : Math.min(100, Math.round((m.used / m.cap) * 100));
+        const barCls = unlim ? 'bg-emerald-500' : pct >= 100 ? 'bg-rose-500' : pct >= 75 ? 'bg-amber-500' : 'bg-emerald-500';
+        const pctTone = unlim ? 'text-emerald-700' : pct >= 100 ? 'text-rose-600' : pct >= 75 ? 'text-amber-700' : 'text-emerald-700';
         return `
-          <div class="p-2.5 rounded-md bg-gray-50 border border-gray-200 space-y-1">
-            <div class="flex justify-between text-[11px]">
-              <span class="font-medium text-gray-600">${m.label}</span>
-              <span class="font-bold text-gray-900">${unlim ? '∞ Unlimited' : `${m.used} / ${m.cap}`}</span>
+          <div class="liquid-glass rounded-2xl p-3.5 border border-slate-200/80 space-y-2.5 shadow-2xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
+                </span>
+                <div class="min-w-0">
+                  <p class="text-[11px] font-semibold text-slate-500 truncate">${m.label}</p>
+                  <p class="text-xs font-extrabold text-slate-900 tabular-nums">${unlim ? '∞ Unlimited' : `${m.used} / ${m.cap} used`}</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-extrabold ${pctTone} tabular-nums shrink-0">${unlim ? '∞' : pct + '%'}</span>
             </div>
-            <div class="w-full h-1.5 rounded-full bg-gray-200 overflow-hidden">
-              <div class="h-full ${barCls}" style="width: ${pct}%"></div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+              <div class="h-full rounded-full ${barCls} transition-all duration-300" style="width: ${unlim ? 100 : pct}%"></div>
             </div>
           </div>
         `;
       }).join('');
 
       const isYearly = state.billingCycleView === 'yearly';
-      document.getElementById('btn-cycle-monthly').className = !isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
-      document.getElementById('btn-cycle-yearly').className = isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
+      document.getElementById('btn-cycle-monthly').className = !isYearly
+        ? 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition'
+        : 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('btn-cycle-yearly').className = isYearly
+        ? 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs flex items-center gap-1.5 transition'
+        : 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
 
       const activeOffList = [];
       const seenCodes = new Set();
@@ -10357,11 +10452,20 @@
         return true;
       });
 
+      const PLAN_META_UI = {
+        FREE: { icon: 'leaf', iconCls: 'bg-emerald-50 text-emerald-600', tag: 'Get started with essential POS features.' },
+        STARTER: { icon: 'zap', iconCls: 'bg-amber-50 text-amber-500', tag: 'Perfect for small cafés & takeaways.' },
+        GROWTH: { icon: 'crown', iconCls: 'bg-amber-50 text-amber-600', tag: 'Great for growing restaurants & cafés.' },
+        PRO: { icon: 'layers', iconCls: 'bg-sky-50 text-sky-600', tag: 'Advanced tools for high-volume outlets.' },
+        ENTERPRISE: { icon: 'building-2', iconCls: 'bg-violet-50 text-violet-600', tag: 'Custom scale for multi-outlet brands.' }
+      };
+
       document.getElementById('plans-pricing-grid').innerHTML = state.plansCatalog.map(p => {
         const isCurrent = p.id === sub.planId;
         const displayPrice = isYearly ? p.yearlyPrice : p.price;
-        const unit = p.id === 'FREE' ? 'forever' : (isYearly ? '/ year' : '/ month');
+        const unit = p.id === 'FREE' ? '/ month' : (isYearly ? '/ year' : '/ month');
         const matchedOff = p.id !== 'FREE' ? findBestOffer(p.id) : null;
+        const pMeta = PLAN_META_UI[p.id] || { icon: 'sparkles', iconCls: 'bg-slate-100 text-slate-600', tag: '' };
         let finalPrice = displayPrice;
         let offBadge = '';
         if (matchedOff && displayPrice > 0) {
@@ -10369,54 +10473,101 @@
           finalPrice = matchedOff.discountType === 'flat' ? Math.max(1, Math.round(displayPrice - dv)) : Math.max(1, Math.round(displayPrice * (1 - Math.min(90, dv) / 100)));
           offBadge = matchedOff.discountType === 'flat' ? `₹${dv} OFF • ${matchedOff.code}` : `${dv}% OFF • ${matchedOff.code}`;
         }
+        const cardTone = matchedOff
+          ? 'border-2 border-amber-400 bg-gradient-to-b from-amber-50/40 via-white to-white shadow-md'
+          : p.popular
+            ? 'border-2 border-amber-400 bg-gradient-to-b from-amber-50/50 via-white to-white shadow-md'
+            : isCurrent
+              ? 'border-2 border-slate-900 shadow-sm'
+              : 'border border-slate-200 hover:border-slate-300 shadow-2xs';
+        const btnCls = isCurrent
+          ? 'bg-slate-100 text-slate-500 border border-slate-200 cursor-default'
+          : (p.id === 'FREE' && sub.scheduledDowngrade?.status === 'PENDING')
+            ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold border border-amber-300'
+            : (matchedOff || p.popular)
+              ? 'bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-xs'
+              : 'bg-white hover:bg-slate-900 text-slate-800 hover:text-white border border-slate-300 font-bold';
         return `
-          <div class="liquid-glass rounded-lg p-4 flex flex-col justify-between gap-3 relative ${matchedOff ? 'ring-2 ring-amber-500' : p.popular ? 'ring-2 ring-amber-500' : isCurrent ? 'ring-2 ring-slate-900' : ''}">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-1">
-                <h4 class="text-sm font-bold text-gray-900">${p.name}</h4>
-                ${matchedOff ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Most Popular</span>' : isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">∞ Unlimited</span>' : ''}
+          <div class="liquid-glass rounded-2xl p-4 flex flex-col justify-between gap-3.5 relative transition-all ${cardTone}">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-1.5">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-7 h-7 rounded-lg ${pMeta.iconCls} flex items-center justify-center shrink-0">
+                    <i data-lucide="${pMeta.icon}" class="w-4 h-4"></i>
+                  </span>
+                  <h4 class="text-sm font-extrabold text-slate-900 truncate">${p.name}</h4>
+                </div>
+                ${matchedOff ? `<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-white shrink-0">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-white shrink-0">Recommended</span>' : isCurrent ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-slate-900 text-white shrink-0">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 shrink-0">∞ Unlimited</span>' : ''}
               </div>
+              <p class="text-[11px] text-slate-500 leading-snug min-h-[30px]">${pMeta.tag}</p>
               ${matchedOff && finalPrice < displayPrice
-                ? `<div class="flex items-baseline gap-2"><span class="text-sm text-gray-400 line-through">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-xl font-extrabold text-amber-600">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p></div>`
-                : `<p class="text-xl font-bold text-gray-900">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p>`}
-              <ul class="pt-2 border-t border-gray-100 space-y-1 text-[11px] text-gray-700">
-                ${p.highlights.map(h => `<li class="flex items-start gap-1"><span class="text-emerald-600 font-bold">✓</span><span>${h}</span></li>`).join('')}
+                ? `<div class="flex items-baseline gap-2 flex-wrap"><span class="text-sm text-slate-400 line-through tabular-nums">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-2xl font-extrabold text-amber-600 tabular-nums">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-medium text-slate-500">${unit}</span></p></div>`
+                : `<p class="text-2xl font-extrabold text-slate-900 tabular-nums">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-medium text-slate-500">${unit}</span></p>`}
+              <ul class="pt-2.5 border-t border-slate-100 space-y-1.5 text-[11px] text-slate-700">
+                ${p.highlights.map(h => `<li class="flex items-start gap-1.5"><span class="text-emerald-600 font-extrabold shrink-0">✓</span><span>${h}</span></li>`).join('')}
               </ul>
             </div>
-            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : (p.id === 'FREE' && sub.scheduledDowngrade?.status === 'PENDING') ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold border border-amber-300' : matchedOff ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : 'Upgrade Plan'}
+            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2.5 px-3 rounded-xl text-xs transition ${btnCls}">
+              ${isCurrent ? '✓ Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : `Upgrade to ${p.name}`}
             </button>
           </div>
         `;
       }).join('');
 
       const isFreePlan = sub.planId === 'FREE';
+      const ADDON_ICONS = {
+        addon_visits_500: 'users',
+        addon_visits_1000: 'users',
+        addon_tables_5: 'layout-grid',
+        addon_staff_5: 'user-plus',
+        addon_ca_1: 'briefcase',
+        addon_menu_100: 'utensils',
+        addon_device_1: 'monitor'
+      };
       document.getElementById('addons-grid').innerHTML = state.addonsCatalog.map(a => `
-        <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
-          <div>
-            <p class="text-xs font-bold text-gray-900">${a.name}</p>
-            <p class="text-[11px] font-semibold text-blue-700">₹${a.price} ${a.unit}</p>
+        <div class="rounded-xl bg-slate-50/80 border border-slate-200 p-3 flex items-center justify-between gap-2.5 hover:border-slate-300 transition">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center shrink-0">
+              <i data-lucide="${ADDON_ICONS[a.id] || 'plus-circle'}" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 truncate">${a.name}</p>
+              <p class="text-[11px] font-bold text-slate-700 tabular-nums">₹${a.price} <span class="font-normal text-slate-500">${a.unit}</span></p>
+            </div>
           </div>
-          <button data-addon="${a.id}" class="buy-addon-btn px-2.5 py-1.5 rounded-md text-[11px] font-semibold ${isFreePlan ? 'bg-gray-200 text-gray-500' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-            ${isFreePlan ? 'Paid Only' : 'Buy'}
+          <button data-addon="${a.id}" class="buy-addon-btn shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${isFreePlan ? 'bg-slate-200 text-slate-600 hover:bg-slate-300' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+            ${isFreePlan ? 'Paid Only' : '+ Buy'}
           </button>
         </div>
       `).join('');
 
+      const txCountEl = document.getElementById('billing-tx-count');
+      const lastPayEl = document.getElementById('billing-last-payment');
+      const nextRenEl = document.getElementById('billing-next-renewal');
+      const totSpendEl = document.getElementById('billing-total-spend');
+      const prList = Array.isArray(state.paymentRequests) ? state.paymentRequests : [];
+      const approvedList = prList.filter(p => p.status === 'Approved');
+      const totalSpend = approvedList.reduce((acc, p) => acc + Number(p.amount || 0), 0);
+      if (txCountEl) txCountEl.textContent = `${prList.length} record${prList.length === 1 ? '' : 's'}`;
+      if (lastPayEl) lastPayEl.textContent = prList[0] ? `₹${Number(prList[0].amount || 0).toLocaleString('en-IN')} (${prList[0].status})` : 'No payments yet';
+      if (nextRenEl) nextRenEl.textContent = sub.planId === 'FREE' ? '— (Free Plan)' : (sub.expiresAt || sub.resetDate || 'Active');
+      if (totSpendEl) totSpendEl.textContent = `₹${totalSpend.toLocaleString('en-IN')}`;
+
       const payEl = document.getElementById('sub-payments-list');
-      if (state.paymentRequests.length === 0) {
-        payEl.innerHTML = `<p class="text-gray-400">No subscription payment requests submitted yet.</p>`;
+      if (prList.length === 0) {
+        payEl.innerHTML = `<p class="text-slate-400 text-center py-2">No subscription payment requests submitted yet.</p>`;
       } else {
-        payEl.innerHTML = state.paymentRequests.map(pr => `
-          <div class="p-2.5 rounded-md bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
-            <div>
-              <p class="font-bold text-gray-900">${pr.id} • ${pr.targetId} (₹${pr.amount})</p>
-              <p class="text-[11px] font-mono-bill text-gray-500">UTR: ${pr.utr} • ${pr.time}</p>
+        payEl.innerHTML = prList.map(pr => `
+          <div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-slate-900 truncate">${pr.id} • ${pr.targetId} (₹${pr.amount})</p>
+              <p class="text-[11px] font-mono-bill text-slate-500 truncate">UTR: ${pr.utr} • ${pr.time}</p>
             </div>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${pr.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : pr.status === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}">${pr.status}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${pr.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : pr.status === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}">${pr.status}</span>
           </div>
         `).join('');
       }
+      if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
     }
 
     function renderLogsView() {
@@ -11439,14 +11590,18 @@
       if (typeof window.syncDowngradeCountdownBanner === 'function') window.syncDowngradeCountdownBanner();
 
       document.getElementById('plan-reset-note').textContent = sub.planId === 'FREE'
-        ? `Activated: ${sub.activatedAt} • No Expiry • Visits reset on ${sub.resetDate}`
+        ? `Activated: ${sub.activatedAt} • Visits reset on ${sub.resetDate}`
         : `Activated: ${sub.activatedAt} • Expires: ${sub.expiresAt || sub.resetDate} (30 days remaining)`;
+      const validSumEl = document.getElementById('plan-valid-summary');
+      if (validSumEl) {
+        validSumEl.textContent = sub.planId === 'FREE' ? 'No expiry (Free Plan)' : (sub.expiresAt || sub.resetDate || 'Active');
+      }
 
       const notifBar = document.getElementById('plan-notifications-bar');
       if (state.inAppNotifications.length > 0) {
         notifBar.classList.remove('hidden');
         notifBar.innerHTML = state.inAppNotifications.slice(0, 2).map(n => `
-          <div class="p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900 flex justify-between gap-2">
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex justify-between gap-2">
             <span><strong>${n.title}:</strong> ${n.message}</span>
             <span class="text-[10px] text-blue-600 shrink-0">${n.time}</span>
           </div>
@@ -11458,33 +11613,46 @@
       const isEnt = sub.planId === 'ENTERPRISE';
       const physTables = Object.keys(state.tables).filter(k => k !== 'ONLINE').length;
       const metrics = [
-        { label: 'Monthly Visits', used: sub.monthlyVisits, cap: getEffectiveLimit('monthlyVisits') },
-        { label: 'Tables', used: physTables, cap: getEffectiveLimit('tables') },
-        { label: 'Menu Items', used: MENU.length, cap: getEffectiveLimit('menuItems') },
-        { label: 'Staff Accounts', used: state.staff.filter(x => x.role !== 'CA' && x.role !== 'Restaurant Owner').length, cap: getEffectiveLimit('staffAccounts') },
-        { label: 'CA Accounts', used: state.staff.filter(x => x.role === 'CA').length, cap: getEffectiveLimit('caAccounts') },
-        { label: 'Linked Devices', used: state.linkedDevices.length, cap: getEffectiveLimit('desktopDevices') }
+        { label: 'Monthly Visits', icon: 'users', used: sub.monthlyVisits, cap: getEffectiveLimit('monthlyVisits') },
+        { label: 'Tables', icon: 'layout-grid', used: physTables, cap: getEffectiveLimit('tables') },
+        { label: 'Menu Items', icon: 'utensils', used: MENU.length, cap: getEffectiveLimit('menuItems') },
+        { label: 'Staff Accounts', icon: 'user-check', used: state.staff.filter(x => x.role !== 'CA' && x.role !== 'Restaurant Owner').length, cap: getEffectiveLimit('staffAccounts') },
+        { label: 'CA Accounts', icon: 'briefcase', used: state.staff.filter(x => x.role === 'CA').length, cap: getEffectiveLimit('caAccounts') },
+        { label: 'Linked Devices', icon: 'monitor', used: state.linkedDevices.length, cap: getEffectiveLimit('desktopDevices') }
       ];
       document.getElementById('plan-resource-bars').innerHTML = metrics.map(m => {
         const unlim = isEnt || m.cap === Infinity;
-        const pct = unlim ? 100 : m.cap === 0 ? 100 : Math.min(100, Math.round((m.used / m.cap) * 100));
-        const barCls = unlim ? 'bg-emerald-600' : pct >= 100 ? 'bg-rose-600' : pct >= 75 ? 'bg-amber-500' : 'bg-slate-900';
+        const pct = unlim ? 100 : m.cap === 0 ? 0 : Math.min(100, Math.round((m.used / m.cap) * 100));
+        const barCls = unlim ? 'bg-emerald-500' : pct >= 100 ? 'bg-rose-500' : pct >= 75 ? 'bg-amber-500' : 'bg-emerald-500';
+        const pctTone = unlim ? 'text-emerald-700' : pct >= 100 ? 'text-rose-600' : pct >= 75 ? 'text-amber-700' : 'text-emerald-700';
         return `
-          <div class="p-2.5 rounded-md bg-gray-50 border border-gray-200 space-y-1">
-            <div class="flex justify-between text-[11px]">
-              <span class="font-medium text-gray-600">${m.label}</span>
-              <span class="font-bold text-gray-900">${unlim ? '∞ Unlimited' : `${m.used} / ${m.cap}`}</span>
+          <div class="liquid-glass rounded-2xl p-3.5 border border-slate-200/80 space-y-2.5 shadow-2xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="${m.icon}" class="w-3.5 h-3.5"></i>
+                </span>
+                <div class="min-w-0">
+                  <p class="text-[11px] font-semibold text-slate-500 truncate">${m.label}</p>
+                  <p class="text-xs font-extrabold text-slate-900 tabular-nums">${unlim ? '∞ Unlimited' : `${m.used} / ${m.cap} used`}</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-extrabold ${pctTone} tabular-nums shrink-0">${unlim ? '∞' : pct + '%'}</span>
             </div>
-            <div class="w-full h-1.5 rounded-full bg-gray-200 overflow-hidden">
-              <div class="h-full ${barCls}" style="width: ${pct}%"></div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+              <div class="h-full rounded-full ${barCls} transition-all duration-300" style="width: ${unlim ? 100 : pct}%"></div>
             </div>
           </div>
         `;
       }).join('');
 
       const isYearly = state.billingCycleView === 'yearly';
-      document.getElementById('btn-cycle-monthly').className = !isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
-      document.getElementById('btn-cycle-yearly').className = isYearly ? 'px-3 py-1 rounded-md bg-white text-gray-900 shadow-sm' : 'px-3 py-1 rounded-md text-gray-600';
+      document.getElementById('btn-cycle-monthly').className = !isYearly
+        ? 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs transition'
+        : 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('btn-cycle-yearly').className = isYearly
+        ? 'px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs flex items-center gap-1.5 transition'
+        : 'px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition';
 
       const activeOffList = [];
       const seenCodes = new Set();
@@ -11511,11 +11679,20 @@
         return true;
       });
 
+      const PLAN_META_UI = {
+        FREE: { icon: 'leaf', iconCls: 'bg-emerald-50 text-emerald-600', tag: 'Get started with essential POS features.' },
+        STARTER: { icon: 'zap', iconCls: 'bg-amber-50 text-amber-500', tag: 'Perfect for small cafés & takeaways.' },
+        GROWTH: { icon: 'crown', iconCls: 'bg-amber-50 text-amber-600', tag: 'Great for growing restaurants & cafés.' },
+        PRO: { icon: 'layers', iconCls: 'bg-sky-50 text-sky-600', tag: 'Advanced tools for high-volume outlets.' },
+        ENTERPRISE: { icon: 'building-2', iconCls: 'bg-violet-50 text-violet-600', tag: 'Custom scale for multi-outlet brands.' }
+      };
+
       document.getElementById('plans-pricing-grid').innerHTML = state.plansCatalog.map(p => {
         const isCurrent = p.id === sub.planId;
         const displayPrice = isYearly ? p.yearlyPrice : p.price;
-        const unit = p.id === 'FREE' ? 'forever' : (isYearly ? '/ year' : '/ month');
+        const unit = p.id === 'FREE' ? '/ month' : (isYearly ? '/ year' : '/ month');
         const matchedOff = p.id !== 'FREE' ? findBestOffer(p.id) : null;
+        const pMeta = PLAN_META_UI[p.id] || { icon: 'sparkles', iconCls: 'bg-slate-100 text-slate-600', tag: '' };
         let finalPrice = displayPrice;
         let offBadge = '';
         if (matchedOff && displayPrice > 0) {
@@ -11523,54 +11700,101 @@
           finalPrice = matchedOff.discountType === 'flat' ? Math.max(1, Math.round(displayPrice - dv)) : Math.max(1, Math.round(displayPrice * (1 - Math.min(90, dv) / 100)));
           offBadge = matchedOff.discountType === 'flat' ? `₹${dv} OFF • ${matchedOff.code}` : `${dv}% OFF • ${matchedOff.code}`;
         }
+        const cardTone = matchedOff
+          ? 'border-2 border-amber-400 bg-gradient-to-b from-amber-50/40 via-white to-white shadow-md'
+          : p.popular
+            ? 'border-2 border-amber-400 bg-gradient-to-b from-amber-50/50 via-white to-white shadow-md'
+            : isCurrent
+              ? 'border-2 border-slate-900 shadow-sm'
+              : 'border border-slate-200 hover:border-slate-300 shadow-2xs';
+        const btnCls = isCurrent
+          ? 'bg-slate-100 text-slate-500 border border-slate-200 cursor-default'
+          : (p.id === 'FREE' && sub.scheduledDowngrade?.status === 'PENDING')
+            ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold border border-amber-300'
+            : (matchedOff || p.popular)
+              ? 'bg-amber-500 hover:bg-amber-600 text-white font-bold shadow-xs'
+              : 'bg-white hover:bg-slate-900 text-slate-800 hover:text-white border border-slate-300 font-bold';
         return `
-          <div class="liquid-glass rounded-lg p-4 flex flex-col justify-between gap-3 relative ${matchedOff ? 'ring-2 ring-amber-500' : p.popular ? 'ring-2 ring-amber-500' : isCurrent ? 'ring-2 ring-slate-900' : ''}">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-1">
-                <h4 class="text-sm font-bold text-gray-900">${p.name}</h4>
-                ${matchedOff ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">Most Popular</span>' : isCurrent ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-white">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">∞ Unlimited</span>' : ''}
+          <div class="liquid-glass rounded-2xl p-4 flex flex-col justify-between gap-3.5 relative transition-all ${cardTone}">
+            <div class="space-y-2.5">
+              <div class="flex items-start justify-between gap-1.5">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-7 h-7 rounded-lg ${pMeta.iconCls} flex items-center justify-center shrink-0">
+                    <i data-lucide="${pMeta.icon}" class="w-4 h-4"></i>
+                  </span>
+                  <h4 class="text-sm font-extrabold text-slate-900 truncate">${p.name}</h4>
+                </div>
+                ${matchedOff ? `<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-white shrink-0">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500 text-white shrink-0">Recommended</span>' : isCurrent ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-slate-900 text-white shrink-0">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 shrink-0">∞ Unlimited</span>' : ''}
               </div>
+              <p class="text-[11px] text-slate-500 leading-snug min-h-[30px]">${pMeta.tag}</p>
               ${matchedOff && finalPrice < displayPrice
-                ? `<div class="flex items-baseline gap-2"><span class="text-sm text-gray-400 line-through">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-xl font-extrabold text-amber-600">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p></div>`
-                : `<p class="text-xl font-bold text-gray-900">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-normal text-gray-500">${unit}</span></p>`}
-              <ul class="pt-2 border-t border-gray-100 space-y-1 text-[11px] text-gray-700">
-                ${p.highlights.map(h => `<li class="flex items-start gap-1"><span class="text-emerald-600 font-bold">✓</span><span>${h}</span></li>`).join('')}
+                ? `<div class="flex items-baseline gap-2 flex-wrap"><span class="text-sm text-slate-400 line-through tabular-nums">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-2xl font-extrabold text-amber-600 tabular-nums">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-medium text-slate-500">${unit}</span></p></div>`
+                : `<p class="text-2xl font-extrabold text-slate-900 tabular-nums">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-medium text-slate-500">${unit}</span></p>`}
+              <ul class="pt-2.5 border-t border-slate-100 space-y-1.5 text-[11px] text-slate-700">
+                ${p.highlights.map(h => `<li class="flex items-start gap-1.5"><span class="text-emerald-600 font-extrabold shrink-0">✓</span><span>${h}</span></li>`).join('')}
               </ul>
             </div>
-            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 rounded-md text-xs font-semibold transition ${isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : (p.id === 'FREE' && sub.scheduledDowngrade?.status === 'PENDING') ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold border border-amber-300' : matchedOff ? 'bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-              ${isCurrent ? 'Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : 'Upgrade Plan'}
+            <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2.5 px-3 rounded-xl text-xs transition ${btnCls}">
+              ${isCurrent ? '✓ Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : matchedOff ? `Claim Offer & Pay ₹${finalPrice.toLocaleString('en-IN')}` : `Upgrade to ${p.name}`}
             </button>
           </div>
         `;
       }).join('');
 
       const isFreePlan = sub.planId === 'FREE';
+      const ADDON_ICONS = {
+        addon_visits_500: 'users',
+        addon_visits_1000: 'users',
+        addon_tables_5: 'layout-grid',
+        addon_staff_5: 'user-plus',
+        addon_ca_1: 'briefcase',
+        addon_menu_100: 'utensils',
+        addon_device_1: 'monitor'
+      };
       document.getElementById('addons-grid').innerHTML = state.addonsCatalog.map(a => `
-        <div class="p-3 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
-          <div>
-            <p class="text-xs font-bold text-gray-900">${a.name}</p>
-            <p class="text-[11px] font-semibold text-blue-700">₹${a.price} ${a.unit}</p>
+        <div class="rounded-xl bg-slate-50/80 border border-slate-200 p-3 flex items-center justify-between gap-2.5 hover:border-slate-300 transition">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 flex items-center justify-center shrink-0">
+              <i data-lucide="${ADDON_ICONS[a.id] || 'plus-circle'}" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-slate-900 truncate">${a.name}</p>
+              <p class="text-[11px] font-bold text-slate-700 tabular-nums">₹${a.price} <span class="font-normal text-slate-500">${a.unit}</span></p>
+            </div>
           </div>
-          <button data-addon="${a.id}" class="buy-addon-btn px-2.5 py-1.5 rounded-md text-[11px] font-semibold ${isFreePlan ? 'bg-gray-200 text-gray-500' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-            ${isFreePlan ? 'Paid Only' : 'Buy'}
+          <button data-addon="${a.id}" class="buy-addon-btn shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${isFreePlan ? 'bg-slate-200 text-slate-600 hover:bg-slate-300' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
+            ${isFreePlan ? 'Paid Only' : '+ Buy'}
           </button>
         </div>
       `).join('');
 
+      const txCountEl = document.getElementById('billing-tx-count');
+      const lastPayEl = document.getElementById('billing-last-payment');
+      const nextRenEl = document.getElementById('billing-next-renewal');
+      const totSpendEl = document.getElementById('billing-total-spend');
+      const prList = Array.isArray(state.paymentRequests) ? state.paymentRequests : [];
+      const approvedList = prList.filter(p => p.status === 'Approved');
+      const totalSpend = approvedList.reduce((acc, p) => acc + Number(p.amount || 0), 0);
+      if (txCountEl) txCountEl.textContent = `${prList.length} record${prList.length === 1 ? '' : 's'}`;
+      if (lastPayEl) lastPayEl.textContent = prList[0] ? `₹${Number(prList[0].amount || 0).toLocaleString('en-IN')} (${prList[0].status})` : 'No payments yet';
+      if (nextRenEl) nextRenEl.textContent = sub.planId === 'FREE' ? '— (Free Plan)' : (sub.expiresAt || sub.resetDate || 'Active');
+      if (totSpendEl) totSpendEl.textContent = `₹${totalSpend.toLocaleString('en-IN')}`;
+
       const payEl = document.getElementById('sub-payments-list');
-      if (state.paymentRequests.length === 0) {
-        payEl.innerHTML = `<p class="text-gray-400">No subscription payment requests submitted yet.</p>`;
+      if (prList.length === 0) {
+        payEl.innerHTML = `<p class="text-slate-400 text-center py-2">No subscription payment requests submitted yet.</p>`;
       } else {
-        payEl.innerHTML = state.paymentRequests.map(pr => `
-          <div class="p-2.5 rounded-md bg-gray-50 border border-gray-200 flex items-center justify-between gap-2">
-            <div>
-              <p class="font-bold text-gray-900">${pr.id} • ${pr.targetId} (₹${pr.amount})</p>
-              <p class="text-[11px] font-mono-bill text-gray-500">UTR: ${pr.utr} • ${pr.time}</p>
+        payEl.innerHTML = prList.map(pr => `
+          <div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-slate-900 truncate">${pr.id} • ${pr.targetId} (₹${pr.amount})</p>
+              <p class="text-[11px] font-mono-bill text-slate-500 truncate">UTR: ${pr.utr} • ${pr.time}</p>
             </div>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${pr.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : pr.status === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}">${pr.status}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${pr.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : pr.status === 'Rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-900'}">${pr.status}</span>
           </div>
         `).join('');
       }
+      if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
     }
 
     function renderLogsView() {
@@ -13286,6 +13510,12 @@
     });
 
     // Plans, Pricing, Upgrade Popup & Manual UPI Verification Events
+    document.getElementById('btn-plans-hero-upgrade')?.addEventListener('click', () => {
+      document.getElementById('plans-pricing-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    document.getElementById('btn-plans-hero-compare')?.addEventListener('click', () => {
+      document.getElementById('plans-pricing-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     document.getElementById('btn-cycle-monthly')?.addEventListener('click', () => { state.billingCycleView = 'monthly'; renderPlansView(); });
     document.getElementById('btn-cycle-yearly')?.addEventListener('click', () => { state.billingCycleView = 'yearly'; renderPlansView(); });
 
