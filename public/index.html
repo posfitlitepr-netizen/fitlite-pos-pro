@@ -1003,6 +1003,26 @@
       }
     }
 
+    /* Upgrade Lock Modal SaaS Card (Matches Clean Modern Design) */
+    .upg-saas-card {
+      background: linear-gradient(145deg, #ffffff 42%, #e8f3ff 100%);
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      box-shadow: 0 24px 54px -16px rgba(15, 23, 42, 0.28);
+    }
+    body.dark-mode .upg-saas-card {
+      background: linear-gradient(145deg, #0f172a 42%, #172554 100%) !important;
+      border-color: rgba(71, 85, 105, 0.75) !important;
+      color: #f8fafc !important;
+    }
+    body.dark-mode .upg-saas-card .upg-cycle-card[data-selected="false"] {
+      background: rgba(15, 23, 42, 0.92) !important;
+      border-color: #334155 !important;
+    }
+    body.dark-mode .upg-saas-card .upg-cycle-card[data-selected="true"] {
+      background: rgba(14, 165, 233, 0.16) !important;
+      border-color: #38bdf8 !important;
+    }
+
     @keyframes tui-spin-slow { to { transform: rotate(360deg); } }
     @keyframes tui-spin-rev { to { transform: rotate(-360deg); } }
     .tui-spinner-outer { animation: tui-spin-slow 1.6s linear infinite; }
@@ -7404,29 +7424,74 @@
     </div>
   </div>
 
-  <!-- LIQUID GLASS GOLDEN LOCK UPGRADE POPUP MODAL -->
+  <!-- CLEAN MODERN UPGRADE PLAN POPUP MODAL -->
   <div id="upgrade-lock-modal" class="fixed inset-0 z-[95] bg-slate-900/55 backdrop-blur-md hidden items-center justify-center p-4">
-    <div class="glass-upgrade-card view-animate rounded-2xl max-w-md w-full p-6 text-center space-y-4">
-      <div class="golden-lock-pulse w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center shadow-lg">
-        <i data-lucide="lock" class="w-7 h-7"></i>
-      </div>
-      <div class="space-y-1.5">
-        <h3 id="upg-title" class="text-lg font-bold text-gray-900">Unlock Feature</h3>
-        <p id="upg-desc" class="text-xs text-gray-600 leading-relaxed"></p>
-      </div>
-      <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 text-xs space-y-1">
-        <p class="text-gray-600">Current Plan: <strong id="upg-current-plan" class="text-gray-900">Free Forever</strong></p>
-        <p class="text-amber-900 font-semibold">Minimum Required: <strong id="upg-min-plan">Starter</strong> — <span id="upg-price">₹199/mo or ₹1,990/yr</span></p>
-      </div>
-      <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <button id="btn-upg-now" type="button" class="spring-btn bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md">
-          Upgrade Plan
-        </button>
-        <button id="btn-upg-compare" type="button" class="spring-btn bg-white hover:bg-gray-50 border border-gray-300 text-gray-800 font-semibold py-2.5 rounded-xl text-xs">
-          Compare Plans
+    <div class="upg-saas-card view-animate rounded-[24px] max-w-[400px] w-full p-6 text-left relative overflow-hidden">
+      <!-- Top Brand Row & Close Icon -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-sky-50 border border-sky-200/90 text-sky-600 flex items-center justify-center shrink-0">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </span>
+          <span class="text-[15px] font-bold text-slate-900 tracking-tight">FitLite.Pos</span>
+        </div>
+        <button id="btn-upg-close" type="button" aria-label="Close upgrade modal" class="w-8 h-8 rounded-lg hover:bg-slate-200/60 text-slate-500 hover:text-slate-900 flex items-center justify-center transition">
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <button id="btn-upg-close" type="button" class="text-xs font-semibold text-gray-500 hover:text-gray-800">Close</button>
+
+      <!-- Heading & Subtitle -->
+      <div class="mt-4">
+        <h3 id="upg-title" class="text-[22px] sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-tight">Unlock this feature</h3>
+        <p id="upg-desc" class="text-xs sm:text-[13px] text-slate-500 mt-1 leading-relaxed">Available on Starter and higher plans.</p>
+      </div>
+
+      <!-- Current Plan Pill -->
+      <div class="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200/90 px-3 py-1 text-xs text-slate-600">
+        <span>Your plan:</span>
+        <strong id="upg-current-plan" class="font-bold text-slate-900">Free Forever</strong>
+      </div>
+
+      <!-- Minimum Required Plan Section -->
+      <div class="mt-4">
+        <h4 id="upg-min-plan" class="text-base font-extrabold text-slate-900 mb-2.5">Starter</h4>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="upg-cycle-monthly" type="button" data-upg-cycle="monthly" data-selected="true" class="upg-cycle-card text-left rounded-xl p-3 border-2 border-sky-500 bg-sky-50/75 transition shadow-xs">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-medium text-slate-600">Monthly</span>
+              <span data-upg-radio class="w-4 h-4 rounded-full border-2 border-sky-600 flex items-center justify-center shrink-0">
+                <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+              </span>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-1 flex-wrap">
+              <span id="upg-price-monthly" class="text-lg font-extrabold text-slate-900 tabular-nums">&#8377;199</span>
+              <span class="text-[11px] font-medium text-slate-500">/month</span>
+            </div>
+          </button>
+
+          <button id="upg-cycle-yearly" type="button" data-upg-cycle="yearly" data-selected="false" class="upg-cycle-card text-left rounded-xl p-3 border border-slate-200 bg-white/95 hover:border-slate-300 transition">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-medium text-slate-600">Yearly</span>
+              <span data-upg-radio class="w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center shrink-0"></span>
+            </div>
+            <div class="mt-1.5 flex items-baseline gap-1 flex-wrap">
+              <span id="upg-price-yearly" class="text-lg font-extrabold text-slate-900 tabular-nums">&#8377;1,990</span>
+              <span class="text-[11px] font-medium text-slate-500">/year</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Upgrade CTA -->
+      <button id="btn-upg-now" type="button" class="spring-btn w-full mt-4 py-3 px-4 rounded-xl bg-[#d4500a] hover:bg-[#b84206] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
+        <span id="btn-upg-now-label">Upgrade to Starter</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+
+      <!-- Compare Plans Link -->
+      <div class="mt-3 text-center">
+        <button id="btn-upg-compare" type="button" class="text-xs font-semibold text-slate-700 hover:text-slate-950 hover:underline py-1 transition">Compare plans</button>
+      </div>
     </div>
   </div>
 
@@ -10090,21 +10155,53 @@
       return state.plansCatalog[state.plansCatalog.length - 1];
     }
 
+    function setUpgradeModalCycle(cycle) {
+      const modal = document.getElementById('upgrade-lock-modal');
+      if (!modal) return;
+      const next = cycle === 'yearly' ? 'yearly' : 'monthly';
+      modal.dataset.billingCycle = next;
+      const mCard = document.getElementById('upg-cycle-monthly');
+      const yCard = document.getElementById('upg-cycle-yearly');
+      [mCard, yCard].forEach((card) => {
+        if (!card) return;
+        const isSel = card.dataset.upgCycle === next;
+        card.setAttribute('data-selected', isSel ? 'true' : 'false');
+        card.className = isSel
+          ? 'upg-cycle-card text-left rounded-xl p-3 border-2 border-sky-500 bg-sky-50/75 transition shadow-xs'
+          : 'upg-cycle-card text-left rounded-xl p-3 border border-slate-200 bg-white/95 hover:border-slate-300 transition';
+        const radio = card.querySelector('[data-upg-radio]');
+        if (radio) {
+          radio.className = isSel
+            ? 'w-4 h-4 rounded-full border-2 border-sky-600 flex items-center justify-center shrink-0'
+            : 'w-4 h-4 rounded-full border border-slate-300 flex items-center justify-center shrink-0';
+          radio.innerHTML = isSel ? '<span class="w-2 h-2 rounded-full bg-sky-600"></span>' : '';
+        }
+      });
+    }
+
     function showUpgradePopup(featureKey, customMsg) {
       const _ag = document.getElementById('auth-gate');
       const _sg = document.getElementById('superadmin-gate');
       if ((_ag && !_ag.classList.contains('hidden') && _ag.style.display !== 'none') || (_sg && !_sg.classList.contains('hidden') && _sg.style.display !== 'none')) return;
-      const meta = FEATURE_META[featureKey] || { title: 'Upgrade FitLite.Pos Plan', desc: customMsg || 'Upgrade your current plan to unlock this feature.' };
       const curPlan = getActivePlanObj();
       const minPlan = getMinPlanFor(featureKey);
-      document.getElementById('upg-title').textContent = meta.title;
-      document.getElementById('upg-desc').textContent = customMsg || `Your current ${curPlan.name} plan does not include this tool. ${meta.desc}`;
+      const modal = document.getElementById('upgrade-lock-modal');
+      document.getElementById('upg-title').textContent = 'Unlock this feature';
+      document.getElementById('upg-desc').textContent = customMsg || `Available on ${minPlan.name} and higher plans.`;
       document.getElementById('upg-current-plan').textContent = curPlan.name;
       document.getElementById('upg-min-plan').textContent = minPlan.name;
-      document.getElementById('upg-price').textContent = `₹${minPlan.price}/mo or ₹${minPlan.yearlyPrice.toLocaleString('en-IN')}/yr`;
-      document.getElementById('upgrade-lock-modal').dataset.targetPlan = minPlan.id;
-      document.getElementById('upgrade-lock-modal').classList.remove('hidden');
-      document.getElementById('upgrade-lock-modal').classList.add('flex');
+      const mEl = document.getElementById('upg-price-monthly');
+      const yEl = document.getElementById('upg-price-yearly');
+      const ctaLbl = document.getElementById('btn-upg-now-label');
+      if (mEl) mEl.textContent = `₹${Number(minPlan.price || 0).toLocaleString('en-IN')}`;
+      if (yEl) yEl.textContent = `₹${Number(minPlan.yearlyPrice || (minPlan.price * 10)).toLocaleString('en-IN')}`;
+      if (ctaLbl) ctaLbl.textContent = `Upgrade to ${minPlan.name}`;
+      if (modal) {
+        modal.dataset.targetPlan = minPlan.id;
+        setUpgradeModalCycle('monthly');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -13307,12 +13404,18 @@
       document.getElementById('upgrade-lock-modal').classList.remove('flex');
       switchView('plans');
     });
+    document.getElementById('upg-cycle-monthly')?.addEventListener('click', () => setUpgradeModalCycle('monthly'));
+    document.getElementById('upg-cycle-yearly')?.addEventListener('click', () => setUpgradeModalCycle('yearly'));
     document.getElementById('btn-upg-now')?.addEventListener('click', () => {
-      const targetPlanId = document.getElementById('upgrade-lock-modal').dataset.targetPlan || 'GROWTH';
+      const modal = document.getElementById('upgrade-lock-modal');
+      const targetPlanId = modal?.dataset.targetPlan || 'GROWTH';
+      const chosenCycle = modal?.dataset.billingCycle === 'yearly' ? 'yearly' : 'monthly';
       const plan = state.plansCatalog.find(p => p.id === targetPlanId) || state.plansCatalog[2];
-      document.getElementById('upgrade-lock-modal').classList.add('hidden');
-      document.getElementById('upgrade-lock-modal').classList.remove('flex');
-      openManualPayModal('PLAN', plan.id, `Upgrade to ${plan.name}`, plan.price);
+      const payableAmt = chosenCycle === 'yearly' ? Number(plan.yearlyPrice || (plan.price * 10)) : Number(plan.price || 0);
+      if (typeof state !== 'undefined' && state) state.billingCycleView = chosenCycle;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      openManualPayModal('PLAN', plan.id, `Upgrade to ${plan.name}`, payableAmt);
     });
 
     document.getElementById('btn-cancel-reactivate-plan')?.addEventListener('click', () => {
