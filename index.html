@@ -5764,17 +5764,20 @@
             </div>
 
             <!-- Storage Usage Trend -->
-            <div class="xl:col-span-5 liquid-glass rounded-xl p-4 space-y-3 flex flex-col justify-between">
+            <div class="xl:col-span-5 liquid-glass rounded-xl p-4 space-y-2.5 flex flex-col justify-between">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="text-sm font-bold text-slate-900">Storage Usage Trend</h3>
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Storage Usage Trend</h3>
+                  <p id="sas-trend-meta" class="text-[11px] text-slate-500">Live telemetry across database</p>
+                </div>
                 <div class="flex bg-slate-100 rounded-lg p-0.5 text-[11px] font-semibold">
-                  <button type="button" data-sas-trend="Daily" class="sas-trend-btn px-2 py-1 rounded-md text-slate-600">Daily</button>
-                  <button type="button" data-sas-trend="Weekly" class="sas-trend-btn px-2 py-1 rounded-md bg-slate-900 text-white">Weekly</button>
-                  <button type="button" data-sas-trend="Monthly" class="sas-trend-btn px-2 py-1 rounded-md text-slate-600">Monthly</button>
-                  <button type="button" data-sas-trend="Yearly" class="sas-trend-btn px-2 py-1 rounded-md text-slate-600">Yearly</button>
+                  <button type="button" data-sas-trend="Daily" class="sas-trend-btn px-2 py-1 rounded-md text-slate-600 transition">Daily</button>
+                  <button type="button" data-sas-trend="Weekly" class="sas-trend-btn px-2 py-1 rounded-md bg-slate-900 text-white transition">Weekly</button>
+                  <button type="button" data-sas-trend="Monthly" class="sas-trend-btn px-2 py-1 rounded-md text-slate-600 transition">Monthly</button>
+                  <button type="button" data-sas-trend="Yearly" class="sas-trend-btn px-2 py-1 rounded-md text-slate-600 transition">Yearly</button>
                 </div>
               </div>
-              <div id="sas-trend-chart" class="w-full"></div>
+              <div id="sas-trend-chart" class="w-full relative"></div>
             </div>
           </div>
 
@@ -21825,42 +21828,212 @@
       if (!box) return;
       const snap = sasSnapshot || buildLocalFallbackStorageSnapshot();
       const trend = snap.trend || { unit: 'KB', maxKb: 100 };
-      const ds = trend[sasActiveTrend] || trend.Weekly || { labels: ['Now'], vals: [0] };
+      const ds = trend[sasActiveTrend] || trend.Weekly || { labels: ['Now'], vals: [0], addedKb: [0], counts: [0] };
       const labels = Array.isArray(ds.labels) && ds.labels.length ? ds.labels : ['Now'];
-      const vals = Array.isArray(ds.vals) && ds.vals.length ? ds.vals : [0];
-      const maxVal = Math.max(10, Number(trend.maxKb || 0), ...vals);
-      const scaleMax = Math.ceil(maxVal * 1.2);
-      const unitLabel = scaleMax >= 2048 ? 'MB' : (trend.unit || 'KB');
-      const formatAxis = (v) => unitLabel === 'MB' ? `${(v / 1024).toFixed(1)} MB` : `${Math.round(v)} KB`;
+      const vals = Array.isArray(ds.vals) && ds.vals.length ? ds.vals.map(v => Number(v || 0)) : [0];
+      const addedKb = Array.isArray(ds.addedKb) ? ds.addedKb.map(v => Number(v || 0)) : vals.map((v, i) => i === 0 ? 0 : Math.max(0, Math.round((v - vals[i - 1]) * 10) / 10));
+      const counts = Array.isArray(ds.counts) ? ds.counts.map(v => Number(v || 0)) : vals.map(() => 0);
 
-      const w = 360, h = 155, padL = 44, padR = 16, padT = 22, padB = 24;
+      const minRaw = Math.min(...vals);
+      const maxRaw = Math.max(...vals);
+      const rawSpan = Math.max(2, maxRaw - minRaw);
+      const yMin = Math.max(0, Math.floor((minRaw - rawSpan * 0.45) * 10) / 10);
+      const yMax = Math.max(yMin + 10, Math.ceil((maxRaw + rawSpan * 0.35) * 10) / 10);
+      const ySpan = Math.max(1, yMax - yMin);
+      const unitLabel = yMax >= 2048 ? 'MB' : (trend.unit || 'KB');
+      const formatAxis = (v) => unitLabel === 'MB' ? `${(v / 1024).toFixed(2)} MB` : `${Number(v).toFixed(v >= 100 ? 0 : 1)} KB`;
+
+      const tfTitles = { Daily: 'Today (IST Hourly)', Weekly: 'Last 7 Days', Monthly: 'Last 30 Days', Yearly: 'Last 7 Months' };
+      const metaEl = document.getElementById('sas-trend-meta');
+      const totalDelta = Math.round((vals[vals.length - 1] - vals[0]) * 10) / 10;
+      const totalEvents = counts.reduce((a, b) => a + b, 0);
+      if (metaEl) {
+        metaEl.innerHTML = `<span class="font-semibold text-slate-700">${tfTitles[sasActiveTrend] || sasActiveTrend}</span> · Peak <strong>${formatAxis(maxRaw)}</strong> · Growth <strong class="${totalDelta >= 0 ? 'text-emerald-700' : 'text-slate-700'}">+${formatAxis(Math.max(0, totalDelta))}</strong>${totalEvents ? ` · ${totalEvents} updates` : ''}`;
+      }
+
+      const w = 520, h = 195, padL = 52, padR = 16, padT = 22, padB = 26;
       const innerW = w - padL - padR, innerH = h - padT - padB;
+      const bottomY = padT + innerH;
       const pts = vals.map((v, i) => {
         const x = padL + (vals.length === 1 ? innerW / 2 : (i / (vals.length - 1)) * innerW);
-        const y = padT + innerH - (Math.min(scaleMax, v) / scaleMax) * innerH;
-        return { x, y, v, label: labels[i] || '' };
+        const y = padT + innerH - ((v - yMin) / ySpan) * innerH;
+        return { x, y, v, added: addedKb[i] || 0, count: counts[i] || 0, label: labels[i] || '' };
       });
-      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-      const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${(padT + innerH).toFixed(1)} L${pts[0].x.toFixed(1)},${(padT + innerH).toFixed(1)} Z`;
+
+      // Smooth cubic Bezier path for natural real-time chart movement
+      function buildSmoothPath(points) {
+        if (points.length <= 1) return points.length ? `M${points[0].x.toFixed(2)},${points[0].y.toFixed(2)}` : '';
+        let d = `M${points[0].x.toFixed(2)},${points[0].y.toFixed(2)}`;
+        for (let i = 0; i < points.length - 1; i++) {
+          const p0 = points[Math.max(0, i - 1)];
+          const p1 = points[i];
+          const p2 = points[i + 1];
+          const p3 = points[Math.min(points.length - 1, i + 2)];
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = Math.min(bottomY, Math.max(padT, p1.y + (p2.y - p0.y) / 6));
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = Math.min(bottomY, Math.max(padT, p2.y - (p3.y - p1.y) / 6));
+          d += ` C${cp1x.toFixed(2)},${cp1y.toFixed(2)} ${cp2x.toFixed(2)},${cp2y.toFixed(2)} ${p2.x.toFixed(2)},${p2.y.toFixed(2)}`;
+        }
+        return d;
+      }
+
+      const linePath = buildSmoothPath(pts);
+      const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(2)},${bottomY.toFixed(2)} L${pts[0].x.toFixed(2)},${bottomY.toFixed(2)} Z`;
+      const ticks = [yMin, yMin + ySpan * 0.33, yMin + ySpan * 0.66, yMax];
       const last = pts[pts.length - 1];
-      const ticks = [0, Math.round(scaleMax * 0.33), Math.round(scaleMax * 0.66), scaleMax];
+
       box.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" class="w-full h-44">
-          ${ticks.map(g => {
-            const yy = padT + innerH - (g / scaleMax) * innerH;
-            return `<line x1="${padL}" y1="${yy}" x2="${w - padR}" y2="${yy}" stroke="#e2e8f0" stroke-dasharray="2,2"/><text x="${padL - 5}" y="${yy + 3}" text-anchor="end" font-size="8" fill="#64748b">${formatAxis(g)}</text>`;
-          }).join('')}
-          <path d="${areaPath}" fill="rgba(234, 88, 12, 0.14)"></path>
-          <path d="${linePath}" fill="none" stroke="#ea580c" stroke-width="2.2"></path>
-          ${pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.2" fill="#ffffff" stroke="#ea580c" stroke-width="2"></circle><text x="${p.x}" y="${h - 6}" text-anchor="middle" font-size="8.5" fill="#64748b">${p.label}</text>`).join('')}
-          <rect x="${Math.min(w - 58, Math.max(padL, last.x - 28))}" y="${Math.max(2, last.y - 20)}" width="54" height="15" rx="4" fill="#0f172a"></rect>
-          <text x="${Math.min(w - 31, Math.max(padL + 27, last.x - 1))}" y="${Math.max(12, last.y - 10)}" text-anchor="middle" font-size="8" font-weight="700" fill="#ffffff">${formatAxis(last.v)}</text>
-        </svg>`;
+        <div class="relative w-full select-none">
+          <div id="sas-hover-readout" class="flex flex-wrap items-center justify-between gap-2 mb-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/80 text-[11px]">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-orange-600 inline-block"></span>
+              <span id="sas-hr-label" class="font-bold text-slate-900">${escapeHtmlSafe(last.label)}</span>
+              <span class="text-slate-400">•</span>
+              <span id="sas-hr-val" class="font-extrabold text-slate-900 font-mono-bill">${formatAxis(last.v)}</span>
+            </div>
+            <div class="flex items-center gap-2 text-[10.5px]">
+              <span id="sas-hr-delta" class="font-bold text-emerald-700">+${formatAxis(last.added)}</span>
+              <span id="sas-hr-count" class="text-slate-500">${last.count} record${last.count === 1 ? '' : 's'}</span>
+            </div>
+          </div>
+          <div class="relative w-full">
+            <svg id="sas-trend-svg" viewBox="0 0 ${w} ${h}" class="w-full h-44 sm:h-48 overflow-visible cursor-crosshair touch-none">
+              <defs>
+                <linearGradient id="sasAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ea580c" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#ea580c" stop-opacity="0.02"/>
+                </linearGradient>
+              </defs>
+              ${ticks.map(g => {
+                const yy = padT + innerH - ((g - yMin) / ySpan) * innerH;
+                return `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${w - padR}" y2="${yy.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="3,3"/><text x="${padL - 6}" y="${(yy + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748b">${formatAxis(g)}</text>`;
+              }).join('')}
+              <path d="${areaPath}" fill="url(#sasAreaGrad)"></path>
+              <path id="sas-main-line" d="${linePath}" fill="none" stroke="#ea580c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>
+              <line id="sas-crosshair" x1="${last.x.toFixed(1)}" y1="${padT}" x2="${last.x.toFixed(1)}" y2="${bottomY}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,3" style="transition:all 90ms ease-out;"></line>
+              ${pts.map((p, idx) => `
+                <circle class="sas-pt-dot" data-idx="${idx}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="#ffffff" stroke="#ea580c" stroke-width="2" style="transition:r 120ms ease;"></circle>
+                <text class="sas-x-lbl" data-idx="${idx}" x="${p.x.toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="9.5" font-weight="${idx === pts.length - 1 ? '700' : '500'}" fill="${idx === pts.length - 1 ? '#0f172a' : '#64748b'}">${escapeHtmlSafe(p.label)}</text>
+              `).join('')}
+              <circle id="sas-active-halo" cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="8.5" fill="rgba(234, 88, 12, 0.20)" style="transition:cx 90ms ease-out,cy 90ms ease-out;"></circle>
+              <circle id="sas-active-dot" cx="${last.x.toFixed(1)}" cy="${last.y.toFixed(1)}" r="4.8" fill="#ea580c" stroke="#ffffff" stroke-width="2" style="transition:cx 90ms ease-out,cy 90ms ease-out;"></circle>
+              <rect id="sas-hit-area" x="${padL}" y="${padT - 8}" width="${innerW}" height="${innerH + 16}" fill="transparent"></rect>
+            </svg>
+            <div id="sas-floating-tip" class="pointer-events-none hidden absolute z-20 -translate-x-1/2 -translate-y-full rounded-lg bg-slate-900 text-white px-2.5 py-1.5 text-[10.5px] shadow-xl border border-slate-700 whitespace-nowrap" style="left:90%;top:18%;">
+              <div class="font-bold text-amber-300" id="sas-ft-lbl">—</div>
+              <div class="font-extrabold font-mono-bill text-xs" id="sas-ft-val">0 KB</div>
+              <div class="text-[9.5px] text-slate-300" id="sas-ft-sub">+0 KB</div>
+            </div>
+          </div>
+        </div>`;
+
+      // Animate line draw smoothly when rendering
+      const mainLine = document.getElementById('sas-main-line');
+      if (mainLine && typeof mainLine.getTotalLength === 'function') {
+        try {
+          const len = mainLine.getTotalLength();
+          mainLine.style.strokeDasharray = `${len}`;
+          mainLine.style.strokeDashoffset = `${len}`;
+          mainLine.getBoundingClientRect();
+          mainLine.style.transition = 'stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1)';
+          mainLine.style.strokeDashoffset = '0';
+        } catch {}
+      }
+
+      const svg = document.getElementById('sas-trend-svg');
+      const hitArea = document.getElementById('sas-hit-area');
+      const crosshair = document.getElementById('sas-crosshair');
+      const halo = document.getElementById('sas-active-halo');
+      const dot = document.getElementById('sas-active-dot');
+      const tip = document.getElementById('sas-floating-tip');
+      const hrLbl = document.getElementById('sas-hr-label');
+      const hrVal = document.getElementById('sas-hr-val');
+      const hrDelta = document.getElementById('sas-hr-delta');
+      const hrCnt = document.getElementById('sas-hr-count');
+      const ftLbl = document.getElementById('sas-ft-lbl');
+      const ftVal = document.getElementById('sas-ft-val');
+      const ftSub = document.getElementById('sas-ft-sub');
+      const xLbls = Array.from(box.querySelectorAll('.sas-x-lbl'));
+      const ptDots = Array.from(box.querySelectorAll('.sas-pt-dot'));
+
+      function updateHoverAtClientX(clientX, showTip) {
+        if (!svg || !pts.length) return;
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width) return;
+        const svgX = Math.min(w - padR, Math.max(padL, ((clientX - rect.left) / rect.width) * w));
+
+        // Interpolate smooth Y along segment under cursor AND find nearest point for discrete stats
+        let interpY = pts[pts.length - 1].y;
+        let nearestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const d = Math.abs(pts[i].x - svgX);
+          if (d < bestDist) { bestDist = d; nearestIdx = i; }
+          if (i < pts.length - 1 && svgX >= pts[i].x && svgX <= pts[i + 1].x) {
+            const spanX = Math.max(0.001, pts[i + 1].x - pts[i].x);
+            const t = (svgX - pts[i].x) / spanX;
+            const smoothT = t * t * (3 - 2 * t);
+            interpY = pts[i].y + (pts[i + 1].y - pts[i].y) * smoothT;
+          }
+        }
+        const activePt = pts[nearestIdx];
+
+        if (crosshair) {
+          crosshair.setAttribute('x1', svgX.toFixed(1));
+          crosshair.setAttribute('x2', svgX.toFixed(1));
+        }
+        if (halo) {
+          halo.setAttribute('cx', svgX.toFixed(1));
+          halo.setAttribute('cy', interpY.toFixed(1));
+        }
+        if (dot) {
+          dot.setAttribute('cx', svgX.toFixed(1));
+          dot.setAttribute('cy', interpY.toFixed(1));
+        }
+        ptDots.forEach((dEl, i) => dEl.setAttribute('r', i === nearestIdx ? '4.5' : '3.0'));
+        xLbls.forEach((tEl, i) => {
+          tEl.setAttribute('fill', i === nearestIdx ? '#ea580c' : '#64748b');
+          tEl.setAttribute('font-weight', i === nearestIdx ? '700' : '500');
+        });
+        if (hrLbl) hrLbl.textContent = activePt.label;
+        if (hrVal) hrVal.textContent = formatAxis(activePt.v);
+        if (hrDelta) hrDelta.textContent = `+${formatAxis(activePt.added)}`;
+        if (hrCnt) hrCnt.textContent = `${activePt.count} record${activePt.count === 1 ? '' : 's'}`;
+
+        if (tip && showTip) {
+          tip.classList.remove('hidden');
+          const pctX = Math.min(84, Math.max(16, (svgX / w) * 100));
+          const pctY = Math.max(22, (interpY / h) * 100 - 4);
+          tip.style.left = `${pctX.toFixed(1)}%`;
+          tip.style.top = `${pctY.toFixed(1)}%`;
+          if (ftLbl) ftLbl.textContent = `${tfTitles[sasActiveTrend] || sasActiveTrend} · ${activePt.label}`;
+          if (ftVal) ftVal.textContent = formatAxis(activePt.v);
+          if (ftSub) ftSub.textContent = `+${formatAxis(activePt.added)} • ${activePt.count} updates`;
+        } else if (tip) {
+          tip.classList.add('hidden');
+        }
+      }
+
+      if (hitArea && svg) {
+        hitArea.addEventListener('pointermove', (e) => updateHoverAtClientX(e.clientX, true));
+        hitArea.addEventListener('mousemove', (e) => updateHoverAtClientX(e.clientX, true));
+        hitArea.addEventListener('pointerdown', (e) => updateHoverAtClientX(e.clientX, true));
+        hitArea.addEventListener('touchmove', (e) => {
+          if (e.touches && e.touches[0]) updateHoverAtClientX(e.touches[0].clientX, true);
+        }, { passive: true });
+        svg.addEventListener('mouseleave', () => {
+          if (!pts.length) return;
+          const r = svg.getBoundingClientRect();
+          const lastClientX = r.left + (last.x / w) * r.width;
+          updateHoverAtClientX(lastClientX, false);
+        });
+      }
     }
 
     function renderSaStorageView() {
-      const isSuper = (state.user?.role === 'Superadmin');
-      if (isSuper && !sasLoadingPromise && Date.now() - sasLastAttemptAt > 15000) {
+      const isSuper = (typeof isPlatformPortalUser === 'function' ? isPlatformPortalUser(state.user) : state.user?.role === 'Superadmin');
+      if (isSuper && !sasLoadingPromise && Date.now() - sasLastAttemptAt > 12000) {
         loadSaStorageFromBackend();
       }
       const snap = sasSnapshot || buildLocalFallbackStorageSnapshot();
@@ -22068,9 +22241,10 @@
       btn.addEventListener('click', () => {
         sasActiveTrend = btn.dataset.sasTrend || 'Weekly';
         document.querySelectorAll('.sas-trend-btn').forEach(b => {
-          b.className = b === btn ? 'sas-trend-btn px-2 py-1 rounded-md bg-slate-900 text-white' : 'sas-trend-btn px-2 py-1 rounded-md text-slate-600';
+          b.className = b === btn ? 'sas-trend-btn px-2 py-1 rounded-md bg-slate-900 text-white transition' : 'sas-trend-btn px-2 py-1 rounded-md text-slate-600 transition';
         });
         renderSaStorageTrend();
+        if (Date.now() - sasLastLoadedAt > 8000) loadSaStorageFromBackend(true);
       });
     });
     ['sas-rest-search', 'sas-rest-plan', 'sas-rest-usage'].forEach(id => {

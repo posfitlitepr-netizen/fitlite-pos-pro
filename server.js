@@ -6512,72 +6512,120 @@ async function probeSupabaseTelemetry() {
 
 function buildRealStorageTrend(db, totalStateBytes) {
   const totalKb = Math.max(0.1, Math.round((totalStateBytes / 1024) * 10) / 10);
-  const now = new Date();
+  const nowMs = Date.now();
+  const IST_OFFSET_MS = 330 * 60 * 1000;
+  const nowIst = new Date(nowMs + IST_OFFSET_MS);
   const allEvents = [];
-  (db.billHistory || []).forEach(b => allEvents.push({ ts: b.date || b.createdAt || b.time, bytes: byteLengthJson(b) }));
-  (db.onlineOrders || []).forEach(o => allEvents.push({ ts: o.createdAt || o.time, bytes: byteLengthJson(o) }));
-  (db.paymentRequests || []).forEach(p => allEvents.push({ ts: p.createdAt || p.submittedAt, bytes: byteLengthJson(p) }));
-  (db.auditLogs || []).forEach(a => allEvents.push({ ts: a.time || a.createdAt, bytes: byteLengthJson(a) }));
-  (db.restaurants || []).forEach(r => allEvents.push({ ts: r.createdAt || r.subscription?.activatedAt, bytes: byteLengthJson(r) }));
+  const parseTs = (raw) => {
+    if (!raw) return NaN;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(raw).trim())) {
+      return Date.parse(`${String(raw).trim()}T12:00:00+05:30`);
+    }
+    return Date.parse(raw);
+  };
 
-  const validDatedBytes = allEvents.reduce((acc, ev) => {
-    const t = ev.ts ? Date.parse(ev.ts) : NaN;
-    return Number.isFinite(t) ? acc + ev.bytes : acc;
-  }, 0);
-  const baseBytes = Math.max(0, totalStateBytes - validDatedBytes);
+  (db.billHistory || []).forEach(b => allEvents.push({ ts: parseTs(b.createdAt || b.date), bytes: byteLengthJson(b) }));
+  (db.onlineOrders || []).forEach(o => allEvents.push({ ts: parseTs(o.createdAt || o.updatedAt), bytes: byteLengthJson(o) }));
+  (db.paymentRequests || []).forEach(p => allEvents.push({ ts: parseTs(p.createdAt || p.submittedAt), bytes: byteLengthJson(p) }));
+  (db.receipts || []).forEach(rc => allEvents.push({ ts: parseTs(rc.issuedAt || rc.createdAt), bytes: byteLengthJson(rc) }));
+  (db.supportTickets || []).forEach(t => allEvents.push({ ts: parseTs(t.createdAt || t.updatedAt), bytes: byteLengthJson(t) }));
+  (db.supportSubmissions || []).forEach(s => allEvents.push({ ts: parseTs(s.createdAt), bytes: byteLengthJson(s) }));
+  (db.grievances || []).forEach(g => allEvents.push({ ts: parseTs(g.createdAt), bytes: byteLengthJson(g) }));
+  (db.auditLogs || []).forEach(a => allEvents.push({ ts: parseTs(a.time || a.createdAt), bytes: byteLengthJson(a) }));
+  (db.emailCampaigns || []).forEach(c => allEvents.push({ ts: parseTs(c.sentAt || c.createdAt), bytes: byteLengthJson(c) }));
+  (db.staff || []).forEach(s => allEvents.push({ ts: parseTs(s.createdAt || s.joiningDate), bytes: byteLengthJson(s) }));
+  Object.values(db.cashfreeOrders || {}).forEach(cf => allEvents.push({ ts: parseTs(cf.paidAt || cf.createdAt), bytes: byteLengthJson(cf) }));
 
-  function buildBuckets(bucketStarts) {
-    const vals = bucketStarts.map((endTs) => {
-      const cumBytes = baseBytes + allEvents.reduce((sum, ev) => {
-        const t = ev.ts ? Date.parse(ev.ts) : NaN;
-        if (Number.isFinite(t) && t <= endTs) return sum + ev.bytes;
-        return sum;
-      }, 0);
-      return Math.round((Math.min(totalStateBytes, cumBytes) / 1024) * 10) / 10;
-    });
-    if (vals.length) vals[vals.length - 1] = totalKb;
-    return vals;
-  }
-
-  // Daily: 7 points across today (04:00 -> Now)
-  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const dailyHours = [4, 8, 12, 16, 20, 22];
-  const dailyLabels = ['4a', '8a', '12p', '4p', '8p', '10p', 'Now'];
-  const dailyEnds = [...dailyHours.map(h => Math.min(now.getTime(), dayStart + h * 3600000)), now.getTime()];
-
-  // Weekly: last 7 days
-  const weeklyLabels = [];
-  const weeklyEnds = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 23, 59, 59, 999);
-    weeklyLabels.push(i === 0 ? 'Today' : d.toLocaleDateString('en-IN', { weekday: 'short' }));
-    weeklyEnds.push(Math.min(now.getTime(), d.getTime()));
-  }
-
-  // Monthly: W1..W4
-  const monthlyLabels = ['W1', 'W2', 'W3', 'W4'];
-  const monthlyEnds = [21, 14, 7, 0].map(daysAgo => {
-    const d = new Date(now.getTime() - daysAgo * 86400000);
-    return daysAgo === 0 ? now.getTime() : d.getTime();
+  (db.restaurants || []).forEach(r => {
+    const restBills = Array.isArray(r.billHistory) ? r.billHistory : [];
+    const restOrders = Array.isArray(r.onlineOrders) ? r.onlineOrders : [];
+    restBills.forEach(b => allEvents.push({ ts: parseTs(b.createdAt || b.date), bytes: byteLengthJson(b) }));
+    restOrders.forEach(o => allEvents.push({ ts: parseTs(o.createdAt || o.updatedAt), bytes: byteLengthJson(o) }));
+    const restCoreBytes = Math.max(0, byteLengthJson(r) - byteLengthJson(restBills) - byteLengthJson(restOrders));
+    allEvents.push({ ts: parseTs(r.createdAt || r.subscription?.activatedAt || r.updatedAt), bytes: restCoreBytes });
   });
 
-  // Yearly: last 7 months
+  const datedEvents = allEvents.filter(ev => Number.isFinite(ev.ts) && ev.ts > 0 && ev.bytes > 0);
+  const validDatedBytes = datedEvents.reduce((acc, ev) => acc + ev.bytes, 0);
+  const baseBytes = Math.max(0, totalStateBytes - validDatedBytes);
+
+  function buildBuckets(bucketEnds) {
+    const vals = [];
+    const addedKb = [];
+    const counts = [];
+    let prevCumBytes = null;
+    for (let idx = 0; idx < bucketEnds.length; idx++) {
+      const endTs = bucketEnds[idx];
+      const startTs = idx === 0 ? -Infinity : bucketEnds[idx - 1];
+      let cumBytes = baseBytes;
+      let bucketBytes = 0;
+      let bucketCount = 0;
+      for (const ev of datedEvents) {
+        if (ev.ts <= endTs) cumBytes += ev.bytes;
+        if (ev.ts > startTs && ev.ts <= endTs) {
+          bucketBytes += ev.bytes;
+          bucketCount += 1;
+        }
+      }
+      const clampedBytes = idx === bucketEnds.length - 1 ? totalStateBytes : Math.min(totalStateBytes, cumBytes);
+      const kb = Math.round((clampedBytes / 1024) * 10) / 10;
+      const deltaBytes = prevCumBytes === null ? bucketBytes : Math.max(0, clampedBytes - prevCumBytes);
+      vals.push(kb);
+      addedKb.push(Math.round((deltaBytes / 1024) * 10) / 10);
+      counts.push(bucketCount);
+      prevCumBytes = clampedBytes;
+    }
+    if (vals.length) vals[vals.length - 1] = totalKb;
+    return { vals, addedKb, counts };
+  }
+
+  // Daily: 7 points across today IST (00:00 -> Now)
+  const istMidnightUtcMs = Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate()) - IST_OFFSET_MS;
+  const dailyHours = [4, 8, 12, 16, 20, 22];
+  const dailyLabels = ['4a', '8a', '12p', '4p', '8p', '10p', 'Now'];
+  const dailyEnds = [...dailyHours.map(h => Math.min(nowMs, istMidnightUtcMs + h * 3600000)), nowMs];
+
+  // Weekly: last 7 IST days
+  const weeklyLabels = [];
+  const weeklyEnds = [];
+  const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  for (let i = 6; i >= 0; i--) {
+    const dayUtc = istMidnightUtcMs - i * 86400000;
+    const endUtc = i === 0 ? nowMs : (dayUtc + 86400000 - 1);
+    const istD = new Date(dayUtc + IST_OFFSET_MS);
+    weeklyLabels.push(i === 0 ? 'Today' : weekDays[istD.getUTCDay()]);
+    weeklyEnds.push(Math.min(nowMs, endUtc));
+  }
+
+  // Monthly: last 6 5-day intervals (30 days)
+  const monthlyLabels = ['D-25', 'D-20', 'D-15', 'D-10', 'D-5', 'Today'];
+  const monthlyEnds = [25, 20, 15, 10, 5, 0].map(daysAgo => (
+    daysAgo === 0 ? nowMs : (istMidnightUtcMs - (daysAgo - 1) * 86400000 - 1)
+  ));
+
+  // Yearly: last 7 months IST
   const yearlyLabels = [];
   const yearlyEnds = [];
+  const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59, 999);
-    const labelDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    yearlyLabels.push(labelDate.toLocaleDateString('en-IN', { month: 'short' }));
-    yearlyEnds.push(i === 0 ? now.getTime() : d.getTime());
+    const mStart = new Date(Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth() - i, 1));
+    const mEndUtc = Date.UTC(mStart.getUTCFullYear(), mStart.getUTCMonth() + 1, 1) - IST_OFFSET_MS - 1;
+    yearlyLabels.push(monthsShort[mStart.getUTCMonth()]);
+    yearlyEnds.push(i === 0 ? nowMs : Math.min(nowMs, mEndUtc));
   }
+
+  const dailyB = buildBuckets(dailyEnds);
+  const weeklyB = buildBuckets(weeklyEnds);
+  const monthlyB = buildBuckets(monthlyEnds);
+  const yearlyB = buildBuckets(yearlyEnds);
 
   return {
     unit: 'KB',
-    maxKb: Math.max(100, Math.ceil(totalKb * 1.35)),
-    Daily: { labels: dailyLabels, vals: buildBuckets(dailyEnds) },
-    Weekly: { labels: weeklyLabels, vals: buildBuckets(weeklyEnds) },
-    Monthly: { labels: monthlyLabels, vals: buildBuckets(monthlyEnds) },
-    Yearly: { labels: yearlyLabels, vals: buildBuckets(yearlyEnds) }
+    maxKb: Math.max(50, Math.ceil(totalKb * 1.25)),
+    Daily: { labels: dailyLabels, ...dailyB },
+    Weekly: { labels: weeklyLabels, ...weeklyB },
+    Monthly: { labels: monthlyLabels, ...monthlyB },
+    Yearly: { labels: yearlyLabels, ...yearlyB }
   };
 }
 
