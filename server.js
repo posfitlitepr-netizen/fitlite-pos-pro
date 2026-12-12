@@ -6442,9 +6442,16 @@ function getStorageSupabaseClient() {
   if (!url || !key) return null;
   try {
     const { createClient } = require('@supabase/supabase-js');
-    _storageSupaClient = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+    if (typeof globalThis.WebSocket === 'undefined') {
+      try {
+        opts.realtime = { transport: require('ws') };
+      } catch (_) {}
+    }
+    _storageSupaClient = createClient(url, key, opts);
     return _storageSupaClient;
   } catch (e) {
+    console.error('[server.js] Storage Supabase client init failed:', e?.message || e);
     return null;
   }
 }

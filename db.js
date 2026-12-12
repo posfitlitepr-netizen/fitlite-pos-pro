@@ -9,17 +9,26 @@ function getSupabaseClient() {
     return false;
   }
   if (_supabase !== null) return _supabase;
-  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+  const url = String(process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+  const key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
   if (!url || !key) {
     _supabase = false;
     return false;
   }
   try {
     const { createClient } = require('@supabase/supabase-js');
-    _supabase = createClient(url, key, { auth: { persistSession: false } });
+    const opts = { auth: { persistSession: false } };
+    if (typeof globalThis.WebSocket === 'undefined') {
+      try {
+        opts.realtime = { transport: require('ws') };
+      } catch (_) {}
+    }
+    _supabase = createClient(url, key, opts);
     return _supabase;
   } catch (err) {
+    const msg = err?.message || String(err);
+    _lastSyncError = msg;
+    console.error('[db.js] Supabase client init failed:', msg);
     _supabase = false;
     return false;
   }
