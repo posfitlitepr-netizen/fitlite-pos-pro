@@ -871,6 +871,143 @@
       border: 1px solid #27272a;
     }
 
+    /* === THEME UI PACK VISUAL SYSTEM (LIGHT / DARK / ARTWORK / CARD FRAMES) === */
+    :root {
+      --pos-theme-accent: #0f172a;
+      --pos-theme-accent-fg: #ffffff;
+      --pos-theme-frame: rgba(148, 163, 184, 0.35);
+      --pos-theme-glow: rgba(15, 23, 42, 0.08);
+      --pos-theme-tint: #f8fafc;
+    }
+    #pos-theme-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background-color: var(--pos-theme-tint, #f8fafc);
+    }
+    #pos-theme-backdrop-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      opacity: 0.94;
+      transition: opacity 0.35s ease, transform 0.5s ease;
+    }
+    #pos-theme-backdrop-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.28) 100%);
+      transition: background 0.3s ease;
+    }
+    body.dark-mode #pos-theme-backdrop-scrim {
+      background: linear-gradient(180deg, rgba(7, 11, 20, 0.78) 0%, rgba(10, 15, 28, 0.72) 50%, rgba(7, 11, 20, 0.84) 100%);
+    }
+    body[data-pos-theme]:not([data-pos-theme="default"]) #pos-theme-backdrop {
+      display: block;
+    }
+    body[data-pos-theme]:not([data-pos-theme="default"]) main {
+      background: transparent !important;
+    }
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main {
+      background: transparent !important;
+    }
+    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-glass,
+    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-tile {
+      background: rgba(255, 255, 255, 0.86) !important;
+      backdrop-filter: blur(12px) saturate(130%);
+      -webkit-backdrop-filter: blur(12px) saturate(130%);
+      border: 1.5px solid var(--pos-theme-frame) !important;
+      box-shadow: 0 10px 26px -12px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+    }
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .liquid-glass,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .liquid-tile,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-white,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-slate-50,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-gray-50 {
+      background: rgba(15, 23, 42, 0.84) !important;
+      backdrop-filter: blur(12px) saturate(130%);
+      -webkit-backdrop-filter: blur(12px) saturate(130%);
+      border-color: var(--pos-theme-frame) !important;
+      color: #f8fafc !important;
+    }
+    body[data-pos-theme]:not([data-pos-theme="default"]) #app-topbar {
+      background: rgba(255, 255, 255, 0.84) !important;
+      border-bottom: 1.5px solid var(--pos-theme-frame) !important;
+    }
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #app-topbar {
+      background: rgba(10, 15, 28, 0.86) !important;
+      border-bottom: 1.5px solid var(--pos-theme-frame) !important;
+    }
+    body[data-pos-theme]:not([data-pos-theme="default"]) #app-sidebar {
+      background: rgba(255, 255, 255, 0.92) !important;
+      border-right: 1.5px solid var(--pos-theme-frame) !important;
+    }
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #app-sidebar {
+      background: rgba(9, 13, 24, 0.92) !important;
+      border-right: 1.5px solid var(--pos-theme-frame) !important;
+    }
+    body[data-pos-theme]:not([data-pos-theme="default"]) .nav-btn.bg-slate-900 {
+      background-color: var(--pos-theme-accent) !important;
+      color: var(--pos-theme-accent-fg) !important;
+    }
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) input,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) select,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) textarea {
+      background: rgba(15, 23, 42, 0.95) !important;
+      color: #f8fafc !important;
+      border-color: var(--pos-theme-frame) !important;
+    }
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #bill-detail-modal > div,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #waitlist-modal > div {
+      background: rgba(15, 23, 42, 0.95) !important;
+      color: #f8fafc !important;
+    }
+
+    /* Printed bills & on-screen paper receipts MUST ALWAYS stay clean white */
+    .bill-paper-white,
+    body[data-pos-theme] #bill-preview-box,
+    body.dark-mode[data-pos-theme] #bill-preview-box,
+    body[data-pos-theme] #bd-receipt-body,
+    body.dark-mode[data-pos-theme] #bd-receipt-body {
+      background: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    body.dark-mode[data-pos-theme] #bill-preview-box .text-slate-900,
+    body.dark-mode[data-pos-theme] #bill-preview-box .text-slate-700,
+    body.dark-mode[data-pos-theme] #bill-preview-box .text-slate-600,
+    body.dark-mode[data-pos-theme] #bill-preview-box .text-slate-500,
+    body.dark-mode[data-pos-theme] #bd-receipt-body * {
+      color: #0f172a !important;
+    }
+    @media print {
+      #pos-theme-backdrop,
+      #theme-preview-banner,
+      #theme-applying-overlay {
+        display: none !important;
+      }
+      html, body, main {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #bill-preview-box,
+      #bd-receipt-body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        box-shadow: none !important;
+      }
+    }
+
+    @keyframes tui-spin-slow { to { transform: rotate(360deg); } }
+    @keyframes tui-spin-rev { to { transform: rotate(-360deg); } }
+    .tui-spinner-outer { animation: tui-spin-slow 1.6s linear infinite; }
+    .tui-spinner-inner { animation: tui-spin-rev 2.3s linear infinite; }
+
     /* === REAL DEVELOPER SAAS UI & LIGHT/DARK SIDEBAR === */
     .liquid-glass {
       background: #ffffff;
@@ -2471,6 +2608,9 @@
         <button data-view="auth" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i> Settings &amp; Email Auth
         </button>
+        <button data-view="theme_ui" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
+          <i data-lucide="palette" class="w-4 h-4 shrink-0"></i> Theme UI
+        </button>
         <button data-view="versions" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i> Versions
           <span id="nav-version-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[9px] font-bold">NEW</span>
@@ -2508,7 +2648,12 @@
   </aside>
 
   <!-- Right Main Software Frame -->
-  <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+  <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
+    <!-- Theme UI Live Backdrop Layer (Only active when a Theme UI template is applied/previewed) -->
+    <div id="pos-theme-backdrop" aria-hidden="true">
+      <img id="pos-theme-backdrop-img" src="" alt="" />
+      <div id="pos-theme-backdrop-scrim"></div>
+    </div>
 
     <!-- Top Application Bar -->
     <header id="app-topbar" class="h-14 liquid-glass border-x-0 border-t-0 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 shrink-0 sticky top-0 z-40">
@@ -2582,7 +2727,7 @@
     <div id="toast-container" class="fixed top-[104px] md:top-[68px] right-3 left-3 sm:left-auto sm:right-5 z-[120] flex flex-col items-stretch sm:items-end gap-2 sm:max-w-sm pointer-events-none"></div>
 
     <!-- Workspace Viewport -->
-    <main class="flex-1 p-2.5 sm:p-4 pb-4 overflow-y-auto overflow-x-hidden bg-slate-50"><div class="w-full max-w-[1440px] mx-auto min-w-0">
+    <main class="flex-1 p-2.5 sm:p-4 pb-4 overflow-y-auto overflow-x-hidden bg-slate-50 relative z-[1]"><div class="w-full max-w-[1440px] mx-auto min-w-0">
       <div id="rest-maintenance-banner" class="hidden mb-3 px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 flex items-center justify-between gap-2.5 text-xs shadow-xs">
         <div class="flex items-center gap-2 min-w-0">
           <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0"></i>
@@ -6618,6 +6763,40 @@
           <div id="ver-releases-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
       </section>
+
+      <!-- VIEW: THEME UI (Template Gallery, Live Dashboard Preview, Light/Dark Mode & Per-User Persistence) -->
+      <section id="view-theme_ui" class="view-section hidden">
+        <div class="space-y-4">
+          <div class="liquid-glass rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="palette" class="w-4 h-4"></i>
+                </span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Theme UI Studio</h2>
+                <span id="tui-active-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Active: Default Classic</span>
+                <span id="tui-mode-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold uppercase">Light Mode</span>
+              </div>
+              <p class="text-xs text-slate-500">Preview how any theme transforms your live POS workspace without losing open orders, tables, or cart items. Saved per user automatically.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="inline-flex rounded-xl border border-slate-200 bg-white/80 p-1 shadow-xs" role="group" aria-label="Appearance Mode">
+                <button id="btn-tui-light" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-500"></i> Light Mode
+                </button>
+                <button id="btn-tui-dark" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+                  <i data-lucide="moon" class="w-3.5 h-3.5 text-indigo-500"></i> Dark Mode
+                </button>
+              </div>
+              <button id="btn-tui-reset" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition shadow-xs">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Default
+              </button>
+            </div>
+          </div>
+
+          <div id="tui-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+        </div>
+      </section>
     </div></main>
 
     <!-- ANDROID APK EXCLUSIVE BOTTOM NAVIGATION BAR (HIDDEN OUTSIDE MOBILE APP) -->
@@ -6734,6 +6913,10 @@
             <i data-lucide="settings" class="w-5 h-5 text-slate-600 dark:text-zinc-300"></i>
             <span>Settings</span>
           </button>
+          <button type="button" data-view="theme_ui" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="palette" class="w-5 h-5 text-violet-600"></i>
+            <span>Theme UI</span>
+          </button>
           <button type="button" data-view="versions" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="git-branch" class="w-5 h-5 text-orange-500"></i>
             <span>Versions</span>
@@ -6819,6 +7002,52 @@
         <button id="btn-add-waitlist" class="spring-btn bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg py-1.5 px-3">+ Add</button>
       </div>
       <div id="waitlist-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Floating Live Preview Bar (Shown when previewing a Theme UI template without saving) -->
+  <div id="theme-preview-banner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[142] max-w-[94vw] w-auto">
+    <div class="rounded-2xl bg-slate-900/95 text-white border border-white/20 shadow-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-center gap-2.5 backdrop-blur-md">
+      <div class="flex items-center gap-2 pr-1">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+        <span class="text-xs font-bold whitespace-nowrap">Preview: <span id="tui-preview-name" class="text-amber-300">Theme</span></span>
+        <span class="hidden sm:inline text-[10px] text-slate-300">(Unsaved)</span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btn-tui-preview-mode" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold transition whitespace-nowrap">
+          Switch Mode
+        </button>
+        <button id="btn-tui-preview-back" type="button" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition whitespace-nowrap">
+          &larr; Go Back
+        </button>
+        <button id="btn-tui-preview-apply" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm transition whitespace-nowrap">
+          Apply Theme
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smooth 5-Second Full-Screen Theme Setup Loader -->
+  <div id="theme-applying-overlay" class="hidden fixed inset-0 z-[150] bg-slate-950/92 backdrop-blur-xl items-center justify-center p-6 text-white">
+    <div class="max-w-sm w-full rounded-3xl bg-white/10 border border-white/20 p-6 sm:p-8 text-center shadow-2xl space-y-5">
+      <div class="relative w-24 h-24 mx-auto flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border-2 border-dashed border-amber-400/60 tui-spinner-outer"></div>
+        <div class="absolute inset-2 rounded-full border-2 border-emerald-400/70 border-t-transparent tui-spinner-inner"></div>
+        <img id="tui-apply-thumb" src="" alt="Theme preview" class="w-16 h-16 rounded-2xl object-cover shadow-lg border border-white/30 bg-slate-800" />
+      </div>
+      <div class="space-y-1.5">
+        <p class="text-base sm:text-lg font-extrabold tracking-tight">Setting up your theme...</p>
+        <p id="tui-apply-subtitle" class="text-xs text-slate-300">Personalizing your workspace &amp; card frames</p>
+      </div>
+      <div class="space-y-1.5">
+        <div class="h-2.5 w-full rounded-full bg-white/15 overflow-hidden p-0.5">
+          <div id="tui-apply-bar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-sky-400 transition-none" style="width: 0%;"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-mono-bill text-slate-300">
+          <span id="tui-apply-step">Applying palette &amp; frames</span>
+          <span id="tui-apply-pct" class="font-bold text-amber-300">0%</span>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -9090,6 +9319,7 @@
       sa_versions: 'Superadmin — Versions & Releases',
       sa_legal: 'Superadmin — Legal & Policies',
       support: 'Help & Support Center',
+      theme_ui: 'Theme UI — Visual Themes & Appearance',
       versions: 'Versions & Software Updates',
       sa_rest_detail: 'Superadmin — Full Restaurant Profile & Custom Plan',
       counter: 'Counter POS — Seat-Wise Floor & Billing',
@@ -9313,6 +9543,9 @@
       }
       if (!isViewLocked && !isSaView) {
         state.lastUnlockedView = view;
+      }
+      if (view === 'theme_ui' && typeof window._tuiOnReturnToGallery === 'function') {
+        window._tuiOnReturnToGallery();
       }
       state.activeView = view;
       if (typeof saveTempTestState === 'function') saveTempTestState(true);
@@ -11466,6 +11699,7 @@
       else if (av === 'counter') safeRenderCall(() => renderCounterView());
       else if (av === 'customer') safeRenderCall(() => renderQrManagerView());
       else if (av === 'versions') safeRenderCall(() => loadVersionsView());
+      else if (av === 'theme_ui') safeRenderCall(() => renderThemeUiView());
       else if (av === 'sa_storage') safeRenderCall(() => renderSaStorageView());
       else if (av === 'sa_maintenance') safeRenderCall(() => renderMaintenanceView());
       else if (av === 'whatsapp') safeRenderCall(() => renderLogsView());
@@ -11516,6 +11750,7 @@
       state.accountStatus = 'Active';
       _suspendedViewingSupport = false;
       syncSuspendedAccountOverlay();
+      if (typeof window.clearPosThemeOnLogout === 'function') window.clearPosThemeOnLogout();
       state.activeView = '';
       state.staff = [];
       state.leaveRequests = [];
@@ -16506,6 +16741,7 @@
         document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
         document.documentElement.classList.add('app-logged-in');
         await hydrateFromBackend('login');
+        if (typeof window.restoreCurrentUserTheme === 'function') window.restoreCurrentUserTheme();
         if (typeof saveTempTestState === 'function') saveTempTestState(true);
         if (isSaLogin) {
           switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
@@ -16907,6 +17143,7 @@
         document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
         document.documentElement.classList.add('app-logged-in');
         await hydrateFromBackend('login');
+        if (typeof window.restoreCurrentUserTheme === 'function') window.restoreCurrentUserTheme();
         if (typeof saveTempTestState === 'function') saveTempTestState();
         switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
       } finally {
@@ -16953,6 +17190,7 @@
         document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
         document.documentElement.classList.add('app-logged-in');
         await hydrateFromBackend('login');
+        if (typeof window.restoreCurrentUserTheme === 'function') window.restoreCurrentUserTheme();
         if (typeof saveTempTestState === 'function') saveTempTestState();
         switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
         if (typeof showToast === 'function') showToast('Permanent password activated! Welcome to FitLite.Pro Team.', 'success');
@@ -18255,10 +18493,231 @@
     })();
 
   
-    // === DARK / LIGHT MODE TOGGLE (PURE BLACK #000000 DARK MODE) ===
+    // === DARK / LIGHT MODE TOGGLE + THEME UI PACK SYSTEM (PER-USER PERSISTENCE) ===
     const THEME_MOON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
     const THEME_SUN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 text-amber-400"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
-    function applyTheme(mode) {
+    const POS_THEME_PREFS_STORAGE_KEY = 'fitlite_ui_theme_prefs_v1';
+    const POS_THEME_PACK = [
+      {
+        id: 'default',
+        name: 'Default Classic',
+        subtitle: 'Clean Slate & Gold POS',
+        thumb: '',
+        accent: '#0f172a',
+        darkAccent: '#f59e0b',
+        accentFg: '#ffffff',
+        darkAccentFg: '#0f172a',
+        frame: 'rgba(148, 163, 184, 0.35)',
+        glow: 'rgba(15, 23, 42, 0.08)',
+        tint: '#f8fafc',
+        swatches: ['#f8fafc', '#0f172a', '#f59e0b'],
+        desc: 'Clean neutral FitLite workspace with standard borders'
+      },
+      {
+        id: 'botanical',
+        name: 'Botanical Breeze',
+        subtitle: 'Sage & Watercolor Leaves',
+        thumb: '/themes/botanical.jpg',
+        accent: '#0f766e',
+        darkAccent: '#2dd4bf',
+        accentFg: '#ffffff',
+        darkAccentFg: '#042f2e',
+        frame: 'rgba(16, 185, 129, 0.45)',
+        glow: 'rgba(15, 118, 110, 0.22)',
+        tint: '#edf7f3',
+        swatches: ['#e0f4ee', '#a7f3d0', '#0f766e'],
+        desc: 'Fresh sage & mint watercolor leaves with tranquil card frames'
+      },
+      {
+        id: 'aurora',
+        name: 'Aurora Silk',
+        subtitle: 'Pastel Prism Waves',
+        thumb: '/themes/aurora.jpg',
+        accent: '#4338ca',
+        darkAccent: '#818cf8',
+        accentFg: '#ffffff',
+        darkAccentFg: '#0f172a',
+        frame: 'rgba(99, 102, 241, 0.45)',
+        glow: 'rgba(67, 56, 202, 0.22)',
+        tint: '#f1f5ff',
+        swatches: ['#e0e7ff', '#99f6e4', '#4338ca'],
+        desc: 'Luminous iris & teal silk ribbons with frosted sapphire borders'
+      },
+      {
+        id: 'ambedkar',
+        name: 'Bhimrao Heritage',
+        subtitle: 'Royal Blue & Botanical Frame',
+        thumb: '/themes/ambedkar.jpg',
+        accent: '#1d4ed8',
+        darkAccent: '#60a5fa',
+        accentFg: '#ffffff',
+        darkAccentFg: '#0f172a',
+        frame: 'rgba(37, 99, 235, 0.45)',
+        glow: 'rgba(29, 78, 216, 0.22)',
+        tint: '#f2f6ff',
+        swatches: ['#dbeafe', '#cbd5e1', '#1d4ed8'],
+        desc: 'Dr. B. R. Ambedkar portrait artwork framed with crisp sapphire accents'
+      },
+      {
+        id: 'mandala',
+        name: 'Lotus Mandala',
+        subtitle: 'Floral Pastel Motifs',
+        thumb: '/themes/mandala.jpg',
+        accent: '#be185d',
+        darkAccent: '#f472b6',
+        accentFg: '#ffffff',
+        darkAccentFg: '#1f0915',
+        frame: 'rgba(219, 39, 119, 0.42)',
+        glow: 'rgba(190, 24, 93, 0.22)',
+        tint: '#fdf2f8',
+        swatches: ['#fce7f3', '#fef3c7', '#be185d'],
+        desc: 'Graceful lotus & mandala corners over soft ivory canvas'
+      },
+      {
+        id: 'shivaji',
+        name: 'Swarajya Heritage',
+        subtitle: 'Royal Saffron & Gold',
+        thumb: '/themes/shivaji.jpg',
+        accent: '#c2410c',
+        darkAccent: '#fb923c',
+        accentFg: '#ffffff',
+        darkAccentFg: '#1f0d04',
+        frame: 'rgba(234, 88, 12, 0.46)',
+        glow: 'rgba(194, 65, 12, 0.24)',
+        tint: '#fff7ed',
+        swatches: ['#ffedd5', '#fde68a', '#c2410c'],
+        desc: 'Chhatrapati Shivaji Maharaj portrait with warm saffron card frames'
+      },
+      {
+        id: 'kalam',
+        name: 'Kalam Inspiration',
+        subtitle: 'Sky Azure & Mint Breeze',
+        thumb: '/themes/kalam.jpg',
+        accent: '#0369a1',
+        darkAccent: '#38bdf8',
+        accentFg: '#ffffff',
+        darkAccentFg: '#082f49',
+        frame: 'rgba(14, 165, 233, 0.44)',
+        glow: 'rgba(3, 105, 161, 0.22)',
+        tint: '#f0f9ff',
+        swatches: ['#e0f2fe', '#bbf7d0', '#0369a1'],
+        desc: 'Dr. A. P. J. Abdul Kalam portrait with serene azure botanicals'
+      },
+      {
+        id: 'maharashtra',
+        name: 'Maharashtra Pride',
+        subtitle: 'Sahyadri & Gateway Canvas',
+        thumb: '/themes/maharashtra.jpg',
+        accent: '#b45309',
+        darkAccent: '#fbbf24',
+        accentFg: '#ffffff',
+        darkAccentFg: '#1c1203',
+        frame: 'rgba(217, 119, 6, 0.46)',
+        glow: 'rgba(180, 83, 9, 0.22)',
+        tint: '#fefce8',
+        swatches: ['#fef3c7', '#fed7aa', '#b45309'],
+        desc: 'Gateway of India, Sahyadri forts & golden heritage botanicals'
+      },
+      {
+        id: 'buddha',
+        name: 'Buddha Serenity',
+        subtitle: 'Bodh Gaya Warmth',
+        thumb: '/themes/buddha.jpg',
+        accent: '#a16207',
+        darkAccent: '#facc15',
+        accentFg: '#ffffff',
+        darkAccentFg: '#1c1402',
+        frame: 'rgba(202, 138, 4, 0.45)',
+        glow: 'rgba(161, 98, 7, 0.22)',
+        tint: '#fefce8',
+        swatches: ['#fef9c3', '#dcfce7', '#a16207'],
+        desc: 'Meditative Gautam Buddha artwork & golden lotus aura'
+      },
+      {
+        id: 'noor',
+        name: 'Noor Heritage',
+        subtitle: 'Emerald Jade & Geometric',
+        thumb: '/themes/noor.jpg',
+        accent: '#047857',
+        darkAccent: '#34d399',
+        accentFg: '#ffffff',
+        darkAccentFg: '#022c22',
+        frame: 'rgba(5, 150, 105, 0.45)',
+        glow: 'rgba(4, 120, 87, 0.22)',
+        tint: '#ecfdf5',
+        swatches: ['#d1fae5', '#e0f2fe', '#047857'],
+        desc: 'Jade mint architectural silhouette with ornate star corner frames'
+      }
+    ];
+    window.POS_THEME_PACK = POS_THEME_PACK;
+
+    const _tuiRuntime = {
+      savedThemeId: 'default',
+      savedMode: 'light',
+      previewThemeId: null,
+      previewMode: null,
+      applying: false
+    };
+
+    function getThemePackEntry(themeId) {
+      return POS_THEME_PACK.find(t => t.id === themeId) || POS_THEME_PACK[0];
+    }
+
+    function getThemeUserKey() {
+      const u = (typeof state !== 'undefined' && state && state.user) ? state.user : null;
+      if (!u) return 'guest';
+      const restPart = String(u.restId || u.restaurantId || 'pos').trim().toLowerCase() || 'pos';
+      const userPart = String(u.id || u.empId || u.email || u.mobile || u.role || 'user').trim().toLowerCase() || 'user';
+      return `${restPart}::${userPart}`;
+    }
+
+    function readAllUserThemePrefs() {
+      try {
+        const raw = localStorage.getItem(POS_THEME_PREFS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === 'object') ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function loadUserThemePreference() {
+      const all = readAllUserThemePrefs();
+      const uk = getThemeUserKey();
+      let entry = all[uk];
+      if (!entry && typeof state !== 'undefined' && state?.uiTheme?.themeId) {
+        entry = state.uiTheme;
+      }
+      const themeId = POS_THEME_PACK.some(t => t.id === entry?.themeId) ? entry.themeId : 'default';
+      let mode = (entry?.mode === 'dark' || entry?.mode === 'light') ? entry.mode : '';
+      if (!mode) {
+        try {
+          mode = (uk === 'guest' && localStorage.getItem('fitlite_theme') === 'dark') ? 'dark' : 'light';
+        } catch (_) {
+          mode = 'light';
+        }
+      }
+      return { themeId, mode };
+    }
+
+    function saveUserThemePreference(themeId, mode) {
+      const validId = POS_THEME_PACK.some(t => t.id === themeId) ? themeId : 'default';
+      const validMode = mode === 'dark' ? 'dark' : 'light';
+      try {
+        const all = readAllUserThemePrefs();
+        all[getThemeUserKey()] = { themeId: validId, mode: validMode, updatedAt: Date.now() };
+        localStorage.setItem(POS_THEME_PREFS_STORAGE_KEY, JSON.stringify(all));
+        localStorage.setItem('fitlite_theme', validMode);
+      } catch (_) {}
+      _tuiRuntime.savedThemeId = validId;
+      _tuiRuntime.savedMode = validMode;
+      if (typeof state !== 'undefined' && state) {
+        state.uiTheme = { themeId: validId, mode: validMode };
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+      }
+    }
+
+    function applyTheme(mode, opts = {}) {
       const isDark = mode === 'dark';
       document.documentElement.classList.toggle('dark-mode', isDark);
       document.body.classList.toggle('dark-mode', isDark);
@@ -18270,16 +18729,294 @@
       if (siteEl) siteEl.classList.toggle('dark-mode', isDark);
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute('content', isDark ? '#000000' : '#0f172a');
-      try { localStorage.setItem('fitlite_theme', mode); } catch (_) {}
+      if (!opts.skipSave) {
+        try { localStorage.setItem('fitlite_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+      }
     }
+
+    function applyThemeUiVisuals(themeId, mode, opts = {}) {
+      const entry = getThemePackEntry(themeId);
+      const validMode = mode === 'dark' ? 'dark' : 'light';
+      const isDark = validMode === 'dark';
+      applyTheme(validMode, { skipSave: Boolean(opts.preview || opts.skipSave) });
+
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--pos-theme-accent', isDark ? entry.darkAccent : entry.accent);
+      rootStyle.setProperty('--pos-theme-accent-fg', isDark ? entry.darkAccentFg : entry.accentFg);
+      rootStyle.setProperty('--pos-theme-frame', entry.frame);
+      rootStyle.setProperty('--pos-theme-glow', entry.glow);
+      rootStyle.setProperty('--pos-theme-tint', isDark ? '#0b1120' : entry.tint);
+
+      document.body.setAttribute('data-pos-theme', entry.id);
+      const backdropImg = document.getElementById('pos-theme-backdrop-img');
+      if (backdropImg) {
+        if (entry.thumb) {
+          if (backdropImg.getAttribute('src') !== entry.thumb) backdropImg.src = entry.thumb;
+          backdropImg.alt = entry.name;
+        } else {
+          backdropImg.removeAttribute('src');
+        }
+      }
+
+      const banner = document.getElementById('theme-preview-banner');
+      if (banner) {
+        if (opts.preview) {
+          const pName = document.getElementById('tui-preview-name');
+          if (pName) pName.textContent = `${entry.name} (${isDark ? 'Dark' : 'Light'})`;
+          const pModeBtn = document.getElementById('btn-tui-preview-mode');
+          if (pModeBtn) pModeBtn.textContent = isDark ? 'Switch Light' : 'Switch Dark';
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderThemeUiView() {
+      const grid = document.getElementById('tui-cards-grid');
+      if (!grid) return;
+      const activeId = _tuiRuntime.savedThemeId || 'default';
+      const activeMode = _tuiRuntime.savedMode || (document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+      const activeEntry = getThemePackEntry(activeId);
+
+      const badge = document.getElementById('tui-active-badge');
+      if (badge) badge.textContent = `Active: ${activeEntry.name}`;
+      const modeBadge = document.getElementById('tui-mode-badge');
+      if (modeBadge) modeBadge.textContent = activeMode === 'dark' ? 'Dark Mode' : 'Light Mode';
+
+      const btnLight = document.getElementById('btn-tui-light');
+      const btnDark = document.getElementById('btn-tui-dark');
+      if (btnLight && btnDark) {
+        const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-slate-900 text-white shadow-xs';
+        const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition text-slate-600 hover:bg-slate-100';
+        btnLight.className = activeMode === 'light' ? activeCls : idleCls;
+        btnDark.className = activeMode === 'dark' ? activeCls : idleCls;
+      }
+
+      grid.innerHTML = POS_THEME_PACK.map(t => {
+        const isActive = t.id === activeId;
+        const swatchesHtml = t.swatches.map(c => `<span class="w-3.5 h-3.5 rounded-full border border-slate-300/70 inline-block" style="background:${c}"></span>`).join('');
+        const previewVisual = t.thumb
+          ? `<img src="${t.thumb}" alt="${escHtml(t.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />`
+          : `<div class="w-full h-full bg-gradient-to-br from-slate-100 via-white to-amber-50 flex items-center justify-center"><span class="text-xs font-extrabold tracking-tight text-slate-700">FitLite.<span class="text-amber-500">Pos</span></span></div>`;
+        return `
+          <div class="liquid-glass group rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-200 ${isActive ? 'ring-2 ring-emerald-500 shadow-lg' : 'hover:-translate-y-0.5 hover:shadow-md'}" style="border-color:${t.frame}">
+            <div>
+              <div class="relative h-36 sm:h-40 overflow-hidden bg-slate-100 border-b border-slate-200/70">
+                ${previewVisual}
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent pointer-events-none"></div>
+                <!-- Miniature Card Frame Mockup Showing Frosted POS Frame -->
+                <div class="absolute bottom-2.5 left-2.5 right-2.5 rounded-xl bg-white/88 backdrop-blur-sm border px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-sm" style="border-color:${t.frame}">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-extrabold text-slate-900 truncate leading-tight">${escHtml(t.name)}</p>
+                    <p class="text-[9px] text-slate-600 truncate">${escHtml(t.subtitle)}</p>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">${swatchesHtml}</div>
+                </div>
+                ${isActive ? '<span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shadow-sm">Applied</span>' : ''}
+              </div>
+              <div class="p-3.5 space-y-1.5">
+                <p class="text-[11px] text-slate-600 leading-relaxed line-clamp-2">${escHtml(t.desc)}</p>
+              </div>
+            </div>
+            <div class="px-3.5 pb-3.5 pt-1 flex items-center gap-2">
+              <button type="button" data-tui-preview="${t.id}" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition text-white shadow-xs" style="background:${t.accent}">
+                <i data-lucide="eye" class="w-3.5 h-3.5"></i> Preview
+              </button>
+              <button type="button" data-tui-quick-apply="${t.id}" title="Apply ${escHtml(t.name)} directly" class="py-2 px-3 rounded-xl border border-slate-200 bg-white/90 hover:bg-slate-100 text-slate-800 text-xs font-bold transition shrink-0">
+                ${isActive ? 'Re-Apply' : 'Apply'}
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+      if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+    }
+
+    function previewPosTheme(themeId) {
+      const entry = getThemePackEntry(themeId);
+      const currentMode = _tuiRuntime.previewMode || _tuiRuntime.savedMode || (document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+      _tuiRuntime.previewThemeId = entry.id;
+      _tuiRuntime.previewMode = currentMode;
+      applyThemeUiVisuals(entry.id, currentMode, { preview: true });
+      const targetDash = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state?.user) && getEffectiveUserPermissions()?.counter === false)
+        ? 'staff'
+        : 'counter';
+      if (typeof switchView === 'function') switchView(targetDash);
+      if (typeof showToast === 'function') showToast(`Previewing "${entry.name}" — changes are not saved yet.`, 'info');
+    }
+
+    function exitThemePreview(goBackToThemeUi = true) {
+      _tuiRuntime.previewThemeId = null;
+      _tuiRuntime.previewMode = null;
+      applyThemeUiVisuals(_tuiRuntime.savedThemeId || 'default', _tuiRuntime.savedMode || 'light', { preview: false });
+      if (goBackToThemeUi && typeof switchView === 'function') {
+        switchView('theme_ui');
+      }
+      renderThemeUiView();
+    }
+
+    function applyPosThemeWithLoader(themeId, modeOverride) {
+      if (_tuiRuntime.applying) return;
+      const entry = getThemePackEntry(themeId);
+      const nextMode = (modeOverride === 'dark' || modeOverride === 'light')
+        ? modeOverride
+        : (_tuiRuntime.previewMode || _tuiRuntime.savedMode || (document.body.classList.contains('dark-mode') ? 'dark' : 'light'));
+
+      _tuiRuntime.applying = true;
+      const banner = document.getElementById('theme-preview-banner');
+      if (banner) banner.classList.add('hidden');
+
+      const overlay = document.getElementById('theme-applying-overlay');
+      const thumbEl = document.getElementById('tui-apply-thumb');
+      const subEl = document.getElementById('tui-apply-subtitle');
+      const barEl = document.getElementById('tui-apply-bar');
+      const pctEl = document.getElementById('tui-apply-pct');
+      const stepEl = document.getElementById('tui-apply-step');
+
+      if (thumbEl) {
+        if (entry.thumb) {
+          thumbEl.src = entry.thumb;
+          thumbEl.classList.remove('hidden');
+        } else {
+          thumbEl.removeAttribute('src');
+        }
+      }
+      if (subEl) subEl.textContent = `Applying "${entry.name}" (${nextMode === 'dark' ? 'Dark Mode' : 'Light Mode'})`;
+      if (barEl) barEl.style.width = '0%';
+      if (pctEl) pctEl.textContent = '0%';
+      if (stepEl) stepEl.textContent = 'Loading artwork & palette';
+      if (overlay) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+      }
+
+      const DURATION_MS = 5000;
+      const startedAt = performance.now();
+      function tickLoader(now) {
+        const elapsed = now - startedAt;
+        const rawProgress = Math.min(1, elapsed / DURATION_MS);
+        const eased = 1 - Math.pow(1 - rawProgress, 2.2);
+        const pct = Math.min(100, Math.round(eased * 100));
+        if (barEl) barEl.style.width = pct + '%';
+        if (pctEl) pctEl.textContent = pct + '%';
+        if (stepEl) {
+          if (pct < 35) stepEl.textContent = 'Loading background artwork...';
+          else if (pct < 70) stepEl.textContent = 'Styling cards, inputs & frames...';
+          else if (pct < 95) stepEl.textContent = 'Saving your theme preference...';
+          else stepEl.textContent = 'Launching your POS dashboard...';
+        }
+        if (elapsed < DURATION_MS) {
+          requestAnimationFrame(tickLoader);
+        } else {
+          _tuiRuntime.applying = false;
+          _tuiRuntime.previewThemeId = null;
+          _tuiRuntime.previewMode = null;
+          saveUserThemePreference(entry.id, nextMode);
+          applyThemeUiVisuals(entry.id, nextMode, { preview: false });
+          if (overlay) {
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+          }
+          const targetDash = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state?.user) && getEffectiveUserPermissions()?.counter === false)
+            ? 'staff'
+            : 'counter';
+          if (typeof switchView === 'function') switchView(targetDash);
+          renderThemeUiView();
+          if (typeof showToast === 'function') showToast(`Theme "${entry.name}" applied cleanly!`, 'success');
+        }
+      }
+      requestAnimationFrame(tickLoader);
+    }
+
+    function setThemeUiAppearanceMode(nextMode) {
+      const validMode = nextMode === 'dark' ? 'dark' : 'light';
+      if (_tuiRuntime.previewThemeId) {
+        _tuiRuntime.previewMode = validMode;
+        applyThemeUiVisuals(_tuiRuntime.previewThemeId, validMode, { preview: true });
+      } else {
+        const themeId = _tuiRuntime.savedThemeId || 'default';
+        saveUserThemePreference(themeId, validMode);
+        applyThemeUiVisuals(themeId, validMode, { preview: false });
+      }
+      renderThemeUiView();
+    }
+
+    function resetThemeUiDefault() {
+      _tuiRuntime.previewThemeId = null;
+      _tuiRuntime.previewMode = null;
+      saveUserThemePreference('default', 'light');
+      applyThemeUiVisuals('default', 'light', { preview: false });
+      renderThemeUiView();
+      if (typeof showToast === 'function') showToast('Reset to Default Classic Light theme.', 'success');
+    }
+
+    function restoreCurrentUserTheme() {
+      const pref = loadUserThemePreference();
+      _tuiRuntime.savedThemeId = pref.themeId;
+      _tuiRuntime.savedMode = pref.mode;
+      _tuiRuntime.previewThemeId = null;
+      _tuiRuntime.previewMode = null;
+      applyThemeUiVisuals(pref.themeId, pref.mode, { preview: false });
+      renderThemeUiView();
+    }
+
+    function clearPosThemeOnLogout() {
+      _tuiRuntime.previewThemeId = null;
+      _tuiRuntime.previewMode = null;
+      _tuiRuntime.savedThemeId = 'default';
+      _tuiRuntime.savedMode = 'light';
+      if (typeof state !== 'undefined' && state) state.uiTheme = null;
+      let globalMode = 'light';
+      try { globalMode = localStorage.getItem('fitlite_theme') === 'dark' ? 'dark' : 'light'; } catch (_) {}
+      applyThemeUiVisuals('default', globalMode, { preview: false, skipSave: true });
+    }
+
+    window.previewPosTheme = previewPosTheme;
+    window.exitThemePreview = exitThemePreview;
+    window.applyPosThemeWithLoader = applyPosThemeWithLoader;
+    window.setThemeUiAppearanceMode = setThemeUiAppearanceMode;
+    window.resetThemeUiDefault = resetThemeUiDefault;
+    window.restoreCurrentUserTheme = restoreCurrentUserTheme;
+    window.clearPosThemeOnLogout = clearPosThemeOnLogout;
+    window._tuiOnReturnToGallery = function () {
+      if (_tuiRuntime.previewThemeId && !_tuiRuntime.applying) {
+        _tuiRuntime.previewThemeId = null;
+        _tuiRuntime.previewMode = null;
+        applyThemeUiVisuals(_tuiRuntime.savedThemeId || 'default', _tuiRuntime.savedMode || 'light', { preview: false });
+      }
+    };
+
     function toggleDarkLightTheme() {
       const next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
-      applyTheme(next);
+      setThemeUiAppearanceMode(next);
     }
+
     document.getElementById('btn-theme-toggle')?.addEventListener('click', toggleDarkLightTheme);
+    document.getElementById('btn-tui-light')?.addEventListener('click', () => setThemeUiAppearanceMode('light'));
+    document.getElementById('btn-tui-dark')?.addEventListener('click', () => setThemeUiAppearanceMode('dark'));
+    document.getElementById('btn-tui-reset')?.addEventListener('click', resetThemeUiDefault);
+    document.getElementById('btn-tui-preview-back')?.addEventListener('click', () => exitThemePreview(true));
+    document.getElementById('btn-tui-preview-mode')?.addEventListener('click', () => {
+      const next = (_tuiRuntime.previewMode || 'light') === 'dark' ? 'light' : 'dark';
+      setThemeUiAppearanceMode(next);
+    });
+    document.getElementById('btn-tui-preview-apply')?.addEventListener('click', () => {
+      applyPosThemeWithLoader(_tuiRuntime.previewThemeId || _tuiRuntime.savedThemeId || 'default', _tuiRuntime.previewMode);
+    });
+    document.getElementById('tui-cards-grid')?.addEventListener('click', (e) => {
+      const prevBtn = e.target.closest('[data-tui-preview]');
+      if (prevBtn) {
+        previewPosTheme(prevBtn.dataset.tuiPreview);
+        return;
+      }
+      const applyBtn = e.target.closest('[data-tui-quick-apply]');
+      if (applyBtn) {
+        applyPosThemeWithLoader(applyBtn.dataset.tuiQuickApply);
+      }
+    });
     try {
       const savedTheme = localStorage.getItem('fitlite_theme');
-      if (savedTheme === 'dark') applyTheme('dark');
+      if (savedTheme === 'dark') applyTheme('dark', { skipSave: true });
     } catch (_) {}
 
   
@@ -24002,6 +24739,7 @@
         document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
         document.documentElement.classList.add('app-logged-in');
         await hydrateFromBackend('login');
+        if (typeof window.restoreCurrentUserTheme === 'function') window.restoreCurrentUserTheme();
         if (typeof saveTempTestState === 'function') saveTempTestState(true);
         switchView('counter');
         if (typeof showToast === 'function') showToast('Permanent password set! Welcome to FitLite.Pro', 'success');
@@ -24352,6 +25090,7 @@
                 targetView = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state.user)) ? 'staff' : 'counter';
               }
               if (typeof switchView === 'function') switchView(targetView);
+              if (typeof window.restoreCurrentUserTheme === 'function') window.restoreCurrentUserTheme();
               if (typeof renderAll === 'function') renderAll();
             } else {
               state.authenticated = false;
