@@ -122,6 +122,7 @@ function createInitialData() {
     offers: [],
     linkedDevices: [],
     leaveRequests: [],
+    waSessions: {},
     deletedRestaurantTombstones: {},
     auditLogs: []
   };
@@ -434,6 +435,7 @@ function purgeRestaurantData(db, restId) {
   db.supportTickets = (db.supportTickets || []).filter(t => !t || t.restId !== id);
   db.supportSubmissions = (db.supportSubmissions || []).filter(s => !s || s.restId !== id);
   db.grievances = (db.grievances || []).filter(g => !g || g.restId !== id);
+  if (db.waSessions && typeof db.waSessions === 'object' && db.waSessions[id]) delete db.waSessions[id];
 
   // Only remove emails/mobiles from marketing lists if no active remaining account uses them
   const remainingEmails = new Set([
@@ -521,7 +523,10 @@ function mergeSnapshotStates(remoteState, localState) {
     auditLogs: mergeById(r.auditLogs, l.auditLogs, 'id').slice(-500),
     unsubscribedEmails: Array.from(new Set([...(r.unsubscribedEmails || []), ...(l.unsubscribedEmails || [])])),
     emailTemplates: { ...(r.emailTemplates || {}), ...(l.emailTemplates || {}) },
-    emailDedupeLog: { ...(r.emailDedupeLog || {}), ...(l.emailDedupeLog || {}) }
+    emailDedupeLog: { ...(r.emailDedupeLog || {}), ...(l.emailDedupeLog || {}) },
+    waSessions: Object.fromEntries(
+      Object.entries({ ...(r.waSessions || {}), ...(l.waSessions || {}) }).filter(([k]) => !tombstones[k])
+    )
   });
 }
 
@@ -735,6 +740,7 @@ function normalizeSchema(parsed) {
   if (!Array.isArray(parsed.offers)) parsed.offers = [];
   if (!Array.isArray(parsed.linkedDevices)) parsed.linkedDevices = [];
   if (!Array.isArray(parsed.leaveRequests)) parsed.leaveRequests = [];
+  if (!parsed.waSessions || typeof parsed.waSessions !== 'object') parsed.waSessions = {};
   parsed.deletedRestaurantTombstones = mergeTombstones(parsed.deletedRestaurantTombstones, {});
   if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
   if (!parsed.emailTemplates || typeof parsed.emailTemplates !== 'object') parsed.emailTemplates = {};

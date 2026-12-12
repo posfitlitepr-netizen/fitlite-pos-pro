@@ -2667,6 +2667,10 @@
         <button data-view="theme_ui" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="palette" class="w-4 h-4 shrink-0"></i> Theme UI
         </button>
+        <button data-view="wa_connect" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
+          <i data-lucide="qr-code" class="w-4 h-4 shrink-0 text-emerald-600"></i> WhatsApp Connect
+          <span id="nav-wa-status-dot" class="hidden ml-auto w-2 h-2 rounded-full bg-emerald-500"></span>
+        </button>
         <button data-view="versions" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i> Versions
           <span id="nav-version-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[9px] font-bold">NEW</span>
@@ -4449,10 +4453,16 @@
             <!-- Live Bill Receipt with inline item remove -->
             <div id="bill-preview-box" class="rounded-lg p-4 border transition-all shadow-inner"></div>
 
-            <!-- Discount row -->
-            <div class="flex items-center justify-between px-1">
-              <label class="text-xs font-semibold text-slate-600">Discount (₹):</label>
-              <input id="counter-discount" type="number" min="0" value="0" class="w-24 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1 text-xs font-semibold text-right" />
+            <!-- Discount row & Customer Details (Auto-Send WhatsApp Bill) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between px-1">
+                <label class="text-xs font-semibold text-slate-600">Discount (₹):</label>
+                <input id="counter-discount" type="number" min="0" value="0" class="w-24 rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1 text-xs font-semibold text-right" />
+              </div>
+              <div class="grid grid-cols-2 gap-2 px-0.5">
+                <input id="counter-cust-name" type="text" maxlength="60" placeholder="Customer Name (optional)" class="w-full rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1.5 text-xs" />
+                <input id="counter-cust-phone" type="tel" maxlength="12" placeholder="Customer WhatsApp No." class="w-full rounded-lg border border-slate-200 bg-white/90 px-2.5 py-1.5 text-xs font-mono-bill" />
+              </div>
             </div>
 
             <div class="space-y-2">
@@ -6952,6 +6962,119 @@
           <div id="tui-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
         </div>
       </section>
+
+      <!-- VIEW: WHATSAPP CONNECT (VYAPAR-STYLE PERSONAL/BUSINESS QR LINK + BACKEND AUTO-SEND BILLS) -->
+      <section id="view-wa_connect" class="view-section hidden">
+        <div class="space-y-4">
+          <div class="liquid-glass rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </span>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">WhatsApp Connect</h2>
+                <span id="wac-status-pill" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Not Connected</span>
+              </div>
+              <p class="text-xs text-slate-500">Link your restaurant's WhatsApp Business or personal number once via QR scan. Bills &amp; receipts send automatically from backend in 1 click.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button id="btn-wac-refresh" type="button" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh Status
+              </button>
+              <button id="btn-wac-connect" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 transition">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Generate QR Code
+              </button>
+              <button id="btn-wac-disconnect" type="button" class="hidden px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                Disconnect WhatsApp
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <!-- Left: QR Scanner & Connected Card -->
+            <div class="lg:col-span-5 liquid-glass rounded-2xl p-5 space-y-4 text-center">
+              <div id="wac-idle-box" class="space-y-3 py-4">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+                  <i data-lucide="smartphone" class="w-8 h-8"></i>
+                </div>
+                <div class="space-y-1">
+                  <h3 class="text-sm font-extrabold text-slate-900">Link Your WhatsApp Number</h3>
+                  <p class="text-xs text-slate-500 leading-relaxed">Works with both WhatsApp &amp; WhatsApp Business on your phone — zero per-message fee. Scan the QR from WhatsApp &rarr; Linked Devices.</p>
+                </div>
+                <button id="btn-wac-connect-main" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
+                  Connect My WhatsApp via QR &rarr;
+                </button>
+              </div>
+
+              <div id="wac-qr-box" class="hidden space-y-3">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">
+                  <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                  Scan QR on your WhatsApp Phone
+                </div>
+                <div class="mx-auto w-60 h-60 rounded-2xl bg-white p-3 border-2 border-emerald-500/40 shadow-sm flex items-center justify-center">
+                  <img id="wac-qr-img" src="" alt="WhatsApp Link QR Code" class="w-full h-full object-contain" />
+                  <div id="wac-qr-loading" class="hidden text-xs font-semibold text-slate-500">Generating QR code...</div>
+                </div>
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-left text-[11px] text-slate-600 space-y-1">
+                  <p class="font-bold text-slate-900">How to scan:</p>
+                  <p>1. Open <strong>WhatsApp</strong> or <strong>WhatsApp Business</strong> on your phone.</p>
+                  <p>2. Tap <strong>Menu / Settings &rarr; Linked Devices &rarr; Link a Device</strong>.</p>
+                  <p>3. Point your camera at this QR code. Status flips to <strong>Connected</strong> live.</p>
+                </div>
+              </div>
+
+              <div id="wac-connected-box" class="hidden space-y-3.5 text-left">
+                <div class="rounded-2xl bg-emerald-50/90 border border-emerald-200 p-4 flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                    <i data-lucide="check" class="w-6 h-6"></i>
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">WhatsApp Connected</p>
+                    <p id="wac-connected-phone" class="text-sm font-extrabold font-mono-bill text-slate-900 truncate">+91 —</p>
+                    <p id="wac-connected-name" class="text-[11px] text-slate-600 truncate">Ready for 1-click backend bill sending</p>
+                  </div>
+                </div>
+                <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs">
+                  <p class="font-bold text-slate-900">Send Test Bill Message</p>
+                  <div class="flex gap-2">
+                    <input id="wac-test-phone" type="tel" maxlength="12" placeholder="10-digit mobile no." class="flex-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono-bill" />
+                    <button id="btn-wac-send-test" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold shrink-0">Send Test</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Auto-Send Settings + Delivery Logs -->
+            <div class="lg:col-span-7 space-y-4">
+              <div class="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Counter POS Auto-Send Settings</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">When enabled, entering a customer's mobile number on Counter POS sends their bill automatically when Cash or UPI is settled.</p>
+                  </div>
+                  <label class="inline-flex items-center gap-2 cursor-pointer shrink-0 pt-0.5">
+                    <input id="wac-auto-send-toggle" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600" />
+                    <span class="text-xs font-bold text-slate-800">Auto-Send</span>
+                  </label>
+                </div>
+                <div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3 text-[11px] text-amber-900">
+                  <strong>Best Practice:</strong> Use WhatsApp Connect strictly for customer order bills &amp; receipts (just like Vyapar) — avoid bulk spam promotions so your number stays safe &amp; unblocked.
+                </div>
+              </div>
+
+              <div class="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-sm font-extrabold text-slate-900">Recent Backend-Sent Bills</h3>
+                  <span id="wac-logs-count" class="text-[11px] font-bold text-slate-500">0 sent</span>
+                </div>
+                <div id="wac-sent-logs" class="space-y-2 max-h-72 overflow-y-auto text-xs">
+                  <p class="text-slate-400 text-center py-6">No automatic WhatsApp bills sent yet.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </div></main>
 
     <!-- ANDROID APK EXCLUSIVE BOTTOM NAVIGATION BAR (HIDDEN OUTSIDE MOBILE APP) -->
@@ -7072,6 +7195,10 @@
             <i data-lucide="palette" class="w-5 h-5 text-violet-600"></i>
             <span>Theme UI</span>
           </button>
+          <button type="button" data-view="wa_connect" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="qr-code" class="w-5 h-5 text-emerald-600"></i>
+            <span>WhatsApp</span>
+          </button>
           <button type="button" data-view="versions" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="git-branch" class="w-5 h-5 text-orange-500"></i>
             <span>Versions</span>
@@ -7123,7 +7250,10 @@
       </div>
       <div id="bd-receipt-body" class="rounded-lg p-4 border border-gray-200 bg-white text-xs space-y-2"></div>
       <div class="space-y-2">
-        <input id="bd-wa-phone" type="tel" maxlength="12" placeholder="Guest WhatsApp number (optional)" class="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="bd-wa-name" type="text" maxlength="60" placeholder="Customer name (optional)" class="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs" />
+          <input id="bd-wa-phone" type="tel" maxlength="12" placeholder="Guest WhatsApp No." class="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-mono-bill" />
+        </div>
         <div class="grid grid-cols-2 gap-2">
           <button id="btn-bd-print" type="button" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 rounded-lg text-xs flex items-center justify-center gap-1.5">
             <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Bill
@@ -8921,7 +9051,7 @@
       return clean || 'fitlite';
     }
 
-    function shareBillOnWhatsApp(bill, phoneRaw = '') {
+    async function shareBillOnWhatsApp(bill, phoneRaw = '') {
       if (!bill) {
         if (typeof showToast === 'function') showToast('No bill selected to share.');
         return;
@@ -8929,8 +9059,10 @@
       const isFreePlan = (state.subscription?.planId || 'FREE') === 'FREE';
       const rName = isFreePlan ? 'FitLite.Pos' : (state.profile?.restaurantName || 'My Restaurant');
       const items = Array.isArray(bill.items) ? bill.items : [];
+      const cleanCustName = String(bill.customerName || '').trim();
       const lines = [
         `*${rName}*`,
+        cleanCustName ? `Hello *${cleanCustName}*, here is your bill:` : null,
         `Bill: #${bill.id || 'LIVE'} | ${bill.date || getIstDateStr()} ${bill.time || nowTime()}`,
         `Table/Order: ${bill.table || 'Counter'}`,
         `Payment: ${bill.method || 'Cash'}`,
@@ -8944,9 +9076,53 @@
         'Thank you for visiting!'
       ].filter(Boolean).join('\n');
 
-      let digits = String(phoneRaw || '').replace(/\D/g, '');
+      let digits = String(phoneRaw || bill.customerPhone || '').replace(/\D/g, '');
       if (digits.length === 10) digits = '91' + digits;
-      else if (digits.length !== 12) digits = '';
+      else if (digits.length < 11 || digits.length > 15) digits = '';
+
+      // 1) Try Direct Backend Auto-Send from Restaurant's Linked WhatsApp QR Session (Vyapar-style)
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
+      if (digits && state.waStatus?.connected && tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          const resp = await fetch('/api/whatsapp/send-bill', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({
+              toPhone: digits,
+              customerName: cleanCustName,
+              billId: bill.id || 'LIVE',
+              amount: Number(bill.total ?? bill.grandTotal ?? 0),
+              message: lines
+            })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (resp.ok && data.ok) {
+            window.__FITLITE_LAST_BACKEND_WA__ = data.log || { toPhone: '+' + digits, billId: bill.id };
+            if (Array.isArray(state.whatsappLogs)) {
+              state.whatsappLogs.unshift({
+                time: nowTime(),
+                to: `+${digits}${cleanCustName ? ' (' + cleanCustName + ')' : ''}`,
+                type: 'Auto-Sent (Linked WhatsApp)',
+                msg: `Bill #${bill.id} (₹${Number(bill.total ?? 0).toFixed(2)}) sent directly from +${data.fromPhone || state.waStatus.phone}.`
+              });
+            }
+            if (data.log) {
+              state.waStatus.logs = state.waStatus.logs || [];
+              state.waStatus.logs.unshift(data.log);
+              if (state.activeView === 'wa_connect' && typeof renderWaConnectView === 'function') renderWaConnectView();
+            }
+            if (typeof showToast === 'function') showToast(`Bill #${bill.id} sent automatically on WhatsApp to +${digits}!`, 'success');
+            return true;
+          }
+          if (resp.status === 409 && state.waStatus) {
+            state.waStatus.connected = false;
+            state.waStatus.status = 'disconnected';
+            if (typeof syncWaNavDot === 'function') syncWaNavDot();
+          }
+        } catch (_) {}
+      }
+
+      // 2) Fallback: open WhatsApp share link if QR not linked or phone omitted
       const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(lines)}`;
       window.__FITLITE_LAST_WHATSAPP_URL__ = waUrl;
       try { navigator.clipboard?.writeText(lines)?.catch?.(() => {}); } catch (e) {}
@@ -8960,6 +9136,7 @@
       }
       try { window.open(waUrl, '_blank', 'noopener'); } catch (e) {}
       if (typeof showToast === 'function') showToast(`Opening WhatsApp with #${bill.id} bill!`, 'success');
+      return false;
     }
 
     function generateQrMatrix(seed, opts = {}) {
@@ -9637,6 +9814,7 @@
       sa_legal: 'Superadmin — Legal & Policies',
       support: 'Help & Support Center',
       theme_ui: 'Theme UI — Visual Themes & Appearance',
+      wa_connect: 'WhatsApp Connect — Auto-Send Customer Bills',
       versions: 'Versions & Software Updates',
       sa_rest_detail: 'Superadmin — Full Restaurant Profile & Custom Plan',
       counter: 'Counter POS — Seat-Wise Floor & Billing',
@@ -12290,6 +12468,7 @@
       else if (av === 'customer') safeRenderCall(() => renderQrManagerView());
       else if (av === 'versions') safeRenderCall(() => loadVersionsView());
       else if (av === 'theme_ui') safeRenderCall(() => renderThemeUiView());
+      else if (av === 'wa_connect') safeRenderCall(() => renderWaConnectView());
       else if (av === 'sa_storage') safeRenderCall(() => renderSaStorageView());
       else if (av === 'sa_maintenance') safeRenderCall(() => renderMaintenanceView());
       else if (av === 'whatsapp') safeRenderCall(() => renderLogsView());
@@ -12301,6 +12480,7 @@
         safeRenderCall(() => renderRestaurantProfilePanel());
       }
       safeRenderCall(() => renderTopbarNotifs());
+      safeRenderCall(() => typeof syncWaNavDot === 'function' && syncWaNavDot());
       safeRenderCall(() => typeof syncTopbarProfileChip === 'function' && syncTopbarProfileChip());
       safeRenderCall(() => renderMaintenanceBanner());
       safeRenderCall(() => updateSidebarPlanCard());
@@ -12669,6 +12849,10 @@
       const billMethod = (method === 'Cash' || method === 'Counter UPI') ? method : 'Cashfree';
       const durMins = 18 + (seat.items.length * 9);
       const durStr = tableKey === 'ONLINE' ? 'Takeaway' : `${durMins} min`;
+      const custNameIn = document.getElementById('counter-cust-name');
+      const custPhoneIn = document.getElementById('counter-cust-phone');
+      const custNameVal = (custNameIn?.value || '').trim();
+      const custPhoneVal = (custPhoneIn?.value || '').trim();
       const settledBill = {
         id: 'INV-' + (1049 + state.billHistory.length),
         date: getIstDateStr(),
@@ -12676,6 +12860,8 @@
         table: label,
         duration: durStr,
         method: billMethod,
+        customerName: custNameVal,
+        customerPhone: custPhoneVal,
         taxLabel: state.taxMode === 'NON_GST' ? 'Non-GST' : `${state.taxMode === 'GST_18' ? 18 : state.taxMode === 'GST_12' ? 12 : state.taxMode === 'CUSTOM' ? state.customGstRate : 5}% GST`,
         subtotal: totals.subtotal,
         discount: totals.discount,
@@ -12686,6 +12872,10 @@
         customerQrIp: seat.qrIp || null,
         customerQrUa: seat.qrUa || null
       };
+      if (custNameIn) custNameIn.value = '';
+      if (custPhoneIn) custPhoneIn.value = '';
+      const clsWaPhoneEl = document.getElementById('cls-wa-phone');
+      if (clsWaPhoneEl) clsWaPhoneEl.value = custPhoneVal || '';
       state.billHistory.unshift(settledBill);
       state.lastSettledBill = settledBill;
       if (method !== 'Cash' && method !== 'Counter UPI') {
@@ -12719,6 +12909,11 @@
       if (clsBox) clsBox.classList.remove('hidden');
       showToast(`${label} paid (₹${grandTotal.toFixed(2)}) — Print or Share WhatsApp below!`, 'success');
       renderAll();
+      const autoSendOn = document.getElementById('wac-auto-send-toggle')?.checked !== false;
+      const cleanDigits = custPhoneVal.replace(/\D/g, '');
+      if (autoSendOn && cleanDigits.length >= 10 && state.waStatus?.connected) {
+        shareBillOnWhatsApp(settledBill, cleanDigits);
+      }
     }
 
     document.getElementById('btn-last-settled-print')?.addEventListener('click', () => {
@@ -13758,7 +13953,9 @@
     document.getElementById('btn-bd-whatsapp')?.addEventListener('click', () => {
       const bill = state._activeDetailBill;
       const phone = document.getElementById('bd-wa-phone')?.value || '';
-      shareBillOnWhatsApp(bill, phone);
+      const cName = (document.getElementById('bd-wa-name')?.value || '').trim();
+      const targetBill = (bill && cName) ? { ...bill, customerName: cName } : bill;
+      shareBillOnWhatsApp(targetBill, phone);
     });
     document.getElementById('btn-download-history-csv')?.addEventListener('click', () => {
       if (!hasPlanFeature('csvExport') && state.user.role !== 'Superadmin') { showUpgradePopup('csvExport'); return; }
@@ -16937,6 +17134,14 @@
           }
           _fitliteSocket._hasConnectedOnce = true;
         });
+        _fitliteSocket.on('wa_status', (payload) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          if (!state.authenticated || !payload) return;
+          if (payload.restId && myId && payload.restId !== myId) return;
+          state.waStatus = payload;
+          if (typeof syncWaNavDot === 'function') syncWaNavDot();
+          if (state.activeView === 'wa_connect' && typeof renderWaConnectView === 'function') renderWaConnectView();
+        });
         _fitliteSocket.on('restaurant_updated', async (payload) => {
           const myId = state.user?.restId || state.user?.restaurantId;
           const isSuper = typeof isPlatformPortalUser === 'function' ? isPlatformPortalUser(state.user) : state.user?.role === 'Superadmin';
@@ -17171,6 +17376,10 @@
           if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
           if (data.companyPayment) state.companyPayment = Object.assign({}, state.companyPayment, data.companyPayment);
+          if (data.waStatus && typeof data.waStatus === 'object') {
+            state.waStatus = data.waStatus;
+            if (typeof syncWaNavDot === 'function') syncWaNavDot();
+          }
           if (data.legalSettings) state.legalSettings = Object.assign({}, state.legalSettings || {}, data.legalSettings);
           joinRestaurantSocketRoom();
           if (typeof saveTempTestState === 'function') saveTempTestState(true);
@@ -17326,6 +17535,10 @@
           }
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
           if (data.companyPayment) state.companyPayment = Object.assign({}, state.companyPayment, data.companyPayment);
+          if (data.waStatus && typeof data.waStatus === 'object') {
+            state.waStatus = data.waStatus;
+            if (typeof syncWaNavDot === 'function') syncWaNavDot();
+          }
           if (data.legalSettings) state.legalSettings = Object.assign({}, state.legalSettings || {}, data.legalSettings);
           if (Array.isArray(data.paymentRequests)) state.paymentRequests = data.paymentRequests;
           if (Array.isArray(data.receipts)) state.receipts = data.receipts;
@@ -19740,6 +19953,197 @@
         applyThemeUiVisuals(_tuiRuntime.savedThemeId || 'default', _tuiRuntime.savedMode || 'light', { preview: false });
       }
     };
+
+    // === VYAPAR-STYLE WHATSAPP CONNECT (QR LINK + BACKEND AUTO-SEND) ===
+    let _wacPollTimer = null;
+    function getWaAutoSendKey() {
+      const rId = String(state?.user?.restId || state?.user?.restaurantId || 'pos').toLowerCase();
+      return `fitlite_wa_autosend_${rId}`;
+    }
+    function syncWaNavDot() {
+      const isConn = Boolean(state?.waStatus?.connected);
+      const dot = document.getElementById('nav-wa-status-dot');
+      if (dot) dot.classList.toggle('hidden', !isConn);
+    }
+    function renderWaConnectView() {
+      const ws = state.waStatus || {};
+      const status = String(ws.status || (ws.connected ? 'connected' : 'not_connected'));
+      const pill = document.getElementById('wac-status-pill');
+      const idleBox = document.getElementById('wac-idle-box');
+      const qrBox = document.getElementById('wac-qr-box');
+      const connBox = document.getElementById('wac-connected-box');
+      const btnGen = document.getElementById('btn-wac-connect');
+      const btnDisc = document.getElementById('btn-wac-disconnect');
+      const qrImg = document.getElementById('wac-qr-img');
+      const qrLoad = document.getElementById('wac-qr-loading');
+
+      if (pill) {
+        if (ws.connected || status === 'connected') {
+          pill.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold';
+          pill.textContent = ws.phone ? `Connected: +${ws.phone}` : 'Connected';
+        } else if (status === 'qr_ready' || status === 'connecting') {
+          pill.className = 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold';
+          pill.textContent = status === 'qr_ready' ? 'Scan QR Code' : 'Connecting...';
+        } else {
+          pill.className = 'px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold';
+          pill.textContent = 'Not Connected';
+        }
+      }
+
+      const isConn = Boolean(ws.connected || status === 'connected');
+      const isQr = !isConn && (status === 'qr_ready' || status === 'connecting');
+      idleBox?.classList.toggle('hidden', isConn || isQr);
+      qrBox?.classList.toggle('hidden', !isQr);
+      connBox?.classList.toggle('hidden', !isConn);
+      btnGen?.classList.toggle('hidden', isConn);
+      btnDisc?.classList.toggle('hidden', !isConn);
+
+      if (isQr && qrImg && qrLoad) {
+        if (ws.qrDataUrl) {
+          qrImg.src = ws.qrDataUrl;
+          qrImg.classList.remove('hidden');
+          qrLoad.classList.add('hidden');
+        } else {
+          qrImg.classList.add('hidden');
+          qrLoad.classList.remove('hidden');
+        }
+      }
+
+      if (isConn) {
+        const pEl = document.getElementById('wac-connected-phone');
+        const nEl = document.getElementById('wac-connected-name');
+        if (pEl) pEl.textContent = ws.phone ? `+${ws.phone}` : 'Linked WhatsApp';
+        if (nEl) nEl.textContent = ws.pushName ? `${ws.pushName} • Auto-send active` : 'Ready for 1-click backend bill sending';
+        if (_wacPollTimer) { clearInterval(_wacPollTimer); _wacPollTimer = null; }
+      }
+
+      const autoChk = document.getElementById('wac-auto-send-toggle');
+      if (autoChk) {
+        try {
+          const saved = localStorage.getItem(getWaAutoSendKey());
+          autoChk.checked = saved === null ? true : saved === '1';
+        } catch (_) {}
+      }
+
+      const logs = Array.isArray(ws.logs) ? ws.logs : [];
+      const cntEl = document.getElementById('wac-logs-count');
+      if (cntEl) cntEl.textContent = `${logs.length} sent`;
+      const logBox = document.getElementById('wac-sent-logs');
+      if (logBox) {
+        if (!logs.length) {
+          logBox.innerHTML = '<p class="text-slate-400 text-center py-6">No automatic WhatsApp bills sent yet.</p>';
+        } else {
+          logBox.innerHTML = logs.map(l => `
+            <div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200 flex items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <p class="font-bold text-slate-900 truncate">${escHtml(l.billId || 'BILL')} · ${escHtml(l.toPhone || '')}${l.customerName ? ' (' + escHtml(l.customerName) + ')' : ''}</p>
+                <p class="text-[11px] text-slate-500 truncate">${escHtml(l.preview || '')}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">${escHtml(l.status || 'Sent')}</span>
+                <p class="text-[10px] text-slate-400 font-mono-bill mt-0.5">${l.amount ? '₹' + Number(l.amount).toFixed(0) : ''}</p>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+      syncWaNavDot();
+      if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+    }
+
+    async function refreshWaConnectStatus() {
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
+      if (!tok || window.__FITLITE_PREVIEW__) return;
+      try {
+        const res = await fetch('/api/whatsapp/status', { headers: { Authorization: 'Bearer ' + tok } });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.ok) {
+          state.waStatus = d;
+          renderWaConnectView();
+        }
+      } catch (_) {}
+    }
+
+    async function startWaConnectQr() {
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
+      if (!tok || window.__FITLITE_PREVIEW__) return showToast('Sign in to your restaurant account first.');
+      state.waStatus = { ...(state.waStatus || {}), status: 'connecting', qrDataUrl: '' };
+      renderWaConnectView();
+      try {
+        const res = await fetch('/api/whatsapp/connect', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + tok }
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.ok) {
+          state.waStatus = d;
+          renderWaConnectView();
+          if (_wacPollTimer) clearInterval(_wacPollTimer);
+          _wacPollTimer = setInterval(() => {
+            if (state.activeView !== 'wa_connect' || state.waStatus?.connected) {
+              if (state.waStatus?.connected && _wacPollTimer) { clearInterval(_wacPollTimer); _wacPollTimer = null; }
+              return;
+            }
+            refreshWaConnectStatus();
+          }, 2200);
+        } else {
+          showToast(d.error || 'Could not start WhatsApp QR.', 'error');
+        }
+      } catch (_) {
+        showToast('Network error generating WhatsApp QR.', 'error');
+      }
+    }
+
+    async function disconnectWaConnect() {
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
+      if (!tok || window.__FITLITE_PREVIEW__) return;
+      try {
+        const res = await fetch('/api/whatsapp/disconnect', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + tok }
+        });
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.ok) {
+          state.waStatus = d;
+          renderWaConnectView();
+          showToast('Disconnected WhatsApp number from backend.', 'info');
+        }
+      } catch (_) {}
+    }
+
+    window.renderWaConnectView = renderWaConnectView;
+    window.syncWaNavDot = syncWaNavDot;
+    window.refreshWaConnectStatus = refreshWaConnectStatus;
+    window.startWaConnectQr = startWaConnectQr;
+    window.disconnectWaConnect = disconnectWaConnect;
+
+    document.getElementById('btn-wac-connect')?.addEventListener('click', startWaConnectQr);
+    document.getElementById('btn-wac-connect-main')?.addEventListener('click', startWaConnectQr);
+    document.getElementById('btn-wac-refresh')?.addEventListener('click', refreshWaConnectStatus);
+    document.getElementById('btn-wac-disconnect')?.addEventListener('click', disconnectWaConnect);
+    document.getElementById('wac-auto-send-toggle')?.addEventListener('change', (e) => {
+      try { localStorage.setItem(getWaAutoSendKey(), e.target.checked ? '1' : '0'); } catch (_) {}
+      showToast(e.target.checked ? 'Counter POS auto-send enabled!' : 'Counter POS auto-send paused.', 'info');
+    });
+    document.getElementById('btn-wac-send-test')?.addEventListener('click', async () => {
+      const phone = (document.getElementById('wac-test-phone')?.value || '').trim();
+      if (phone.replace(/\D/g, '').length < 10) return showToast('Enter a valid 10-digit mobile number for test.', 'error');
+      const ok = await shareBillOnWhatsApp({
+        id: 'TEST-101',
+        date: getIstDateStr(),
+        time: nowTime(),
+        table: 'WhatsApp Connect Test',
+        method: 'Paid',
+        taxLabel: 'GST 5%',
+        subtotal: 100,
+        discount: 0,
+        tax: 5,
+        total: 105,
+        customerName: 'Test Customer',
+        items: [{ name: 'Sample Bill Item', qty: 1, price: 100 }]
+      }, phone);
+      if (ok) renderWaConnectView();
+    });
 
     function syncTopbarProfileChip() {
       const avEl = document.getElementById('topbar-profile-avatar');

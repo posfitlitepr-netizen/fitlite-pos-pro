@@ -11,6 +11,7 @@ const { Server } = require('socket.io');
 const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceStatus, makeFourSeats, defaultStoreConfig, getIstDateStr, acquireDistributedLock, releaseDistributedLock, claimEmailDedupeKey, releaseEmailDedupeKey, purgeRestaurantData, isRestaurantActive } = require('./db');
 const ent = require('./entitlements');
 const emailTpl = require('./email_templates');
+const waManager = require('./whatsappManager');
 
 const app = express();
 app.disable('x-powered-by');
@@ -1053,7 +1054,8 @@ app.get('/api/state', authMiddleware, (req, res) => {
     activeOffers: visibleOffers,
     pendingOfferCode: rest.pendingOfferCode || null,
     leaveRequests: (db.leaveRequests || []).filter(l => l.restId === rest.id),
-    supportTickets: (db.supportTickets || []).filter(t => t.restId === rest.id)
+    supportTickets: (db.supportTickets || []).filter(t => t.restId === rest.id),
+    waStatus: waManager.getStatus(rest.id)
   });
 });
 
@@ -7834,6 +7836,38 @@ app.patch('/api/superadmin/company-team/tasks/:id', authMiddleware, requireSuper
   res.json({ ok: true, task, companyTeam: sct });
 });
 
+// === RESTAURANT PERSONAL WHATSAPP QR LINK & AUTO BILL SEND (VYAPAR-STYLE) ===
+app.get('/api/whatsapp/status', authMiddleware, (req, res) => {
+  if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
+  res.json({ ok: true, ...waManager.getStatus(req.user.restId) });
+});
+
+app.post('/api/whatsapp/connect', authMiddleware, async (req, res) => {
+  if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
+  const st = await waManager.connectRestaurantWhatsApp(req.user.restId, io);
+  res.json({ ok: true, ...st });
+});
+
+app.post('/api/whatsapp/disconnect', authMiddleware, async (req, res) => {
+  if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
+  const st = await waManager.disconnectRestaurantWhatsApp(req.user.restId, io);
+  res.json({ ok: true, ...st });
+});
+
+app.post('/api/whatsapp/send-bill', authMiddleware, async (req, res) => {
+  if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
+  const result = await waManager.sendBillViaWhatsApp(req.user.restId, req.body || {}, io);
+  if (!result.ok) return res.status(result.code === 'WA_NOT_CONNECTED' ? 409 : 400).json(result);
+  res.json(result);
+});
+
+app.post('/api/whatsapp/mock-scan', authMiddleware, (req, res) => {
+  if (process.env.FITLITE_WA_TEST_MOCK !== '1') return res.status(404).json({ error: 'Not found' });
+  if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
+  const r = waManager.mockSimulateScan(req.user.restId, req.body?.phone, req.body?.pushName, io);
+  res.status(r.ok ? 200 : 400).json(r);
+});
+
 // Global Express error handler so malformed JSON or unhandled route errors never crash the server
 app.use((err, req, res, next) => {
   console.error('[FitLite.Pro Server Error]', err && err.stack ? err.stack : err);
@@ -7862,7 +7896,10 @@ if (require.main === module) {
     .catch((err) => console.error('[FitLite.Pro] Persistence init warning:', err?.message || err))
     .finally(() => {
       processScheduledEmailCampaigns().catch(() => {});
-      server.listen(PORT, '0.0.0.0', () => console.log(`FitLite.Pro server running on http://localhost:${PORT} (Cashfree ${getCashfreeConfig().env.toUpperCase()})`));
+      server.listen(PORT, '0.0.0.0', () => {
+        console.log(`FitLite.Pro server running on http://localhost:${PORT} (Cashfree ${getCashfreeConfig().env.toUpperCase()})`);
+        waManager.restoreRegisteredSessions(io);
+      });
     });
 }
 module.exports = { app, server, processScheduledEmailCampaigns, sendOfficialTemplateEmail };
