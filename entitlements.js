@@ -1,14 +1,17 @@
 // Centralized Subscription Entitlements, Usage Limits & 6-Level Permission Engine
 
+const TRIAL_DAYS = 7;
+const TRIAL_DURATION_MS = TRIAL_DAYS * 86400000;
+
 const PLANS = {
   FREE: {
     id: 'FREE',
-    name: 'Free Forever',
+    name: '7-Day Free Trial',
     monthlyPrice: 0,
     yearlyPrice: 0,
-    badge: 'No Expiry',
+    badge: '7-Day Trial',
     popular: false,
-    limits: { monthlyVisits: 100, tables: 3, menuItems: Infinity, staffAccounts: 0, adminAccounts: 1, caAccounts: 0, desktopDevices: 1, outlets: 1, billThemes: 1 },
+    limits: { monthlyVisits: 100, tables: 3, menuItems: Infinity, staffAccounts: 0, adminAccounts: 1, caAccounts: 0, desktopDevices: 1, outlets: 1, billThemes: 1, uiThemes: 1 },
     features: {
       counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true,
       staticTableQr: false, qrDownloadPrint: false, liveQrSync: false, dynamicUpiQr: false,
@@ -18,17 +21,18 @@ const PLANS = {
       coFounderAccess: false, caAccess: false,
       billHistory: true, itemizedBillViewer: true, advancedDateFilters: false, paymentModeFilters: false, stayDuration: false, csvExport: false,
       advancedRolePermissions: false, logoUpload: false, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true,
-      removeBranding: false, multiOutlet: false, prioritySupport: false
+      removeBranding: false, multiOutlet: false, prioritySupport: false,
+      whatsappConnect: false, themeGallery: false
     }
   },
   STARTER: {
     id: 'STARTER',
     name: 'Starter',
-    monthlyPrice: 199,
-    yearlyPrice: 1990,
+    monthlyPrice: 349,
+    yearlyPrice: 3490,
     badge: 'Save 17% Yearly',
     popular: false,
-    limits: { monthlyVisits: 1000, tables: 10, menuItems: Infinity, staffAccounts: 3, adminAccounts: 1, caAccounts: 0, desktopDevices: 2, outlets: 1, billThemes: 1 },
+    limits: { monthlyVisits: 1000, tables: 10, menuItems: Infinity, staffAccounts: 3, adminAccounts: 1, caAccounts: 0, desktopDevices: 2, outlets: 1, billThemes: 1, uiThemes: 9 },
     features: {
       counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true,
       staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true,
@@ -38,17 +42,18 @@ const PLANS = {
       coFounderAccess: false, caAccess: false,
       billHistory: true, itemizedBillViewer: true, advancedDateFilters: false, paymentModeFilters: true, stayDuration: false, csvExport: false,
       advancedRolePermissions: false, logoUpload: true, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true,
-      removeBranding: false, multiOutlet: false, prioritySupport: false
+      removeBranding: false, multiOutlet: false, prioritySupport: false,
+      whatsappConnect: true, themeGallery: true
     }
   },
   GROWTH: {
     id: 'GROWTH',
     name: 'Growth',
-    monthlyPrice: 499,
-    yearlyPrice: 4990,
+    monthlyPrice: 649,
+    yearlyPrice: 6490,
     badge: 'Most Popular',
     popular: true,
-    limits: { monthlyVisits: 3000, tables: 25, menuItems: Infinity, staffAccounts: 10, adminAccounts: 2, caAccounts: 1, desktopDevices: 5, outlets: 1, billThemes: 2 },
+    limits: { monthlyVisits: 3000, tables: 25, menuItems: Infinity, staffAccounts: 10, adminAccounts: 2, caAccounts: 1, desktopDevices: 5, outlets: 1, billThemes: 2, uiThemes: 9 },
     features: {
       counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true,
       staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true,
@@ -58,17 +63,18 @@ const PLANS = {
       coFounderAccess: true, caAccess: true,
       billHistory: true, itemizedBillViewer: true, advancedDateFilters: true, paymentModeFilters: true, stayDuration: true, csvExport: true,
       advancedRolePermissions: false, logoUpload: true, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true,
-      removeBranding: true, multiOutlet: false, prioritySupport: false
+      removeBranding: true, multiOutlet: false, prioritySupport: false,
+      whatsappConnect: true, themeGallery: true
     }
   },
   PRO: {
     id: 'PRO',
     name: 'Pro Hotel',
-    monthlyPrice: 999,
-    yearlyPrice: 9990,
+    monthlyPrice: 1149,
+    yearlyPrice: 11490,
     badge: 'Full Operations',
     popular: false,
-    limits: { monthlyVisits: 10000, tables: 75, menuItems: Infinity, staffAccounts: 30, adminAccounts: 5, caAccounts: 3, desktopDevices: 15, outlets: 1, billThemes: 3 },
+    limits: { monthlyVisits: 10000, tables: 75, menuItems: Infinity, staffAccounts: 30, adminAccounts: 5, caAccounts: 3, desktopDevices: 15, outlets: 1, billThemes: 3, uiThemes: 9 },
     features: {
       counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true,
       staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true,
@@ -78,17 +84,18 @@ const PLANS = {
       coFounderAccess: true, caAccess: true,
       billHistory: true, itemizedBillViewer: true, advancedDateFilters: true, paymentModeFilters: true, stayDuration: true, csvExport: true,
       advancedRolePermissions: true, logoUpload: true, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true,
-      removeBranding: true, multiOutlet: false, prioritySupport: true
+      removeBranding: true, multiOutlet: false, prioritySupport: true,
+      whatsappConnect: true, themeGallery: true
     }
   },
   ENTERPRISE: {
     id: 'ENTERPRISE',
     name: 'Enterprise',
-    monthlyPrice: 2499,
-    yearlyPrice: 24990,
+    monthlyPrice: 2649,
+    yearlyPrice: 26490,
     badge: 'Unlimited Access',
     popular: false,
-    limits: { monthlyVisits: Infinity, tables: Infinity, menuItems: Infinity, staffAccounts: Infinity, adminAccounts: Infinity, caAccounts: Infinity, desktopDevices: Infinity, outlets: Infinity, billThemes: Infinity },
+    limits: { monthlyVisits: Infinity, tables: Infinity, menuItems: Infinity, staffAccounts: Infinity, adminAccounts: Infinity, caAccounts: Infinity, desktopDevices: Infinity, outlets: Infinity, billThemes: Infinity, uiThemes: Infinity },
     features: {
       counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true,
       staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true,
@@ -98,7 +105,8 @@ const PLANS = {
       coFounderAccess: true, caAccess: true,
       billHistory: true, itemizedBillViewer: true, advancedDateFilters: true, paymentModeFilters: true, stayDuration: true, csvExport: true,
       advancedRolePermissions: true, logoUpload: true, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true,
-      removeBranding: true, multiOutlet: true, prioritySupport: true
+      removeBranding: true, multiOutlet: true, prioritySupport: true,
+      whatsappConnect: true, themeGallery: true
     }
   }
 };
@@ -131,10 +139,43 @@ function getPlanCatalog(db) {
   return catalog;
 }
 
-// Enforce expiry & 3-day scheduled Free downgrade -> auto downgrade to Free Forever (preserving all restaurant data)
+function ensureTrialMetadata(rest, nowIso) {
+  if (!rest) return null;
+  const now = nowIso ? new Date(nowIso) : new Date();
+  if (!rest.subscription) {
+    rest.subscription = {
+      planId: rest.plan || 'FREE',
+      status: 'ACTIVE',
+      billingCycle: 'monthly',
+      activatedAt: rest.createdAt || now.toISOString(),
+      expiresAt: null,
+      graceUntil: null
+    };
+  }
+  const sub = rest.subscription;
+  const planId = String(sub.planId || rest.plan || 'FREE').toUpperCase();
+  if (planId === 'FREE' && (!sub.trialStartedAt || !sub.trialExpiresAt)) {
+    const anchorMs = Date.parse(sub.trialStartedAt || rest.createdAt || '');
+    const startMs = Number.isFinite(anchorMs) ? anchorMs : now.getTime();
+    sub.trialStartedAt = new Date(startMs).toISOString();
+    sub.trialExpiresAt = new Date(startMs + TRIAL_DURATION_MS).toISOString();
+  }
+  return sub;
+}
+
+function isFreeTrialExpired(rest, nowIso) {
+  if (!rest || rest.overrides?.exemptTrialDeletion) return false;
+  const sub = ensureTrialMetadata(rest, nowIso);
+  if (!sub || String(sub.planId || rest.plan || 'FREE').toUpperCase() !== 'FREE') return false;
+  const expMs = Date.parse(sub.trialExpiresAt || '');
+  const nowMs = nowIso ? new Date(nowIso).getTime() : Date.now();
+  return Number.isFinite(expMs) && nowMs >= expMs;
+}
+
+// Enforce expiry & 3-day scheduled Free downgrade -> moves to 7-Day Free Trial (with 7-day deletion grace)
 function resolveActiveSubscription(rest, nowIso) {
   const now = nowIso ? new Date(nowIso) : new Date();
-  const sub = rest.subscription;
+  const sub = ensureTrialMetadata(rest, nowIso);
   if (!sub) return sub;
   if (sub.planId !== 'FREE' && sub.scheduledDowngrade && sub.scheduledDowngrade.status === 'PENDING' && sub.scheduledDowngrade.effectiveAt) {
     const effAt = new Date(sub.scheduledDowngrade.effectiveAt);
@@ -146,6 +187,8 @@ function resolveActiveSubscription(rest, nowIso) {
       sub.expiresAt = null;
       sub.graceUntil = null;
       sub.downgradedAt = now.toISOString();
+      sub.trialStartedAt = now.toISOString();
+      sub.trialExpiresAt = new Date(now.getTime() + TRIAL_DURATION_MS).toISOString();
       sub.scheduledDowngrade = {
         ...sub.scheduledDowngrade,
         status: 'COMPLETED',
@@ -164,6 +207,8 @@ function resolveActiveSubscription(rest, nowIso) {
       sub.billingCycle = 'monthly';
       sub.expiresAt = null;
       sub.downgradedAt = now.toISOString();
+      sub.trialStartedAt = now.toISOString();
+      sub.trialExpiresAt = new Date(now.getTime() + TRIAL_DURATION_MS).toISOString();
     }
   }
   return sub;
@@ -328,6 +373,8 @@ function approvePaymentRequest(db, requestId, adminNote) {
       billingCycle: reqObj.billingCycle,
       activatedAt: now.toISOString(),
       expiresAt: reqObj.targetId === 'FREE' ? null : exp.toISOString(),
+      trialStartedAt: reqObj.targetId === 'FREE' ? now.toISOString() : null,
+      trialExpiresAt: reqObj.targetId === 'FREE' ? new Date(now.getTime() + TRIAL_DURATION_MS).toISOString() : null,
       graceUntil: null,
       scheduledDowngrade: null
     };
@@ -397,8 +444,9 @@ function rejectPaymentRequest(db, requestId, reason) {
 }
 
 module.exports = {
-  PLANS, PLAN_ORDER, ADDONS,
-  getPlanCatalog, resolveActiveSubscription, hasFeature, getMinimumPlanForFeature,
+  PLANS, PLAN_ORDER, ADDONS, TRIAL_DAYS, TRIAL_DURATION_MS,
+  getPlanCatalog, resolveActiveSubscription, ensureTrialMetadata, isFreeTrialExpired,
+  hasFeature, getMinimumPlanForFeature,
   getEffectiveLimits, checkAndReserveVisit, completeVisit, releaseCancelledVisit,
   submitPaymentRequest, approvePaymentRequest, rejectPaymentRequest
 };

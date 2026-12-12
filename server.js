@@ -699,7 +699,16 @@ app.post('/api/auth/signup', async (req, res) => {
       syncVersion: 1,
       createdAt: now,
       updatedAt: now,
-      subscription: { planId: 'FREE', status: 'ACTIVE', billingCycle: 'monthly', activatedAt: now, expiresAt: null, graceUntil: null },
+      subscription: {
+        planId: 'FREE',
+        status: 'ACTIVE',
+        billingCycle: 'monthly',
+        activatedAt: now,
+        expiresAt: null,
+        graceUntil: null,
+        trialStartedAt: now,
+        trialExpiresAt: new Date(Date.now() + ent.TRIAL_DURATION_MS).toISOString()
+      },
       usage: { completedVisits: 0, reservedVisits: 0, cycleStart: istToday, monthKey: istToday.slice(0, 7) },
       customLimits: {},
       restrictions: {},
@@ -737,7 +746,7 @@ app.post('/api/auth/signup', async (req, res) => {
     };
     markStep('profile_creation', 'Completed', name);
     markStep('workspace_init', 'Completed', 'Tables & POS initialized');
-    markStep('subscription_config', 'Completed', 'Free Forever (₹0)');
+    markStep('subscription_config', 'Completed', '7-Day Free Trial (₹0)');
 
     db.restaurants.unshift(newRest);
     db.staff.push(owner);
@@ -772,7 +781,7 @@ app.post('/api/auth/signup', async (req, res) => {
           ['Restaurant', name],
           ['Outlet ID', restId],
           ['Registered Email', email],
-          ['Current Plan', 'Free Forever (₹0, No Expiry)'],
+          ['Current Plan', '7-Day Free Trial (₹0 — Upgrade before 7 days to keep data)'],
           ['POS Portal', (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '')],
           ['Staff App Link', `${(process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '')}/staff`]
         ]
@@ -881,6 +890,21 @@ app.post('/api/auth/login', (req, res) => {
   if (user.restId !== 'PLATFORM') {
     const rest = db.restaurants.find(r => r.id === user.restId);
     if (rest) {
+      ent.ensureTrialMetadata(rest);
+      if (ent.isFreeTrialExpired(rest)) {
+        const expReason = 'Your 7-day Free Trial expired without upgrading and your trial account & data have been permanently erased from the system. You can create a new account anytime.';
+        purgeRestaurantData(db, rest.id);
+        db.auditLogs = db.auditLogs || [];
+        db.auditLogs.unshift({
+          time: new Date().toISOString(),
+          actor: 'System Trial Expiry',
+          action: `Permanently erased expired 7-day trial outlet ${rest.name} (${rest.id}) on login attempt`
+        });
+        writeDb(db);
+        flushPersistence().catch(() => {});
+        io.to('superadmin').emit('restaurant_updated', { restId: rest.id, action: 'deleted', name: rest.name, source: 'trial_expired_purge' });
+        return res.status(401).json({ error: expReason, code: 'TRIAL_EXPIRED_DELETED' });
+      }
       rest.lastLoginAt = new Date().toISOString();
       const sub = ent.resolveActiveSubscription(rest);
       activePlanId = sub.planId || 'FREE';
@@ -1010,6 +1034,21 @@ app.get('/api/state', authMiddleware, (req, res) => {
   if (!rest) return res.status(404).json({ error: 'Restaurant not found for this account' });
   const prevSubSnap = JSON.stringify({ p: rest.plan || null, s: rest.subscription || null });
   ent.resolveActiveSubscription(rest);
+  if (ent.isFreeTrialExpired(rest)) {
+    const expReason = '7-Day Free Trial expired without upgrade. Account & data permanently erased from the system.';
+    purgeRestaurantData(db, rest.id);
+    db.auditLogs = db.auditLogs || [];
+    db.auditLogs.unshift({
+      time: new Date().toISOString(),
+      actor: 'System Trial Expiry',
+      action: `Permanently erased expired 7-day trial outlet ${rest.name} (${rest.id})`
+    });
+    writeDb(db);
+    flushPersistence().catch(() => {});
+    io.to(`rest_${rest.id}`).emit('restaurant_deleted', { restId: rest.id, name: rest.name, reason: expReason });
+    io.to('superadmin').emit('restaurant_updated', { restId: rest.id, action: 'deleted', name: rest.name, source: 'trial_expired_purge' });
+    return res.status(401).json({ error: expReason, code: 'TRIAL_EXPIRED_DELETED' });
+  }
   if (JSON.stringify({ p: rest.plan || null, s: rest.subscription || null }) !== prevSubSnap) {
     writeDb(db);
   }
@@ -1712,8 +1751,8 @@ async function processScheduledPlanDowngrades() {
         db.notifications.unshift({
           id: 'N-' + Date.now() + '-' + rest.id,
           restId: rest.id,
-          title: 'Downgraded to Free Forever',
-          message: `Your 3-day grace timer ended. Plan switched from ${fromPlan} to Free Forever. All existing data is preserved.`,
+          title: 'Downgraded to 7-Day Free Trial',
+          message: `Your 3-day grace timer ended. Plan switched from ${fromPlan} to 7-Day Free Trial. Upgrade within 7 days to avoid permanent data deletion.`,
           createdAt: nowIso,
           read: false
         });
@@ -1734,7 +1773,42 @@ async function processScheduledPlanDowngrades() {
     }
   } catch (e) {}
 }
-const _downgradeSchedulerTimer = setInterval(processScheduledPlanDowngrades, 60000);
+// Scheduled 7-Day Free Trial Auto-Erase Worker (permanently deletes unupgraded accounts after 7 days)
+async function processExpiredFreeTrials() {
+  try {
+    const db = readDb();
+    let changed = false;
+    const nowIso = new Date().toISOString();
+    const expiredList = [];
+    for (const rest of (db.restaurants || [])) {
+      ent.ensureTrialMetadata(rest, nowIso);
+      if (ent.isFreeTrialExpired(rest, nowIso)) {
+        expiredList.push({ id: rest.id, name: rest.name || 'Restaurant' });
+      }
+    }
+    for (const item of expiredList) {
+      const reason = '7-Day Free Trial expired without upgrade — account & data permanently erased from the system.';
+      purgeRestaurantData(db, item.id);
+      db.auditLogs = db.auditLogs || [];
+      db.auditLogs.unshift({
+        time: nowIso,
+        actor: 'System Trial Expiry',
+        action: `Auto-erased expired 7-day trial outlet ${item.name} (${item.id})`
+      });
+      changed = true;
+      io.to(`rest_${item.id}`).emit('restaurant_deleted', { restId: item.id, name: item.name, reason });
+      io.to('superadmin').emit('restaurant_updated', { restId: item.id, action: 'deleted', name: item.name, source: 'trial_expired_purge' });
+    }
+    if (changed) {
+      writeDb(db);
+      await flushPersistence();
+    }
+  } catch (e) {}
+}
+const _downgradeSchedulerTimer = setInterval(() => {
+  processScheduledPlanDowngrades();
+  processExpiredFreeTrials();
+}, 60000);
 if (_downgradeSchedulerTimer.unref) _downgradeSchedulerTimer.unref();
 
 // 6b. 3-Day Scheduled Free Downgrade + Cancel + Plan Welcome / Setup Tour Acknowledgements
@@ -1752,7 +1826,7 @@ app.post('/api/restaurant/plan/request-downgrade', authMiddleware, async (req, r
   ent.resolveActiveSubscription(rest);
   const curPlan = String(rest.subscription?.planId || rest.plan || 'FREE').toUpperCase();
   if (curPlan === 'FREE') {
-    return res.status(400).json({ error: 'You are already on Free Forever plan.' });
+    return res.status(400).json({ error: 'You are already on the 7-Day Free Trial.' });
   }
   const now = new Date();
   const effectiveAt = new Date(now.getTime() + 3 * 86400000).toISOString();
@@ -1773,8 +1847,8 @@ app.post('/api/restaurant/plan/request-downgrade', authMiddleware, async (req, r
   db.notifications.unshift({
     id: 'N-' + Date.now(),
     restId: rest.id,
-    title: 'Free Plan Downgrade Scheduled (3-Day Timer)',
-    message: `Downgrade from ${curPlan} to Free Forever is scheduled for ${getIstDateStr(effectiveAt)}. Cancel anytime before the 3-day timer ends.`,
+    title: 'Free Trial Downgrade Scheduled (3-Day Timer)',
+    message: `Downgrade from ${curPlan} to 7-Day Free Trial is scheduled for ${getIstDateStr(effectiveAt)}. Cancel anytime before the 3-day timer ends.`,
     createdAt: now.toISOString(),
     read: false
   });
@@ -2780,7 +2854,7 @@ app.put('/api/superadmin/legal', authMiddleware, requireSuperadmin, async (req, 
   const next = { ...prev, ...(req.body || {}) };
   if (!Array.isArray(next.policyHistory)) next.policyHistory = prev.policyHistory || [];
   next.policyHistory.unshift({
-    version: next.policyVersion || 'v1.0-draft',
+    version: next.policyVersion || 'v2.0',
     date: getIstDateStr(),
     note: req.body?.changeNote || 'Updated legal & business settings by Superadmin'
   });
@@ -7843,19 +7917,22 @@ app.patch('/api/superadmin/company-team/tasks/:id', authMiddleware, requireSuper
   res.json({ ok: true, task, companyTeam: sct });
 });
 
-// === RESTAURANT PERSONAL WHATSAPP QR LINK & AUTO BILL SEND (VYAPAR-STYLE) ===
+// === RESTAURANT PERSONAL WHATSAPP QR LINK & AUTO BILL SEND (PAID PLANS) ===
 app.get('/api/whatsapp/status', authMiddleware, (req, res) => {
   if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
-  res.json({ ok: true, ...waManager.getStatus(req.user.restId) });
+  const db = readDb();
+  const rest = db.restaurants.find(r => r.id === req.user.restId);
+  const featCheck = ent.hasFeature(db, rest, 'whatsappConnect');
+  res.json({ ok: true, lockedByPlan: !featCheck.allowed, minPlan: featCheck.minPlan || 'STARTER', ...waManager.getStatus(req.user.restId) });
 });
 
-app.post('/api/whatsapp/connect', authMiddleware, async (req, res) => {
+app.post('/api/whatsapp/connect', authMiddleware, requireFeature('whatsappConnect'), async (req, res) => {
   if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
   const st = await waManager.connectRestaurantWhatsApp(req.user.restId, io, { force: Boolean(req.body?.force) });
   res.json({ ok: true, ...st });
 });
 
-app.post('/api/whatsapp/pairing-code', authMiddleware, async (req, res) => {
+app.post('/api/whatsapp/pairing-code', authMiddleware, requireFeature('whatsappConnect'), async (req, res) => {
   if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
   const r = await waManager.requestPairingCodeForRestaurant(req.user.restId, req.body?.phone, io);
   res.status(r.ok ? 200 : 400).json(r);
@@ -7867,7 +7944,7 @@ app.post('/api/whatsapp/disconnect', authMiddleware, async (req, res) => {
   res.json({ ok: true, ...st });
 });
 
-app.post('/api/whatsapp/send-bill', authMiddleware, async (req, res) => {
+app.post('/api/whatsapp/send-bill', authMiddleware, requireFeature('whatsappConnect'), async (req, res) => {
   if (!req.user?.restId || req.user.restId === 'PLATFORM') return res.status(403).json({ error: 'Restaurant account required' });
   const body = req.body || {};
   const db = readDb();
