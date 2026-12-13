@@ -378,6 +378,17 @@ function approvePaymentRequest(db, requestId, adminNote) {
       graceUntil: null,
       scheduledDowngrade: null
     };
+    if (reqObj.targetId === 'FREE') {
+      rest.trialStartedAt = rest.subscription.trialStartedAt;
+      rest.trialExpiresAt = rest.subscription.trialExpiresAt;
+    } else {
+      delete rest.trialStartedAt;
+      delete rest.trialExpiresAt;
+      if (rest.restrictions) {
+        delete rest.restrictions.themeGallery;
+        delete rest.restrictions.whatsappConnect;
+      }
+    }
     rest.pendingPlanWelcome = {
       id: 'PW-' + Date.now().toString(36).toUpperCase(),
       planId: reqObj.targetId,

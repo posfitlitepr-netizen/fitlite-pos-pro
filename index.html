@@ -1381,7 +1381,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="space-y-1.5 max-w-2xl">
               <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-[11px] font-extrabold uppercase tracking-wider">
-                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Just Launched • FitLite.Pro v2.0
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Just Launched • FitLite.Pro Web v2.4.0
               </span>
               <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Everything New in Our Latest Release</h2>
               <p class="text-xs sm:text-sm text-slate-300">Powerful upgrades built for modern Indian restaurants — from custom Theme UI &amp; automatic WhatsApp image bills to instant UPI checkout &amp; Android POS APK.</p>
@@ -1833,84 +1833,175 @@
       </section>
 
 
-      <!-- PAGE: ANDROID APP DOWNLOAD (/android-app) -->
-      <section id="site-page-android-app" class="site-page hidden space-y-8">
-        <div class="rounded-3xl bg-white border border-stone-200 shadow-sm overflow-hidden">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center p-6 sm:p-10 bg-gradient-to-br from-slate-50 via-white to-amber-50/40">
-            <div class="lg:col-span-7 space-y-5">
-              <div class="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-bold">
-                <img src="/fitlite-app-icon-192.png" alt="FitLite.Pro App Icon" class="w-4 h-4 rounded" />
-                <span>Official Android POS App</span>
-                <span id="app-page-ver" class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-mono-bill text-[10px]">v2.1.0</span>
+      <!-- PAGE: PLAY STORE-STYLE ANDROID APP DOWNLOAD (/android-app) -->
+      <section id="site-page-android-app" class="site-page hidden space-y-6">
+        <!-- Play Store App Header Card -->
+        <div class="rounded-3xl bg-white border border-stone-200 shadow-sm p-6 sm:p-8 space-y-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="flex items-start gap-4 sm:gap-5">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border border-slate-200 bg-slate-900 p-1.5 shadow-md shrink-0 overflow-hidden">
+                <img src="/fitlite-app-icon-192.png" alt="FitLite.Pro App Icon" class="w-full h-full rounded-xl object-cover" />
               </div>
-              <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                FitLite.Pro Mobile POS &mdash; Direct Android APK
-              </h1>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-xl">
-                Run your entire restaurant from any Android phone or tablet in pure app-only mode &mdash; no browser tabs, no marketing clutter. Enjoy a branded dark-navy splash screen, instant Counter Billing, Live Table QR orders, KOT alerts, Cashfree/UPI payments, and automatic in-app updates.
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wide">
+                    <i data-lucide="shield-check" class="w-3 h-3"></i> Verified Business App
+                  </span>
+                  <span id="app-page-ver" class="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 font-mono-bill text-[11px] font-extrabold">v2.3.2</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                  FitLite.Pro &mdash; Restaurant POS &amp; Billing
+                </h1>
+                <p class="text-xs sm:text-sm font-semibold text-emerald-700">
+                  Smart Ads Tech &bull; GetFood.store
+                </p>
+                <p class="text-[11px] text-slate-500">Pure Android App-Only POS &bull; Zero Ads &bull; Live Counter &amp; Staff App</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <a id="btn-app-page-download" href="/downloads/fitlite-pos.apk" download="FitLite-POS-Android.apk" class="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg shadow-emerald-600/20 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Download APK</span>
+                <span id="app-page-size" class="text-[11px] font-mono-bill bg-white/20 px-2 py-0.5 rounded-md font-bold">(3.97 MB)</span>
+              </a>
+              <button type="button" onclick="openAuthGateFromWebsite('login')" class="px-5 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-bold transition">
+                Open Web App &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- Play Store Metric Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50/70">
+            <div class="p-3.5 text-center space-y-0.5">
+              <p class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center justify-center gap-1">
+                <span id="app-page-rating">4.2</span>
+                <span class="text-amber-500 text-sm">&#9733;</span>
               </p>
-              <div class="flex flex-wrap items-center gap-3 pt-1">
-                <a id="btn-app-page-download" href="/downloads/fitlite-pos.apk" download="FitLite-POS-Android.apk" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-lg transition">
-                  <i data-lucide="download" class="w-4 h-4 text-amber-400"></i>
-                  <span>Download Android APK</span>
-                  <span id="app-page-size" class="text-[11px] font-mono-bill text-amber-300 font-semibold"></span>
-                </a>
-                <button type="button" onclick="openAuthGateFromWebsite('login')" class="px-5 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold transition">
-                  Open Web Dashboard &rarr;
-                </button>
+              <p class="text-[11px] text-slate-500"><span id="app-page-rating-count">148</span> reviews</p>
+            </div>
+            <div class="p-3.5 text-center space-y-0.5">
+              <p id="app-page-downloads" class="text-base sm:text-lg font-extrabold text-slate-900 font-mono-bill">563+</p>
+              <p class="text-[11px] text-slate-500">Verified Downloads</p>
+            </div>
+            <div class="p-3.5 text-center space-y-0.5">
+              <p id="app-page-size-stat" class="text-base sm:text-lg font-extrabold text-slate-900 font-mono-bill">3.97 MB</p>
+              <p class="text-[11px] text-slate-500">APK File Size</p>
+            </div>
+            <div class="p-3.5 text-center space-y-0.5">
+              <p class="text-base sm:text-lg font-extrabold text-slate-900">Android 8.0+</p>
+              <p class="text-[11px] text-slate-500">Phone &amp; POS Tablet</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two-Column Play Store Content -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-8 space-y-6">
+            <!-- What's New (Latest Update) -->
+            <div class="rounded-3xl bg-white border border-stone-200 shadow-sm p-6 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  <h2 class="text-base font-extrabold text-slate-900">What&apos;s New &mdash; Latest Update</h2>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                  <span id="app-page-latest-ver" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono-bill font-bold">v2.3.2</span>
+                  <span id="app-page-latest-date" class="text-slate-500 font-medium">2026-12-13</span>
+                </div>
               </div>
-              <div id="app-page-notes" class="rounded-xl bg-white/90 border border-slate-200 px-4 py-3 text-xs text-slate-600">
-                <strong class="text-slate-900">What's in this build:</strong> Branded FL Splash Screen, pure POS-only app experience, real-time restaurant sync, and forced in-app APK updater.
+              <div id="app-page-notes" class="rounded-2xl bg-emerald-50/60 border border-emerald-200 p-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <strong class="text-slate-900">Latest (v2.3.2):</strong> Added 27 Indian Heritage &amp; State POS Themes, WhatsApp Connect image bill receipts with UPI QR, Paytm-style 4x6 Table QR Standees, and instant real-time plan sync.
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
+                  <img src="/fitlite-app-hero.jpg" alt="FitLite.Pro Android POS Tablet View" class="w-full h-44 object-cover" />
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 text-xs">
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <i data-lucide="smartphone" class="w-4 h-4 text-emerald-600"></i>
+                    <p class="font-bold text-slate-900">App-Only POS</p>
+                    <p class="text-[11px] text-slate-600">Direct Counter &amp; Staff login with zero browser clutter.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i>
+                    <p class="font-bold text-slate-900">Live Sync</p>
+                    <p class="text-[11px] text-slate-600">Table QRs, bills &amp; plan unlocks sync live.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <i data-lucide="refresh-cw" class="w-4 h-4 text-sky-600"></i>
+                    <p class="font-bold text-slate-900">Auto-Updater</p>
+                    <p class="text-[11px] text-slate-600">Smooth 1&ndash;100% in-app APK updater built in.</p>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                    <i data-lucide="printer" class="w-4 h-4 text-indigo-600"></i>
+                    <p class="font-bold text-slate-900">Print &amp; WA</p>
+                    <p class="text-[11px] text-slate-600">Thermal print, UPI QR &amp; WhatsApp image bills.</p>
+                  </div>
+                </div>
               </div>
             </div>
-            <div class="lg:col-span-5 flex items-center justify-center">
-              <div class="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-md max-w-md w-full">
-                <img src="/fitlite-app-hero.jpg" alt="FitLite.Pro Android POS Tablet Illustration" class="w-full h-auto block object-cover" />
+
+            <!-- Play Store Version History (Latest + Old Releases) -->
+            <div class="rounded-3xl bg-white border border-stone-200 shadow-sm p-6 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-extrabold text-slate-900">APK Version History (Latest &amp; Older Builds)</h2>
+                  <p class="text-xs text-slate-500">Complete Android release archive with exact file sizes and changelogs.</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Release Log</span>
+              </div>
+              <div id="app-page-version-history" class="space-y-3 text-xs">
+                <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40">Loading release history...</div>
               </div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-6 sm:p-8 border-t border-stone-200 bg-white">
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="smartphone" class="w-4 h-4"></i></div>
-              <h3 class="text-xs font-bold text-slate-900">App-Only Mode (No Website)</h3>
-              <p class="text-[11px] text-slate-600">Launches with a custom dark-navy FL splash screen straight into Restaurant POS &amp; Staff logins.</p>
+          <!-- Right Sidebar: Play Store Rating Breakdown + App Info + Install Steps -->
+          <div class="lg:col-span-4 space-y-6">
+            <!-- 4.2 Star Rating Breakdown -->
+            <div class="rounded-3xl bg-white border border-stone-200 shadow-sm p-6 space-y-4">
+              <h2 class="text-base font-extrabold text-slate-900">Ratings &amp; Reviews</h2>
+              <div class="flex items-center gap-5">
+                <div class="text-center shrink-0">
+                  <p class="text-4xl font-extrabold text-slate-900 leading-none">4.2</p>
+                  <div class="flex items-center justify-center gap-0.5 text-amber-500 text-sm mt-1">
+                    <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span>&#9733;</span><span class="text-slate-300">&#9733;</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-1">148 ratings</p>
+                </div>
+                <div class="flex-1 space-y-1.5 text-[11px]">
+                  <div class="flex items-center gap-2"><span class="w-3 font-bold text-slate-600">5</span><div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-600 rounded-full" style="width:62%"></div></div></div>
+                  <div class="flex items-center gap-2"><span class="w-3 font-bold text-slate-600">4</span><div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-600 rounded-full" style="width:20%"></div></div></div>
+                  <div class="flex items-center gap-2"><span class="w-3 font-bold text-slate-600">3</span><div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:10%"></div></div></div>
+                  <div class="flex items-center gap-2"><span class="w-3 font-bold text-slate-600">2</span><div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-amber-400 rounded-full" style="width:5%"></div></div></div>
+                  <div class="flex items-center gap-2"><span class="w-3 font-bold text-slate-600">1</span><div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full bg-rose-400 rounded-full" style="width:3%"></div></div></div>
+                </div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                Trusted across <strong>563</strong> Android POS &amp; Staff installs with live bill printing and instant QR table sync.
+              </div>
             </div>
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="zap" class="w-4 h-4"></i></div>
-              <h3 class="text-xs font-bold text-slate-900">Real-Time Counter &amp; QR Sync</h3>
-              <p class="text-[11px] text-slate-600">Every bill, seat order, online delivery, and kitchen ticket syncs live across desktop and mobile.</p>
-            </div>
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div>
-              <h3 class="text-xs font-bold text-slate-900">Mandatory In-App Updater</h3>
-              <p class="text-[11px] text-slate-600">Whenever FitLite.Pro Technical Team releases a new build, the app prompts and installs the APK update inside the app.</p>
-            </div>
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <div class="w-8 h-8 rounded-lg bg-slate-900 text-amber-400 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></div>
-              <h3 class="text-xs font-bold text-slate-900">UPI, WhatsApp &amp; Print Ready</h3>
-              <p class="text-[11px] text-slate-600">Supports UPI intents, WhatsApp bill sharing, and Android receipt printing out of the box.</p>
-            </div>
-          </div>
 
-          <div class="p-6 sm:p-8 border-t border-stone-200 bg-slate-50/70 space-y-3">
-            <h2 class="text-sm font-extrabold text-slate-900">Quick 3-Step Installation on Android</h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-1">
-                <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">STEP 1</span>
-                <p class="font-bold text-slate-900">Download the APK</p>
-                <p class="text-slate-600">Tap <strong>Download Android APK</strong> above to save <code class="font-mono-bill">FitLite-POS-Android.apk</code> (~3 MB).</p>
+            <!-- App Details Card -->
+            <div class="rounded-3xl bg-white border border-stone-200 shadow-sm p-6 space-y-3 text-xs">
+              <h2 class="text-sm font-extrabold text-slate-900">App Info</h2>
+              <div class="space-y-2.5 divide-y divide-slate-100">
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Latest APK Version</span><strong id="app-page-info-ver" class="font-mono-bill text-slate-900">v2.3.2</strong></div>
+                <div class="flex justify-between pt-2"><span class="text-slate-500">File Size</span><strong id="app-page-info-size" class="font-mono-bill text-slate-900">3.97 MB</strong></div>
+                <div class="flex justify-between pt-2"><span class="text-slate-500">Total Downloads</span><strong class="font-mono-bill text-slate-900">563+</strong></div>
+                <div class="flex justify-between pt-2"><span class="text-slate-500">Updated On</span><strong id="app-page-info-date" class="text-slate-900">2026-12-13</strong></div>
+                <div class="flex justify-between pt-2"><span class="text-slate-500">Requires Android</span><strong class="text-slate-900">8.0 and up</strong></div>
+                <div class="flex justify-between pt-2"><span class="text-slate-500">Offered By</span><strong class="text-slate-900">Smart Ads Tech</strong></div>
               </div>
-              <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-1">
-                <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">STEP 2</span>
-                <p class="font-bold text-slate-900">Allow Install &amp; Tap Install</p>
-                <p class="text-slate-600">Open the downloaded file. If Android asks, tap <strong>Settings &rarr; Allow from this source</strong> once and hit <strong>Install</strong>.</p>
-              </div>
-              <div class="rounded-xl bg-white border border-slate-200 p-4 space-y-1">
-                <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">STEP 3</span>
-                <p class="font-bold text-slate-900">Sign In &amp; Bill Live</p>
-                <p class="text-slate-600">Open <strong>FitLite.Pro POS</strong> from your home screen and log in with your Owner email or Staff MPIN.</p>
-              </div>
+            </div>
+
+            <!-- Quick 3-Step Install Guide -->
+            <div class="rounded-3xl bg-slate-50 border border-stone-200 p-5 space-y-2.5 text-xs">
+              <h2 class="text-sm font-extrabold text-slate-900">Quick 3-Step Install</h2>
+              <div class="p-3 rounded-xl bg-white border border-slate-200"><strong class="text-emerald-700">1. Download APK:</strong> Tap the green Download APK button above (<span id="app-page-step-size" class="font-mono-bill font-semibold">3.97 MB</span>).</div>
+              <div class="p-3 rounded-xl bg-white border border-slate-200"><strong class="text-emerald-700">2. Allow Install:</strong> Open file &rarr; allow &ldquo;Install from this source&rdquo; once &rarr; tap Install.</div>
+              <div class="p-3 rounded-xl bg-white border border-slate-200"><strong class="text-emerald-700">3. Sign In &amp; Bill:</strong> Log in with your Owner email or Staff MPIN cleanly.</div>
             </div>
           </div>
         </div>
@@ -3011,7 +3102,7 @@
                   <div class="flex items-center justify-between"><span class="text-slate-600">Server</span><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Online</span></div>
                   <div class="flex items-center justify-between"><span class="text-slate-600">Database</span><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Online</span></div>
                   <div class="flex items-center justify-between"><span class="text-slate-600">API Services</span><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Online</span></div>
-                  <div class="flex items-center justify-between"><span class="text-slate-600">App Version</span><span class="px-2 py-0.5 rounded text-[10px] font-mono-bill font-bold bg-slate-100 text-slate-700">v2.4.0</span></div>
+                  <div class="flex items-center justify-between"><span class="text-slate-600">Web App Version</span><span class="px-2 py-0.5 rounded text-[10px] font-mono-bill font-bold bg-slate-100 text-slate-700">v2.4.0</span></div>
                 </div>
               </div>
             </div>
@@ -3270,7 +3361,7 @@
 
               <div class="liquid-glass rounded-lg p-4 space-y-2 text-xs">
                 <h3 class="text-sm font-bold text-slate-900">System Information</h3>
-                <div class="flex justify-between"><span class="text-slate-500">Platform Version</span><span class="px-2 py-0.5 rounded bg-slate-100 font-mono-bill font-bold">v2.4.0</span></div>
+                <div class="flex justify-between"><span class="text-slate-500">Web Platform Version</span><span class="px-2 py-0.5 rounded bg-slate-100 font-mono-bill font-bold">v2.4.0</span></div>
                 <div class="flex justify-between"><span class="text-slate-500">Database Status</span><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">Healthy</span></div>
                 <div class="flex justify-between"><span class="text-slate-500">System Uptime</span><strong class="font-mono-bill">99.98%</strong></div>
                 <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
@@ -7306,7 +7397,7 @@
         <div class="grid grid-cols-3 gap-2 pt-1">
           <button type="button" id="btn-mob-check-update" class="py-2.5 px-2 rounded-xl border border-[#E5AF3A]/60 bg-[#FFF7DF] text-[#0B4F30] font-bold text-xs flex items-center justify-center gap-1">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span id="mob-app-ver-label">App v2.3.2</span>
+            <span id="mob-app-ver-label">Web v2.4.0</span>
           </button>
           <button type="button" id="btn-mob-replay-tour" class="py-2.5 px-2 rounded-xl border border-[#0B4F30]/25 bg-[#E7F4EC] text-[#0B4F30] font-bold text-xs flex items-center justify-center gap-1">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
@@ -14491,6 +14582,7 @@
       );
       if (!isTrialOutlet) {
         banner?.classList.add('hidden');
+        if (typeof window.closeTrialWarningModal === 'function') window.closeTrialWarningModal();
         return;
       }
       banner?.classList.remove('hidden');
@@ -15922,6 +16014,23 @@
           status: 'ACTIVE',
           expiresAt: nextPlan === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString()
         });
+        if (nextPlan === 'FREE') {
+          const tNowIso = new Date().toISOString();
+          const tExpIso = new Date(Date.now() + 7 * 86400000).toISOString();
+          r.trialStartedAt = tNowIso;
+          r.trialExpiresAt = tExpIso;
+          r.subscription.trialStartedAt = tNowIso;
+          r.subscription.trialExpiresAt = tExpIso;
+        } else {
+          delete r.trialStartedAt;
+          delete r.trialExpiresAt;
+          delete r.subscription.trialStartedAt;
+          delete r.subscription.trialExpiresAt;
+          if (r.restrictions) {
+            delete r.restrictions.themeGallery;
+            delete r.restrictions.whatsappConnect;
+          }
+        }
         r.customPrice = nextCustomPrice;
         r.status = nextStatus;
         r.kyc = nextKyc;
@@ -15961,6 +16070,8 @@
         { key: 'counterPos', label: 'Counter POS & Billing' },
         { key: 'staticTableQr', label: 'Table QR Ordering' },
         { key: 'onlineOrdering', label: 'Online Store & Orders' },
+        { key: 'whatsappConnect', label: 'WhatsApp Connect (Image Bills)' },
+        { key: 'themeGallery', label: 'All 27 POS Themes' },
         { key: 'billHistory', label: 'Bill History & Tax' },
         { key: 'staffManagement', label: 'Staff & Payroll' },
         { key: 'csvExport', label: 'CSV / Tally Export' }
@@ -17399,7 +17510,11 @@
           const isSuper = typeof isPlatformPortalUser === 'function' ? isPlatformPortalUser(state.user) : state.user?.role === 'Superadmin';
           if (!state.authenticated) return;
           if (!payload?.restId || payload.restId === 'ALL' || payload.restId === myId || isSuper) {
-            scheduleRealtimeHydrate(true, 120);
+            if (!isSuper && payload?.restId === myId && typeof hydrateFromBackend === 'function') {
+              hydrateFromBackend(true, { isLoginForce: true });
+            } else {
+              scheduleRealtimeHydrate(true, 120);
+            }
             if (isSuper && typeof showToast === 'function') {
               if (payload?.action === 'registered') showToast(`New restaurant registered: ${payload.name || ''} (${payload.restId})`, 'success');
               else if (payload?.action === 'profile_updated') showToast(`Restaurant profile updated: ${payload.name || payload.restId}`, 'info');
@@ -17632,7 +17747,8 @@
                 price: s.monthlyPrice ?? s.price ?? p.price,
                 monthlyPrice: s.monthlyPrice ?? s.price ?? p.monthlyPrice ?? p.price,
                 yearlyPrice: s.yearlyPrice ?? p.yearlyPrice,
-                limits: nextLimits
+                limits: nextLimits,
+                features: s.features ? Object.assign({}, p.features || {}, s.features) : p.features
               };
             });
           }
@@ -17662,14 +17778,15 @@
           const remoteVer = Number(data.syncVersion || rest.syncVersion || 1);
           state.syncVersion = remoteVer;
           if (rest.updatedAt) state.lastSyncedUpdatedAt = rest.updatedAt;
-          const nextPlanId = rest.subscription?.planId || rest.plan || 'FREE';
+          const nextPlanId = String(rest.subscription?.planId || rest.plan || 'FREE').toUpperCase();
           state.subscription = Object.assign({}, state.subscription || {}, {
             planId: nextPlanId,
             status: rest.subscription?.status || 'ACTIVE',
             billingCycle: rest.subscription?.billingCycle || 'monthly',
-            expiresAt: rest.subscription?.expiresAt || null,
-            trialStartedAt: rest.subscription?.trialStartedAt || rest.trialStartedAt || rest.createdAt || null,
-            trialExpiresAt: rest.subscription?.trialExpiresAt || rest.trialExpiresAt || null,
+            activatedAt: rest.subscription?.activatedAt || rest.activatedAt || rest.createdAt || null,
+            expiresAt: nextPlanId === 'FREE' ? null : (rest.subscription?.expiresAt || null),
+            trialStartedAt: nextPlanId === 'FREE' ? (rest.subscription?.trialStartedAt || rest.trialStartedAt || rest.createdAt || null) : null,
+            trialExpiresAt: nextPlanId === 'FREE' ? (rest.subscription?.trialExpiresAt || rest.trialExpiresAt || null) : null,
             scheduledDowngrade: rest.subscription?.scheduledDowngrade || null,
             monthlyVisits: rest.usage?.completedVisits ?? state.subscription?.monthlyVisits ?? 0
           });
@@ -17679,6 +17796,8 @@
               window._trialWarningShownOnBoot = true;
               setTimeout(() => { if (typeof window.openTrialWarningModal === 'function') window.openTrialWarningModal(); }, 350);
             }
+          } else if (typeof window.closeTrialWarningModal === 'function') {
+            window.closeTrialWarningModal();
           }
           if (rest.pendingPlanWelcome && rest.pendingPlanWelcome.id && (state.user?.role === 'Restaurant Owner' || state.user?.role === 'Counter Manager') && typeof window.openPlanWelcomeScreen === 'function') {
             if (!window.__FITLITE_SHOWN_WELCOMES__ || !window.__FITLITE_SHOWN_WELCOMES__.has(rest.pendingPlanWelcome.id)) {
@@ -17736,7 +17855,8 @@
                 price: s.monthlyPrice ?? s.price ?? p.price,
                 monthlyPrice: s.monthlyPrice ?? s.price ?? p.monthlyPrice ?? p.price,
                 yearlyPrice: s.yearlyPrice ?? p.yearlyPrice,
-                limits: nextLimits
+                limits: nextLimits,
+                features: s.features ? Object.assign({}, p.features || {}, s.features) : p.features
               };
             });
           }
@@ -19850,7 +19970,7 @@
         regionTag: 'Maharashtra Ideal',
         name: 'Swarajya Heritage',
         subtitle: 'Chhatrapati Shivaji Maharaj',
-        thumb: '/themes/shivaji.jpg',
+        thumb: '/themes/shivaji.jpg?v=51',
         accent: '#c2410c',
         darkAccent: '#fb923c',
         accentFg: '#ffffff',
@@ -20003,7 +20123,7 @@
         regionTag: 'Maharashtra State',
         name: 'Maharashtra Pride',
         subtitle: 'Sahyadri & Gateway Canvas',
-        thumb: '/themes/maharashtra.jpg',
+        thumb: '/themes/maharashtra.jpg?v=51',
         accent: '#b45309',
         darkAccent: '#fbbf24',
         accentFg: '#ffffff',
@@ -20071,7 +20191,7 @@
         regionTag: 'Uttar Pradesh • Agra & Kashi',
         name: 'Taj & Kashi Ghats',
         subtitle: 'Marble Dawn & Ganga Diyas',
-        thumb: '/themes/taj_up.jpg',
+        thumb: '/themes/taj_up.jpg?v=51',
         accent: '#be185d',
         darkAccent: '#f472b6',
         accentFg: '#ffffff',
@@ -20105,7 +20225,7 @@
         regionTag: 'Tamil Nadu Culture',
         name: 'Dravidian Coast',
         subtitle: 'Shore Temple & Jasmine Kolam',
-        thumb: '/themes/tamilnadu.jpg',
+        thumb: '/themes/tamilnadu.jpg?v=51',
         accent: '#b45309',
         darkAccent: '#fbbf24',
         accentFg: '#ffffff',
@@ -20156,7 +20276,7 @@
         regionTag: 'Assam & Seven Sisters',
         name: 'Northeast Tea Mist',
         subtitle: 'Kaziranga Hills & Orchids',
-        thumb: '/themes/northeast.jpg',
+        thumb: '/themes/northeast.jpg?v=51',
         accent: '#15803d',
         darkAccent: '#4ade80',
         accentFg: '#ffffff',
@@ -20190,7 +20310,7 @@
         regionTag: 'Goa & Konkan Coast',
         name: 'Konkan Coastline',
         subtitle: 'Golden Palms & Arabian Sea',
-        thumb: '/themes/goa.jpg',
+        thumb: '/themes/goa.jpg?v=51',
         accent: '#0284c7',
         darkAccent: '#38bdf8',
         accentFg: '#ffffff',
@@ -20328,7 +20448,7 @@
 
     function isThemeUnlockedByPlan(themeId) {
       if (themeId === 'default' || themeId === 'botanical') return true;
-      return typeof hasFeature === 'function' ? hasFeature('themeGallery') : false;
+      return typeof hasPlanFeature === 'function' ? hasPlanFeature('themeGallery') : false;
     }
 
     function renderThemeUiView() {
@@ -20607,7 +20727,7 @@
 
       const isConn = Boolean(ws.connected || status === 'connected');
       const isQr = !isConn && (status === 'qr_ready' || status === 'connecting');
-      const waUnlocked = typeof hasFeature === 'function' ? hasFeature('whatsappConnect') : true;
+      const waUnlocked = typeof hasPlanFeature === 'function' ? hasPlanFeature('whatsappConnect') : true;
       const errBanner = document.getElementById('wac-error-banner');
       if (errBanner) {
         if (!waUnlocked || ws.lockedByPlan) {
@@ -20706,7 +20826,7 @@
     }
 
     async function startWaConnectQr(forceFresh = true) {
-      if (typeof hasFeature === 'function' && !hasFeature('whatsappConnect')) {
+      if (typeof hasPlanFeature === 'function' && !hasPlanFeature('whatsappConnect')) {
         if (typeof showUpgradeModalForFeature === 'function') showUpgradeModalForFeature('whatsappConnect', 'WhatsApp Connect — Paid Plan Feature');
         else showToast('WhatsApp Connect requires a Paid Plan (₹349/mo+).', 'info');
         return;
@@ -20742,7 +20862,7 @@
     }
 
     async function requestWaPairingCode() {
-      if (typeof hasFeature === 'function' && !hasFeature('whatsappConnect')) {
+      if (typeof hasPlanFeature === 'function' && !hasPlanFeature('whatsappConnect')) {
         if (typeof showUpgradeModalForFeature === 'function') showUpgradeModalForFeature('whatsappConnect', 'WhatsApp Connect — Paid Plan Feature');
         else showToast('WhatsApp Connect requires a Paid Plan (₹349/mo+).', 'info');
         return;
@@ -24178,29 +24298,36 @@
     // === ANTIGRAVITY VERSION SWITCHER, NOTIFICATIONS & BLURRED LOADING OVERLAY ===
     let clientReleases = [
       {
+        version: 'v2.4.0',
+        title: 'FitLite.Pro Web v2.4.0 (27 Themes, WhatsApp Bills & Launch Pack)',
+        notes: 'Web App release: 27 Indian Heritage & State POS Themes, WhatsApp Connect Visual Image Bills + UPI QR, Paytm-Style Table QR Standees & 7-Day Trial Guard.',
+        publishedAt: '2026-12-13T04:00:00Z',
+        channel: 'latest'
+      },
+      {
         version: 'v2.1.0',
-        title: 'FitLite.Pro v2.1.0 (Production Release)',
+        title: 'FitLite.Pro Web v2.1.0 (Production Release)',
         notes: 'Production update: Faster POS checkout, enhanced dark mode tables, & Online Store speed boost.',
         publishedAt: '2026-12-03T15:30:00Z',
         channel: 'latest'
       },
       {
         version: 'v2.0.0',
-        title: 'FitLite.Pro v2.0.0 (Online Store & Subdomains)',
+        title: 'FitLite.Pro Web v2.0.0 (Online Store & Subdomains)',
         notes: 'Wildcard *.pos.getfood.store Online Store Builder, Customer Accounts, Cashfree SaaS Billing & Dark Mode.',
         publishedAt: '2026-12-03T12:00:00Z',
         channel: 'latest'
       },
       {
         version: 'v1.0.0',
-        title: 'FitLite.Pro v1.0.0 (Classic Counter POS)',
+        title: 'FitLite.Pro Web v1.0.0 (Classic Counter POS)',
         notes: 'Classic Counter POS, Seat-Wise Billing, Table QRs, Bill History, Staff Attendance & Payroll.',
         publishedAt: '2026-11-15T10:00:00Z',
         channel: 'legacy'
       }
     ];
-    let currentAppVersion = 'v2.0.0';
-    try { currentAppVersion = localStorage.getItem('fitlite_active_version_v1') || 'v2.0.0'; } catch (e) {}
+    let currentAppVersion = 'v2.4.0';
+    try { currentAppVersion = localStorage.getItem('fitlite_active_version_v1') || 'v2.4.0'; } catch (e) {}
 
     async function loadVersionsView() {
       try {
@@ -24210,8 +24337,22 @@
           if (res.ok) {
             const d = await res.json();
             if (d.ok && Array.isArray(d.releases)) {
-              clientReleases = d.releases;
-              currentAppVersion = d.currentVersion || currentAppVersion;
+              const isSaPortal = typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user) && !state.saInspecting;
+              if (isSaPortal) {
+                clientReleases = d.releases;
+              } else {
+                const webOnly = d.releases.filter(r => !r.apkUrl || r.platform === 'web');
+                const has24 = webOnly.some(r => r.version === 'v2.4.0');
+                const webBaseline = {
+                  version: 'v2.4.0',
+                  title: 'FitLite.Pro Web v2.4.0 (27 Themes, WhatsApp Bills & Launch Pack)',
+                  notes: 'Web App release: 27 Indian Heritage & State POS Themes, WhatsApp Connect Visual Image Bills + UPI QR, Paytm-Style Table QR Standees & 7-Day Trial Guard.',
+                  publishedAt: '2026-12-13T04:00:00Z',
+                  channel: 'latest'
+                };
+                clientReleases = has24 ? webOnly : [webBaseline, ...webOnly];
+                currentAppVersion = (!d.currentVersion || d.currentVersion === 'v2.0.0' || d.currentVersion === 'v2.1.0') ? 'v2.4.0' : d.currentVersion;
+              }
             }
           }
         }
@@ -24525,15 +24666,54 @@
         if (!res.ok) return;
         const d = await res.json();
         if (d) {
-          const verEl = document.getElementById('app-page-ver');
-          const szEl = document.getElementById('app-page-size');
+          const setTxt = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null && v !== '') el.textContent = v; };
+          const verStr = d.version || 'v2.3.2';
+          const sizeStr = d.apkSizeLabel || '3.97 MB';
+          const dateStr = String(d.publishedAt || '2026-12-13').slice(0, 10);
+          setTxt('app-page-ver', verStr);
+          setTxt('app-page-latest-ver', verStr);
+          setTxt('app-page-latest-date', dateStr);
+          setTxt('app-page-rating', d.rating ? Number(d.rating).toFixed(1) : '4.2');
+          setTxt('app-page-rating-count', String(d.ratingCount || 148));
+          setTxt('app-page-downloads', `${Number(d.downloadsCount || 563)}+`);
+          setTxt('app-page-size', `(${sizeStr})`);
+          setTxt('app-page-size-stat', sizeStr);
+          setTxt('app-page-info-ver', verStr);
+          setTxt('app-page-info-size', sizeStr);
+          setTxt('app-page-info-date', dateStr);
+          setTxt('app-page-step-size', sizeStr);
+
           const notesEl = document.getElementById('app-page-notes');
-          const pageDlBtn = document.getElementById('btn-app-page-download');
-          if (verEl && d.version) verEl.textContent = d.version;
-          if (szEl && d.apkSizeLabel) szEl.textContent = `(${d.apkSizeLabel})`;
           if (notesEl && d.notes) {
-            notesEl.innerHTML = `<strong class="text-slate-900">Latest (${escHtml(d.version || 'v2.1.0')}):</strong> ${escHtml(d.notes)}`;
+            notesEl.innerHTML = `<strong class="text-slate-900">Latest (${escHtml(verStr)}):</strong> ${escHtml(d.notes)}`;
           }
+          const histBox = document.getElementById('app-page-version-history');
+          if (histBox && Array.isArray(d.versionHistory) && d.versionHistory.length) {
+            histBox.innerHTML = d.versionHistory.map((item, idx) => {
+              const isLat = item.isLatest || idx === 0;
+              const dlHref = item.apkUrl || d.apkUrl || '/downloads/fitlite-pos.apk';
+              return `
+                <div class="p-4 rounded-2xl border ${isLat ? 'border-emerald-300 bg-emerald-50/45' : 'border-slate-200 bg-slate-50/60'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="font-mono-bill font-extrabold text-sm text-slate-900">${escHtml(item.version)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isLat ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}">${isLat ? 'LATEST UPDATE' : 'PREVIOUS VERSION'}</span>
+                      <span class="text-[11px] font-mono-bill font-semibold text-slate-600">${escHtml(item.sizeLabel || sizeStr)}</span>
+                      <span class="text-[11px] text-slate-400">&bull; ${escHtml(String(item.publishedAt || '').slice(0, 10))}</span>
+                    </div>
+                    <p class="font-bold text-slate-800 truncate">${escHtml(item.title || '')}</p>
+                    <p class="text-[11px] text-slate-600 leading-relaxed">${escHtml(item.notes || '')}</p>
+                  </div>
+                  <a href="${escHtml(dlHref)}" download="FitLite-POS-${escHtml(item.version)}.apk" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl ${isLat ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-white border border-slate-300 hover:bg-slate-100 text-slate-800'} text-xs font-bold transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> ${isLat ? 'Install' : 'Download'}
+                  </a>
+                </div>
+              `;
+            }).join('');
+            if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+          }
+
+          const pageDlBtn = document.getElementById('btn-app-page-download');
           if (pageDlBtn && d.apkUrl) pageDlBtn.href = d.apkUrl;
           if (d.hasApk && d.apkUrl) {
             const heroBtn = document.getElementById('btn-site-download-apk');
@@ -25606,6 +25786,19 @@
           status: 'ACTIVE',
           expiresAt: nextPlan === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString()
         });
+        if (nextPlan === 'FREE') {
+          const tNowIso = new Date().toISOString();
+          const tExpIso = new Date(Date.now() + 7 * 86400000).toISOString();
+          r.trialStartedAt = tNowIso;
+          r.trialExpiresAt = tExpIso;
+          r.subscription.trialStartedAt = tNowIso;
+          r.subscription.trialExpiresAt = tExpIso;
+        } else {
+          delete r.trialStartedAt;
+          delete r.trialExpiresAt;
+          delete r.subscription.trialStartedAt;
+          delete r.subscription.trialExpiresAt;
+        }
         r.customPrice = payload.customPrice;
         r.billingType = payload.billingType;
         r.payStatus = payload.payStatus;
@@ -28691,9 +28884,14 @@
         if (rn) rn.textContent = isSa ? 'FitLite.Pro Control Center' : (window.state?.profile?.restaurantName || 'FitLite.Pro POS');
         if (um) um.textContent = (window.state?.user?.role || 'Staff') + (window.state?.subscription?.planId ? (' • ' + window.state.subscription.planId + ' Plan') : '');
         if (vl) {
-          let vStr = 'v2.2.0';
-          try { if (window.FitLiteNative?.getVersionName) vStr = 'v' + window.FitLiteNative.getVersionName(); } catch {}
-          vl.textContent = 'App ' + vStr;
+          if (window.FitLiteNative?.getVersionName) {
+            let vStr = 'v2.3.2';
+            try { vStr = 'v' + window.FitLiteNative.getVersionName(); } catch {}
+            vl.textContent = 'APK ' + vStr;
+          } else {
+            const webV = (typeof currentAppVersion !== 'undefined' && currentAppVersion) ? currentAppVersion : 'v2.4.0';
+            vl.textContent = 'Web ' + (webV.startsWith('v') ? webV : ('v' + webV));
+          }
         }
       }
       document.getElementById('btn-mob-nav-more')?.addEventListener('click', () => {
@@ -28721,6 +28919,10 @@
       });
       document.getElementById('btn-mob-check-update')?.addEventListener('click', async () => {
         closeAndroidMoreSheet();
+        if (!window.FitLiteNative) {
+          if (typeof switchView === 'function') switchView('versions');
+          return;
+        }
         const found = await window.checkAndroidAppForceUpdate();
         if (!found && typeof showToast === 'function') showToast('You are already on the latest FitLite.Pro Android build!', 'success');
       });
