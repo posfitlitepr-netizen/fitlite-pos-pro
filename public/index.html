@@ -603,8 +603,8 @@
     /* Clean Developer-Grade Enterprise POS Surfaces — GPU Composited 60fps */
     .liquid-glass {
       background: #FFFFFF;
-      border: 1px solid #E5E7EB;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      border: 1.5px solid #94A3B8;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
       contain: layout style;
     }
     .view-section {
@@ -618,14 +618,71 @@
     }
     .liquid-tile {
       background: #FFFFFF;
-      border: 1px solid #E5E7EB;
+      border: 1.5px solid #94A3B8;
       transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, box-shadow 0.16s ease, background-color 0.14s ease;
     }
     .liquid-tile:hover {
-      border-color: #9CA3AF;
-      background: #F9FAFB;
+      border-color: #475569;
+      background: #F8FAFC;
       transform: translate3d(0, -1px, 0);
-      box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.08);
+      box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.10);
+    }
+    /* Crisp High-Contrast Box Borders & Dark Readable Ink Across Dashboard (Light Mode) */
+    body:not(.dark-mode) #app-shell .border-slate-100,
+    body:not(.dark-mode) #app-shell .border-slate-200,
+    body:not(.dark-mode) #app-shell .border-gray-100,
+    body:not(.dark-mode) #app-shell .border-gray-200 {
+      border-color: #94a3b8 !important;
+    }
+    body:not(.dark-mode) #app-shell .border-slate-300,
+    body:not(.dark-mode) #app-shell .border-gray-300 {
+      border-color: #64748b !important;
+    }
+    body:not(.dark-mode) #app-shell .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+    body:not(.dark-mode) #app-shell .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+    body:not(.dark-mode) #app-shell .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+    body:not(.dark-mode) #app-shell .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #94a3b8 !important;
+    }
+    body:not(.dark-mode) #app-shell main input,
+    body:not(.dark-mode) #app-shell main select,
+    body:not(.dark-mode) #app-shell main textarea {
+      border-color: #64748b !important;
+      color: #020617 !important;
+    }
+    body:not(.dark-mode) #app-shell .text-slate-900,
+    body:not(.dark-mode) #app-shell .text-gray-900,
+    body:not(.dark-mode) #app-shell .text-slate-800,
+    body:not(.dark-mode) #app-shell .text-gray-800,
+    body:not(.dark-mode) #app-shell .text-slate-700,
+    body:not(.dark-mode) #app-shell .text-gray-700 {
+      color: #020617 !important;
+    }
+    body:not(.dark-mode) #app-shell .text-slate-600,
+    body:not(.dark-mode) #app-shell .text-gray-600,
+    body:not(.dark-mode) #app-shell .text-slate-500,
+    body:not(.dark-mode) #app-shell .text-gray-500 {
+      color: #1e293b !important;
+    }
+    body:not(.dark-mode) #app-shell .text-slate-400,
+    body:not(.dark-mode) #app-shell .text-gray-400 {
+      color: #334155 !important;
+    }
+    body:not(.dark-mode) #app-shell .nav-btn.bg-slate-900,
+    body:not(.dark-mode) #app-shell .bg-slate-900.text-white,
+    body:not(.dark-mode) #app-shell .bg-slate-900 .text-slate-400,
+    body:not(.dark-mode) #app-shell .bg-slate-900 .text-slate-300,
+    body:not(.dark-mode) #app-shell .bg-slate-950 .text-slate-400,
+    body:not(.dark-mode) #app-shell .bg-slate-950 .text-slate-300,
+    body:not(.dark-mode) #app-shell .bg-slate-800 .text-slate-300,
+    body:not(.dark-mode) #app-shell .bg-slate-800 .text-slate-400 {
+      color: #ffffff !important;
+    }
+    body.dark-mode #app-shell .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+    body.dark-mode #app-shell .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+    body.dark-mode #app-shell .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+    body.dark-mode #app-shell .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #334155 !important;
     }
     .spring-btn { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease; }
     .spring-btn:active, .liquid-tile:active {
@@ -4975,7 +5032,7 @@
               <div class="col-span-2">Payment</div>
               <div class="col-span-1 text-right">Amount</div>
             </div>
-            <div id="history-rows-list" class="divide-y divide-gray-100 text-xs"></div>
+            <div id="history-rows-list" class="divide-y divide-slate-300 text-xs"></div>
           </div>
 
         </div>
@@ -10954,10 +11011,10 @@
               </div>
               <!-- Desktop 1-Line Row (>= 640px) -->
               <div class="hidden sm:grid px-4 py-2.5 grid-cols-12 gap-2 items-center">
-                <div class="col-span-2 font-mono-bill font-semibold text-gray-900 truncate">${escHtml(b.id)}</div>
-                <div class="col-span-3 text-gray-600 truncate">${escHtml(b.date)} • ${escHtml(b.time)}</div>
-                <div class="col-span-3 font-medium text-gray-800 truncate">${escHtml(b.table)}</div>
-                <div class="col-span-1 text-gray-500 truncate">${escHtml(b.duration)}</div>
+                <div class="col-span-2 font-mono-bill font-bold text-slate-950 truncate">${escHtml(b.id)}</div>
+                <div class="col-span-3 font-medium text-slate-800 truncate">${escHtml(b.date)} • ${escHtml(b.time)}</div>
+                <div class="col-span-3 font-semibold text-slate-950 truncate">${escHtml(b.table)}</div>
+                <div class="col-span-1 font-medium text-slate-800 truncate">${escHtml(b.duration)}</div>
                 <div class="col-span-2">
                   <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${badgeCls}">${escHtml(b.method)}</span>
                 </div>
