@@ -70,15 +70,53 @@
             }
           }
         } else if (isSa) {
-          document.documentElement.classList.add('boot-hide-website');
+          document.documentElement.classList.add('boot-hide-website', 'boot-sa-brand');
           if (sess && sess.authenticated && sess.user && (sess.user.role === 'Superadmin' || sess.user.role === 'PlatformTeam') && tok) {
             document.documentElement.classList.add('boot-hide-gates');
+            if (!isAndroidApp && !isPublicStore) document.documentElement.classList.add('boot-dashboard-loading');
             if (isAndroidApp) document.documentElement.classList.add('boot-android-app', 'app-logged-in');
           }
         } else if (sess && sess.authenticated && sess.user && sess.user.role !== 'Superadmin' && sess.user.role !== 'PlatformTeam') {
           document.documentElement.classList.add('boot-hide-website', 'boot-hide-gates', 'app-logged-in');
+          if (!isAndroidApp && !isPublicStore && tok) document.documentElement.classList.add('boot-dashboard-loading');
         } else if (hasDeepLink && !isPublicStore) {
           document.documentElement.classList.add('boot-hide-website', 'boot-open-auth-gate');
+        }
+        window.__fitliteDashBootStart = performance.now();
+        window.__fitliteShowDashboardLoader = function(statusText) {
+          var root = document.documentElement;
+          root.classList.add('boot-dashboard-loading');
+          root.classList.remove('boot-dashboard-leaving');
+          if (statusText) {
+            var st = document.getElementById('fdl-status-text');
+            if (st) st.textContent = statusText;
+          }
+          if (window.__fitliteDashTimer) clearTimeout(window.__fitliteDashTimer);
+          window.__fitliteDashTimer = setTimeout(function() {
+            if (window.__fitliteDismissDashboardLoader) window.__fitliteDismissDashboardLoader(true);
+          }, 5000);
+        };
+        window.__fitliteDismissDashboardLoader = function(immediate) {
+          var root = document.documentElement;
+          if (!root.classList.contains('boot-dashboard-loading')) return;
+          if (window.__fitliteDashTimer) { clearTimeout(window.__fitliteDashTimer); window.__fitliteDashTimer = null; }
+          var finish = function() {
+            root.classList.add('boot-dashboard-leaving');
+            setTimeout(function() {
+              root.classList.remove('boot-dashboard-loading', 'boot-dashboard-leaving');
+            }, immediate ? 60 : 240);
+          };
+          var elapsed = performance.now() - (window.__fitliteDashBootStart || 0);
+          if (!immediate && elapsed < 360) {
+            setTimeout(finish, Math.max(0, 360 - elapsed));
+          } else {
+            finish();
+          }
+        };
+        if (document.documentElement.classList.contains('boot-dashboard-loading')) {
+          window.__fitliteDashTimer = setTimeout(function() {
+            if (window.__fitliteDismissDashboardLoader) window.__fitliteDismissDashboardLoader(true);
+          }, 5000);
         }
       } catch (e) {}
     })();
@@ -102,6 +140,161 @@
     html.boot-hide-gates #auth-gate,
     html.boot-hide-gates #superadmin-gate { display: none !important; }
     html.boot-open-auth-gate #auth-gate { display: flex !important; }
+    /* === DASHBOARD RELOAD / REFRESH BLURRED PRELOADER === */
+    #fitlite-dashboard-loader {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99998;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      opacity: 1;
+      transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    html.boot-dashboard-loading #fitlite-dashboard-loader { display: flex; }
+    html.boot-dashboard-leaving #fitlite-dashboard-loader { opacity: 0; pointer-events: none; }
+    html.dark-mode #fitlite-dashboard-loader {
+      background: rgba(9, 13, 22, 0.76);
+    }
+    #fitlite-dashboard-loader .fdl-card {
+      width: 100%;
+      max-width: 300px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 24px;
+      padding: 28px 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.18), 0 8px 22px -8px rgba(15, 23, 42, 0.08);
+      animation: fdlCardIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    html.dark-mode #fitlite-dashboard-loader .fdl-card {
+      background: #0f172a;
+      border-color: #1e293b;
+      box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.65);
+    }
+    #fitlite-dashboard-loader .fdl-logo-stage {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    #fitlite-dashboard-loader .fdl-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 3px solid rgba(249, 115, 22, 0.15);
+      border-top-color: #f97316;
+      border-right-color: #10b981;
+      animation: fdlSpin 0.9s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+    }
+    #fitlite-dashboard-loader .fdl-ring-inner {
+      inset: 6px;
+      border-width: 2px;
+      border-color: rgba(15, 23, 42, 0.06);
+      border-bottom-color: #6366f1;
+      animation: fdlSpinReverse 1.35s linear infinite;
+    }
+    html.dark-mode #fitlite-dashboard-loader .fdl-ring-inner {
+      border-color: rgba(255, 255, 255, 0.08);
+      border-bottom-color: #38bdf8;
+    }
+    #fitlite-dashboard-loader .fdl-logo-box {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+      box-shadow: 0 10px 22px -6px rgba(249, 115, 22, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      animation: fdlLogoPulse 1.8s ease-in-out infinite;
+    }
+    #fitlite-dashboard-loader .fdl-logo-img {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    #fitlite-dashboard-loader .fdl-logo-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+    }
+    #fitlite-dashboard-loader .fdl-brand {
+      font-size: 19px;
+      font-weight: 800;
+      color: #000000;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    html.dark-mode #fitlite-dashboard-loader .fdl-brand { color: #ffffff; }
+    .fdl-brand-sa { display: none; }
+    html.boot-sa-brand .fdl-brand-pos { display: none; }
+    html.boot-sa-brand .fdl-brand-sa { display: inline; }
+    #fitlite-dashboard-loader .fdl-status {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      letter-spacing: 0.01em;
+    }
+    html.dark-mode #fitlite-dashboard-loader .fdl-status { color: #cbd5e1; }
+    #fitlite-dashboard-loader .fdl-progress-track {
+      margin-top: 16px;
+      width: 168px;
+      height: 4px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      position: relative;
+    }
+    html.dark-mode #fitlite-dashboard-loader .fdl-progress-track { background: #1e293b; }
+    #fitlite-dashboard-loader .fdl-progress-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 48%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #f97316, #10b981);
+      animation: fdlProgressSlide 1.15s ease-in-out infinite;
+    }
+    @keyframes fdlSpin { to { transform: rotate(360deg); } }
+    @keyframes fdlSpinReverse { to { transform: rotate(-360deg); } }
+    @keyframes fdlLogoPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    @keyframes fdlProgressSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(230%); }
+    }
+    @keyframes fdlCardIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
     #android-auth-app-badge { display: none; }
     #android-onboarding, #android-status-screen, #android-auth-wave { display: none !important; }
     html.boot-android-app #android-auth-app-badge { display: flex; }
@@ -1668,6 +1861,28 @@
   </style>
 </head>
 <body class="text-slate-900 h-screen h-[100dvh] overflow-hidden flex flex-col lg:flex-row relative">
+
+  <!-- DASHBOARD RELOAD / REFRESH BLURRED BRAND PRELOADER -->
+  <div id="fitlite-dashboard-loader" role="status" aria-live="polite" aria-label="Loading FitLite.Pos Dashboard">
+    <div class="fdl-card">
+      <div class="fdl-logo-stage">
+        <div class="fdl-ring" aria-hidden="true"></div>
+        <div class="fdl-ring fdl-ring-inner" aria-hidden="true"></div>
+        <div class="fdl-logo-box">
+          <img src="/icon-192.png" alt="FitLite.Pos" class="fdl-logo-img" onerror="this.style.display='none'" />
+          <span class="fdl-logo-fallback">FL</span>
+        </div>
+      </div>
+      <div class="fdl-brand">
+        <span class="fdl-brand-pos">FitLite.Pos</span>
+        <span class="fdl-brand-sa">FitLite.Pro</span>
+      </div>
+      <div class="fdl-status" id="fdl-status-text">Loading Dashboard...</div>
+      <div class="fdl-progress-track" aria-hidden="true">
+        <div class="fdl-progress-fill"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- PUBLIC WEBSITE: FITLITE.PRO (https://pos.getfood.store) -->
   <div id="public-website" class="fixed inset-0 z-[95] overflow-y-auto bg-[#FAFAF9] text-stone-900">
@@ -13456,6 +13671,7 @@
         }
       } catch(e){}
       document.documentElement.classList.remove('boot-hide-gates', 'app-logged-in');
+      if (typeof window.__fitliteDismissDashboardLoader === 'function') window.__fitliteDismissDashboardLoader(true);
       document.getElementById('android-more-sheet')?.classList.remove('is-open');
       if (isAndroidShell) {
         document.documentElement.classList.add('boot-hide-website', 'boot-android-app', 'boot-open-auth-gate');
@@ -20950,7 +21166,12 @@
       document.getElementById('btn-topbar-refresh')?.addEventListener('click', () => {
         const ic = document.querySelector('#btn-topbar-refresh svg, #btn-topbar-refresh i');
         if (ic) ic.classList.add('animate-spin');
-        window.location.reload();
+        if (typeof window.__fitliteShowDashboardLoader === 'function') {
+          window.__fitliteShowDashboardLoader('Refreshing Dashboard...');
+          requestAnimationFrame(() => requestAnimationFrame(() => window.location.reload()));
+        } else {
+          window.location.reload();
+        }
       });
     })();
 
@@ -28476,6 +28697,7 @@
       try {
         if (isPublicStoreOrQrUrl()) {
           document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate', 'app-logged-in');
+          if (typeof window.__fitliteDismissDashboardLoader === 'function') window.__fitliteDismissDashboardLoader(true);
           return;
         }
         if (typeof loadTempTestState === 'function') loadTempTestState();
@@ -28492,6 +28714,7 @@
               const sg = document.getElementById('superadmin-gate');
               if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
               if (typeof window.syncSaPreloginGate === 'function') window.syncSaPreloginGate(true);
+              if (typeof window.__fitliteDismissDashboardLoader === 'function') window.__fitliteDismissDashboardLoader(true);
               return;
             }
             state.authenticated = true;
@@ -28541,6 +28764,7 @@
         if (isAndroidShell && !isSaRoute && !state.authenticated) {
           document.documentElement.classList.add('boot-hide-website', 'boot-android-app', 'boot-open-auth-gate');
           document.documentElement.classList.remove('boot-hide-gates', 'app-logged-in');
+          if (typeof window.__fitliteDismissDashboardLoader === 'function') window.__fitliteDismissDashboardLoader(true);
           const pw = document.getElementById('public-website');
           if (pw) { pw.classList.add('hidden'); pw.style.display = 'none'; }
           const ag = document.getElementById('auth-gate');
@@ -28548,19 +28772,41 @@
           if (typeof setAuthGateMode === 'function') setAuthGateMode('login');
         } else {
           document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
+          if (!state.authenticated && typeof window.__fitliteDismissDashboardLoader === 'function') {
+            window.__fitliteDismissDashboardLoader(true);
+          }
         }
+        const finalizeBootLoader = () => {
+          const finishRender = () => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                if (typeof window.__fitliteDismissDashboardLoader === 'function') {
+                  window.__fitliteDismissDashboardLoader();
+                }
+              });
+            });
+          };
+          if (document.fonts && document.fonts.ready) {
+            Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 700))]).then(finishRender, finishRender);
+          } else {
+            finishRender();
+          }
+        };
         // Hydrate live plan, overrides, outlets, socket & maintenance alerts from backend
         if (typeof ensureSocketConnected === 'function') ensureSocketConnected();
         if (typeof syncMaintenanceAlerts === 'function') syncMaintenanceAlerts(false);
         if (typeof hydrateFromBackend === 'function') {
-          hydrateFromBackend('login').then(() => {
-            if (state.authenticated && state.user?.role !== 'Superadmin' && typeof window.consumePendingDeepLink === 'function') {
-              const spCheck = new URLSearchParams(window.location.search || '');
-              if (spCheck.get('claimOffer') || spCheck.get('go') || localStorage.getItem('fitlite_pending_deeplink_v1')) {
-                window.consumePendingDeepLink(state.activeView || 'counter');
+          Promise.race([
+            hydrateFromBackend('login').then(() => {
+              if (state.authenticated && state.user?.role !== 'Superadmin' && typeof window.consumePendingDeepLink === 'function') {
+                const spCheck = new URLSearchParams(window.location.search || '');
+                if (spCheck.get('claimOffer') || spCheck.get('go') || localStorage.getItem('fitlite_pending_deeplink_v1')) {
+                  window.consumePendingDeepLink(state.activeView || 'counter');
+                }
               }
-            }
-          });
+            }).catch(() => {}),
+            new Promise(r => setTimeout(r, 3800))
+          ]).then(finalizeBootLoader, finalizeBootLoader);
           let _lastFocusHydrateAt = 0;
           window.addEventListener('focus', () => {
             const now = Date.now();
@@ -28590,6 +28836,7 @@
         }
       } catch (e) {
         document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+        if (typeof window.__fitliteDismissDashboardLoader === 'function') window.__fitliteDismissDashboardLoader(true);
       }
     })();
 
