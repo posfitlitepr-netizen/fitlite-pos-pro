@@ -1081,69 +1081,67 @@
     body.dark-mode #tui-cards-grid .tui-card-desc {
       color: #cbd5e1 !important;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) #pos-theme-backdrop {
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #pos-theme-backdrop {
       display: block;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) main {
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main {
       background: transparent !important;
     }
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main {
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main {
       background: transparent !important;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass {
-      background: rgba(255, 255, 255, 0.76) !important;
-      backdrop-filter: blur(12px) saturate(135%);
-      -webkit-backdrop-filter: blur(12px) saturate(135%);
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
+      background: rgba(255, 255, 255, 0.92) !important;
+      backdrop-filter: blur(10px) saturate(125%);
+      -webkit-backdrop-filter: blur(10px) saturate(125%);
       border: 1.5px solid var(--pos-theme-frame) !important;
-      box-shadow: 0 10px 26px -12px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
-      color: #0f172a;
+      box-shadow: 0 10px 26px -12px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+      color: #020617;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile {
-      background: rgba(255, 255, 255, 0.88) !important;
-      backdrop-filter: blur(8px) saturate(125%);
-      -webkit-backdrop-filter: blur(8px) saturate(125%);
-      border: 1.5px solid var(--pos-theme-frame) !important;
-      box-shadow: 0 6px 16px -8px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
-      color: #0f172a;
-    }
-    body[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile:hover {
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile {
       background: rgba(255, 255, 255, 0.97) !important;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1.5px solid var(--pos-theme-frame) !important;
+      box-shadow: 0 4px 12px -6px var(--pos-theme-glow) !important;
+      color: #020617;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) main .counter-tbl-btn.ring-2,
-    body[data-pos-theme]:not([data-pos-theme="default"]) main .counter-seat-card.ring-2 {
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile:hover {
+      background: #ffffff !important;
+    }
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-tbl-btn.ring-2,
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-seat-card.ring-2 {
       --tw-ring-color: var(--pos-theme-accent, #0f172a) !important;
-      background: rgba(255, 255, 255, 0.96) !important;
+      background: #ffffff !important;
     }
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass {
-      background: rgba(10, 15, 28, 0.78) !important;
-      backdrop-filter: blur(12px) saturate(135%);
-      -webkit-backdrop-filter: blur(12px) saturate(135%);
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
+      background: rgba(10, 15, 28, 0.90) !important;
+      backdrop-filter: blur(10px) saturate(125%);
+      -webkit-backdrop-filter: blur(10px) saturate(125%);
       border-color: var(--pos-theme-frame) !important;
-      box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+      box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
       color: #f8fafc !important;
     }
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-white,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-slate-50,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-gray-50,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-slate-100,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-gray-100,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-stone-50,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-stone-100,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-white/"],
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-slate-50/"],
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-slate-100/"],
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-gray-50/"] {
-      background: rgba(17, 24, 42, 0.86) !important;
-      backdrop-filter: blur(10px) saturate(130%);
-      -webkit-backdrop-filter: blur(10px) saturate(130%);
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-white,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-slate-50,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-gray-50,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-slate-100,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-gray-100,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter [class*="bg-white/"],
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter [class*="bg-slate-50/"],
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter [class*="bg-slate-100/"],
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter [class*="bg-gray-50/"] {
+      background: rgba(17, 24, 42, 0.94) !important;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border-color: var(--pos-theme-frame) !important;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
       color: #f8fafc !important;
     }
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .counter-tbl-btn.ring-2,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .counter-seat-card.ring-2 {
-      background: rgba(24, 34, 58, 0.94) !important;
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-tbl-btn.ring-2,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-seat-card.ring-2 {
+      background: rgba(24, 34, 58, 0.96) !important;
       --tw-ring-color: var(--pos-theme-accent, #fbbf24) !important;
       border-color: var(--pos-theme-accent, #fbbf24) !important;
     }
@@ -10532,6 +10530,7 @@
         window._tuiOnReturnToGallery();
       }
       state.activeView = view;
+      document.body.classList.toggle('pos-counter-theme-active', view === 'counter');
       if (typeof saveTempTestState === 'function') saveTempTestState(true);
       document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
       const activeEl = document.getElementById(`view-${view}`);
@@ -20836,6 +20835,7 @@
       rootStyle.setProperty('--pos-theme-tint', isDark ? '#0b1120' : entry.tint);
 
       document.body.setAttribute('data-pos-theme', entry.id);
+      document.body.classList.toggle('pos-counter-theme-active', state.activeView === 'counter');
       const backdropImg = document.getElementById('pos-theme-backdrop-img');
       if (backdropImg) {
         if (entry.thumb) {
