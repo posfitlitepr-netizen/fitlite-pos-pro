@@ -1092,34 +1092,36 @@
       background: transparent !important;
     }
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
-      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.84) !important;
-      backdrop-filter: blur(12px) saturate(135%);
-      -webkit-backdrop-filter: blur(12px) saturate(135%);
-      border: 1.5px solid var(--pos-theme-frame) !important;
-      box-shadow: 0 10px 26px -12px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+      background: rgba(255, 255, 255, 0.86) !important;
+      backdrop-filter: blur(10px) saturate(125%);
+      -webkit-backdrop-filter: blur(10px) saturate(125%);
+      border: 1.5px solid #94a3b8 !important;
+      box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
       color: #020617;
     }
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile {
-      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.90) !important;
-      backdrop-filter: blur(8px) saturate(125%);
-      -webkit-backdrop-filter: blur(8px) saturate(125%);
-      border: 1.5px solid var(--pos-theme-frame) !important;
-      box-shadow: 0 4px 12px -6px var(--pos-theme-glow) !important;
+      background: #ffffff !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1.5px solid #94a3b8 !important;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
       color: #020617;
     }
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile:hover {
-      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.98) !important;
+      background: #f8fafc !important;
+      border-color: #475569 !important;
     }
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-tbl-btn.ring-2,
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-seat-card.ring-2 {
-      --tw-ring-color: var(--pos-theme-accent, #0f172a) !important;
-      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.96) !important;
+      --tw-ring-color: #0f172a !important;
+      background: #ffffff !important;
+      border-color: #0f172a !important;
     }
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter input,
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter select,
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter #bill-preview-box {
-      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.90) !important;
-      border-color: var(--pos-theme-frame) !important;
+      background: #ffffff !important;
+      border-color: #64748b !important;
     }
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
       background: rgba(10, 15, 28, 0.90) !important;
@@ -20839,24 +20841,7 @@
       rootStyle.setProperty('--pos-theme-frame', entry.frame);
       rootStyle.setProperty('--pos-theme-glow', entry.glow);
       rootStyle.setProperty('--pos-theme-tint', isDark ? '#0b1120' : entry.tint);
-      const isSpacePack = entry.category === 'space';
-      const parseHexRgb = (hx) => {
-        const c = String(hx || '').replace('#', '').trim();
-        if (!/^[0-9a-fA-F]{6}$/.test(c)) return null;
-        return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
-      };
-      let rgbArr = isSpacePack ? [207, 224, 252] : (parseHexRgb(entry.tint) || [244, 247, 252]);
-      if (!isSpacePack && Array.isArray(entry.swatches)) {
-        const lightSw = entry.swatches.map(parseHexRgb).find(arr => arr && (arr[0] + arr[1] + arr[2]) > 540);
-        if (lightSw) {
-          rgbArr = [
-            Math.round(rgbArr[0] * 0.52 + lightSw[0] * 0.48),
-            Math.round(rgbArr[1] * 0.52 + lightSw[1] * 0.48),
-            Math.round(rgbArr[2] * 0.52 + lightSw[2] * 0.48)
-          ];
-        }
-      }
-      rootStyle.setProperty('--pos-theme-rgb', rgbArr.join(', '));
+      rootStyle.setProperty('--pos-theme-rgb', '255, 255, 255');
 
       document.body.setAttribute('data-pos-theme', entry.id);
       document.body.classList.toggle('pos-counter-theme-active', state.activeView === 'counter');
