@@ -596,6 +596,14 @@
       const s = Math.max(0, Math.floor(ms / 1000));
       return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
     }
+    function escHtml(v) {
+      return String(v == null ? '' : v)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
     function showToast(msg) {
       const t = document.getElementById('staff-toast');
       if (!t) return;
@@ -846,13 +854,13 @@
       let title = 'Details';
       if (kind === 'personal') {
         title = 'Personal Details';
-        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Name: <strong>${u.name||'--'}</strong></div><div>Mobile: <strong class="mono">${u.mobile||'--'}</strong></div><div>Email: <strong>${u.email||'--'}</strong></div><div>Address: <strong>${u.address||'--'}</strong></div></div>`;
+        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Name: <strong>${escHtml(u.name||'--')}</strong></div><div>Mobile: <strong class="mono">${escHtml(u.mobile||'--')}</strong></div><div>Email: <strong>${escHtml(u.email||'--')}</strong></div><div>Address: <strong>${escHtml(u.address||'--')}</strong></div></div>`;
       } else if (kind === 'employment') {
         title = 'Employment Details';
-        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Emp ID: <strong class="mono">${u.empId||u.id||'--'}</strong></div><div>Role: <strong>${u.role||'--'}</strong></div><div>Outlet: <strong>${st.restaurantName||'--'}</strong></div><div>Shift: <strong>${u.shift||'Morning Shift'}</strong></div></div>`;
+        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Emp ID: <strong class="mono">${escHtml(u.empId||u.id||'--')}</strong></div><div>Role: <strong>${escHtml(u.role||'--')}</strong></div><div>Outlet: <strong>${escHtml(st.restaurantName||'--')}</strong></div><div>Shift: <strong>${escHtml(u.shift||'Morning Shift')}</strong></div></div>`;
       } else if (kind === 'bank') {
         title = 'Bank Details';
-        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Bank: <strong>${u.bankName||'Set by Owner'}</strong></div><div>A/C: <strong class="mono">${u.bankAcc||'--'}</strong></div><div>IFSC: <strong class="mono">${u.ifsc||'--'}</strong></div><div>UPI: <strong class="mono">${u.upiId||'--'}</strong></div></div>`;
+        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Bank: <strong>${escHtml(u.bankName||'Set by Owner')}</strong></div><div>A/C: <strong class="mono">${escHtml(u.bankAcc||'--')}</strong></div><div>IFSC: <strong class="mono">${escHtml(u.ifsc||'--')}</strong></div><div>UPI: <strong class="mono">${escHtml(u.upiId||'--')}</strong></div></div>`;
       } else if (kind === 'password') {
         title = 'Change Password';
         bodyEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;"><input id="cp-old" type="password" class="std-input" placeholder="Current MPIN" /><input id="cp-new" type="password" class="std-input" placeholder="New 4–6 Digit MPIN" /><button type="button" onclick="submitChangeMpin()" class="btn-purple">Update MPIN</button></div>`;
@@ -927,13 +935,13 @@
       const histEl = document.getElementById('att-history-list');
       if (histEl) {
         const entries = Object.entries(st.logs).sort((a, b) => b[0].localeCompare(a[0]));
-        histEl.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${k}</strong> <span style="color:var(--text-muted);">(${v.method || 'POS'})</span></div><div class="mono">${v.inTime} – ${v.outTime}</div></div>`).join('') : '<div class="card" style="color:var(--text-muted);text-align:center;">No check-in history yet.</div>';
+        histEl.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${escHtml(k)}</strong> <span style="color:var(--text-muted);">(${escHtml(v.method || 'POS')})</span></div><div class="mono">${escHtml(v.inTime)} – ${escHtml(v.outTime)}</div></div>`).join('') : '<div class="card" style="color:var(--text-muted);text-align:center;">No check-in history yet.</div>';
       }
 
       const filteredLv = st.leaves.filter(l => st.leaveFilter === 'ALL' || l.status === st.leaveFilter);
       const lvEl = document.getElementById('lv-history-list');
       if (lvEl) {
-        lvEl.innerHTML = filteredLv.length ? filteredLv.map(l => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;"><div><strong>${l.type}</strong><div style="font-size:11px;color:var(--text-muted);">${l.fromDate || l.date} to ${l.toDate || l.date} • ${l.reason}</div></div><span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;background:${l.status === 'Approved' ? 'var(--green-soft)' : l.status === 'Rejected' ? 'var(--red-soft)' : 'var(--amber-soft)'};color:${l.status === 'Approved' ? 'var(--green)' : l.status === 'Rejected' ? 'var(--red)' : 'var(--amber)'};">${l.status}</span></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No leave records yet.</div>';
+        lvEl.innerHTML = filteredLv.length ? filteredLv.map(l => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;"><div><strong>${escHtml(l.type)}</strong><div style="font-size:11px;color:var(--text-muted);">${escHtml(l.fromDate || l.date)} to ${escHtml(l.toDate || l.date)} • ${escHtml(l.reason)}</div></div><span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;background:${l.status === 'Approved' ? 'var(--green-soft)' : l.status === 'Rejected' ? 'var(--red-soft)' : 'var(--amber-soft)'};color:${l.status === 'Approved' ? 'var(--green)' : l.status === 'Rejected' ? 'var(--red)' : 'var(--amber)'};">${escHtml(l.status)}</span></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No leave records yet.</div>';
       }
 
       const p = st.payroll, net = Math.max(0, Number(p.basic||0) + Number(p.allowance||0) + Number(p.overtime||0) - Number(p.leaveDed||0) - Number(p.advanceDed||0));
@@ -953,11 +961,11 @@
       if (shEl) {
         const list = st.shifts.length ? st.shifts : [{ tab: 'Current', title: u?.shift || 'Morning Shift (09:00 AM – 05:00 PM)', mgr: st.restaurantName || 'Manager' }];
         const fSh = list.filter(s => !s.tab || s.tab === st.shiftTab);
-        shEl.innerHTML = fSh.length ? fSh.map(s => `<div class="card" style="font-size:12px;"><strong>${s.title}</strong><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Manager: ${s.mgr||'Owner'}</div></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No shifts here.</div>';
+        shEl.innerHTML = fSh.length ? fSh.map(s => `<div class="card" style="font-size:12px;"><strong>${escHtml(s.title)}</strong><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Manager: ${escHtml(s.mgr||'Owner')}</div></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No shifts here.</div>';
       }
 
       const nEl = document.getElementById('notifs-list');
-      if (nEl) nEl.innerHTML = st.notifications.length ? st.notifications.map(n => `<div class="card" style="font-size:12px;"><strong>${n.title}</strong><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${n.body}</div></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No notifications yet.</div>';
+      if (nEl) nEl.innerHTML = st.notifications.length ? st.notifications.map(n => `<div class="card" style="font-size:12px;"><strong>${escHtml(n.title)}</strong><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${escHtml(n.body)}</div></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No notifications yet.</div>';
       document.getElementById('hm-notif-dot')?.classList.toggle('hidden', st.notifications.length === 0);
     }
 

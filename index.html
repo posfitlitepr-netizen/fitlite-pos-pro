@@ -21,10 +21,11 @@
     (function () {
       try {
         var p = (location.pathname || '').toLowerCase();
+        var hst = (location.hostname || '').toLowerCase();
         var sp = new URLSearchParams(location.search || '');
         var hasDeepLink = !!(sp.get('claimOffer') || sp.get('go'));
         var isPublicStore = /^\/(qr|store)\//i.test(p) || !!sp.get('qr');
-        var isSa = p.endsWith('/superadmin') || p.indexOf('/superadmin/') !== -1 || location.hash === '#superadmin';
+        var isSa = hst.indexOf('superadmin.') === 0 || hst === 'superadmin' || p.endsWith('/superadmin') || p.indexOf('/superadmin/') !== -1 || location.hash === '#superadmin';
         var isAndroidApp = sp.get('app') === 'android' || /FitLiteAndroidApp/i.test(navigator.userAgent || '') || Boolean(window.FitLiteNative);
         window.__FITLITE_ANDROID_APP__ = isAndroidApp;
         function _bootJwtRole(t) {
@@ -2226,10 +2227,27 @@
         </div>
         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">/superadmin</span>
       </div>
-      <div class="space-y-3.5">
+      <div id="sa-pin-wall" class="space-y-4">
+        <div class="rounded-xl border border-amber-500/30 bg-slate-950/90 p-4 space-y-1.5">
+          <div class="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Security Verification Layer
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">Enter the 6-digit security verification code to unlock Control Center authentication.</p>
+        </div>
+        <div>
+          <label for="sa-gate-pin-input" class="block text-xs font-semibold text-slate-300 mb-1.5">6-Digit Security Code</label>
+          <input id="sa-gate-pin-input" type="password" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="" placeholder="••••••" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-3 text-center text-lg tracking-[0.45em] font-mono-bill text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <p id="sa-pin-err" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/60 border border-rose-800 rounded-lg px-3 py-2"></p>
+        <button id="btn-sa-pin-unlock" type="button" class="w-full bg-amber-400 hover:bg-amber-300 disabled:opacity-80 disabled:cursor-wait text-slate-950 font-bold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+          Verify Security Code &rarr;
+        </button>
+      </div>
+      <div id="sa-credentials-panel" class="hidden space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Superadmin Email</label>
-          <input id="sa-login-email" type="email" value="" placeholder="posfitlite.pr@gmail.com" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          <input id="sa-login-email" type="email" value="" placeholder="Enter authorized email" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-400" />
         </div>
         <div>
           <div class="flex items-center justify-between mb-1">
@@ -8834,7 +8852,8 @@
       const p = (window.location.pathname || '').toLowerCase();
       const h = (window.location.hash || '').toLowerCase();
       const q = new URLSearchParams(window.location.search || '').get('portal');
-      return p.endsWith('/superadmin') || p.includes('/superadmin/') || h === '#superadmin' || q === 'superadmin';
+      const host = (window.location.hostname || '').toLowerCase();
+      return host.startsWith('superadmin.') || host === 'superadmin' || p.endsWith('/superadmin') || p.includes('/superadmin/') || h === '#superadmin' || q === 'superadmin';
     }
     function getSaAuthToken() {
       try {
@@ -8894,6 +8913,7 @@
                 if (typeof showToast === 'function') showToast('Superadmin session expired or replaced. Please sign in to Superadmin.', 'error');
                 const sg = document.getElementById('superadmin-gate');
                 if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
+                if (typeof window.syncSaPreloginGate === 'function') window.syncSaPreloginGate(true);
               }
             }
           }
@@ -10460,11 +10480,11 @@
             `<span class="w-2 h-2 rounded-full ${isSeatOccupied(st) ? 'bg-amber-500' : 'bg-emerald-400'}"></span>`
           ).join('');
           return `
-            <div data-tbl="${key}" role="button" tabindex="0" class="counter-tbl-btn relative cursor-pointer liquid-tile text-center flex flex-col items-center justify-center p-3 rounded-lg min-h-[92px] ${isSelected ? 'ring-2 ring-slate-900 bg-slate-50' : occupiedSeats > 0 ? 'border-amber-300 bg-amber-50/40' : ''}">
-              ${key !== 'ONLINE' ? `<button type="button" data-del-tbl="${key}" title="Delete ${tbl.label}" class="del-table-btn absolute top-1.5 right-1.5 w-5 h-5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold flex items-center justify-center">×</button>` : ''}
-              <span class="text-xs font-bold text-slate-900 whitespace-nowrap">${tbl.label}</span>
+            <div data-tbl="${escHtml(key)}" role="button" tabindex="0" class="counter-tbl-btn relative cursor-pointer liquid-tile text-center flex flex-col items-center justify-center p-3 rounded-lg min-h-[92px] ${isSelected ? 'ring-2 ring-slate-900 bg-slate-50' : occupiedSeats > 0 ? 'border-amber-300 bg-amber-50/40' : ''}">
+              ${key !== 'ONLINE' ? `<button type="button" data-del-tbl="${escHtml(key)}" title="Delete ${escHtml(tbl.label)}" class="del-table-btn absolute top-1.5 right-1.5 w-5 h-5 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold flex items-center justify-center">×</button>` : ''}
+              <span class="text-xs font-bold text-slate-900 whitespace-nowrap">${escHtml(tbl.label)}</span>
               ${dots ? `<div class="flex items-center justify-center gap-1 my-1.5">${dots}</div>` : '<div class="my-1"></div>'}
-              <p class="text-[11px] font-medium text-blue-700 whitespace-nowrap">${key === 'ONLINE' ? tbl.seats[0].guest : `${occupiedSeats}/4 Active`}</p>
+              <p class="text-[11px] font-medium text-blue-700 whitespace-nowrap">${key === 'ONLINE' ? escHtml(tbl.seats[0].guest) : `${occupiedSeats}/4 Active`}</p>
               <p class="text-sm font-bold text-slate-900 mt-0.5">₹${total.toFixed(0)}</p>
             </div>
           `;
@@ -10481,15 +10501,15 @@
           return `
             <div class="p-2.5 rounded-xl bg-white/70 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p class="text-xs font-bold text-slate-900">${w.name} <span class="font-normal text-slate-500">• ${w.pax} ${w.pax === 1 ? 'Seat' : 'Seats'} • ~${w.wait}</span></p>
-                <p class="text-[11px] font-mono-bill text-slate-500">+91 ${w.mobile}</p>
+                <p class="text-xs font-bold text-slate-900">${escHtml(w.name)} <span class="font-normal text-slate-500">• ${Number(w.pax)} ${w.pax === 1 ? 'Seat' : 'Seats'} • ~${escHtml(w.wait)}</span></p>
+                <p class="text-[11px] font-mono-bill text-slate-500">+91 ${escHtml(w.mobile)}</p>
               </div>
               <div class="flex items-center gap-1.5">
                 <button data-idx="${idx}" class="wl-notify-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${w.notified ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
                   ${w.notified ? 'Notified ✓' : 'WhatsApp Alert'}
                 </button>
                 <button data-idx="${idx}" class="wl-seat-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold ${matchKey ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
-                  ${matchKey ? `Seat at ${state.tables[matchKey].label}` : 'No Match'}
+                  ${matchKey ? `Seat at ${escHtml(state.tables[matchKey].label)}` : 'No Match'}
                 </button>
               </div>
             </div>
@@ -10633,13 +10653,13 @@
           <p class="text-xs font-bold mt-1 uppercase tracking-wider">${isNonGst ? 'BILL OF SUPPLY (NON-GST)' : 'TAX INVOICE'}</p>
         </div>
         <div class="flex justify-between text-[10px] opacity-80 mb-1">
-          <span>${tbl ? tbl.label : "Counter"} • ${seat.guest}</span>
+          <span>${tbl ? escHtml(tbl.label) : "Counter"} • ${escHtml(seat.guest)}</span>
           <span>${new Date().toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' })}</span>
         </div>
         <div class="border-t border-b border-current/15 py-1.5 space-y-0.5 text-xs max-h-32 overflow-y-auto">
           ${seat.items.length === 0 ? '<p class="text-center opacity-50 py-2">Tap any dish on the left to add</p>' : seat.items.map((it, idx) => `
             <div class="flex justify-between items-center gap-2">
-              <span class="truncate">${it.qty}x ${it.name} <span class="text-[9px] opacity-60">(${it.source})</span></span>
+              <span class="truncate">${Number(it.qty)}x ${escHtml(it.name)} <span class="text-[9px] opacity-60">(${escHtml(it.source)})</span></span>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span>₹${(it.price * it.qty).toFixed(2)}</span>
                 <button data-idx="${idx}" class="bill-rm-btn text-rose-600 hover:text-rose-800 font-bold text-xs px-1" title="Remove">×</button>
@@ -10690,12 +10710,12 @@
           <div class="liquid-glass rounded-lg p-4 flex flex-col justify-between gap-3">
             <div class="flex items-center justify-between">
               <div>
-                <h3 class="text-sm font-bold text-slate-900">${tbl.label}</h3>
+                <h3 class="text-sm font-bold text-slate-900">${escHtml(tbl.label)}</h3>
                 <p class="text-[11px] text-slate-500">4-Seater • Static QR</p>
               </div>
               <div class="flex items-center gap-1.5">
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">Seat 1–4</span>
-                <button type="button" data-del-tbl="${key}" title="Delete ${tbl.label}" class="qr-del-tbl-btn px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-semibold">Delete</button>
+                <button type="button" data-del-tbl="${escHtml(key)}" title="Delete ${escHtml(tbl.label)}" class="qr-del-tbl-btn px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-semibold">Delete</button>
               </div>
             </div>
 
@@ -10751,8 +10771,8 @@
         return `
           <div class="pt-2.5 first:pt-0 flex items-center justify-between gap-3">
             <div>
-              <p class="text-xs font-bold text-slate-900">${item.name} <span class="font-normal text-slate-400">• ₹${item.price}</span></p>
-              <p class="text-[11px] text-slate-500">${item.desc}</p>
+              <p class="text-xs font-bold text-slate-900">${escHtml(item.name)} <span class="font-normal text-slate-400">• ₹${Number(item.price)}</span></p>
+              <p class="text-[11px] text-slate-500">${escHtml(item.desc)}</p>
             </div>
             <div class="shrink-0">
               ${qty > 0 ? `
@@ -10823,32 +10843,32 @@
         listEl.innerHTML = rows.map(b => {
           const badgeCls = b.method === 'Cash' ? 'bg-emerald-50 text-emerald-700' : b.method === 'Counter UPI' ? 'bg-blue-50 text-blue-700' : 'bg-gray-100 text-gray-800';
           return `
-            <button data-id="${b.id}" class="hist-row-btn w-full text-left hover:bg-gray-50 transition cursor-pointer">
+            <button data-id="${escHtml(b.id)}" class="hist-row-btn w-full text-left hover:bg-gray-50 transition cursor-pointer">
               <!-- Mobile Clean 2-Line Row (< 640px) -->
               <div class="sm:hidden p-3.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
-                    <span class="font-mono-bill font-bold text-gray-900">${b.id}</span>
+                    <span class="font-mono-bill font-bold text-gray-900">${escHtml(b.id)}</span>
                     <span class="text-gray-400">•</span>
-                    <span class="font-medium text-gray-800 truncate">${b.table}</span>
+                    <span class="font-medium text-gray-800 truncate">${escHtml(b.table)}</span>
                   </div>
-                  <span class="font-bold text-sm text-gray-900 shrink-0">₹${b.total.toFixed(0)}</span>
+                  <span class="font-bold text-sm text-gray-900 shrink-0">₹${Number(b.total || 0).toFixed(0)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 text-[11px] text-gray-500">
-                  <span>${b.date} • ${b.time} • ${b.duration}</span>
-                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold shrink-0 ${badgeCls}">${b.method}</span>
+                  <span>${escHtml(b.date)} • ${escHtml(b.time)} • ${escHtml(b.duration)}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold shrink-0 ${badgeCls}">${escHtml(b.method)}</span>
                 </div>
               </div>
               <!-- Desktop 1-Line Row (>= 640px) -->
               <div class="hidden sm:grid px-4 py-2.5 grid-cols-12 gap-2 items-center">
-                <div class="col-span-2 font-mono-bill font-semibold text-gray-900 truncate">${b.id}</div>
-                <div class="col-span-3 text-gray-600 truncate">${b.date} • ${b.time}</div>
-                <div class="col-span-3 font-medium text-gray-800 truncate">${b.table}</div>
-                <div class="col-span-1 text-gray-500 truncate">${b.duration}</div>
+                <div class="col-span-2 font-mono-bill font-semibold text-gray-900 truncate">${escHtml(b.id)}</div>
+                <div class="col-span-3 text-gray-600 truncate">${escHtml(b.date)} • ${escHtml(b.time)}</div>
+                <div class="col-span-3 font-medium text-gray-800 truncate">${escHtml(b.table)}</div>
+                <div class="col-span-1 text-gray-500 truncate">${escHtml(b.duration)}</div>
                 <div class="col-span-2">
-                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${badgeCls}">${b.method}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${badgeCls}">${escHtml(b.method)}</span>
                 </div>
-                <div class="col-span-1 text-right font-bold text-gray-900">₹${b.total.toFixed(0)}</div>
+                <div class="col-span-1 text-right font-bold text-gray-900">₹${Number(b.total || 0).toFixed(0)}</div>
               </div>
             </button>
           `;
@@ -11103,7 +11123,7 @@
         notifBar.classList.remove('hidden');
         notifBar.innerHTML = state.inAppNotifications.slice(0, 2).map(n => `
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex justify-between gap-2">
-            <span><strong>${n.title}:</strong> ${n.message}</span>
+            <span><strong>${escHtml(n.title)}:</strong> ${escHtml(n.message)}</span>
             <span class="text-[10px] text-blue-600 shrink-0">${escHtml(n.time || formatPlanDateReadable(n.createdAt) || 'Just now')}</span>
           </div>
         `).join('');
@@ -12135,7 +12155,7 @@
 
       // Overview activity
       const ovAct = document.getElementById('sm-ov-activity');
-      if (ovAct) ovAct.innerHTML = mod.activityLogs.slice(0, 6).map(a => `<div class="p-2 rounded border border-slate-100 bg-slate-50 flex justify-between gap-2"><span><strong>${a.action}</strong> (${a.staffName})</span><span class="text-[10px] text-slate-400 shrink-0">${a.ts}</span></div>`).join('') || '<p class="text-slate-400">No activity recorded yet.</p>';
+      if (ovAct) ovAct.innerHTML = mod.activityLogs.slice(0, 6).map(a => `<div class="p-2 rounded border border-slate-100 bg-slate-50 flex justify-between gap-2"><span><strong>${escHtml(a.action)}</strong> (${escHtml(a.staffName)})</span><span class="text-[10px] text-slate-400 shrink-0">${escHtml(a.ts)}</span></div>`).join('') || '<p class="text-slate-400">No activity recorded yet.</p>';
 
       // Manage Staff Master-Detail
       const q = (document.getElementById('sm-search-staff')?.value || '').toLowerCase().trim();
@@ -12144,8 +12164,8 @@
         const filtered = staff.map((s, idx) => ({ s, idx })).filter(({ s }) => !q || s.name.toLowerCase().includes(q) || (s.empId||'').toLowerCase().includes(q) || (s.mobile||'').includes(q));
         listEl.innerHTML = filtered.length ? filtered.map(({ s, idx }) => `
           <button type="button" onclick="state.selectedStaffIdx=${idx};renderStaffView()" class="w-full text-left p-2.5 rounded-lg border text-xs flex items-center justify-between ${idx === state.selectedStaffIdx ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-900'}">
-            <div><p class="font-bold">${s.name} <span class="text-[10px] opacity-75">(${s.empId})</span></p><p class="text-[10px] opacity-75">${s.role} • +91 ${s.mobile}</p></div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${s.accountStatus === 'Active' ? 'bg-emerald-500/20 text-emerald-700' : 'bg-rose-500/20 text-rose-700'}">${s.accountStatus}</span>
+            <div><p class="font-bold">${escHtml(s.name)} <span class="text-[10px] opacity-75">(${escHtml(s.empId)})</span></p><p class="text-[10px] opacity-75">${escHtml(s.role)} • +91 ${escHtml(s.mobile)}</p></div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${s.accountStatus === 'Active' ? 'bg-emerald-500/20 text-emerald-700' : 'bg-rose-500/20 text-rose-700'}">${escHtml(s.accountStatus)}</span>
           </button>
         `).join('') : '<p class="text-xs text-slate-400 py-6 text-center">No staff accounts yet. Click + Add Staff.</p>';
       }
@@ -12159,14 +12179,14 @@
           detEl.innerHTML = `
             <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <div class="flex items-center gap-2"><h3 class="text-base font-bold text-slate-900">${sel.name}</h3><span class="px-2 py-0.5 rounded bg-slate-100 font-mono-bill text-[10px] font-bold">${sel.empId}</span><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">${sel.accountStatus}</span></div>
-                <p class="text-slate-500 mt-0.5">${sel.role} • ${sel.department || 'General'} • +91 ${sel.mobile} • Shift: ${sel.shift || 'Morning'}</p>
+                <div class="flex items-center gap-2"><h3 class="text-base font-bold text-slate-900">${escHtml(sel.name)}</h3><span class="px-2 py-0.5 rounded bg-slate-100 font-mono-bill text-[10px] font-bold">${escHtml(sel.empId)}</span><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">${escHtml(sel.accountStatus)}</span></div>
+                <p class="text-slate-500 mt-0.5">${escHtml(sel.role)} • ${escHtml(sel.department || 'General')} • +91 ${escHtml(sel.mobile)} • Shift: ${escHtml(sel.shift || 'Morning')}</p>
               </div>
-              <button type="button" onclick="smOpenAddStaff('${sel.id}')" class="px-3 py-1.5 rounded bg-slate-900 text-white font-semibold">Edit Profile / Bank / Salary</button>
+              <button type="button" onclick="smOpenAddStaff('${escHtml(sel.id)}')" class="px-3 py-1.5 rounded bg-slate-900 text-white font-semibold">Edit Profile / Bank / Salary</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-              <div class="p-2 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">Salary (${sel.salaryType||'Monthly'})</span><strong>₹${(sel.salary||0).toLocaleString('en-IN')}</strong></div>
-              <div class="p-2 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">Bank / UPI</span><strong>${sel.bankName||'—'} / ${sel.upiId||'—'}</strong></div>
+              <div class="p-2 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">Salary (${escHtml(sel.salaryType||'Monthly')})</span><strong>₹${(sel.salary||0).toLocaleString('en-IN')}</strong></div>
+              <div class="p-2 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">Bank / UPI</span><strong>${escHtml(sel.bankName||'—')} / ${escHtml(sel.upiId||'—')}</strong></div>
               <div class="p-2 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">MPIN Security</span><strong>Protected (Hidden)</strong></div>
               <div class="p-2 rounded bg-slate-50 border border-slate-200"><span class="text-slate-500 block">Present Days</span><strong>${sel.daysPresent||0}</strong></div>
             </div>
@@ -12189,11 +12209,11 @@
         attBody.innerHTML = activeStaff.map((s, i) => {
           const rec = s.attendanceByDate?.[attDt] || { status: s.onDuty ? 'Present' : 'Absent', inTime: s.inTime || '—', outTime: s.outTime || '—', method: '—' };
           return `<tr>
-            <td class="p-2.5 font-bold">${s.name}</td>
-            <td class="p-2.5 text-slate-500">${s.shift || 'Morning'}</td>
-            <td class="p-2.5 font-mono-bill">${rec.inTime} / ${rec.outTime}</td>
-            <td class="p-2.5">${rec.method || 'POS'}</td>
-            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100">${rec.status}</span></td>
+            <td class="p-2.5 font-bold">${escHtml(s.name)}</td>
+            <td class="p-2.5 text-slate-500">${escHtml(s.shift || 'Morning')}</td>
+            <td class="p-2.5 font-mono-bill">${escHtml(rec.inTime)} / ${escHtml(rec.outTime)}</td>
+            <td class="p-2.5">${escHtml(rec.method || 'POS')}</td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100">${escHtml(rec.status)}</span></td>
             <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
               <button type="button" onclick="smMarkAtt(${i},'Present')" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">P</button>
               <button type="button" onclick="smMarkAtt(${i},'Half Day')" class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold">HD</button>
@@ -12205,21 +12225,21 @@
 
       // Shifts & Holidays
       const shEl = document.getElementById('sm-shifts-list');
-      if (shEl) shEl.innerHTML = mod.shifts.map(sh => `<div class="p-2 rounded border border-slate-200 bg-white flex justify-between"><strong>${sh.name} (${sh.type})</strong><span class="font-mono-bill">${sh.start} – ${sh.end} (Break ${sh.breakMins}m)</span></div>`).join('');
+      if (shEl) shEl.innerHTML = mod.shifts.map(sh => `<div class="p-2 rounded border border-slate-200 bg-white flex justify-between"><strong>${escHtml(sh.name)} (${escHtml(sh.type)})</strong><span class="font-mono-bill">${escHtml(sh.start)} – ${escHtml(sh.end)} (Break ${escHtml(sh.breakMins)}m)</span></div>`).join('');
       const holEl = document.getElementById('sm-holidays-list');
-      if (holEl) holEl.innerHTML = mod.holidays.map(h => `<div class="p-2 rounded border border-slate-200 bg-white flex justify-between"><strong>${h.name}</strong><span class="font-mono-bill">${h.date}</span></div>`).join('') || '<p class="text-slate-400">No holidays added.</p>';
+      if (holEl) holEl.innerHTML = mod.holidays.map(h => `<div class="p-2 rounded border border-slate-200 bg-white flex justify-between"><strong>${escHtml(h.name)}</strong><span class="font-mono-bill">${escHtml(h.date)}</span></div>`).join('') || '<p class="text-slate-400">No holidays added.</p>';
 
       // Leaves
       const lvBody = document.getElementById('sm-leaves-tbody');
       if (lvBody) {
         lvBody.innerHTML = (state.leaveRequests || []).map(l => `<tr>
-          <td class="p-2.5 font-bold">${l.staffName || l.name}</td>
-          <td class="p-2.5">${l.type}</td>
-          <td class="p-2.5 font-mono-bill">${l.fromDate || l.date}</td>
-          <td class="p-2.5">${l.reason}</td>
-          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">${l.status}</span></td>
+          <td class="p-2.5 font-bold">${escHtml(l.staffName || l.name)}</td>
+          <td class="p-2.5">${escHtml(l.type)}</td>
+          <td class="p-2.5 font-mono-bill">${escHtml(l.fromDate || l.date)}</td>
+          <td class="p-2.5">${escHtml(l.reason)}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800">${escHtml(l.status)}</span></td>
           <td class="p-2.5 text-right space-x-1">
-            ${l.status === 'Pending' ? `<button type="button" onclick="smDecideLeave('${l.id}','Approved')" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold">Approve</button><button type="button" onclick="smDecideLeave('${l.id}','Rejected')" class="px-2 py-1 rounded bg-rose-600 text-white font-bold">Reject</button>` : (l.remarks || l.status)}
+            ${l.status === 'Pending' ? `<button type="button" onclick="smDecideLeave('${escHtml(l.id)}','Approved')" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold">Approve</button><button type="button" onclick="smDecideLeave('${escHtml(l.id)}','Rejected')" class="px-2 py-1 rounded bg-rose-600 text-white font-bold">Reject</button>` : escHtml(l.remarks || l.status)}
           </td>
         </tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">No leave requests yet.</td></tr>';
       }
@@ -12238,12 +12258,12 @@
           const paid = rec ? rec.paidAmount : 0;
           const bal = Math.max(0, net - paid);
           return `<tr>
-            <td class="p-2.5 font-bold">${s.name} <span class="block text-[10px] font-normal text-slate-500">${s.empId} • ${s.daysPresent||0}d</span></td>
+            <td class="p-2.5 font-bold">${escHtml(s.name)} <span class="block text-[10px] font-normal text-slate-500">${escHtml(s.empId)} • ${s.daysPresent||0}d</span></td>
             <td class="p-2.5 font-mono-bill">₹${gross.toLocaleString('en-IN')}</td>
             <td class="p-2.5 font-mono-bill text-rose-700">- ₹${(advDed + statDed).toLocaleString('en-IN')}</td>
             <td class="p-2.5 font-mono-bill font-bold">₹${net.toLocaleString('en-IN')}</td>
             <td class="p-2.5 font-mono-bill">Paid: ₹${paid.toLocaleString('en-IN')} / Bal: <strong>₹${bal.toLocaleString('en-IN')}</strong></td>
-            <td class="p-2.5 text-right"><button type="button" onclick="smRecordSalaryPayment('${s.id}',${net})" class="px-2.5 py-1 rounded bg-slate-900 text-white font-bold">${bal === 0 && paid > 0 ? 'Paid ✓' : 'Record Pay'}</button></td>
+            <td class="p-2.5 text-right"><button type="button" onclick="smRecordSalaryPayment('${escHtml(s.id)}',${net})" class="px-2.5 py-1 rounded bg-slate-900 text-white font-bold">${bal === 0 && paid > 0 ? 'Paid ✓' : 'Record Pay'}</button></td>
           </tr>`;
         }).join('');
       }
@@ -12251,12 +12271,12 @@
       // Advance & Overtime dropdowns + lists
       ['sm-adv-staff', 'sm-ot-staff', 'sm-perm-staff'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.innerHTML = staff.map((s, i) => `<option value="${i}" ${i === state.selectedStaffIdx ? 'selected' : ''}>${s.name} (${s.empId})</option>`).join('');
+        if (el) el.innerHTML = staff.map((s, i) => `<option value="${i}" ${i === state.selectedStaffIdx ? 'selected' : ''}>${escHtml(s.name)} (${escHtml(s.empId)})</option>`).join('');
       });
       const advList = document.getElementById('sm-adv-list');
-      if (advList) advList.innerHTML = mod.advances.map(a => `<div class="p-2 rounded border border-slate-200 bg-white flex justify-between"><span><strong>${a.staffName}</strong> (${a.date})</span><strong class="font-mono-bill">₹${a.amount} (Bal: ₹${a.balance})</strong></div>`).join('') || '<p class="text-slate-400">No advance records.</p>';
+      if (advList) advList.innerHTML = mod.advances.map(a => `<div class="p-2 rounded border border-slate-200 bg-white flex justify-between"><span><strong>${escHtml(a.staffName)}</strong> (${escHtml(a.date)})</span><strong class="font-mono-bill">₹${a.amount} (Bal: ₹${a.balance})</strong></div>`).join('') || '<p class="text-slate-400">No advance records.</p>';
       const otList = document.getElementById('sm-ot-list');
-      if (otList) otList.innerHTML = mod.overtime.map(o => `<div class="p-2 rounded border border-slate-200 bg-white flex justify-between"><span><strong>${o.staffName}</strong> (${o.hours}h @ ₹${o.rate})</span><strong class="font-mono-bill text-emerald-700">+₹${o.amount}</strong></div>`).join('') || '<p class="text-slate-400">No overtime entries.</p>';
+      if (otList) otList.innerHTML = mod.overtime.map(o => `<div class="p-2 rounded border border-slate-200 bg-white flex justify-between"><span><strong>${escHtml(o.staffName)}</strong> (${escHtml(o.hours)}h @ ₹${escHtml(o.rate)})</span><strong class="font-mono-bill text-emerald-700">+₹${o.amount}</strong></div>`).join('') || '<p class="text-slate-400">No overtime entries.</p>';
 
       // Permissions Grid (40+ granular ON/OFF switches)
       const pGrid = document.getElementById('sm-perms-grid');
@@ -12360,7 +12380,7 @@
         notifBar.classList.remove('hidden');
         notifBar.innerHTML = state.inAppNotifications.slice(0, 2).map(n => `
           <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 flex justify-between gap-2">
-            <span><strong>${n.title}:</strong> ${n.message}</span>
+            <span><strong>${escHtml(n.title)}:</strong> ${escHtml(n.message)}</span>
             <span class="text-[10px] text-blue-600 shrink-0">${escHtml(n.time || formatPlanDateReadable(n.createdAt) || 'Just now')}</span>
           </div>
         `).join('');
@@ -12815,6 +12835,14 @@
       if (btn.dataset.view) btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
     function logoutUser() {
+      const activeTok = (typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '') || '';
+      try {
+        fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: activeTok ? { Authorization: 'Bearer ' + activeTok } : {}
+        }).catch(() => {});
+      } catch (e) {}
       const wasSa = (typeof isSuperadminRoute === 'function' && isSuperadminRoute()) || (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user));
       const isAndroidShell = !!(window.__FITLITE_ANDROID_APP__ || window.FitLiteNative);
       try {
@@ -12856,8 +12884,10 @@
       if (spEmpEl) spEmpEl.textContent = '';
       closeUpgradePopup();
       if (wasSa && typeof isSuperadminRoute === 'function' && isSuperadminRoute()) {
+        if (typeof window._resetSaGateLock === 'function') window._resetSaGateLock();
         const sg = document.getElementById('superadmin-gate');
         if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
+        if (typeof window.syncSaPreloginGate === 'function') window.syncSaPreloginGate(true);
       } else {
         const g = document.getElementById('auth-gate');
         if (g) { g.style.display = ''; g.classList.remove('hidden'); g.classList.add('flex'); }
@@ -17503,17 +17533,88 @@
       });
     });
 
-    // === /superadmin ROUTE ISOLATION ===
+    // === /superadmin ROUTE & SUBDOMAIN ISOLATION ===
     function isSuperadminRoute() {
       const p = (window.location.pathname || '').toLowerCase();
       const h = (window.location.hash || '').toLowerCase();
       const q = new URLSearchParams(window.location.search).get('portal');
-      return p.endsWith('/superadmin') || p.includes('/superadmin/') || h === '#superadmin' || q === 'superadmin';
+      const host = (window.location.hostname || '').toLowerCase();
+      return host.startsWith('superadmin.') || host === 'superadmin' || p.endsWith('/superadmin') || p.includes('/superadmin/') || h === '#superadmin' || q === 'superadmin';
     }
+    let _saGateProofToken = '';
+    window._getSaGateProofToken = () => _saGateProofToken;
+    window._resetSaGateLock = () => { _saGateProofToken = ''; };
+    async function syncSaPreloginGate(forceLockUi = false) {
+      const pinWall = document.getElementById('sa-pin-wall');
+      const credPanel = document.getElementById('sa-credentials-panel');
+      if (!pinWall || !credPanel) return;
+      const showPinWall = () => {
+        credPanel.classList.add('hidden');
+        pinWall.classList.remove('hidden');
+        const pinIn = document.getElementById('sa-gate-pin-input');
+        if (pinIn) { pinIn.value = ''; pinIn.focus(); }
+      };
+      const showCredPanel = () => {
+        pinWall.classList.add('hidden');
+        credPanel.classList.remove('hidden');
+        document.getElementById('sa-login-email')?.focus();
+      };
+      if (forceLockUi && !_saGateProofToken) {
+        showPinWall();
+      }
+      if (window.__FITLITE_PREVIEW__) { showCredPanel(); return; }
+      try {
+        const hdrs = _saGateProofToken ? { 'X-SA-Gate-Token': _saGateProofToken } : {};
+        const r = await fetch('/api/superadmin/gate/status', { credentials: 'same-origin', headers: hdrs });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.unlocked) { showCredPanel(); return; }
+      } catch (_) {}
+      _saGateProofToken = '';
+      showPinWall();
+    }
+    window.syncSaPreloginGate = syncSaPreloginGate;
+
+    document.getElementById('btn-sa-pin-unlock')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-sa-pin-unlock');
+      if (btn?.disabled) return;
+      const pinEl = document.getElementById('sa-gate-pin-input');
+      const errEl = document.getElementById('sa-pin-err');
+      if (errEl) errEl.classList.add('hidden');
+      const code = String(pinEl?.value || '').trim();
+      if (!/^\d{6}$/.test(code)) {
+        if (errEl) { errEl.textContent = 'Enter a valid 6-digit security verification code.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      setAuthBtnLoading(btn, true, 'Verifying...');
+      try {
+        const r = await fetch('/api/superadmin/gate/verify', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.unlocked) {
+          if (errEl) { errEl.textContent = d.error || 'Incorrect 6-digit security code.'; errEl.classList.remove('hidden'); }
+          if (pinEl) { pinEl.value = ''; pinEl.focus(); }
+          return;
+        }
+        _saGateProofToken = d.gateToken || '';
+        document.getElementById('sa-pin-wall')?.classList.add('hidden');
+        document.getElementById('sa-credentials-panel')?.classList.remove('hidden');
+        document.getElementById('sa-login-email')?.focus();
+      } catch (e) {
+        if (errEl) { errEl.textContent = 'Unable to verify security code. Please try again.'; errEl.classList.remove('hidden'); }
+      } finally {
+        setAuthBtnLoading(btn, false);
+      }
+    });
+
     if (isSuperadminRoute()) {
       document.getElementById('auth-gate')?.classList.add('hidden');
       document.getElementById('public-website')?.classList.add('hidden');
       document.getElementById('superadmin-gate')?.classList.remove('hidden');
+      syncSaPreloginGate(true);
     }
 
     // === EMAIL + PASSWORD AUTH (Desktop & Mobile) + PHONE-TO-DESKTOP QR ===
@@ -18529,11 +18630,19 @@
           try {
             const r = await fetch('/api/auth/login', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              credentials: 'same-origin',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(window._getSaGateProofToken && window._getSaGateProofToken() ? { 'X-SA-Gate-Token': window._getSaGateProofToken() } : {})
+              },
               body: JSON.stringify({ email, password: pass })
             });
             const data = await r.json();
             if (!r.ok) {
+              if (data.code === 'SA_GATE_REQUIRED' && typeof window.syncSaPreloginGate === 'function') {
+                window._resetSaGateLock && window._resetSaGateLock();
+                window.syncSaPreloginGate(true);
+              }
               errEl.textContent = data.error || 'Invalid email or password.';
               errEl.classList.remove('hidden');
               return;
@@ -18669,10 +18778,10 @@
           list.innerHTML = state.onlineOrderNotifs.slice(0, 8).map(n => `
             <div class="p-2.5 rounded-xl border ${n.unread ? 'bg-amber-50/90 border-amber-200' : 'bg-white border-slate-200'}">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-slate-900">${n.title}</span>
+                <span class="font-bold text-slate-900">${escHtml(n.title)}</span>
                 <span class="text-[10px] text-slate-400">${escHtml(n.time || 'Just now')}</span>
               </div>
-              <p class="text-[11px] text-slate-600 mt-0.5">${n.desc}</p>
+              <p class="text-[11px] text-slate-600 mt-0.5">${escHtml(n.desc)}</p>
             </div>
           `).join('');
         }
@@ -23838,15 +23947,15 @@
       targetEl.innerHTML = `
         <div class="rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-2 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-mono-bill font-bold text-stone-900">${rec.refId}</span>
-            <span class="px-2 py-0.5 rounded font-bold text-[10px] ${rec.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' : rec.status === 'In Progress' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${rec.status}</span>
+            <span class="font-mono-bill font-bold text-stone-900">${escHtml(rec.refId)}</span>
+            <span class="px-2 py-0.5 rounded font-bold text-[10px] ${rec.status === 'Resolved' ? 'bg-emerald-100 text-emerald-800' : rec.status === 'In Progress' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">${escHtml(rec.status)}</span>
           </div>
-          <p class="text-[11px] text-stone-600">Category: <strong>${rec.category || 'Grievance'}</strong></p>
+          <p class="text-[11px] text-stone-600">Category: <strong>${escHtml(rec.category || 'Grievance')}</strong></p>
           <div class="grid grid-cols-4 gap-1 pt-1">
-            ${steps.map((s, i) => `<div class="text-center"><div class="h-1.5 rounded-full ${i <= curIdx ? 'bg-orange-600' : 'bg-stone-200'}"></div><p class="text-[9px] mt-1 ${i <= curIdx ? 'font-bold text-stone-900' : 'text-stone-400'}">${s.split(' ')[0]}</p></div>`).join('')}
+            ${steps.map((s, i) => `<div class="text-center"><div class="h-1.5 rounded-full ${i <= curIdx ? 'bg-orange-600' : 'bg-stone-200'}"></div><p class="text-[9px] mt-1 ${i <= curIdx ? 'font-bold text-stone-900' : 'text-stone-400'}">${escHtml(s.split(' ')[0])}</p></div>`).join('')}
           </div>
-          ${rec.resolutionNote ? `<p class="text-[11px] text-stone-700 bg-white border border-stone-200 rounded p-2"><strong>Latest Update:</strong> ${rec.resolutionNote}</p>` : ''}
-          ${tl.length ? `<div class="space-y-1 pt-1 border-t border-stone-200">${tl.slice(0, 3).map(t => `<p class="text-[10px] text-stone-500">• <strong>${/super\s*admin/i.test(t.actor || '') ? 'FitLite.Pro Support Team' : (t.actor || 'FitLite.Pro Team')}:</strong> ${t.note} <span class="opacity-70">(${String(t.time || '').slice(0, 16).replace('T', ' ')})</span></p>`).join('')}</div>` : ''}
+          ${rec.resolutionNote ? `<p class="text-[11px] text-stone-700 bg-white border border-stone-200 rounded p-2"><strong>Latest Update:</strong> ${escHtml(rec.resolutionNote)}</p>` : ''}
+          ${tl.length ? `<div class="space-y-1 pt-1 border-t border-stone-200">${tl.slice(0, 3).map(t => `<p class="text-[10px] text-stone-500">• <strong>${escHtml(/super\s*admin/i.test(t.actor || '') ? 'FitLite.Pro Support Team' : (t.actor || 'FitLite.Pro Team'))}:</strong> ${escHtml(t.note)} <span class="opacity-70">(${escHtml(String(t.time || '').slice(0, 16).replace('T', ' '))})</span></p>`).join('')}</div>` : ''}
         </div>
       `;
     }
@@ -23862,13 +23971,13 @@
       box.innerHTML = list.map(item => `
         <div class="rounded-lg border border-slate-200 bg-white p-2.5 space-y-2 text-xs">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-mono-bill font-bold text-slate-900">${item.refId}</span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.status === 'Resolved' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${item.status}</span>
+            <span class="font-mono-bill font-bold text-slate-900">${escHtml(item.refId)}</span>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${item.status === 'Resolved' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${escHtml(item.status)}</span>
           </div>
-          <p class="text-[11px] text-slate-600"><strong>${item.name}</strong> (${item.email}) · ${item.category}</p>
-          <p class="text-[11px] text-slate-700">${item.message}</p>
+          <p class="text-[11px] text-slate-600"><strong>${escHtml(item.name)}</strong> (${escHtml(item.email)}) · ${escHtml(item.category)}</p>
+          <p class="text-[11px] text-slate-700">${escHtml(item.message)}</p>
           <div class="flex flex-wrap gap-1.5 pt-1">
-            <select data-sal-status="${item.refId}" class="rounded border border-slate-300 px-2 py-1 text-[11px] bg-white font-semibold">
+            <select data-sal-status="${escHtml(item.refId)}" class="rounded border border-slate-300 px-2 py-1 text-[11px] bg-white font-semibold">
               <option value="Acknowledged (48h SLA)" ${item.status === 'Acknowledged (48h SLA)' ? 'selected' : ''}>Acknowledged (48h SLA)</option>
               <option value="In Progress" ${item.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
               <option value="Resolved" ${item.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
@@ -24191,13 +24300,13 @@
           return `
             <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p class="font-bold text-slate-900">${o.id} • ${o.customerName} (${o.customerMobile})</p>
-                <p class="text-[11px] text-slate-500">${o.orderType} • ₹${o.grandTotal} • ${o.paymentMethod} (${o.paymentStatus})</p>
-                <p class="text-[11px] text-slate-600">${(o.items || []).map(i => i.qty + '× ' + i.name).join(', ')}</p>
+                <p class="font-bold text-slate-900">${escHtml(o.id)} • ${escHtml(o.customerName)} (${escHtml(o.customerMobile)})</p>
+                <p class="text-[11px] text-slate-500">${escHtml(o.orderType)} • ₹${Number(o.grandTotal || 0)} • ${escHtml(o.paymentMethod)} (${escHtml(o.paymentStatus)})</p>
+                <p class="text-[11px] text-slate-600">${(o.items || []).map(i => Number(i.qty || 1) + '× ' + escHtml(i.name)).join(', ')}</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">${o.status}</span>
-                <button type="button" data-ord-wa-id="${o.id}" class="btn-ord-wa px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">WA Bill</button>
+                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">${escHtml(o.status)}</span>
+                <button type="button" data-ord-wa-id="${escHtml(o.id)}" class="btn-ord-wa px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">WA Bill</button>
                 ${btns}
               </div>
             </div>`;
@@ -24296,7 +24405,7 @@
     });
 
     function downloadCustomerBillHtml(bill) {
-      const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${bill.billNo}</title><style>body{font-family:sans-serif;max-width:480px;margin:24px auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:13px;text-align:left}</style><\/head><body><h2>${bill.restaurantName}</h2><p>${bill.restaurantAddress || ''}${bill.gstin ? ' • GSTIN: ' + bill.gstin : ''}</p><hr><p><strong>Bill:</strong> ${bill.billNo} | <strong>Order:</strong> ${bill.orderId}<br><strong>Customer:</strong> ${bill.customerName} (${bill.customerMobile})<br><strong>Type:</strong> ${bill.orderType} | <strong>Payment:</strong> ${bill.paymentMethod} (${bill.paymentStatus})</p><table><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>${(bill.items || []).map(i => `<tr><td>${i.name}</td><td>${i.qty}</td><td>₹${i.lineTotal}</td></tr>`).join('')}</tbody></table><p>Subtotal: ₹${bill.subtotal}<br>GST (${bill.taxRate}%): ₹${bill.gstAmount}<br>Delivery: ₹${bill.deliveryCharge}<br><strong>Grand Total: ₹${bill.grandTotal}</strong></p><\/body><\/html>`;
+      const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escHtml(bill.billNo)}</title><style>body{font-family:sans-serif;max-width:480px;margin:24px auto;padding:20px;border:1px solid #e2e8f0;border-radius:12px}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:13px;text-align:left}</style><\/head><body><h2>${escHtml(bill.restaurantName)}</h2><p>${escHtml(bill.restaurantAddress || '')}${bill.gstin ? ' • GSTIN: ' + escHtml(bill.gstin) : ''}</p><hr><p><strong>Bill:</strong> ${escHtml(bill.billNo)} | <strong>Order:</strong> ${escHtml(bill.orderId)}<br><strong>Customer:</strong> ${escHtml(bill.customerName)} (${escHtml(bill.customerMobile)})<br><strong>Type:</strong> ${escHtml(bill.orderType)} | <strong>Payment:</strong> ${escHtml(bill.paymentMethod)} (${escHtml(bill.paymentStatus)})</p><table><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>${(bill.items || []).map(i => `<tr><td>${escHtml(i.name)}</td><td>${Number(i.qty || 1)}</td><td>₹${Number(i.lineTotal || 0)}</td></tr>`).join('')}</tbody></table><p>Subtotal: ₹${Number(bill.subtotal || 0)}<br>GST (${Number(bill.taxRate || 0)}%): ₹${Number(bill.gstAmount || 0)}<br>Delivery: ₹${Number(bill.deliveryCharge || 0)}<br><strong>Grand Total: ₹${Number(bill.grandTotal || 0)}</strong></p><\/body><\/html>`;
       const blob = new Blob([htmlDoc], { type: 'text/html' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -24322,13 +24431,13 @@
         const renderCard = (o) => `
           <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="font-extrabold text-slate-900">${o.id} • ${o.storeName || o.storeSlug}</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">${o.status}</span>
+              <span class="font-extrabold text-slate-900">${escHtml(o.id)} • ${escHtml(o.storeName || o.storeSlug)}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">${escHtml(o.status)}</span>
             </div>
-            <p class="text-[11px] text-slate-600">${o.orderType} • ${(o.items || []).map(i => i.qty + '× ' + i.name).join(', ')}</p>
+            <p class="text-[11px] text-slate-600">${escHtml(o.orderType)} • ${(o.items || []).map(i => Number(i.qty || 1) + '× ' + escHtml(i.name)).join(', ')}</p>
             <div class="flex items-center justify-between pt-1">
-              <span class="font-bold text-slate-900">Total: ₹${o.grandTotal} (${o.paymentMethod})</span>
-              <button type="button" data-bill-ord="${o.id}" class="btn-cf-dl-bill px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">Download Bill</button>
+              <span class="font-bold text-slate-900">Total: ₹${Number(o.grandTotal || 0)} (${escHtml(o.paymentMethod)})</span>
+              <button type="button" data-bill-ord="${escHtml(o.id)}" class="btn-cf-dl-bill px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">Download Bill</button>
             </div>
           </div>`;
         if (actBox) actBox.innerHTML = active.length ? active.map(renderCard).join('') : '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-slate-400">No active orders right now.</div>';
@@ -24361,7 +24470,7 @@
           document.getElementById('cf-prof-mobile').value = data.customer.mobile || '';
           const addrs = data.customer.addresses || [];
           document.getElementById('cf-saved-addr-list').innerHTML = addrs.length
-            ? addrs.map(a => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>${a.label}:</strong> ${a.line}</div>`).join('')
+            ? addrs.map(a => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>${escHtml(a.label)}:</strong> ${escHtml(a.line)}</div>`).join('')
             : '<p class="text-slate-400">No saved addresses yet.</p>';
         }
       } catch (e) {}
@@ -24679,13 +24788,13 @@
         picker.innerHTML = rests.length ? rests.map(r => `
           <label class="flex items-center justify-between gap-2 p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer">
             <div class="flex items-center gap-2">
-              <input type="checkbox" class="sa-rel-rest-chk rounded border-slate-300" value="${r.id}" />
+              <input type="checkbox" class="sa-rel-rest-chk rounded border-slate-300" value="${escHtml(r.id)}" />
               <div>
-                <p class="font-bold text-slate-900">${r.name} <span class="font-mono-bill text-[10px] text-slate-500">(${r.id})</span></p>
-                <p class="text-[10px] text-slate-500">${r.city || 'India'} &bull; ${r.plan || 'FREE'} &bull; +91 ${r.mobile || '—'}</p>
+                <p class="font-bold text-slate-900">${escHtml(r.name)} <span class="font-mono-bill text-[10px] text-slate-500">(${escHtml(r.id)})</span></p>
+                <p class="text-[10px] text-slate-500">${escHtml(r.city || 'India')} &bull; ${escHtml(r.plan || 'FREE')} &bull; +91 ${escHtml(r.mobile || '—')}</p>
               </div>
             </div>
-            <span class="px-2 py-0.5 rounded bg-slate-100 font-mono-bill text-[10px] font-bold text-slate-700">${r.activeVersion || 'v2.0.0'}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-100 font-mono-bill text-[10px] font-bold text-slate-700">${escHtml(r.activeVersion || 'v2.0.0')}</span>
           </label>
         `).join('') : '<p class="text-slate-500 text-xs py-4 text-center">No outlets found. Add an outlet in Outlets / Businesses or enter Outlet IDs below.</p>';
       }
@@ -24699,15 +24808,15 @@
             ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">New Beta (${(rel.allowedRestIds || []).length} Selected)</span>`
             : isLive
               ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Live Running Version ✓</span>`
-              : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">Updated (Replaced by ${liveVer})</span>`;
+              : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px]">Updated (Replaced by ${escHtml(liveVer)})</span>`;
           return `<tr>
-            <td class="p-3 font-mono-bill font-extrabold text-slate-900">${rel.version}</td>
-            <td class="p-3"><p class="font-bold text-slate-900">${rel.title}</p><p class="text-[11px] text-slate-500">${rel.notes || ''}</p></td>
-            <td class="p-3 font-mono-bill text-[11px] text-slate-600">${fmtIstDateTime(rel.publishedAt)}</td>
+            <td class="p-3 font-mono-bill font-extrabold text-slate-900">${escHtml(rel.version)}</td>
+            <td class="p-3"><p class="font-bold text-slate-900">${escHtml(rel.title)}</p><p class="text-[11px] text-slate-500">${escHtml(rel.notes || '')}</p></td>
+            <td class="p-3 font-mono-bill text-[11px] text-slate-600">${escHtml(fmtIstDateTime(rel.publishedAt))}</td>
             <td class="p-3">${badge}</td>
             <td class="p-3 text-right space-x-1 whitespace-nowrap">
-              ${isBeta ? `<button type="button" onclick="saPromoteReleaseToAll('${rel.version}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Publish Update to All &rarr;</button>` : ''}
-              ${!isLive && !isBeta ? `<button type="button" onclick="saRollbackToVersion('${rel.version}')" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-semibold">Rollback Here</button>` : ''}
+              ${isBeta ? `<button type="button" onclick="saPromoteReleaseToAll('${escHtml(rel.version)}')" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Publish Update to All &rarr;</button>` : ''}
+              ${!isLive && !isBeta ? `<button type="button" onclick="saRollbackToVersion('${escHtml(rel.version)}')" class="px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 text-[11px] font-semibold">Rollback Here</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -24715,12 +24824,12 @@
 
       const stBody = document.getElementById('sa-rel-outlets-status-tbody');
       if (stBody) {
-        const verOpts = clientReleases.map(r => `<option value="${r.version}">${r.version}</option>`).join('');
+        const verOpts = clientReleases.map(r => `<option value="${escHtml(r.version)}">${escHtml(r.version)}</option>`).join('');
         stBody.innerHTML = restsAll.length ? restsAll.map((r, idx) => `
           <tr>
-            <td class="p-3"><strong>${r.name}</strong> <span class="font-mono-bill text-[10px] text-slate-500">(${r.id})</span></td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono-bill font-bold">${r.activeVersion || 'v2.0.0'}</span></td>
-            <td class="p-3 font-mono-bill text-[11px] text-slate-500">${r.versionUpdatedAt || '—'}</td>
+            <td class="p-3"><strong>${escHtml(r.name)}</strong> <span class="font-mono-bill text-[10px] text-slate-500">(${escHtml(r.id)})</span></td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono-bill font-bold">${escHtml(r.activeVersion || 'v2.0.0')}</span></td>
+            <td class="p-3 font-mono-bill text-[11px] text-slate-500">${escHtml(r.versionUpdatedAt || '—')}</td>
             <td class="p-3 text-right">
               <div class="inline-flex items-center gap-1">
                 <select id="sav-row-sel-${idx}" class="rounded border border-slate-300 bg-white px-2 py-1 text-[11px] font-mono-bill">${verOpts}</select>
@@ -25315,22 +25424,22 @@
         tbody.innerHTML = rows.length ? rows.map((r, i) => `
           <tr>
             <td class="py-2.5 px-3 font-mono-bill text-slate-500">${i + 1}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-900">${r.name} <span class="block text-[10px] font-normal text-slate-500">${r.billsCount || 0} bills • ${r.menuCount || 0} items • ${r.staffCount || 0} staff</span></td>
-            <td class="py-2.5 px-3 font-mono-bill text-slate-600">${r.id}</td>
-            <td class="py-2.5 px-3 font-semibold text-slate-700">${r.plan}</td>
-            <td class="py-2.5 px-3 font-mono-bill text-slate-600">${r.limit} <span class="block text-[10px] text-slate-500">${r.visitsUsed || 0} / ${r.visitLimit} visits</span></td>
-            <td class="py-2.5 px-3 font-mono-bill font-semibold text-slate-900">${r.used}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${escHtml(r.name)} <span class="block text-[10px] font-normal text-slate-500">${r.billsCount || 0} bills • ${r.menuCount || 0} items • ${r.staffCount || 0} staff</span></td>
+            <td class="py-2.5 px-3 font-mono-bill text-slate-600">${escHtml(r.id)}</td>
+            <td class="py-2.5 px-3 font-semibold text-slate-700">${escHtml(r.plan)}</td>
+            <td class="py-2.5 px-3 font-mono-bill text-slate-600">${escHtml(r.limit)} <span class="block text-[10px] text-slate-500">${r.visitsUsed || 0} / ${escHtml(r.visitLimit)} visits</span></td>
+            <td class="py-2.5 px-3 font-mono-bill font-semibold text-slate-900">${escHtml(r.used)}</td>
             <td class="py-2.5 px-3">
               <div class="flex items-center gap-2">
                 <div class="w-20 h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-orange-600 rounded-full" style="width:${Math.min(100, Math.max(2, Number(r.pct || 0)))}%"></div></div>
-                <span class="font-mono-bill font-bold text-slate-700">${r.pct}%</span>
+                <span class="font-mono-bill font-bold text-slate-700">${Number(r.pct || 0)}%</span>
               </div>
             </td>
-            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full ${r.status === 'Critical' ? 'bg-rose-100 text-rose-800' : (r.status === 'High' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')} text-[10px] font-bold">${r.status}</span></td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full ${r.status === 'Critical' ? 'bg-rose-100 text-rose-800' : (r.status === 'High' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')} text-[10px] font-bold">${escHtml(r.status)}</span></td>
             <td class="py-2.5 px-3 text-right">
               <div class="inline-flex items-center gap-1.5">
-                <button type="button" onclick="if(typeof openSaStorageResetModal==='function') openSaStorageResetModal('${r.id}', '${String(r.name || '').replace(/'/g, '')}')" class="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700">Reset</button>
-                <button type="button" onclick="if(typeof switchView==='function') switchView('sa_restaurants')" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">View</button>
+                <button type="button" data-sas-reset-id="${escHtml(r.id)}" data-sas-reset-name="${escHtml(r.name)}" class="btn-sas-reset px-2 py-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-[11px] font-semibold text-rose-700">Reset</button>
+                <button type="button" data-sas-view-outlets="1" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">View</button>
               </div>
             </td>
           </tr>`).join('') : '<tr><td colspan="9" class="py-6 text-center text-xs text-slate-500">No restaurants match the selected filter.</td></tr>';
@@ -25342,14 +25451,14 @@
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-5 h-5 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-600 shrink-0">${i + 1}</span>
               <div class="min-w-0">
-                <p class="font-bold text-slate-900 truncate">${r.name}</p>
-                <p class="text-[10px] text-slate-500">${r.id} • ${r.plan} • ${r.used} / ${r.limit} • ${r.visitsUsed || 0}/${r.visitLimit} visits</p>
+                <p class="font-bold text-slate-900 truncate">${escHtml(r.name)}</p>
+                <p class="text-[10px] text-slate-500">${escHtml(r.id)} • ${escHtml(r.plan)} • ${escHtml(r.used)} / ${escHtml(r.limit)} • ${r.visitsUsed || 0}/${escHtml(r.visitLimit)} visits</p>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <span class="font-mono-bill font-bold text-[11px] text-slate-800">${r.pct}%</span>
-              <button type="button" onclick="if(typeof openSaStorageResetModal==='function') openSaStorageResetModal('${r.id}', '${String(r.name || '').replace(/'/g, '')}')" class="px-2 py-1 rounded-md border border-rose-200 bg-rose-50 text-[10px] font-bold text-rose-700">Reset</button>
-              <button type="button" onclick="if(typeof switchView==='function') switchView('sa_restaurants')" class="w-6 h-6 rounded-md border border-slate-200 flex items-center justify-center text-slate-600 font-bold">›</button>
+              <span class="font-mono-bill font-bold text-[11px] text-slate-800">${Number(r.pct || 0)}%</span>
+              <button type="button" data-sas-reset-id="${escHtml(r.id)}" data-sas-reset-name="${escHtml(r.name)}" class="btn-sas-reset px-2 py-1 rounded-md border border-rose-200 bg-rose-50 text-[10px] font-bold text-rose-700">Reset</button>
+              <button type="button" data-sas-view-outlets="1" class="w-6 h-6 rounded-md border border-slate-200 flex items-center justify-center text-slate-600 font-bold">›</button>
             </div>
           </div>`).join('');
       }
@@ -25406,6 +25515,18 @@
       }
     }
 
+    ['sas-rest-tbody', 'sas-rest-mobile-list'].forEach(listId => {
+      document.getElementById(listId)?.addEventListener('click', (e) => {
+        const resetBtn = e.target.closest('.btn-sas-reset');
+        if (resetBtn) {
+          openSaStorageResetModal(resetBtn.dataset.sasResetId || null, resetBtn.dataset.sasResetName || '');
+          return;
+        }
+        if (e.target.closest('[data-sas-view-outlets]')) {
+          switchView('sa_restaurants');
+        }
+      });
+    });
     document.getElementById('btn-sas-reset-open')?.addEventListener('click', () => openSaStorageResetModal(null));
     document.getElementById('btn-sas-reset-close')?.addEventListener('click', () => document.getElementById('sas-reset-modal')?.classList.add('hidden'));
     document.getElementById('btn-sas-reset-single-cancel')?.addEventListener('click', () => document.getElementById('sas-reset-modal')?.classList.add('hidden'));
@@ -26354,14 +26475,24 @@
           const claims = off ? (off.claimsCount || 0) : 0;
           const discTxt = c.discountType === 'flat' ? `₹${c.discountValue} OFF` : `${c.discountValue}% OFF`;
           return `<tr class="hover:bg-slate-50/70">
-            <td class="py-2.5 px-3"><p class="font-bold text-slate-900">${c.title}</p><p class="text-[10px] text-slate-500">${c.subject}</p></td>
-            <td class="py-2.5 px-3"><span class="font-semibold text-slate-800">${c.planId}</span> (${c.billingCycle}) &bull; <span class="text-emerald-700 font-bold">${discTxt}</span></td>
-            <td class="py-2.5 px-3 font-mono-bill font-bold text-amber-700">${c.offerCode}</td>
-            <td class="py-2.5 px-3 font-mono-bill">${c.recipientsCount || 0} sent / <strong class="text-emerald-700">${claims} claimed</strong></td>
-            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${c.status || 'Sent'}</span></td>
-            <td class="py-2.5 px-3 text-right"><button type="button" onclick="navigator.clipboard?.writeText('${c.claimUrl}');if(typeof showToast==='function')showToast('Claim link copied!','success');" class="px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Copy Link</button></td>
+            <td class="py-2.5 px-3"><p class="font-bold text-slate-900">${escHtml(c.title)}</p><p class="text-[10px] text-slate-500">${escHtml(c.subject)}</p></td>
+            <td class="py-2.5 px-3"><span class="font-semibold text-slate-800">${escHtml(c.planId)}</span> (${escHtml(c.billingCycle)}) &bull; <span class="text-emerald-700 font-bold">${escHtml(discTxt)}</span></td>
+            <td class="py-2.5 px-3 font-mono-bill font-bold text-amber-700">${escHtml(c.offerCode)}</td>
+            <td class="py-2.5 px-3 font-mono-bill">${Number(c.recipientsCount || 0)} sent / <strong class="text-emerald-700">${Number(claims)} claimed</strong></td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${escHtml(c.status || 'Sent')}</span></td>
+            <td class="py-2.5 px-3 text-right"><button type="button" data-copy-claim-url="${escHtml(c.claimUrl)}" class="btn-em-copy-claim px-2 py-1 rounded border border-slate-200 hover:bg-slate-100 text-[11px] font-semibold">Copy Link</button></td>
           </tr>`;
         }).join('') : '<tr><td colspan="6" class="py-8 text-center text-slate-500">No email campaigns sent yet. Create your first festive offer above!</td></tr>';
+        if (!tbody._copyBound) {
+          tbody._copyBound = true;
+          tbody.addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn-em-copy-claim');
+            if (!btn) return;
+            const url = btn.dataset.copyClaimUrl || '';
+            if (url) navigator.clipboard?.writeText(url);
+            if (typeof showToast === 'function') showToast('Claim link copied!', 'success');
+          });
+        }
       }
       if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
     }
@@ -26975,12 +27106,19 @@
         if (!email.includes('@')) return showMsg('Enter a valid registered email address.', true);
         setAuthBtnLoading(btnSend, true, 'Sending...');
         try {
+          const hdrs = { 'Content-Type': 'application/json' };
+          if (prefix === 'sa' && window._getSaGateProofToken && window._getSaGateProofToken()) {
+            hdrs['X-SA-Gate-Token'] = window._getSaGateProofToken();
+          }
           const r = await fetch('/api/auth/forgot-password', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', credentials: 'same-origin', headers: hdrs,
             body: JSON.stringify({ email })
           });
           const d = await r.json().catch(() => ({}));
-          if (!r.ok) return showMsg(d.error || 'Could not send OTP.', true);
+          if (!r.ok) {
+            if (d.code === 'SA_GATE_REQUIRED' && typeof window.syncSaPreloginGate === 'function') window.syncSaPreloginGate(true);
+            return showMsg(d.error || 'Could not send OTP.', true);
+          }
           showMsg('6-digit OTP sent to ' + email + '. Check inbox/spam.', false);
         } catch (e) {
           showMsg('Unable to reach server to send OTP email. Please try again.', true);
@@ -26998,12 +27136,19 @@
         }
         setAuthBtnLoading(btnReset, true, 'Resetting...');
         try {
+          const hdrs = { 'Content-Type': 'application/json' };
+          if (prefix === 'sa' && window._getSaGateProofToken && window._getSaGateProofToken()) {
+            hdrs['X-SA-Gate-Token'] = window._getSaGateProofToken();
+          }
           const r = await fetch('/api/auth/reset-password', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', credentials: 'same-origin', headers: hdrs,
             body: JSON.stringify({ email, otp, newPassword })
           });
           const d = await r.json().catch(() => ({}));
-          if (!r.ok) return showMsg(d.error || 'OTP verification failed.', true);
+          if (!r.ok) {
+            if (d.code === 'SA_GATE_REQUIRED' && typeof window.syncSaPreloginGate === 'function') window.syncSaPreloginGate(true);
+            return showMsg(d.error || 'OTP verification failed.', true);
+          }
           showMsg('Password updated! You can now log in with your new password.', false);
           const lEmail = document.getElementById(loginEmailId);
           if (lEmail) lEmail.value = email;
@@ -27371,6 +27516,7 @@
               document.getElementById('public-website')?.classList.add('hidden');
               const sg = document.getElementById('superadmin-gate');
               if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
+              if (typeof window.syncSaPreloginGate === 'function') window.syncSaPreloginGate(true);
               return;
             }
             state.authenticated = true;
@@ -28417,9 +28563,14 @@
         if (isTextarea && !isCtrlEnter) return false;
         if (tag === 'BUTTON' || tag === 'A') return false;
 
-        // 1. Superadmin Login & Forgot Gate
+        // 1. Superadmin Pre-Login Pin Wall, Login & Forgot Gate
         const saGate = document.getElementById('superadmin-gate');
         if (isElVisible(saGate)) {
+          const saPinWall = document.getElementById('sa-pin-wall');
+          if (saPinWall && !saPinWall.classList.contains('hidden')) {
+            document.getElementById('btn-sa-pin-unlock')?.click();
+            return true;
+          }
           const saFp = document.getElementById('sa-force-pass-box');
           if (saFp && !saFp.classList.contains('hidden')) {
             if (target.id === 'sa-fp-new' && !(document.getElementById('sa-fp-confirm')?.value || '').trim()) {

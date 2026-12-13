@@ -18,11 +18,58 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 const server = http.createServer(app);
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || false;
-const io = new Server(server, { cors: { origin: ALLOWED_ORIGIN || '*' } });
+const EXTRA_ALLOWED_ORIGINS = new Set(
+  String(ALLOWED_ORIGIN || '')
+    .split(',')
+    .map(s => s.trim().toLowerCase().replace(/\/+$/, ''))
+    .filter(Boolean)
+);
+function isAllowedOrigin(origin) {
+  if (!origin) return true; // Same-origin, native Android app/curl/mobile WebViews
+  const norm = String(origin).trim().toLowerCase().replace(/\/+$/, '');
+  if (EXTRA_ALLOWED_ORIGINS.has(norm)) return true;
+  if (norm === 'https://pos.getfood.store' || norm === 'https://getfood.store' || norm === 'https://www.getfood.store') return true;
+  if (/^https:\/\/[a-z0-9-]+\.pos\.getfood\.store$/i.test(norm)) return true;
+  if (/^https:\/\/[a-z0-9-]+\.getfood\.store$/i.test(norm)) return true;
+  if (norm === 'capacitor://localhost' || norm === 'https://localhost' || norm === 'http://localhost' || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(norm)) return true;
+  return false;
+}
+const io = new Server(server, {
+  cors: {
+    origin: (origin, cb) => isAllowedOrigin(origin) ? cb(null, true) : cb(new Error('CORS_NOT_ALLOWED')),
+    credentials: true
+  }
+});
 
 const PORT = process.env.PORT || 3000;
+const IS_PROD = process.env.NODE_ENV === 'production';
+if (IS_PROD && (!process.env.JWT_SECRET || String(process.env.JWT_SECRET).length < 32)) {
+  console.warn('[FitLite.Pro Security] JWT_SECRET should be set to >= 32 random chars in production.');
+}
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(48).toString('hex');
 const UNSUBSCRIBE_SECRET = crypto.createHmac('sha256', (process.env.UNSUBSCRIBE_SECRET || JWT_SECRET)).update('fitlite_unsubscribe_hmac_v1').digest('hex');
+const consumedForceResetJtis = new Map();
+const revokedSessionJtis = new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, exp] of consumedForceResetJtis.entries()) {
+    if (now > exp) consumedForceResetJtis.delete(k);
+  }
+  for (const [k, exp] of revokedSessionJtis.entries()) {
+    if (now > exp) revokedSessionJtis.delete(k);
+  }
+}, 60000).unref();
+
+function parseCookieVal(cookieHeader, key) {
+  const parts = String(cookieHeader || '').split(';');
+  for (const part of parts) {
+    const idx = part.indexOf('=');
+    if (idx > 0 && part.slice(0, idx).trim() === key) {
+      try { return decodeURIComponent(part.slice(idx + 1).trim()); } catch { return ''; }
+    }
+  }
+  return '';
+}
 
 function signUnsubscribeToken(email) {
   const clean = String(email || '').trim().toLowerCase();
@@ -47,16 +94,27 @@ function verifyUnsubscribeToken(token) {
   }
 }
 
-// Security Headers (Clickjacking, MIME-sniffing, Referrer)
+// Security Headers (Clickjacking, MIME-sniffing, Referrer, HSTS & Practical Report-Only CSP)
 app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || '').toLowerCase();
+  if (IS_PROD || proto === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  res.setHeader(
+    'Content-Security-Policy-Report-Only',
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://cdn.tailwindcss.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com wss: ws:; frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com; frame-ancestors 'none'; base-uri 'self'"
+  );
   next();
 });
 
-app.use(cors(ALLOWED_ORIGIN ? { origin: ALLOWED_ORIGIN, credentials: true } : {}));
+app.use(cors({
+  origin: (origin, cb) => isAllowedOrigin(origin) ? cb(null, true) : cb(null, false),
+  credentials: true
+}));
 app.use(express.json({ limit: '5mb', verify: (req, res, buf) => { req.rawBody = buf.toString('utf8'); } }));
 
 // Brute-Force Lockout for MPIN Login (5 failed attempts -> 15 min lockout)
@@ -109,17 +167,191 @@ app.get([
   return res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+function extractAuthCredential(req) {
+  const header = String(req.headers.authorization || '');
+  if (header.startsWith('Bearer ') && header.slice(7).trim()) {
+    return { token: header.slice(7).trim(), viaCookie: false };
+  }
+  const saCookie = parseCookieVal(req.headers.cookie, 'fitlite_sa_auth_token');
+  const userCookie = parseCookieVal(req.headers.cookie, 'fitlite_auth_token');
+  const isSaPath = String(req.originalUrl || req.path || '').toLowerCase().includes('/superadmin');
+  const cookieTok = isSaPath ? (saCookie || userCookie) : (userCookie || saCookie);
+  return { token: cookieTok || null, viaCookie: Boolean(cookieTok) };
+}
+
+function issueSessionCookies(req, res, token, isSa) {
+  if (!token || !res) return;
+  const proto = String(req?.headers?.['x-forwarded-proto'] || req?.protocol || '').toLowerCase();
+  const isHttps = IS_PROD || proto === 'https';
+  const cookieName = isSa ? 'fitlite_sa_auth_token' : 'fitlite_auth_token';
+  const csrfTok = crypto.randomBytes(24).toString('base64url');
+  const attrs = `; Path=/; Max-Age=${7 * 86400}; SameSite=Lax${isHttps ? '; Secure' : ''}`;
+  const prev = res.getHeader('Set-Cookie');
+  const existing = Array.isArray(prev) ? prev : (prev ? [String(prev)] : []);
+  res.setHeader('Set-Cookie', [
+    ...existing,
+    `${cookieName}=${encodeURIComponent(token)}; HttpOnly${attrs}`,
+    `fitlite_csrf=${encodeURIComponent(csrfTok)}${attrs}`
+  ]);
+}
+
+function clearSessionCookies(req, res) {
+  const proto = String(req?.headers?.['x-forwarded-proto'] || req?.protocol || '').toLowerCase();
+  const isHttps = IS_PROD || proto === 'https';
+  const attrs = `; Path=/; Max-Age=0; SameSite=Lax${isHttps ? '; Secure' : ''}`;
+  res.setHeader('Set-Cookie', [
+    `fitlite_auth_token=; HttpOnly${attrs}`,
+    `fitlite_sa_auth_token=; HttpOnly${attrs}`,
+    `fitlite_sa_gate=; HttpOnly${attrs}`,
+    `fitlite_csrf=${attrs}`
+  ]);
+}
+
+const DEFAULT_SA_GATE_BCRYPT = '$2a$10$FYOhap7ctqEueG0lbZY25OxVIjuoMai5TLPKh/57kZDPdq75n//OC';
+
+function verifySaGateCode(rawCode) {
+  const clean = String(rawCode || '').trim();
+  if (!/^\d{6}$/.test(clean)) return false;
+  const envHash = String(process.env.SA_GATE_PIN_HASH || '').trim();
+  if (envHash) {
+    try { return bcrypt.compareSync(clean, envHash); } catch { return false; }
+  }
+  const envPin = String(process.env.SA_GATE_PIN || '').trim();
+  if (envPin) {
+    const a = Buffer.from(clean);
+    const b = Buffer.from(envPin);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  return bcrypt.compareSync(clean, DEFAULT_SA_GATE_BCRYPT);
+}
+
+function getSaGateClientIp(req) {
+  const xff = String(req?.headers?.['x-forwarded-for'] || '').split(',')[0].trim();
+  return (xff || req?.ip || '').replace(/^::ffff:/i, '').trim().slice(0, 64);
+}
+
+function issueSaGateProof(req, res) {
+  const ipHash = crypto.createHmac('sha256', JWT_SECRET).update(getSaGateClientIp(req)).digest('hex').slice(0, 24);
+  const gateToken = jwt.sign(
+    { tokenScope: 'SA_GATE', jti: crypto.randomUUID(), ipHash },
+    JWT_SECRET,
+    { expiresIn: '2h' }
+  );
+  const proto = String(req?.headers?.['x-forwarded-proto'] || req?.protocol || '').toLowerCase();
+  const isHttps = IS_PROD || proto === 'https';
+  const attrs = `; Path=/; Max-Age=${2 * 3600}; SameSite=Lax${isHttps ? '; Secure' : ''}`;
+  const prev = res.getHeader('Set-Cookie');
+  const existing = Array.isArray(prev) ? prev : (prev ? [String(prev)] : []);
+  res.setHeader('Set-Cookie', [
+    ...existing,
+    `fitlite_sa_gate=${encodeURIComponent(gateToken)}; HttpOnly${attrs}`
+  ]);
+  return gateToken;
+}
+
+function hasValidSaGateProof(req) {
+  const hdrTok = String(req?.headers?.['x-sa-gate-token'] || '').trim();
+  const cookieTok = parseCookieVal(req?.headers?.cookie, 'fitlite_sa_gate');
+  const raw = hdrTok || cookieTok;
+  if (!raw) return false;
+  try {
+    const dec = jwt.verify(raw, JWT_SECRET);
+    if (!dec || dec.tokenScope !== 'SA_GATE' || !dec.jti || revokedSessionJtis.has(dec.jti)) return false;
+    const expectedIpHash = crypto.createHmac('sha256', JWT_SECRET).update(getSaGateClientIp(req)).digest('hex').slice(0, 24);
+    if (dec.ipHash && dec.ipHash !== expectedIpHash) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+app.get('/api/superadmin/gate/status', (req, res) => {
+  res.json({ ok: true, unlocked: hasValidSaGateProof(req) });
+});
+
+app.post('/api/superadmin/gate/verify', (req, res) => {
+  const ipRl = checkIpRateLimit('sa_gate_ip', req, 15, 15 * 60 * 1000);
+  if (!ipRl.ok) {
+    return res.status(429).json({ error: `Too many security attempts. Try again in ${ipRl.retryAfterSec}s.` });
+  }
+  const lockKey = `sa_gate:${getSaGateClientIp(req) || req.ip}`;
+  const lock = checkLoginLock(lockKey);
+  if (lock.locked) {
+    return res.status(429).json({ error: `Security gate locked due to failed attempts. Try again in ${Math.ceil(lock.retryAfterSec / 60)} min.` });
+  }
+  const code = String(req.body?.code || '').trim();
+  if (!/^\d{6}$/.test(code)) {
+    return res.status(400).json({ error: 'Enter a valid 6-digit security access code.' });
+  }
+  if (!verifySaGateCode(code)) {
+    recordLoginFail(lockKey);
+    return res.status(401).json({ error: 'Incorrect 6-digit security code.' });
+  }
+  clearLoginFail(lockKey);
+  const gateToken = issueSaGateProof(req, res);
+  res.json({ ok: true, unlocked: true, gateToken });
+});
+
+function validateUserSessionState(decoded) {
+  if (!decoded || typeof decoded !== 'object') return { ok: false, status: 401, error: 'Invalid or expired token' };
+  if (decoded.jti && revokedSessionJtis.has(decoded.jti)) {
+    return { ok: false, status: 401, error: 'Session has been logged out. Please sign in again.', code: 'SESSION_LOGGED_OUT' };
+  }
+  if (decoded.forceReset || decoded.tokenScope === 'FORCE_RESET' || decoded.purpose) {
+    return { ok: false, status: 401, error: 'Password reset required before accessing session.', code: 'FORCE_RESET_REQUIRED' };
+  }
+  if (decoded.tokenScope === 'CUSTOMER') {
+    return { ok: false, status: 403, error: 'Customer accounts cannot access restaurant or admin endpoints.' };
+  }
+  if (decoded.restId && decoded.restId !== 'PLATFORM' && !isRestaurantActive(decoded.restId)) {
+    return { ok: false, status: 401, error: 'This restaurant account has been deleted. You can sign up again anytime.', code: 'ACCOUNT_DELETED' };
+  }
+  const db = readDb();
+  if (decoded.deviceId) {
+    const dev = (db.linkedDevices || []).find(d => d && d.id === decoded.deviceId);
+    if (dev && dev.status !== 'Active') {
+      return { ok: false, status: 401, error: 'This device session has been revoked. Please sign in again.', code: 'DEVICE_REVOKED' };
+    }
+  }
+  if (decoded.id) {
+    const staffRec = (db.staff || []).find(u => u && u.id === decoded.id);
+    if (staffRec) {
+      if (['On Hold', 'Inactive', 'Suspended', 'Banned', 'Removed'].includes(staffRec.status || staffRec.accountStatus)) {
+        return { ok: false, status: 403, error: `Account is currently ${staffRec.status || staffRec.accountStatus}. Contact administrator.` };
+      }
+      if (staffRec.passwordChangedAt && decoded.iat) {
+        const pwdChgMs = Date.parse(staffRec.passwordChangedAt);
+        if (Number.isFinite(pwdChgMs) && (decoded.iat * 1000) < (pwdChgMs - 2000)) {
+          return { ok: false, status: 401, error: 'Session invalidated after password change. Please log in again.', code: 'PASSWORD_CHANGED' };
+        }
+      }
+      // Keep role & restId authoritative from persisted DB record
+      if (staffRec.role === 'PlatformTeam') {
+        const tm = findPlatformTeamMember(db, staffRec);
+        if (!tm || tm.status === 'Inactive') {
+          return { ok: false, status: 403, error: 'Your company team account is inactive or removed.' };
+        }
+      }
+    }
+  }
+  return { ok: true };
+}
+
 function authMiddleware(req, res, next) {
-  const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+  const { token, viaCookie } = extractAuthCredential(req);
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
+  if (viaCookie && !['GET', 'HEAD', 'OPTIONS'].includes(String(req.method || 'GET').toUpperCase())) {
+    const csrfHeader = String(req.headers['x-fitlite-csrf'] || '');
+    const csrfCookie = parseCookieVal(req.headers.cookie, 'fitlite_csrf');
+    if (!csrfHeader || !csrfCookie || csrfHeader !== csrfCookie) {
+      return res.status(403).json({ error: 'CSRF validation failed', code: 'CSRF_INVALID' });
+    }
+  }
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    if (decoded.tokenScope === 'CUSTOMER') {
-      return res.status(403).json({ error: 'Customer accounts cannot access restaurant or admin endpoints.' });
-    }
-    if (decoded.restId && decoded.restId !== 'PLATFORM' && !isRestaurantActive(decoded.restId)) {
-      return res.status(401).json({ error: 'This restaurant account has been deleted. You can sign up again anytime.', code: 'ACCOUNT_DELETED' });
+    const check = validateUserSessionState(decoded);
+    if (!check.ok) {
+      return res.status(check.status).json({ error: check.error, ...(check.code ? { code: check.code } : {}) });
     }
     req.user = decoded;
     next();
@@ -213,7 +445,7 @@ function hasSaPortalAccess(user, db, permKey) {
   if (user.role === 'Superadmin') return true;
   if (user.role !== 'PlatformTeam') return false;
   const checkPerm = (pMap) => {
-    if (!permKey) return true;
+    if (!permKey) return false;
     if (Array.isArray(permKey)) return permKey.some(k => Boolean(pMap && pMap[k]));
     return Boolean(pMap && pMap[permKey]);
   };
@@ -247,6 +479,9 @@ function requireSuperadmin(req, res, next) {
   if (req.user.role === 'PlatformTeam') {
     const db = readDb();
     const permKey = resolveSaRoutePermKey(req.originalUrl || req.path);
+    if (!permKey) {
+      return res.status(403).json({ error: 'Superadmin access required for this platform route.' });
+    }
     if (permKey === '__SUPERADMIN_ONLY__') {
       return res.status(403).json({ error: 'Only main Superadmin can configure platform SMTP / Email credentials.' });
     }
@@ -325,7 +560,7 @@ const SUPPORT_VAULT_SECRET = String(
   process.env.SUPPORT_VAULT_KEY ||
   process.env.JWT_SECRET ||
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  'fitlite_pos_support_vault_v1'
+  (IS_PROD ? crypto.createHash('sha256').update(JWT_SECRET).digest('hex') : 'fitlite_dev_support_vault')
 );
 
 function _getSupportVaultKey() {
@@ -359,20 +594,28 @@ function decryptSupportPass(payload) {
   }
 }
 
+function clearOwnerSupportPassword(restObj) {
+  if (!restObj) return;
+  delete restObj.supportPasswordEnc;
+  delete restObj.supportPasswordSource;
+  delete restObj.supportPasswordUpdatedAt;
+  delete restObj.lastTempPassword;
+  delete restObj.tempPasswordUpdatedAt;
+}
+
 function recordOwnerSupportPassword(restObj, plainPass, sourceType = 'owner_updated') {
   if (!restObj) return;
+  if (sourceType !== 'temp_reset') {
+    clearOwnerSupportPassword(restObj);
+    return;
+  }
   const clean = String(plainPass || '');
   const nowIso = new Date().toISOString();
   restObj.supportPasswordEnc = clean ? encryptSupportPass(clean) : '';
-  restObj.supportPasswordSource = sourceType;
+  restObj.supportPasswordSource = 'temp_reset';
   restObj.supportPasswordUpdatedAt = nowIso;
-  if (sourceType === 'temp_reset') {
-    restObj.lastTempPassword = clean;
-    restObj.tempPasswordUpdatedAt = nowIso;
-  } else {
-    delete restObj.lastTempPassword;
-    delete restObj.tempPasswordUpdatedAt;
-  }
+  delete restObj.lastTempPassword;
+  restObj.tempPasswordUpdatedAt = nowIso;
 }
 
 function getSafeRestaurantPayload(r, db, includeAdminReset = false) {
@@ -551,18 +794,29 @@ app.post('/api/auth/verify-code', (req, res) => {
     return res.json({ ok: true, verified: true, purpose, email, verifiedAt, verificationToken });
   }
 
-  const user = db.staff.find(u => String(u.email || '').toLowerCase() === email) || {
-    id: 'u-' + Date.now(), restId: db.restaurants[0]?.id || 'FL-101', name: email.split('@')[0], email, mobile: '', role: 'Restaurant Owner', status: 'Active'
-  };
-  if (user.status === 'On Hold') return res.status(403).json({ error: 'Account is On Hold' });
+  const user = (db.staff || []).find(u => u && String(u.email || '').toLowerCase() === email);
+  if (!user) {
+    return res.status(401).json({ error: 'No registered account found for this email. Please sign up first.' });
+  }
+  if (user.role === 'Superadmin' || user.role === 'PlatformTeam' || user.restId === 'PLATFORM') {
+    return res.status(403).json({ error: 'Admin portal accounts must sign in with password.' });
+  }
+  if (['On Hold', 'Inactive', 'Suspended', 'Banned', 'Removed'].includes(user.status || user.accountStatus)) {
+    return res.status(403).json({ error: `Account is currently ${user.status || user.accountStatus}. Contact administrator.` });
+  }
+  if (user.restId && !isRestaurantActive(user.restId)) {
+    return res.status(401).json({ error: 'This restaurant account has been deleted. You can sign up again anytime.', code: 'ACCOUNT_DELETED' });
+  }
   const restObj = (db.restaurants || []).find(r => r.id === user.restId);
+  if (!restObj) return res.status(404).json({ error: 'Restaurant not found for this account.' });
   sendOfficialTemplateEmail(db, 'acc_email_verified', {
     to: email,
     dedupeKey: `email_verified:${email}:${getIstDateStr()}`,
     dedupeTtlMs: 86400000,
     vars: { user_name: user.name || 'Partner', restaurant_name: restObj?.name || 'Your Restaurant' }
   }).catch(() => {});
-  const token = jwt.sign({ id: user.id, restId: user.restId, email, role: user.role, name: user.name }, JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ id: user.id, restId: user.restId, email, role: user.role, name: user.name, jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: '7d' });
+  issueSessionCookies(req, res, token, false);
   res.json({ token, user: { id: user.id, restId: user.restId, name: user.name, email, role: user.role } });
 });
 
@@ -726,7 +980,7 @@ app.post('/api/auth/signup', async (req, res) => {
       onboardingCompleted: false
     };
     newRest.storeConfig = defaultStoreConfig(newRest);
-    recordOwnerSupportPassword(newRest, password, 'owner_updated');
+    clearOwnerSupportPassword(newRest);
     const owner = {
       id: 'u-' + Date.now() + '-' + crypto.randomInt(100, 999),
       restId,
@@ -793,6 +1047,7 @@ app.post('/api/auth/signup', async (req, res) => {
       JWT_SECRET,
       { expiresIn: '7d' }
     );
+    issueSessionCookies(req, res, token, false);
     res.json({
       ok: true,
       token,
@@ -823,8 +1078,20 @@ function findStaffCandidatesByIdentifier(staffList, rawIdent) {
 
 function verifyStaffCredential(u, cleanPin) {
   if (!u || !cleanPin) return false;
-  if (u.mpinHash && bcrypt.compareSync(cleanPin, u.mpinHash)) return true;
-  if (u.mpin && String(u.mpin) === cleanPin) return true;
+  if (u.mpinHash) {
+    if (!bcrypt.compareSync(cleanPin, u.mpinHash)) return false;
+    if (u.mpin !== undefined) {
+      delete u.mpin;
+      u._credentialMigrated = true;
+    }
+    return true;
+  }
+  if (u.mpin && String(u.mpin) === cleanPin) {
+    u.mpinHash = bcrypt.hashSync(cleanPin, 10);
+    delete u.mpin;
+    u._credentialMigrated = true;
+    return true;
+  }
   return false;
 }
 
@@ -853,6 +1120,13 @@ app.post('/api/auth/login', (req, res) => {
       field: 'email'
     });
   }
+  if (candidates.some(c => c.role === 'Superadmin' || c.role === 'PlatformTeam' || c.restId === 'PLATFORM') && !hasValidSaGateProof(req)) {
+    return res.status(403).json({
+      error: 'Enter the 6-digit Superadmin security access code before signing in.',
+      code: 'SA_GATE_REQUIRED',
+      field: 'gate'
+    });
+  }
   const user = candidates.find(c => verifyStaffCredential(c, cleanPin)) || candidates[0];
   if (!verifyStaffCredential(user, cleanPin)) {
     recordLoginFail(lockKey);
@@ -872,7 +1146,11 @@ app.post('/api/auth/login', (req, res) => {
   clearLoginFail(lockKey);
 
   if (user.mustChangePassword) {
-    const tempToken = jwt.sign({ id: user.id, restId: user.restId, role: user.role, forceReset: true }, JWT_SECRET, { expiresIn: '15m' });
+    const tempToken = jwt.sign(
+      { id: user.id, restId: user.restId, role: user.role, tokenScope: 'FORCE_RESET', forceReset: true, jti: crypto.randomUUID() },
+      JWT_SECRET,
+      { expiresIn: '15m' }
+    );
     const restObj = (db.restaurants || []).find(r => r.id === user.restId);
     return res.json({
       ok: true,
@@ -924,6 +1202,10 @@ app.post('/api/auth/login', (req, res) => {
     }
   } else if (teamMemberRec) {
     teamMemberRec.lastActive = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) + ' Today';
+    delete user._credentialMigrated;
+    writeDb(db);
+  } else if (user._credentialMigrated) {
+    delete user._credentialMigrated;
     writeDb(db);
   }
   const tokenPayload = {
@@ -933,14 +1215,19 @@ app.post('/api/auth/login', (req, res) => {
     mobile: user.mobile || '',
     role: user.role,
     name: user.name,
-    plan: activePlanId
+    plan: activePlanId,
+    jti: crypto.randomUUID()
   };
+  if (req.body?.deviceId) {
+    tokenPayload.deviceId = String(req.body.deviceId).trim().slice(0, 80);
+  }
   if (teamMemberRec) {
     tokenPayload.teamMemberId = teamMemberRec.id;
     tokenPayload.companyRole = teamMemberRec.role;
     tokenPayload.permissions = teamMemberRec.permissions || {};
   }
   const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: '7d' });
+  issueSessionCookies(req, res, token, user.role === 'Superadmin' || user.role === 'PlatformTeam');
   const restObj = user.restId !== 'PLATFORM' ? (db.restaurants || []).find(r => r.id === user.restId) : null;
   res.json({
     token,
@@ -988,10 +1275,33 @@ app.post('/api/auth/login', (req, res) => {
   });
 });
 
+app.post('/api/auth/logout', (req, res) => {
+  try {
+    const { token } = extractAuthCredential(req);
+    if (token) {
+      const dec = jwt.verify(token, JWT_SECRET);
+      if (dec?.jti) {
+        revokedSessionJtis.set(dec.jti, dec.exp ? dec.exp * 1000 : Date.now() + 7 * 86400000);
+      }
+      if (dec?.deviceId) {
+        const db = readDb();
+        const dev = (db.linkedDevices || []).find(d => d && d.id === dec.deviceId && d.restId === dec.restId);
+        if (dev && dev.status === 'Active') {
+          dev.status = 'Revoked';
+          dev.revokedAt = new Date().toISOString();
+          writeDb(db);
+        }
+      }
+    }
+  } catch (_) {}
+  clearSessionCookies(req, res);
+  res.json({ ok: true });
+});
+
 // 2. Tenant State + Computed Entitlements
 app.get('/api/state', authMiddleware, (req, res) => {
   const db = readDb();
-  if (hasSaPortalAccess(req.user, db)) {
+  if (hasSaPortalAccess(req.user, db, Object.keys(SA_MODULE_LABELS))) {
     const isMainSa = req.user.role === 'Superadmin';
     const teamMemberRec = !isMainSa ? findPlatformTeamMember(db, req.user) : null;
     const tPerms = teamMemberRec ? (teamMemberRec.permissions || {}) : {};
@@ -1101,9 +1411,39 @@ app.get('/api/state', authMiddleware, (req, res) => {
 // 2b. Secured Real-Time Restaurant State Sync (Strict Allowlist + Optimistic Concurrency + Staff Attendance Isolation)
 const SAFE_SYNC_STAFF_ROLES = new Set(['Manager', 'Counter Manager', 'Waiter', 'Chef', 'Cashier', 'Kitchen Staff', 'Cleaner', 'Custom Role', 'Staff', 'CA']);
 const SAFE_TAX_MODES = new Set(['GST_5', 'GST_12', 'GST_18', 'NON_GST', 'CUSTOM']);
+const OWNER_MANAGER_ROLES = new Set(['Restaurant Owner', 'Owner', 'Co-Founder', 'Counter Manager', 'Manager', 'Admin']);
+
+const _ipRateMap = new Map();
+function checkIpRateLimit(bucket, req, maxHits, windowMs) {
+  const ip = String(req.ip || req.socket?.remoteAddress || 'anon').slice(0, 64);
+  const key = `${bucket}:${ip}`;
+  const now = Date.now();
+  let rec = _ipRateMap.get(key);
+  if (!rec || now >= rec.resetAt) {
+    rec = { count: 0, resetAt: now + windowMs };
+  }
+  rec.count += 1;
+  _ipRateMap.set(key, rec);
+  if (rec.count > maxHits) {
+    return { ok: false, retryAfterSec: Math.max(1, Math.ceil((rec.resetAt - now) / 1000)) };
+  }
+  return { ok: true };
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of _ipRateMap.entries()) {
+    if (now >= v.resetAt) _ipRateMap.delete(k);
+  }
+}, 60000).unref();
+
+function escapeCsvCell(val) {
+  let str = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) str = "'" + str;
+  return `"${str.replace(/"/g, '""')}"`;
+}
 
 app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
-  if (req.user.role === 'Superadmin' || req.user.tokenScope === 'CUSTOMER') {
+  if (req.user.role === 'Superadmin' || req.user.role === 'PlatformTeam' || req.user.tokenScope === 'CUSTOMER') {
     return res.status(403).json({ error: 'Use appropriate restaurant session' });
   }
   const restLockKey = `rest_sync:${req.user.restId}`;
@@ -1121,6 +1461,13 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
     if (rest.status === 'Banned' || rest.status === 'Suspended') {
       return res.status(403).json({ accountStatus: rest.status === 'Banned' ? 'BLOCKED' : 'SUSPENDED', error: 'Restaurant account is suspended' });
     }
+    const actorRec = (db.staff || []).find(s => s.id === req.user.id && s.restId === rest.id);
+    const actorPerms = actorRec?.customPerms || actorRec?.permissions || {};
+    const isOwnerOrMgr = OWNER_MANAGER_ROLES.has(req.user.role) && !(req.user.role === 'Co-Founder' && actorPerms.settings === false);
+    const canTablesSync = isOwnerOrMgr || Boolean(actorPerms.pos_counter || actorPerms.pos_tables || actorPerms.pos_manual || actorPerms.pos_orders || actorPerms.pos_pay);
+    const canMenuSync = isOwnerOrMgr || Boolean(actorPerms.pos_menu_view || actorPerms.pos_menu_avail);
+    const canBillsSync = isOwnerOrMgr || Boolean(actorPerms.pos_bills || actorPerms.pos_pay);
+
     const b = req.body || {};
     const curVer = Number(rest.syncVersion || 1);
     if (b.baseSyncVersion !== undefined && Number.isFinite(Number(b.baseSyncVersion))) {
@@ -1130,7 +1477,7 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
           message: 'Newer server state exists. Merging latest changes before syncing.',
           syncVersion: curVer,
           updatedAt: rest.updatedAt || null,
-          restaurant: rest
+          restaurant: getSafeRestaurantPayload(rest, db)
         });
       }
     } else if (b.baseUpdatedAt && rest.updatedAt) {
@@ -1142,12 +1489,12 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
           message: 'Concurrent update detected from another session.',
           syncVersion: curVer,
           updatedAt: rest.updatedAt,
-          restaurant: rest
+          restaurant: getSafeRestaurantPayload(rest, db)
         });
       }
     }
 
-    if (Array.isArray(b.menu)) {
+    if (Array.isArray(b.menu) && canMenuSync) {
       rest.menu = b.menu.slice(0, 2000).map((m, idx) => ({
         id: String(m?.id || ('m_' + idx)).slice(0, 80),
         name: String(m?.name || 'Item').trim().slice(0, 140),
@@ -1159,28 +1506,33 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
         imageUrl: typeof m?.imageUrl === 'string' ? m.imageUrl.slice(0, 200000) : ''
       }));
     }
-    if (Array.isArray(b.menuCategories)) {
+    if (Array.isArray(b.menuCategories) && canMenuSync) {
       rest.menuCategories = b.menuCategories.slice(0, 100).map(c => String(c || '').trim().slice(0, 60)).filter(Boolean);
     }
-    if (b.tables && typeof b.tables === 'object' && !Array.isArray(b.tables) && Object.keys(b.tables).length > 0 && Object.keys(b.tables).length <= 200) {
+    if (b.tables && typeof b.tables === 'object' && !Array.isArray(b.tables) && Object.keys(b.tables).length > 0 && Object.keys(b.tables).length <= 200 && canTablesSync) {
       rest.tables = b.tables;
     }
-    if (Array.isArray(b.billHistory)) {
+    if (Array.isArray(b.billHistory) && canBillsSync) {
       const existingBills = Array.isArray(rest.billHistory) ? rest.billHistory : [];
       const incomingIds = new Set(b.billHistory.map(x => x?.id).filter(Boolean));
-      const merged = [
-        ...b.billHistory.slice(0, 2000),
-        ...existingBills.filter(eb => eb?.id && !incomingIds.has(eb.id))
-      ].slice(0, 2000);
+      const merged = isOwnerOrMgr
+        ? [
+            ...b.billHistory.slice(0, 2000),
+            ...existingBills.filter(eb => eb?.id && !incomingIds.has(eb.id))
+          ].slice(0, 2000)
+        : [
+            ...existingBills,
+            ...b.billHistory.slice(0, 50).filter(nb => nb?.id && !existingBills.some(eb => eb?.id === nb.id))
+          ].slice(0, 2000);
       rest.billHistory = merged;
     }
-    if (Array.isArray(b.waitlist)) rest.waitlist = b.waitlist.slice(0, 300);
-    if (b.staffModule && typeof b.staffModule === 'object' && !Array.isArray(b.staffModule)) {
+    if (Array.isArray(b.waitlist) && canTablesSync) rest.waitlist = b.waitlist.slice(0, 300);
+    if (b.staffModule && typeof b.staffModule === 'object' && !Array.isArray(b.staffModule) && isOwnerOrMgr) {
       rest.staffModule = { ...(rest.staffModule || {}), ...b.staffModule };
     }
-    if (Array.isArray(b.cashfreeLogs)) rest.cashfreeLogs = b.cashfreeLogs.slice(0, 500);
+    if (Array.isArray(b.cashfreeLogs) && isOwnerOrMgr) rest.cashfreeLogs = b.cashfreeLogs.slice(0, 500);
 
-    if (b.profile && typeof b.profile === 'object' && !Array.isArray(b.profile)) {
+    if (b.profile && typeof b.profile === 'object' && !Array.isArray(b.profile) && isOwnerOrMgr) {
       if (b.profile.restaurantName) rest.name = String(b.profile.restaurantName).trim().slice(0, 140);
       if (b.profile.city !== undefined) rest.city = String(b.profile.city || '').trim().slice(0, 80);
       if (b.profile.gstin !== undefined) rest.gstin = String(b.profile.gstin || '').trim().slice(0, 40);
@@ -1194,11 +1546,11 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
         if (b.profile.logoDataUrl !== undefined) rest.storeConfig.logoUrl = rest.logoDataUrl;
       }
     }
-    if (b.taxMode !== undefined && SAFE_TAX_MODES.has(String(b.taxMode))) rest.taxMode = String(b.taxMode);
-    if (b.customGstRate !== undefined && Number.isFinite(Number(b.customGstRate))) {
+    if (b.taxMode !== undefined && SAFE_TAX_MODES.has(String(b.taxMode)) && isOwnerOrMgr) rest.taxMode = String(b.taxMode);
+    if (b.customGstRate !== undefined && Number.isFinite(Number(b.customGstRate)) && isOwnerOrMgr) {
       rest.customGstRate = Math.min(100, Math.max(0, Number(b.customGstRate)));
     }
-    if (b.billTheme !== undefined) rest.billTheme = String(b.billTheme).trim().slice(0, 40);
+    if (b.billTheme !== undefined && isOwnerOrMgr) rest.billTheme = String(b.billTheme).trim().slice(0, 40);
 
     // Strictly isolate /staff attendanceLogs & credential hashes from POS cloud sync; only managers/owners sync staff roster
     if (Array.isArray(b.staff) && ['Restaurant Owner', 'Manager', 'Counter Manager'].includes(req.user.role)) {
@@ -1246,7 +1598,7 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
           address: s?.address !== undefined ? String(s.address).slice(0, 240) : prev?.address,
           dob: s?.dob !== undefined ? String(s.dob).slice(0, 30) : prev?.dob,
           shift: s?.shift ? String(s.shift).slice(0, 120) : prev?.shift,
-          mpinHash: safePin || prev?.mpinHash || bcrypt.hashSync('1234', 10)
+          mpinHash: safePin || prev?.mpinHash || bcrypt.hashSync(String(crypto.randomInt(100000, 999999)), 10)
         };
       });
       // Always preserve the Restaurant Owner login record if not listed in b.staff
@@ -1275,8 +1627,11 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
 
 // Send staff welcome / login credentials email & sync login identity immediately
 app.post('/api/restaurant/staff/send-welcome', authMiddleware, async (req, res) => {
-  if (req.user.role === 'Superadmin' || req.user.tokenScope === 'CUSTOMER') {
+  if (req.user.role === 'Superadmin' || req.user.role === 'PlatformTeam' || req.user.tokenScope === 'CUSTOMER') {
     return res.status(403).json({ error: 'Use appropriate restaurant session' });
+  }
+  if (!OWNER_MANAGER_ROLES.has(req.user.role)) {
+    return res.status(403).json({ error: 'Only authorized restaurant managers can create or invite staff accounts.' });
   }
   const b = req.body || {};
   const email = String(b.email || '').trim().toLowerCase();
@@ -1326,7 +1681,7 @@ app.post('/api/restaurant/staff/send-welcome', authMiddleware, async (req, res) 
       outTime: '—',
       onDuty: false,
       attendanceLogs: {},
-      mpinHash: secret.length >= 4 ? bcrypt.hashSync(secret, 10) : bcrypt.hashSync('1234', 10)
+      mpinHash: secret.length >= 4 ? bcrypt.hashSync(secret, 10) : bcrypt.hashSync(String(crypto.randomInt(100000, 999999)), 10)
     };
     db.staff.push(rec);
   } else {
@@ -1671,6 +2026,16 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
   const seat = tbl?.seats?.[seatIdx];
   if (!seat || seat.items.length === 0) return res.status(400).json({ error: 'No items to settle' });
 
+  const itemsSub = (seat.items || []).reduce((acc, it) => acc + Math.max(0, Number(it?.price || 0)) * Math.max(1, Number(it?.qty || 1)), 0);
+  const seatDiscount = Math.max(0, Math.min(itemsSub, Number(seat.discount || 0)));
+  const taxPct = getTaxRateFromRest(rest);
+  const serverExpected = Number((Math.max(0, itemsSub - seatDiscount) * (1 + taxPct / 100)).toFixed(2));
+  const rawTotal = Number(grandTotal);
+  const minAllowed = Math.max(0, Number((itemsSub - seatDiscount - 1).toFixed(2)));
+  const safeTotal = (Number.isFinite(rawTotal) && rawTotal >= minAllowed && rawTotal <= (itemsSub * 2 + 50000))
+    ? Number(rawTotal.toFixed(2))
+    : serverExpected;
+
   ent.completeVisit(rest, seat);
   const now = new Date();
   const billLabel = tableKey === 'ONLINE'
@@ -1684,7 +2049,7 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
     duration: duration || '30 min',
     method,
     taxLabel,
-    total: Number(grandTotal),
+    total: safeTotal,
     items: seat.items,
     customerQrDeviceId: seat.qrDeviceId || null,
     customerQrIp: seat.qrIp || null,
@@ -1712,10 +2077,10 @@ app.post('/api/bills/settle', authMiddleware, (req, res) => {
 app.get('/api/history/export.csv', authMiddleware, requireFeature('csvExport'), (req, res) => {
   const rest = req.rest;
   const header = 'Bill ID,Date,Time,Table/Seat,Duration,Payment Method,Tax,Total (INR)\n';
-  const csv = header + rest.billHistory.map(r =>
-    `${r.id},${r.date},${r.time},"${r.table}",${r.duration},${r.method},${r.taxLabel},${r.total.toFixed(2)}`
+  const csv = header + (rest.billHistory || []).map(r =>
+    `${escapeCsvCell(r.id)},${escapeCsvCell(r.date)},${escapeCsvCell(r.time)},${escapeCsvCell(r.table)},${escapeCsvCell(r.duration)},${escapeCsvCell(r.method)},${escapeCsvCell(r.taxLabel)},${Number(r.total || 0).toFixed(2)}`
   ).join('\n');
-  res.setHeader('Content-Type', 'text/csv');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="fitlite-sales.csv"');
   res.send(csv);
 });
@@ -2507,6 +2872,8 @@ app.get('/api/public/legal', (req, res) => {
 });
 
 app.post('/api/public/support', (req, res) => {
+  const rl = checkIpRateLimit('pub_support', req, 10, 10 * 60 * 1000);
+  if (!rl.ok) return res.status(429).json({ ok: false, error: `Too many requests. Try again in ${rl.retryAfterSec}s.` });
   const { kind, name, mobile, email, restaurantName, category, subject, message, privacyAccepted } = req.body || {};
   if (!name || !email || !message || !privacyAccepted) {
     return res.status(400).json({ ok: false, error: 'Name, email, message, and privacy acknowledgement are required.' });
@@ -2977,6 +3344,16 @@ function validateAndPriceCheckout(db, rest, { type = 'PLAN', planId, addonId, bi
     if (Array.isArray(offer.redeemedByRestIds) && rest && offer.redeemedByRestIds.includes(rest.id)) {
       return { ok: false, error: `Offer ${cleanCode} has already been redeemed by your restaurant.` };
     }
+    if (Array.isArray(offer.targetRestIds) && offer.targetRestIds.length > 0 && rest && !offer.targetRestIds.includes(rest.id)) {
+      return { ok: false, error: `Offer ${cleanCode} is not assigned to your restaurant.` };
+    }
+    if (Array.isArray(offer.targetEmails) && offer.targetEmails.length > 0) {
+      const restEmail = String(rest?.email || '').trim().toLowerCase();
+      const allowedEmails = offer.targetEmails.map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+      if (allowedEmails.length > 0 && (!restEmail || !allowedEmails.includes(restEmail))) {
+        return { ok: false, error: `Offer ${cleanCode} is not assigned to this account email.` };
+      }
+    }
     const dv = Math.max(0, Number(offer.discountValue || 0));
     finalAmount = offer.discountType === 'flat'
       ? Math.max(1, Math.round(baseAmount - dv))
@@ -3183,6 +3560,9 @@ app.post('/api/payments/cashfree/order', authMiddleware, async (req, res) => {
   writeDb(db);
 
   if (!cf.appId || !cf.secretKey) {
+    if (IS_PROD) {
+      return res.status(503).json({ error: 'Online payment gateway is not configured on this server yet.' });
+    }
     return res.json({
       ok: true,
       mode: 'test_stub',
@@ -3276,6 +3656,9 @@ app.post('/api/payments/cashfree/order', authMiddleware, async (req, res) => {
 app.post('/api/payments/cashfree/verify', authMiddleware, async (req, res) => {
   const { orderId, planId, billingCycle } = req.body || {};
   if (!orderId) return res.status(400).json({ error: 'orderId required' });
+  if (IS_PROD && String(orderId).startsWith('cf_ord_stub_')) {
+    return res.status(403).json({ error: 'Test payment orders cannot be verified in production.' });
+  }
 
   const cf = getCashfreeConfig();
   let orderStatus = 'PAID';
@@ -3283,7 +3666,10 @@ app.post('/api/payments/cashfree/verify', authMiddleware, async (req, res) => {
   let paidCurrency = 'INR';
   let orderTags = {};
 
-  if (cf.appId && cf.secretKey && !String(orderId).startsWith('cf_ord_stub_')) {
+  if ((IS_PROD || (cf.appId && cf.secretKey)) && (IS_PROD || !String(orderId).startsWith('cf_ord_stub_'))) {
+    if (!cf.appId || !cf.secretKey) {
+      return res.status(503).json({ error: 'Cashfree live merchant credentials are not configured on this server yet.' });
+    }
     try {
       const r = await fetch(`${cf.baseUrl}/orders/${encodeURIComponent(orderId)}`, {
         method: 'GET',
@@ -3374,14 +3760,25 @@ app.post('/api/webhooks/cashfree', async (req, res) => {
   const whSecret = (process.env.CASHFREE_WEBHOOK_SECRET || cf.secretKey || '').trim();
   const sig = req.headers['x-webhook-signature'] || '';
   const ts = req.headers['x-webhook-timestamp'] || '';
-  if (whSecret) {
-    if (!sig || !ts) return res.status(401).json({ error: 'Missing Cashfree webhook signature' });
-    const rawBody = req.rawBody || JSON.stringify(req.body || {});
-    const expected = crypto.createHmac('sha256', whSecret).update(ts + rawBody).digest('base64');
-    const sBuf = Buffer.from(String(sig));
-    const eBuf = Buffer.from(expected);
-    if (sBuf.length !== eBuf.length || !crypto.timingSafeEqual(sBuf, eBuf)) {
-      return res.status(400).json({ error: 'Invalid Cashfree webhook signature' });
+  if (!whSecret) {
+    if (IS_PROD || cf.env === 'production') {
+      return res.status(503).json({ error: 'Cashfree webhook secret not configured.' });
+    }
+    return res.status(401).json({ error: 'Webhook verification secret required.' });
+  }
+  if (!sig || !ts) return res.status(401).json({ error: 'Missing Cashfree webhook signature' });
+  const rawBody = req.rawBody || JSON.stringify(req.body || {});
+  const expected = crypto.createHmac('sha256', whSecret).update(ts + rawBody).digest('base64');
+  const sBuf = Buffer.from(String(sig));
+  const eBuf = Buffer.from(expected);
+  if (sBuf.length !== eBuf.length || !crypto.timingSafeEqual(sBuf, eBuf)) {
+    return res.status(400).json({ error: 'Invalid Cashfree webhook signature' });
+  }
+  if (/^\d+$/.test(String(ts).trim())) {
+    const rawNum = Number(String(ts).trim());
+    const tsMs = rawNum < 1e12 ? rawNum * 1000 : rawNum;
+    if (Math.abs(Date.now() - tsMs) > 15 * 60 * 1000) {
+      return res.status(400).json({ error: 'Stale Cashfree webhook timestamp' });
     }
   }
   const eventType = req.body?.type || '';
@@ -3568,11 +3965,17 @@ function sanitizePublicStore(db, rest) {
 
 // Socket.IO authenticated connection & strict tenant room isolation
 io.use((socket, next) => {
-  const authTok = socket.handshake?.auth?.token || (String(socket.handshake?.headers?.authorization || '').startsWith('Bearer ') ? String(socket.handshake.headers.authorization).slice(7) : null);
+  const hdrTok = String(socket.handshake?.headers?.authorization || '').startsWith('Bearer ')
+    ? String(socket.handshake.headers.authorization).slice(7).trim()
+    : null;
+  const cookieHeader = socket.handshake?.headers?.cookie || '';
+  const cookieTok = parseCookieVal(cookieHeader, 'fitlite_sa_auth_token') || parseCookieVal(cookieHeader, 'fitlite_auth_token');
+  const authTok = socket.handshake?.auth?.token || hdrTok || cookieTok;
   if (!authTok) return next(new Error('SOCKET_AUTH_REQUIRED'));
   try {
     const decoded = jwt.verify(authTok, JWT_SECRET);
-    if (!decoded || decoded.tokenScope === 'CUSTOMER') return next(new Error('SOCKET_FORBIDDEN'));
+    const check = validateUserSessionState(decoded);
+    if (!check.ok) return next(new Error(check.code || 'SOCKET_FORBIDDEN'));
     socket.user = decoded;
     return next();
   } catch (err) {
@@ -3581,19 +3984,32 @@ io.use((socket, next) => {
 });
 
 io.on('connection', (socket) => {
-  if (socket.user?.role === 'Superadmin' || socket.user?.role === 'PlatformTeam') {
+  let joinHits = 0;
+  let joinResetAt = Date.now() + 10000;
+  const allowJoinEvent = () => {
+    const now = Date.now();
+    if (now >= joinResetAt) { joinHits = 0; joinResetAt = now + 10000; }
+    joinHits += 1;
+    return joinHits <= 20;
+  };
+  const db = readDb();
+  if (hasSaPortalAccess(socket.user, db, Object.keys(SA_MODULE_LABELS))) {
     socket.join('superadmin');
-  } else if (socket.user?.restId) {
+  } else if (socket.user?.restId && socket.user.restId !== 'PLATFORM') {
     socket.join(`rest_${socket.user.restId}`);
   }
   socket.on('join_superadmin', () => {
-    if (socket.user?.role === 'Superadmin' || socket.user?.role === 'PlatformTeam') {
+    if (!allowJoinEvent()) return;
+    if (hasSaPortalAccess(socket.user, readDb(), Object.keys(SA_MODULE_LABELS))) {
       socket.join('superadmin');
+    } else {
+      socket.emit('socket_error', { error: 'UNAUTHORIZED_SUPERADMIN_JOIN' });
     }
   });
   socket.on('join_restaurant', (restId) => {
-    if (!restId || typeof restId !== 'string') return;
-    if (socket.user?.role === 'Superadmin' || socket.user?.role === 'PlatformTeam' || socket.user?.restId === restId) {
+    if (!allowJoinEvent()) return;
+    if (!restId || typeof restId !== 'string' || restId.length > 80) return;
+    if (hasSaPortalAccess(socket.user, readDb(), Object.keys(SA_MODULE_LABELS)) || (socket.user?.restId === restId && restId !== 'PLATFORM')) {
       socket.join(`rest_${restId}`);
     } else {
       socket.emit('socket_error', { error: 'UNAUTHORIZED_ROOM_JOIN' });
@@ -3615,17 +4031,6 @@ app.get('/api/public/store', (req, res) => {
   }
   return res.json({ ok: true, store: sanitizePublicStore(db, rest) });
 });
-
-function parseCookieVal(cookieHeader, key) {
-  const parts = String(cookieHeader || '').split(';');
-  for (const part of parts) {
-    const idx = part.indexOf('=');
-    if (idx > 0 && part.slice(0, idx).trim() === key) {
-      return decodeURIComponent(part.slice(idx + 1).trim());
-    }
-  }
-  return '';
-}
 
 function getQrClientIp(req) {
   const xff = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
@@ -3672,7 +4077,8 @@ app.get('/api/public/qr-table', (req, res) => {
   const reqIp = getQrClientIp(req);
   const reqUa = getQrUaSig(req);
   if (deviceId && !cookieDid) {
-    res.setHeader('Set-Cookie', `fitlite_qr_did=${encodeURIComponent(deviceId)}; Path=/; Max-Age=86400; SameSite=Lax`);
+    const isHttps = IS_PROD || String(req.headers['x-forwarded-proto'] || req.protocol || '').toLowerCase() === 'https';
+    res.setHeader('Set-Cookie', `fitlite_qr_did=${encodeURIComponent(deviceId)}; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax${isHttps ? '; Secure' : ''}`);
   }
   const tables = rest.tables || {};
   const matchedKey = Object.keys(tables).find(k => k.toUpperCase() === reqTable) || reqTable;
@@ -3764,6 +4170,8 @@ app.get('/api/public/qr-table', (req, res) => {
 // 1) Busy seats belonging to another customer are STRICTLY blocked (no stranger can enter).
 // 2) One phone (deviceId cookie OR IP+Phone signature) gets max 1 active unpaid seat until settled.
 app.post('/api/public/qr-order', async (req, res) => {
+  const rl = checkIpRateLimit('qr_order', req, 40, 60 * 1000);
+  if (!rl.ok) return res.status(429).json({ error: `Too many requests. Please wait ${rl.retryAfterSec}s.` });
   const { restId, slug, tableKey, seatIdx, items, guestName, guestPhone, deviceId, explicitSeat } = req.body || {};
   const snapDb = readDb();
   const snapRest = snapDb.restaurants.find(r => (restId && r.id === restId) || (slug && r.slug === normalizeSlug(slug)));
@@ -3887,7 +4295,9 @@ app.post('/api/public/qr-order', async (req, res) => {
     seat.bookedAt = seat.bookedAt || new Date().toISOString();
 
     if (!cookieDid || cookieDid !== boundDeviceId) {
-      res.setHeader('Set-Cookie', `fitlite_qr_did=${encodeURIComponent(boundDeviceId)}; Path=/; Max-Age=86400; SameSite=Lax`);
+      const proto = String(req.headers['x-forwarded-proto'] || req.protocol || '').toLowerCase();
+      const isHttps = IS_PROD || proto === 'https';
+      res.setHeader('Set-Cookie', `fitlite_qr_did=${encodeURIComponent(boundDeviceId)}; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax${isHttps ? '; Secure' : ''}`);
     }
 
     rest.syncVersion = Number(rest.syncVersion || 1) + 1;
@@ -4034,6 +4444,9 @@ const VALID_ONLINE_STATUSES = [
 ];
 
 app.patch('/api/store/orders/:orderId/status', authMiddleware, (req, res) => {
+  if (req.user.tokenScope === 'CUSTOMER' || req.user.role === 'Superadmin' || req.user.role === 'PlatformTeam') {
+    return res.status(403).json({ error: 'Use restaurant POS session to manage online orders.' });
+  }
   const { status, paymentVerified } = req.body || {};
   if (!VALID_ONLINE_STATUSES.includes(status)) {
     return res.status(400).json({ error: 'Invalid order status' });
@@ -4041,6 +4454,13 @@ app.patch('/api/store/orders/:orderId/status', authMiddleware, (req, res) => {
   const db = readDb();
   const rest = db.restaurants.find(r => r.id === req.user.restId);
   if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+  const actorRec = (db.staff || []).find(s => s.id === req.user.id && s.restId === rest.id);
+  const actorPerms = actorRec?.customPerms || actorRec?.permissions || {};
+  const canManageOrders = OWNER_MANAGER_ROLES.has(req.user.role) || ['Cashier', 'Chef'].includes(req.user.role) || Boolean(actorPerms.pos_orders || actorPerms.pos_accept || actorPerms.pos_status || actorPerms.pos_pay);
+  if (!canManageOrders) {
+    return res.status(403).json({ error: 'You do not have permission to update online order statuses.' });
+  }
+  const canVerifyPayment = OWNER_MANAGER_ROLES.has(req.user.role) || req.user.role === 'Cashier' || Boolean(actorPerms.pos_pay);
   const order = (rest.onlineOrders || []).find(o => o.id === req.params.orderId);
   if (!order) return res.status(404).json({ error: 'Order not found for this restaurant' });
 
@@ -4060,8 +4480,12 @@ app.patch('/api/store/orders/:orderId/status', authMiddleware, (req, res) => {
   }
 
   if ((status === 'Delivered' || status === 'Completed') && !order.syncedToHistory) {
-    if (paymentVerified === true || order.paymentMethod === 'Cash on Delivery' || order.paymentMethod === 'Pay at Counter') {
+    if ((paymentVerified === true && canVerifyPayment) || order.paymentMethod === 'Cash on Delivery' || order.paymentMethod === 'Pay at Counter') {
       order.paymentStatus = 'Paid';
+      if (paymentVerified === true && canVerifyPayment) {
+        order.paymentVerifiedBy = req.user.name || req.user.role;
+        order.paymentVerifiedAt = order.updatedAt;
+      }
     }
     if (!Array.isArray(rest.billHistory)) rest.billHistory = [];
     rest.billHistory.unshift({
@@ -4162,8 +4586,13 @@ app.post('/api/customer/auth/send-otp', (req, res) => {
   const db = readDb();
   const cust = (db.customers || []).find(c => c.mobile === normMobile);
   if (!cust) return res.status(404).json({ error: 'Customer account not found.' });
+  const prevOtp = customerOtpStore.get(normMobile);
+  if (process.env.NODE_ENV !== 'test' && prevOtp && prevOtp.purpose === purpose && prevOtp.sentAt && (Date.now() - prevOtp.sentAt) < 30000) {
+    const waitSec = Math.ceil((30000 - (Date.now() - prevOtp.sentAt)) / 1000);
+    return res.status(429).json({ error: `Please wait ${waitSec}s before requesting another OTP.` });
+  }
   const otp = String(crypto.randomInt(100000, 999999));
-  customerOtpStore.set(normMobile, { otp, purpose, expiresAt: Date.now() + 10 * 60 * 1000 });
+  customerOtpStore.set(normMobile, { otp, purpose, sentAt: Date.now(), expiresAt: Date.now() + 10 * 60 * 1000 });
   res.json({ ok: true, message: 'OTP dispatched.', ...(process.env.NODE_ENV === 'test' ? { testOtp: otp } : {}) });
 });
 
@@ -4178,10 +4607,17 @@ app.post('/api/customer/auth/verify-otp', (req, res) => {
       error: 'Mobile OTP verification requires an owner-approved SMS gateway (SMS_OTP_PROVIDER).'
     });
   }
+  const otpLockKey = `cust_otp:${req.ip}:${normMobile}`;
+  const otpLock = checkLoginLock(otpLockKey);
+  if (otpLock.locked) {
+    return res.status(429).json({ error: `Too many failed OTP attempts. Try again in ${Math.ceil(otpLock.retryAfterSec / 60)} min.` });
+  }
   const rec = customerOtpStore.get(normMobile);
   if (!rec || rec.expiresAt < Date.now() || rec.otp !== otp) {
+    recordLoginFail(otpLockKey);
     return res.status(400).json({ error: 'Invalid or expired OTP.' });
   }
+  clearLoginFail(otpLockKey);
   customerOtpStore.delete(normMobile);
   const db = readDb();
   const cust = (db.customers || []).find(c => c.mobile === normMobile);
@@ -4237,10 +4673,17 @@ app.post('/api/customer/auth/reset-mpin', (req, res) => {
   if (!hasSmsOtpProvider()) {
     return res.status(503).json({ ok: false, smsDependencyMissing: true, error: 'MPIN reset requires verified mobile OTP via an owner-approved SMS gateway.' });
   }
+  const resetOtpLockKey = `cust_reset_otp:${req.ip}:${normMobile}`;
+  const resetOtpLock = checkLoginLock(resetOtpLockKey);
+  if (resetOtpLock.locked) {
+    return res.status(429).json({ error: `Too many failed OTP attempts. Try again in ${Math.ceil(resetOtpLock.retryAfterSec / 60)} min.` });
+  }
   const rec = customerOtpStore.get(normMobile);
   if (!rec || rec.expiresAt < Date.now() || rec.otp !== otp) {
+    recordLoginFail(resetOtpLockKey);
     return res.status(400).json({ error: 'Invalid or expired OTP.' });
   }
+  clearLoginFail(resetOtpLockKey);
   if (!/^\d{6}$/.test(newMpin) || newMpin !== confirmMpin) {
     return res.status(400).json({ error: 'New MPIN must be 6 digits and match confirmation.' });
   }
@@ -6120,6 +6563,16 @@ app.post('/api/offers/claim', authMiddleware, async (req, res) => {
     return res.status(409).json({ ok: false, reason: 'already_redeemed', error: `Offer "${code}" has already been redeemed by your restaurant.` });
   }
   const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (Array.isArray(offer.targetRestIds) && offer.targetRestIds.length > 0 && !offer.targetRestIds.includes(req.user.restId)) {
+    return res.status(403).json({ ok: false, reason: 'not_eligible', error: `Offer "${code}" is restricted to specific accounts.` });
+  }
+  if (Array.isArray(offer.targetEmails) && offer.targetEmails.length > 0) {
+    const userEmail = String(rest?.email || req.user.email || '').trim().toLowerCase();
+    const allowedEmails = offer.targetEmails.map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+    if (allowedEmails.length > 0 && (!userEmail || !allowedEmails.includes(userEmail))) {
+      return res.status(403).json({ ok: false, reason: 'not_eligible', error: `Offer "${code}" is restricted to specific accounts.` });
+    }
+  }
   if (rest) {
     rest.pendingOfferCode = offer.code;
     rest.pendingOfferClaimedAt = new Date().toISOString();
@@ -6199,12 +6652,26 @@ app.post('/api/auth/qr/approve', authMiddleware, (req, res) => {
 
   const db = readDb();
   const rest = (db.restaurants || []).find(r => r.id === req.user.restId) || null;
-  const deviceId = 'dev_' + Date.now();
-  const desktopToken = jwt.sign(
-    { id: req.user.id, restId: req.user.restId, role: req.user.role, mobile: req.user.mobile || '', email: req.user.email || '', name: req.user.name || '', deviceId },
-    JWT_SECRET,
-    { expiresIn: '30d' }
-  );
+  const deviceId = 'dev_' + Date.now() + '_' + crypto.randomBytes(4).toString('hex');
+  const qrTokPayload = {
+    id: req.user.id,
+    restId: req.user.restId,
+    role: req.user.role,
+    mobile: req.user.mobile || '',
+    email: req.user.email || '',
+    name: req.user.name || '',
+    deviceId
+  };
+  if (req.user.role === 'PlatformTeam') {
+    const tm = findPlatformTeamMember(db, req.user);
+    if (!tm || tm.status === 'Inactive') {
+      return res.status(403).json({ error: 'Inactive company team member cannot link devices.' });
+    }
+    qrTokPayload.teamMemberId = tm.id;
+    qrTokPayload.companyRole = tm.role;
+    qrTokPayload.permissions = tm.permissions || {};
+  }
+  const desktopToken = jwt.sign(qrTokPayload, JWT_SECRET, { expiresIn: '30d' });
 
   db.linkedDevices = db.linkedDevices || [];
   const deviceObj = {
@@ -6258,15 +6725,25 @@ app.delete('/api/auth/devices/:deviceId', authMiddleware, (req, res) => {
 
 // === REAL FORGOT PASSWORD / MPIN RESET VIA SMTP OTP ===
 app.post('/api/auth/forgot-password', async (req, res) => {
+  const rl = checkIpRateLimit('forgot_pwd', req, 8, 15 * 60 * 1000);
+  if (!rl.ok) return res.status(429).json({ error: `Too many password reset requests. Try again in ${rl.retryAfterSec}s.` });
   const email = String(req.body?.email || '').trim().toLowerCase();
   if (!email.includes('@')) return res.status(400).json({ error: 'Enter a valid registered email address.' });
+  const prev = passwordResetOtps.get(email);
+  if (prev && prev.sentAt && (Date.now() - prev.sentAt) < 30000) {
+    const waitSec = Math.ceil((30000 - (Date.now() - prev.sentAt)) / 1000);
+    return res.status(429).json({ error: `Please wait ${waitSec}s before requesting another OTP.` });
+  }
   const db = readDb();
   const user = (db.staff || []).find(u => (u.email || '').toLowerCase() === email);
   if (!user) return res.status(404).json({ error: 'No account found with this email.' });
+  if ((user.role === 'Superadmin' || user.role === 'PlatformTeam' || user.restId === 'PLATFORM') && !hasValidSaGateProof(req)) {
+    return res.status(403).json({ error: 'Enter the 6-digit Superadmin security code first.', code: 'SA_GATE_REQUIRED' });
+  }
   const restObj = (db.restaurants || []).find(r => r.id === user.restId);
 
   const otp = String(crypto.randomInt(100000, 999999));
-  passwordResetOtps.set(email, { otp, expiresAt: Date.now() + 600000 }); // 10 mins
+  passwordResetOtps.set(email, { otp, sentAt: Date.now(), expiresAt: Date.now() + 600000 }); // 10 mins
   const sent = await sendOfficialTemplateEmail(db, 'acc_forgot_password', {
     to: email,
     channel: 'customer',
@@ -6292,20 +6769,35 @@ app.post('/api/auth/reset-password', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const otp = String(req.body?.otp || '').trim();
   const newPassword = String(req.body?.newPassword || '').trim();
+  if (!email.includes('@') || !/^\d{6}$/.test(otp)) {
+    return res.status(400).json({ error: 'Valid email and 6-digit OTP are required.' });
+  }
+  const lockKey = `pwd_reset:${req.ip}:${email}`;
+  const lock = checkLoginLock(lockKey);
+  if (lock.locked) {
+    return res.status(429).json({ error: `Too many failed OTP attempts. Try again in ${Math.ceil(lock.retryAfterSec / 60)} min.` });
+  }
   const rec = passwordResetOtps.get(email);
   if (!rec || Date.now() > rec.expiresAt || rec.otp !== otp) {
+    recordLoginFail(lockKey);
     return res.status(400).json({ error: 'Invalid or expired OTP.' });
   }
-  if (newPassword.length < 4) return res.status(400).json({ error: 'New password/MPIN must be at least 4 characters.' });
+  if (newPassword.length < 6) return res.status(400).json({ error: 'New password must be at least 6 characters.' });
   const db = readDb();
   const user = (db.staff || []).find(u => (u.email || '').toLowerCase() === email);
   if (!user) return res.status(404).json({ error: 'Account not found.' });
+  if ((user.role === 'Superadmin' || user.role === 'PlatformTeam' || user.restId === 'PLATFORM') && !hasValidSaGateProof(req)) {
+    return res.status(403).json({ error: 'Enter the 6-digit Superadmin security code first.', code: 'SA_GATE_REQUIRED' });
+  }
+  clearLoginFail(lockKey);
   const restObj = (db.restaurants || []).find(r => r.id === user.restId);
   user.mpinHash = bcrypt.hashSync(newPassword, 10);
+  delete user.mpin;
   user.mustChangePassword = false;
+  user.passwordChangedAt = new Date().toISOString();
   if (restObj) {
     restObj.mustChangePassword = false;
-    recordOwnerSupportPassword(restObj, newPassword, 'owner_updated');
+    clearOwnerSupportPassword(restObj);
     io.to('superadmin').emit('restaurant_updated', { restId: restObj.id, action: 'password_updated' });
   }
   writeDb(db);
@@ -6333,18 +6825,37 @@ app.post('/api/staff/login', (req, res) => {
   if (!rawIdent || mpin.length < 4) {
     return res.status(400).json({ error: 'Enter valid Staff ID / Mobile / Email and Password / MPIN.' });
   }
+  const staffLockKey = `staff_login:${req.ip}:${rawIdent.toLowerCase()}`;
+  const lock = checkLoginLock(staffLockKey);
+  if (lock.locked) {
+    return res.status(429).json({ error: `Too many failed attempts. Try again in ${Math.ceil(lock.retryAfterSec / 60)} min.` });
+  }
   const db = readDb();
   const pool = (db.staff || []).filter(s => s.restId !== 'PLATFORM');
   const candidates = findStaffCandidatesByIdentifier(pool, rawIdent);
-  if (!candidates.length) return res.status(404).json({ error: 'Account not found. Ask your manager to add you.' });
+  if (!candidates.length) {
+    recordLoginFail(staffLockKey);
+    return res.status(404).json({ error: 'Account not found. Ask your manager to add you.' });
+  }
   const member = candidates.find(c => verifyStaffCredential(c, mpin)) || candidates[0];
   if (['On Hold', 'Inactive', 'Suspended', 'Banned', 'Removed'].includes(member.status || member.accountStatus)) {
     return res.status(403).json({ error: `Account is currently ${member.status || member.accountStatus}. Contact your restaurant manager.` });
   }
-  if (!verifyStaffCredential(member, mpin)) return res.status(401).json({ error: 'Invalid credentials.' });
+  if (!verifyStaffCredential(member, mpin)) {
+    recordLoginFail(staffLockKey);
+    return res.status(401).json({ error: 'Invalid credentials.' });
+  }
+  clearLoginFail(staffLockKey);
+  if (member._credentialMigrated) {
+    delete member._credentialMigrated;
+    writeDb(db);
+  }
+  if (!isRestaurantActive(member.restId)) {
+    return res.status(401).json({ error: 'This restaurant account is no longer active.' });
+  }
   const rest = (db.restaurants || []).find(r => r.id === member.restId);
   const perms = member.customPerms || member.permissions || {};
-  const token = jwt.sign({ id: member.id, restId: member.restId, role: member.role, mobile: member.mobile, name: member.name }, JWT_SECRET, { expiresIn: '30d' });
+  const token = jwt.sign({ id: member.id, restId: member.restId, role: member.role, mobile: member.mobile, name: member.name, jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: '30d' });
   res.json({
     ok: true,
     token,
@@ -6415,6 +6926,8 @@ app.post('/api/staff/change-mpin', authMiddleware, (req, res) => {
   const okOld = member.mpinHash ? bcrypt.compareSync(oldPin, member.mpinHash) : String(member.mpin || '') === oldPin;
   if (!okOld) return res.status(401).json({ error: 'Current MPIN is incorrect.' });
   member.mpinHash = bcrypt.hashSync(newPin, 10);
+  delete member.mpin;
+  member.passwordChangedAt = new Date().toISOString();
   writeDb(db);
   res.json({ ok: true });
 });
@@ -6453,15 +6966,26 @@ app.post('/api/auth/set-new-password', async (req, res) => {
   } catch (e) {
     return res.status(401).json({ error: 'Session expired. Please log in again with your temporary password.' });
   }
+  if (!decoded || (!decoded.forceReset && decoded.tokenScope !== 'FORCE_RESET')) {
+    return res.status(403).json({ error: 'Invalid reset token scope.' });
+  }
+  if (decoded.jti) {
+    if (consumedForceResetJtis.has(decoded.jti)) {
+      return res.status(401).json({ error: 'This password reset link/session has already been used.' });
+    }
+    consumedForceResetJtis.set(decoded.jti, (decoded.exp ? decoded.exp * 1000 : Date.now() + 900000));
+  }
   const db = readDb();
   const user = (db.staff || []).find(u => u.id === decoded.id);
   if (!user) return res.status(404).json({ error: 'User account not found.' });
   user.mpinHash = bcrypt.hashSync(newPassword, 10);
+  delete user.mpin;
   user.mustChangePassword = false;
+  user.passwordChangedAt = new Date().toISOString();
   const rest = (db.restaurants || []).find(r => r.id === user.restId);
   if (rest) {
     rest.mustChangePassword = false;
-    recordOwnerSupportPassword(rest, newPassword, 'owner_updated');
+    clearOwnerSupportPassword(rest);
     io.to('superadmin').emit('restaurant_updated', { restId: rest.id, action: 'password_updated' });
   }
   let teamMemberRec = null;
@@ -6499,6 +7023,7 @@ app.post('/api/auth/set-new-password', async (req, res) => {
     fullTokenPayload.permissions = teamMemberRec.permissions || {};
   }
   const fullToken = jwt.sign(fullTokenPayload, JWT_SECRET, { expiresIn: '30d' });
+  issueSessionCookies(req, res, fullToken, user.role === 'Superadmin' || user.role === 'PlatformTeam');
   res.json({
     ok: true,
     token: fullToken,
@@ -7046,7 +7571,7 @@ app.get('/api/superadmin/storage', authMiddleware, requireSuperadmin, async (req
     res.json(snapshot);
   } catch (err) {
     console.error('[Superadmin Storage Error]', err);
-    res.status(500).json({ error: err?.message || 'Failed to inspect live storage' });
+    res.status(500).json({ error: IS_PROD ? 'Failed to inspect live storage.' : (err?.message || 'Failed to inspect live storage') });
   }
 });
 
@@ -7111,7 +7636,7 @@ app.post('/api/superadmin/storage/reset', authMiddleware, requireSuperadmin, asy
     res.json({ ok: true, scope, message: actionMsg, storage });
   } catch (err) {
     console.error('[Superadmin Storage Reset Error]', err);
-    res.status(500).json({ error: err?.message || 'Storage reset failed' });
+    res.status(500).json({ error: IS_PROD ? 'Storage reset failed.' : (err?.message || 'Storage reset failed') });
   }
 });
 
@@ -8085,7 +8610,9 @@ app.post('/api/whatsapp/mock-scan', authMiddleware, (req, res) => {
 app.use((err, req, res, next) => {
   console.error('[FitLite.Pro Server Error]', err && err.stack ? err.stack : err);
   if (res.headersSent) return next(err);
-  res.status(err?.status || 500).json({ error: err?.message || 'Internal server error' });
+  const status = err?.status || 500;
+  const safeMsg = (IS_PROD && status >= 500) ? 'Internal server error' : (err?.message || 'Internal server error');
+  res.status(status).json({ error: safeMsg });
 });
 
 process.on('uncaughtException', (err) => {

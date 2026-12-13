@@ -74,7 +74,11 @@ function defaultStoreConfig(rest) {
 function createInitialData() {
   const saEmail = process.env.SUPERADMIN_EMAIL || 'posfitlite.pr@gmail.com';
   const saMobile = process.env.SUPERADMIN_MOBILE || '9999999999';
-  const saSecret = process.env.SUPERADMIN_PASSWORD || process.env.SUPERADMIN_MPIN || '562000';
+  const envSecret = process.env.SUPERADMIN_PASSWORD || process.env.SUPERADMIN_MPIN;
+  if (!envSecret) {
+    console.warn(`[db.js] SUPERADMIN_PASSWORD is not set in ${process.env.NODE_ENV || 'local'} env; generated random one-time bootstrap secret.`);
+  }
+  const saSecret = envSecret || crypto.randomBytes(18).toString('base64url');
   const saPinHash = bcrypt.hashSync(String(saSecret), 10);
 
   return {
