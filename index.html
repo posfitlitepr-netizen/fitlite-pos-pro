@@ -670,15 +670,14 @@
     body:not(.dark-mode) #app-shell .text-slate-400,
     body:not(.dark-mode) #app-shell .text-gray-400,
     body:not(.dark-mode) #app-shell .text-stone-400 {
-      color: #0f172a !important;
-      font-weight: 600;
+      color: #1e293b !important;
     }
     body:not(.dark-mode) #app-shell .nav-btn:not(.bg-slate-900) {
-      color: #000000 !important;
+      color: #0f172a !important;
       font-weight: 600 !important;
     }
     body:not(.dark-mode) #app-shell .nav-btn.bg-slate-900 {
-      background: #000000 !important;
+      background: #0f172a !important;
       color: #ffffff !important;
       font-weight: 700 !important;
     }
@@ -1021,10 +1020,13 @@
     }
     body.dark-mode .bg-rose-100,
     body.dark-mode .bg-rose-50,
-    body.dark-mode [class*="bg-rose-50/"] {
-      background: rgba(244, 63, 94, 0.16) !important;
-      border-color: rgba(244, 63, 94, 0.35) !important;
-      color: #fda4af !important;
+    body.dark-mode [class*="bg-rose-50/"],
+    body.dark-mode .bg-red-100,
+    body.dark-mode .bg-red-50,
+    body.dark-mode [class*="bg-red-50/"] {
+      background: rgba(239, 68, 68, 0.18) !important;
+      border-color: rgba(248, 113, 113, 0.45) !important;
+      color: #fca5a5 !important;
     }
     body.dark-mode .bg-indigo-100,
     body.dark-mode .bg-indigo-50,
@@ -1036,25 +1038,60 @@
       border-color: rgba(96, 165, 250, 0.35) !important;
       color: #93c5fd !important;
     }
-    body.dark-mode .text-emerald-900, body.dark-mode .text-emerald-800, body.dark-mode .text-emerald-700 { color: #6ee7b7 !important; }
+    body.dark-mode .text-emerald-900, body.dark-mode .text-emerald-800, body.dark-mode .text-emerald-700, body.dark-mode .text-green-700, body.dark-mode .text-green-800 { color: #6ee7b7 !important; }
     body.dark-mode .text-amber-900, body.dark-mode .text-amber-800, body.dark-mode .text-amber-700 { color: #fcd34d !important; }
-    body.dark-mode .text-rose-800, body.dark-mode .text-rose-700, body.dark-mode .text-rose-600 { color: #fda4af !important; }
-    body.dark-mode .text-indigo-900, body.dark-mode .text-indigo-700, body.dark-mode .text-indigo-600, body.dark-mode .text-blue-700, body.dark-mode .text-blue-800 { color: #93c5fd !important; }
+    body.dark-mode .text-rose-800, body.dark-mode .text-rose-700, body.dark-mode .text-rose-600, body.dark-mode .text-red-500, body.dark-mode .text-red-600, body.dark-mode .text-red-700, body.dark-mode .text-red-800, body.dark-mode .text-red-900 { color: #fca5a5 !important; }
+    body.dark-mode .text-indigo-900, body.dark-mode .text-indigo-800, body.dark-mode .text-indigo-700, body.dark-mode .text-indigo-600, body.dark-mode .text-blue-700, body.dark-mode .text-blue-800 { color: #93c5fd !important; }
     body.dark-mode .text-stone-900, body.dark-mode .text-stone-800, body.dark-mode .text-stone-700,
     body.dark-mode .text-slate-900, body.dark-mode .text-gray-900,
     body.dark-mode .text-slate-800, body.dark-mode .text-gray-800,
     body.dark-mode .text-slate-700, body.dark-mode .text-gray-700 {
-      color: #f4f4f5 !important;
+      color: #f8fafc !important;
     }
     body.dark-mode .text-stone-600, body.dark-mode .text-stone-500,
     body.dark-mode .text-slate-600, body.dark-mode .text-slate-500,
-    body.dark-mode .text-gray-600, body.dark-mode .text-gray-500 {
-      color: #a1a1aa !important;
+    body.dark-mode .text-gray-600, body.dark-mode .text-gray-500,
+    body.dark-mode .text-slate-400, body.dark-mode .text-gray-400 {
+      color: #cbd5e1 !important;
     }
     body.dark-mode input, body.dark-mode select, body.dark-mode textarea, body.dark-mode select option {
-      background: #0b1120 !important;
+      background: #090e1a !important;
       color: #f8fafc !important;
-      border-color: #27272a !important;
+      border-color: #475569 !important;
+    }
+    body.dark-mode input::placeholder, body.dark-mode textarea::placeholder {
+      color: #94a3b8 !important;
+      opacity: 1;
+    }
+    body.dark-mode #app-sidebar .nav-btn:not(.bg-slate-900) {
+      color: #e2e8f0 !important;
+      font-weight: 500 !important;
+    }
+    body.dark-mode #app-sidebar .nav-btn.bg-slate-900 {
+      background: #1e293b !important;
+      color: #ffffff !important;
+      border: 1px solid #475569 !important;
+      font-weight: 700 !important;
+    }
+    body.dark-mode #sidebar-plan-card {
+      background: #111827 !important;
+      border: 1px solid #334155 !important;
+      color: #f8fafc !important;
+    }
+    body.dark-mode #app-shell main button.bg-slate-900,
+    body.dark-mode #app-shell main a.bg-slate-900,
+    body.dark-mode #app-shell .rplan-tab-btn.bg-slate-900,
+    body.dark-mode #app-shell .sap-tab-btn.bg-slate-900 {
+      background: #f8fafc !important;
+      color: #090d16 !important;
+      border-color: #e2e8f0 !important;
+      font-weight: 700 !important;
+    }
+    body.dark-mode #app-shell main button.bg-slate-900 *,
+    body.dark-mode #app-shell main a.bg-slate-900 *,
+    body.dark-mode #app-shell .rplan-tab-btn.bg-slate-900 > span:not([class*="bg-"]),
+    body.dark-mode #app-shell .sap-tab-btn.bg-slate-900 > span:not([class*="bg-"]) {
+      color: #090d16 !important;
     }
     body.dark-mode .qr-paper-box { background: #ffffff !important; color: #0f172a !important; }
     body.dark-mode #bill-preview-box {
@@ -1200,53 +1237,55 @@
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main {
       background: transparent !important;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass {
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass {
       background: rgba(255, 255, 255, 0.94) !important;
       backdrop-filter: blur(8px) saturate(115%);
       -webkit-backdrop-filter: blur(8px) saturate(115%);
-      border: 1.5px solid #94a3b8 !important;
+      border: 1px solid #cbd5e1 !important;
       box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.14) !important;
       color: #000000;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
-      background: rgba(255, 255, 255, 0.88) !important;
-      backdrop-filter: blur(10px) saturate(125%);
-      -webkit-backdrop-filter: blur(10px) saturate(125%);
-      border: 1.5px solid #94a3b8 !important;
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
+      background: rgba(255, 255, 255, 0.90) !important;
+      backdrop-filter: blur(10px) saturate(120%);
+      -webkit-backdrop-filter: blur(10px) saturate(120%);
+      border: 1px solid #94a3b8 !important;
       box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
       color: #000000;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile {
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile {
       background: #ffffff !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
-      border: 1.5px solid #94a3b8 !important;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
-      color: #020617;
+      border: 1px solid #94a3b8 !important;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06) !important;
+      color: #0f172a;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile:hover {
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile:hover {
       background: #f8fafc !important;
       border-color: #475569 !important;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-tbl-btn.ring-2,
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-seat-card.ring-2 {
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-tbl-btn.ring-2,
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-seat-card.ring-2 {
       --tw-ring-color: #0f172a !important;
       background: #ffffff !important;
       border-color: #0f172a !important;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main select,
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main textarea,
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main #bill-preview-box {
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main select,
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main textarea,
+    body:not(.dark-mode).pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main #bill-preview-box {
       background: #ffffff !important;
       border-color: #64748b !important;
+      color: #0f172a !important;
     }
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass {
-      background: rgba(10, 15, 28, 0.90) !important;
-      backdrop-filter: blur(10px) saturate(125%);
-      -webkit-backdrop-filter: blur(10px) saturate(125%);
-      border-color: var(--pos-theme-frame) !important;
-      box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
+      background: rgba(11, 17, 32, 0.90) !important;
+      backdrop-filter: blur(10px) saturate(120%);
+      -webkit-backdrop-filter: blur(10px) saturate(120%);
+      border: 1px solid #334155 !important;
+      box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
       color: #f8fafc !important;
     }
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile,
@@ -1259,12 +1298,19 @@
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-slate-50/"],
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-slate-100/"],
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-gray-50/"] {
-      background: rgba(17, 24, 42, 0.94) !important;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border-color: var(--pos-theme-frame) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+      background: rgba(24, 33, 54, 0.94) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-color: #475569 !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28) !important;
       color: #f8fafc !important;
+    }
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main select,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main textarea {
+      background: #090e1a !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
     }
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-tbl-btn.ring-2,
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-seat-card.ring-2 {
