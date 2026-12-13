@@ -2772,10 +2772,6 @@
         <button data-view="sa_help" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="headphones" class="w-4 h-4 shrink-0"></i> Support &amp; Help
         </button>
-        <button data-view="sa_fitly_ai" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="bot" class="w-4 h-4 shrink-0 text-amber-500"></i> Fitly AI Desk
-          <span id="nav-sa-fai-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold">0</span>
-        </button>
         <button data-view="sa_legal" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="scale" class="w-4 h-4 shrink-0"></i> Legal &amp; Policies
         </button>
@@ -2822,21 +2818,6 @@
 
     <!-- Customized Interactive Staff Session Footer (Visible in Desktop Sidebar & Mobile Drawer) -->
     <div class="p-2.5 border-t border-slate-200 sidebar-footer-border relative z-10 space-y-2 shrink-0">
-      <button id="btn-sidebar-fitly-ai" type="button" class="hidden w-full rounded-xl p-2.5 bg-gradient-to-r from-indigo-600 via-violet-600 to-emerald-600 text-white hover:brightness-110 shadow-sm flex items-center justify-between gap-2 text-left transition">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-7 h-7 rounded-lg bg-white/20 border border-white/30 flex items-center justify-center shrink-0">
-            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
-          </div>
-          <div class="min-w-0 sb-hide-collapsed">
-            <p class="text-xs font-extrabold leading-tight truncate flex items-center gap-1.5">
-              <span>Fitly AI</span>
-              <span id="sb-fai-unread" class="hidden px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[9px] font-extrabold">1</span>
-            </p>
-            <p id="sb-fai-sub" class="text-[10px] text-white/85 truncate">Chat Mode • Work Mode</p>
-          </div>
-        </div>
-        <span id="sb-fai-dot" class="w-2 h-2 rounded-full bg-emerald-300 shrink-0 animate-pulse sb-hide-collapsed"></span>
-      </button>
       <button id="sidebar-plan-card" type="button" title="Manage Plan" class="w-full rounded-xl p-2.5 bg-slate-900 text-white border border-slate-800 hover:bg-slate-800 flex items-center justify-between gap-2 text-left transition">
         <div class="flex items-center gap-2.5 min-w-0">
           <i data-lucide="crown" class="w-4 h-4 text-amber-400 shrink-0"></i>
@@ -3600,83 +3581,7 @@
       </section>
 
 
-      <!-- VIEW 8F-AI: SUPERADMIN FITLY AI & LIVE TEAM DESK -->
-      <section id="view-sa_fitly_ai" class="view-section hidden">
-        <div class="space-y-3">
-          <div class="liquid-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                <i data-lucide="bot" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Fitly AI &amp; Live Team Desk</h2>
-                <p class="text-[11px] text-slate-500">Read all restaurant Fitly AI chats, claim live human transfers as Support Team, and manage auto-tickets.</p>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button id="btn-sa-fai-online" type="button" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-extrabold flex items-center gap-2 transition shadow-xs">
-                <span id="sa-fai-online-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-                <span id="sa-fai-online-label">Team Status: Offline (Ticket Mode)</span>
-              </button>
-              <button id="btn-sa-fai-refresh" type="button" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">Refresh</button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            <div class="liquid-glass rounded-xl p-3"><p class="text-[11px] text-slate-500">Waiting for Team</p><p id="safai-kpi-wait" class="text-xl font-extrabold text-amber-600 mt-0.5">0</p></div>
-            <div class="liquid-glass rounded-xl p-3"><p class="text-[11px] text-slate-500">Live Team Chats</p><p id="safai-kpi-live" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</p></div>
-            <div class="liquid-glass rounded-xl p-3"><p class="text-[11px] text-slate-500">Total AI Chats</p><p id="safai-kpi-total" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p></div>
-            <div class="liquid-glass rounded-xl p-3"><p class="text-[11px] text-slate-500">AI Escalated Tickets</p><p id="safai-kpi-tickets" class="text-xl font-extrabold text-indigo-700 mt-0.5">0</p></div>
-          </div>
-
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-            <!-- Session List -->
-            <div class="xl:col-span-4 liquid-glass rounded-2xl p-3.5 space-y-3">
-              <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                <button type="button" data-safai-filter="all" class="safai-filter-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white">All</button>
-                <button type="button" data-safai-filter="transfers" class="safai-filter-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Live Team</button>
-                <button type="button" data-safai-filter="tickets" class="safai-filter-btn px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Tickets</button>
-              </div>
-              <input id="sa-fai-search" type="text" placeholder="Search outlet, ID, email..." class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-slate-900" />
-              <div id="sa-fai-sessions-list" class="space-y-2 max-h-[520px] overflow-y-auto pr-1">
-                <p class="text-xs text-slate-400 text-center py-6">No Fitly AI conversations yet.</p>
-              </div>
-            </div>
-
-            <!-- Active Session Reader & Live Team Reply Box -->
-            <div class="xl:col-span-8 liquid-glass rounded-2xl p-4 flex flex-col min-h-[560px]">
-              <div id="sa-fai-empty-pane" class="flex-1 flex flex-col items-center justify-center text-center text-slate-400 py-12">
-                <i data-lucide="message-square-text" class="w-10 h-10 mb-2 opacity-60"></i>
-                <p class="text-xs font-bold text-slate-600">Select a restaurant chat from the left list</p>
-                <p class="text-[11px] mt-1">View full Chat Mode &amp; Work Mode logs or join live as FitLite Support Team.</p>
-              </div>
-              <div id="sa-fai-detail-pane" class="hidden flex-1 flex flex-col gap-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                      <h3 id="sa-fai-rest-name" class="text-sm font-extrabold text-slate-900 truncate">—</h3>
-                      <span id="sa-fai-rest-id" class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono-bill text-[10px] font-bold">—</span>
-                      <span id="sa-fai-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold">—</span>
-                    </div>
-                    <p id="sa-fai-rest-meta" class="text-[11px] text-slate-500 mt-0.5 truncate">—</p>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <button id="btn-sa-fai-claim" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Join as Support Team</button>
-                    <button id="btn-sa-fai-resolve" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">Resolve to AI</button>
-                  </div>
-                </div>
-                <div id="sa-fai-chat-log" class="flex-1 overflow-y-auto space-y-2.5 max-h-[380px] pr-1"></div>
-                <form id="sa-fai-reply-form" class="flex items-center gap-2 pt-2 border-t border-slate-200">
-                  <input id="sa-fai-reply-input" type="text" placeholder="Reply live as FitLite Support Team..." class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-                  <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0">Send as Team</button>
-                </form>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-            <!-- VIEW 8F: USERS & ROLES + SUPPORT TICKETS (Reference Wireframe) -->
+      <!-- VIEW 8F: USERS & ROLES + SUPPORT TICKETS (Reference Wireframe) -->
       <section id="view-sa_support" class="view-section hidden">
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -7469,16 +7374,8 @@
             <i data-lucide="git-branch" class="w-5 h-5 text-orange-500"></i>
             <span>Versions</span>
           </button>
-          <button type="button" id="btn-mob-fitly-ai" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 to-emerald-50 text-indigo-900 text-[11px] font-bold">
-            <i data-lucide="sparkles" class="w-5 h-5 text-indigo-600"></i>
-            <span>Fitly AI</span>
-          </button>
 
           <!-- Superadmin Modules (when SA is signed in inside Android App) -->
-          <button type="button" data-view="sa_fitly_ai" class="mob-sheet-btn mob-nav-sa hidden flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 text-slate-800 text-[11px] font-semibold">
-            <i data-lucide="bot" class="w-5 h-5 text-indigo-600"></i>
-            <span>Fitly AI</span>
-          </button>
           <button type="button" data-view="sa_transactions" class="mob-sheet-btn mob-nav-sa hidden flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 bg-slate-50 text-slate-800 text-[11px] font-semibold">
             <i data-lucide="credit-card" class="w-5 h-5 text-emerald-600"></i>
             <span>Payments</span>
@@ -8089,79 +7986,6 @@
       </div>
     </div>
   </div>
-
-  <!-- FITLY AI ASSISTANT DRAWER (RESTAURANT DASHBOARD LEFT-SIDE COMPANION — CHAT MODE & WORK MODE) -->
-  <div id="fitly-ai-backdrop" class="fixed inset-0 z-[94] bg-slate-950/35 backdrop-blur-[2px] hidden"></div>
-  <aside id="fitly-ai-drawer" class="fixed top-3 bottom-3 left-3 lg:left-[272px] z-[95] w-[calc(100vw-24px)] max-w-[410px] rounded-3xl bg-white border border-slate-200 shadow-2xl hidden flex-col overflow-hidden text-slate-900">
-    <!-- Header -->
-    <div class="px-4 py-3 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white shrink-0 space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-2xl bg-indigo-500/25 border border-indigo-400/40 flex items-center justify-center shrink-0">
-            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <h3 class="text-sm font-extrabold tracking-tight truncate">Fitly AI</h3>
-              <span id="fai-hdr-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            </div>
-            <p id="fai-hdr-subtitle" class="text-[11px] text-slate-300 truncate">Smart Outlet Assistant</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btn-fai-reset" type="button" title="Start New Chat" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold text-white transition">New Chat</button>
-          <button id="btn-fai-close" type="button" aria-label="Close Fitly AI" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">&times;</button>
-        </div>
-      </div>
-
-      <!-- 2-Mode Switcher -->
-      <div class="grid grid-cols-2 gap-1.5 bg-white/10 p-1 rounded-xl text-[11px] font-bold">
-        <button id="btn-fai-mode-chat" type="button" class="py-1.5 px-2.5 rounded-lg bg-white text-slate-900 shadow-xs flex items-center justify-center gap-1.5 transition">
-          <span>Chat Mode</span>
-        </button>
-        <button id="btn-fai-mode-work" type="button" class="py-1.5 px-2.5 rounded-lg text-white/85 hover:bg-white/10 flex items-center justify-center gap-1.5 transition">
-          <span>Work Mode</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Live Team Assigned Status Banner -->
-    <div id="fai-team-banner" class="hidden px-4 py-2 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between gap-2 text-[11px] shrink-0">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse shrink-0"></span>
-        <span id="fai-team-banner-text" class="font-extrabold text-emerald-900 truncate">Team Assigned &bull; FitLite Support Team</span>
-      </div>
-      <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold uppercase shrink-0">Live Team</span>
-    </div>
-
-    <!-- Messages Scroll Area -->
-    <div id="fai-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/70"></div>
-
-    <!-- Sticky Middle Quick Bar & Connect Human Button -->
-    <div class="px-3.5 py-2.5 bg-white border-t border-slate-200 space-y-2 shrink-0">
-      <div class="flex items-center justify-between gap-2">
-        <div id="fai-quick-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <button type="button" data-fai-q="Aaj kitni sale hui?" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Aaj ki Sale</button>
-          <button type="button" data-fai-q="Theme change karo" data-fai-mode="work" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Theme Change</button>
-          <button type="button" data-fai-q="UPI ID update karo" data-fai-mode="work" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Edit UPI</button>
-          <button type="button" data-fai-q="Naya staff add karo" data-fai-mode="work" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">+ Staff</button>
-          <button type="button" data-fai-q="Refund aur 7 day trial rule kya hai?" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Refund Policy</button>
-        </div>
-        <button id="btn-fai-connect-team" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[10px] font-extrabold transition shadow-2xs">
-          <span>Connect Human</span>
-          <span id="fai-team-avail-pill" class="px-1.5 py-0.2 rounded-full bg-slate-700 text-white text-[8px]">Ticket</span>
-        </button>
-      </div>
-
-      <!-- Input Form -->
-      <form id="fai-input-form" class="flex items-center gap-2">
-        <input id="fai-input" type="text" placeholder="Ask Fitly AI anything..." autocomplete="off" class="flex-1 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-600" />
-        <button id="btn-fai-send" type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition shrink-0 flex items-center gap-1">
-          <span>Send</span>
-        </button>
-      </form>
-    </div>
-  </aside>
 
   <!-- PAYMENT GATEWAY-STYLE UPI CHECKOUT MODAL (Direct QR + UPI Apps + Optional Screenshot + Processing State) -->
   <div id="manual-pay-modal" class="fixed inset-0 z-[96] bg-slate-950/65 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
@@ -9119,7 +8943,7 @@
       inAppNotifications: [],
       restaurants: [],
       rolePermissions: {
-        'Superadmin':      { sa_company_team: true, sa_storage: true, sa_maintenance: true, sa_email_marketing: true, sa_versions: true, sa_help: true, sa_fitly_ai: true, sa_transactions: true,  sa_support: true, support: false,  menu: false,  online_orders: false, online_store: false,  superadmin: true, sa_restaurants: true, sa_features: true, sa_plans: true, sa_logs: true, sa_legal: true, counter: false, customer: false, whatsapp: false, history: false, staff: false, plans: false, auth: false, versions: false },
+        'Superadmin':      { sa_company_team: true, sa_storage: true, sa_maintenance: true, sa_email_marketing: true, sa_versions: true, sa_help: true, sa_transactions: true,  sa_support: true, support: false,  menu: false,  online_orders: false, online_store: false,  superadmin: true, sa_restaurants: true, sa_features: true, sa_plans: true, sa_logs: true, sa_legal: true, counter: false, customer: false, whatsapp: false, history: false, staff: false, plans: false, auth: false, versions: false },
         'Restaurant Owner':      { sa_support: false, support: true,  menu: true,  online_orders: true, online_store: true,  superadmin: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, counter: true,  customer: true,  whatsapp: true,  history: true,  staff: true,  plans: true,  auth: true, versions: true },
         'Counter Manager': { sa_support: false, support: true,  menu: true,  online_orders: true, online_store: true,  superadmin: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, counter: true,  customer: true,  whatsapp: false, history: true,  staff: true,  plans: false, auth: false, versions: false },
         'Waiter':          { sa_support: false, support: true,  menu: false,  online_orders: false, online_store: false,  superadmin: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, counter: false, customer: false, whatsapp: false, history: false, staff: true,  plans: false, auth: false, versions: false },
@@ -10230,7 +10054,6 @@
       sa_support: 'Superadmin — Support Tickets & Team',
       sa_logs: 'Superadmin — Reports & Analytics',
       sa_help: 'Superadmin — Support & Help',
-      sa_fitly_ai: 'Superadmin — Fitly AI & Live Support Team',
       sa_company_team: 'Superadmin — Company Team Management',
       sa_storage: 'Superadmin — Cloud & Storage Usage',
       sa_maintenance: 'Superadmin — Maintenance Management',
@@ -10309,7 +10132,6 @@
       if (viewKey === 'sa_rest_detail') return Boolean(perms.sa_restaurants);
       if (viewKey === 'sa_help') return Boolean(perms.sa_help || perms.sa_support);
       if (viewKey === 'sa_support') return Boolean(perms.sa_support || perms.sa_help);
-      if (viewKey === 'sa_fitly_ai') return Boolean(perms.sa_help || perms.sa_support);
       return Boolean(perms[viewKey]);
     };
     window.getFirstAllowedSaView = function() {
@@ -10350,7 +10172,7 @@
       const canMenu = Boolean(sp.pos_menu_view || sp.pos_menu_avail);
       const canBills = Boolean(sp.pos_bills || sp.pos_pay || sp.pos_reports);
       return {
-        sa_support: false, sa_fitly_ai: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_transactions: false, sa_help: false, sa_company_team: false, sa_storage: false, sa_maintenance: false, sa_email_marketing: false, sa_versions: false, sa_legal: false, superadmin: false,
+        sa_support: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_transactions: false, sa_help: false, sa_company_team: false, sa_storage: false, sa_maintenance: false, sa_email_marketing: false, sa_versions: false, sa_legal: false, superadmin: false,
         staff: true,
         counter: canCounter,
         online_orders: canOrders,
@@ -10477,7 +10299,7 @@
       activeEl.classList.remove('hidden');
       activeEl.classList.remove('view-animate');
       requestAnimationFrame(() => activeEl.classList.add('view-animate'));
-      document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_fitly_ai' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
+      document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
       const isAndroidBoot = document.documentElement.classList.contains('boot-android-app');
       const mobSub = document.getElementById('android-topbar-subtitle');
       if (mobSub) {
@@ -12828,13 +12650,8 @@
           if (btn.id === 'btn-mob-nav-more') { btn.classList.remove('hidden'); return; }
           const v = btn.dataset.view;
           if (v === 'whatsapp' && !waGlobalOn) { btn.classList.add('hidden'); return; }
-          btn.classList.toggle('hidden', ['superadmin', 'sa_restaurants', 'sa_features', 'sa_plans', 'sa_transactions', 'sa_support', 'sa_fitly_ai', 'sa_logs', 'sa_help', 'sa_company_team', 'sa_storage', 'sa_maintenance', 'sa_email_marketing', 'sa_versions', 'sa_rest_detail'].includes(v));
+          btn.classList.toggle('hidden', ['superadmin', 'sa_restaurants', 'sa_features', 'sa_plans', 'sa_transactions', 'sa_support', 'sa_logs', 'sa_help', 'sa_company_team', 'sa_storage', 'sa_maintenance', 'sa_email_marketing', 'sa_versions', 'sa_rest_detail'].includes(v));
         });
-      }
-      const faiSbBtn = document.getElementById('btn-sidebar-fitly-ai');
-      if (faiSbBtn) {
-        const showFaiBtn = Boolean(!isPlatformUser && state.authenticated && state.globalFeatures?.fitlyAi !== false && state.user?.role !== 'CA');
-        faiSbBtn.classList.toggle('hidden', !showFaiBtn);
       }
       const navSaSupLbl = document.getElementById('nav-lbl-sa-support');
       if (navSaSupLbl) {
@@ -12894,7 +12711,6 @@
       else if (av === 'sa_logs') { safeRenderCall(() => renderSaReportsWireframe()); safeRenderCall(() => renderSaLogsView()); }
       else if (av === 'support') safeRenderCall(() => renderSupportView());
       else if (av === 'sa_support') { safeRenderCall(() => renderSaRolesMatrix()); safeRenderCall(() => renderSaSupportView()); }
-      else if (av === 'sa_fitly_ai') safeRenderCall(() => { if (typeof window.renderSaFitlyAiView === 'function') window.renderSaFitlyAiView(true); });
       else if (av === 'sa_transactions') safeRenderCall(() => renderSaTransactionsWireframe());
       else if (av === 'sa_help') safeRenderCall(() => renderSaHelpWireframe());
       else if (av === 'sa_company_team') safeRenderCall(() => renderSaCompanyTeamView());
@@ -12961,7 +12777,6 @@
       if (typeof window.syncTrialCountdownUI === 'function') window.syncTrialCountdownUI();
       syncSuspendedAccountOverlay();
       if (typeof window.clearPosThemeOnLogout === 'function') window.clearPosThemeOnLogout();
-      if (typeof window.closeFitlyAiDrawer === 'function') window.closeFitlyAiDrawer();
       state.activeView = '';
       state.staff = [];
       state.leaveRequests = [];
@@ -17851,18 +17666,6 @@
           }
           if (typeof syncSupportTicketsFromBackend === 'function') syncSupportTicketsFromBackend(true);
           else if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
-        });
-        _fitliteSocket.on('fitly_ai_session_updated', (ev) => {
-          if (!state.authenticated) return;
-          if (typeof window.onFitlyAiSocketEvent === 'function') window.onFitlyAiSocketEvent('session', ev);
-        });
-        _fitliteSocket.on('fitly_ai_transfer_request', (ev) => {
-          if (!state.authenticated) return;
-          if (typeof window.onFitlyAiSocketEvent === 'function') window.onFitlyAiSocketEvent('transfer', ev);
-        });
-        _fitliteSocket.on('fitly_ai_team_availability', (ev) => {
-          if (!state.authenticated) return;
-          if (typeof window.onFitlyAiSocketEvent === 'function') window.onFitlyAiSocketEvent('availability', ev);
         });
       } catch (e) {}
     }
@@ -29369,653 +29172,6 @@
       });
     })();
 
-    // === FITLY AI ASSISTANT & SUPERADMIN LIVE TEAM DESK ===
-    (function initFitlyAiModule() {
-      const faiState = {
-        open: false,
-        mode: 'chat',
-        canWorkMode: true,
-        teamOnline: false,
-        teamOnlineCount: 0,
-        session: null,
-        thinkingActive: false,
-        thinkingLabel: 'Thinking...',
-        saOverview: null,
-        saFilter: 'all',
-        saSelectedId: null,
-        saSearch: ''
-      };
-
-      function fmtChatTime(iso) {
-        if (!iso) return '';
-        try {
-          return new Date(iso).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
-        } catch {
-          return '';
-        }
-      }
-
-      function formatFaiRichText(str) {
-        let out = escHtml(str || '');
-        out = out.replace(/\*\*(.+?)\*\*/g, '<strong class="font-extrabold text-slate-900">$1</strong>');
-        out = out.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-slate-200/80 text-slate-900 font-mono-bill text-[11px]">$1</code>');
-        out = out.replace(/\*(.+?)\*/g, '<em class="italic">$1</em>');
-        out = out.replace(/\n/g, '<br/>');
-        return out;
-      }
-
-      function syncFaiAvailabilityPills() {
-        const pill = document.getElementById('fai-team-avail-pill');
-        if (pill) {
-          if (faiState.teamOnline) {
-            pill.className = 'px-1.5 py-0.2 rounded-full bg-emerald-600 text-white text-[8px]';
-            pill.textContent = 'Online';
-          } else {
-            pill.className = 'px-1.5 py-0.2 rounded-full bg-slate-700 text-white text-[8px]';
-            pill.textContent = 'Ticket';
-          }
-        }
-      }
-
-      function syncFaiModeUI() {
-        const bChat = document.getElementById('btn-fai-mode-chat');
-        const bWork = document.getElementById('btn-fai-mode-work');
-        const inp = document.getElementById('fai-input');
-        const activeCls = 'py-1.5 px-2.5 rounded-lg bg-white text-slate-900 shadow-xs flex items-center justify-center gap-1.5 transition';
-        const idleCls = 'py-1.5 px-2.5 rounded-lg text-white/85 hover:bg-white/10 flex items-center justify-center gap-1.5 transition';
-        if (bChat) bChat.className = faiState.mode === 'chat' ? activeCls : idleCls;
-        if (bWork) bWork.className = faiState.mode === 'work' ? activeCls : idleCls;
-        if (inp) {
-          if (faiState.session?.status === 'team_connected') {
-            inp.placeholder = `Message ${faiState.session.assignedTeamName || 'Support Team'}...`;
-          } else if (faiState.mode === 'work') {
-            inp.placeholder = 'Tell Work Mode: Edit profile, Theme, Staff, Plan...';
-          } else {
-            inp.placeholder = 'Ask Fitly AI about features, QR, refund policy...';
-          }
-        }
-      }
-
-      function renderFaiMessages() {
-        const box = document.getElementById('fai-messages');
-        if (!box) return;
-        const sess = faiState.session;
-        const msgs = Array.isArray(sess?.messages) ? sess.messages : [];
-
-        const teamBanner = document.getElementById('fai-team-banner');
-        const teamBannerTxt = document.getElementById('fai-team-banner-text');
-        const hdrSub = document.getElementById('fai-hdr-subtitle');
-        if (sess?.status === 'team_connected') {
-          teamBanner?.classList.remove('hidden');
-          if (teamBannerTxt) teamBannerTxt.textContent = `Team Assigned • ${sess.assignedTeamName || 'FitLite Support Team'} (Team)`;
-          if (hdrSub) hdrSub.textContent = `Team Assigned: ${sess.assignedTeamName || 'Support Team'}`;
-        } else if (sess?.status === 'waiting_team') {
-          teamBanner?.classList.remove('hidden');
-          if (teamBannerTxt) teamBannerTxt.textContent = 'Connecting to FitLite Support Team...';
-          if (hdrSub) hdrSub.textContent = 'Waiting for Support Team to join...';
-        } else {
-          teamBanner?.classList.add('hidden');
-          if (hdrSub) hdrSub.textContent = faiState.mode === 'work' ? 'Action Mode • Ready to Edit' : 'Smart Outlet Assistant';
-        }
-
-        let html = msgs.map(m => {
-          const timeStr = fmtChatTime(m.timeIso);
-          if (m.sender === 'system') {
-            return `
-              <div class="text-center py-1">
-                <span class="inline-block px-3 py-1 rounded-full bg-slate-200/80 text-slate-700 text-[10px] font-semibold">
-                  ${formatFaiRichText(m.text)} ${timeStr ? '• ' + escHtml(timeStr) : ''}
-                </span>
-              </div>`;
-          }
-          const isUser = m.sender === 'user';
-          const isTeam = m.sender === 'team';
-          const alignCls = isUser ? 'items-end' : 'items-start';
-          const bubbleCls = isUser
-            ? 'bg-slate-900 text-white rounded-2xl rounded-br-sm'
-            : (isTeam
-              ? 'bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-2xl rounded-bl-sm'
-              : 'bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-bl-sm shadow-2xs');
-          const senderTag = isUser
-            ? ''
-            : (isTeam ? escHtml(m.senderName || 'FitLite Support Team') : 'Fitly AI');
-
-          let extraCard = '';
-          if (Array.isArray(m.quickOptions) && m.quickOptions.length && !m.confirmationRequest) {
-            extraCard += `
-              <div class="mt-2.5 flex flex-wrap gap-1.5">
-                ${m.quickOptions.map(opt => `
-                  <button type="button" data-fai-opt="${escHtml(opt.value || opt.label || '')}" class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-600 hover:text-white text-indigo-900 text-[11px] font-bold transition shadow-2xs">
-                    ${escHtml(opt.label || opt.value || '')}
-                  </button>
-                `).join('')}
-              </div>`;
-          }
-          if (m.confirmationRequest) {
-            const cr = m.confirmationRequest;
-            const crDone = Boolean(cr.status);
-            const sumHtml = (cr.summaryLines || []).map(ln => `<li class="flex items-start gap-1.5"><span class="text-indigo-600 font-bold">&bull;</span><span>${escHtml(ln)}</span></li>`).join('');
-            extraCard = `
-              <div class="mt-2.5 p-3 rounded-xl border ${cr.status === 'executed' ? 'border-emerald-300 bg-emerald-50/70' : (cr.status === 'cancelled' ? 'border-slate-200 bg-slate-100' : 'border-indigo-200 bg-indigo-50/60')} text-[11px] space-y-2 text-slate-800">
-                <div class="flex items-center justify-between gap-2">
-                  <p class="font-extrabold text-slate-900">${escHtml(cr.title || 'Confirm Request')}</p>
-                  ${cr.status ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase ${cr.status === 'executed' ? 'bg-emerald-600 text-white' : 'bg-slate-600 text-white'}">${escHtml(cr.status)}</span>` : '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-extrabold">Needs Approval</span>'}
-                </div>
-                <ul class="space-y-0.5 text-[11px] text-slate-700">${sumHtml}</ul>
-                ${cr.warningText ? `<p class="text-[10px] text-rose-700 font-semibold">${escHtml(cr.warningText)}</p>` : ''}
-                ${!crDone ? `
-                  <div class="grid grid-cols-2 gap-2 pt-1">
-                    <button type="button" data-fai-confirm="${escHtml(cr.id)}" data-fai-approved="1" class="py-2 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px] transition">&#10003; Approve &amp; Run</button>
-                    <button type="button" data-fai-confirm="${escHtml(cr.id)}" data-fai-approved="0" class="py-2 px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-[11px] transition">&times; Cancel</button>
-                  </div>
-                ` : ''}
-              </div>`;
-          }
-          if (m.suggestTicketForm && sess?.status !== 'ticket_raised') {
-            extraCard += `
-              <div class="mt-2.5 p-3 rounded-xl border border-amber-200 bg-amber-50/70 space-y-2 text-[11px] text-slate-900">
-                <p class="font-extrabold text-amber-950">Raise Offline Support Ticket</p>
-                <input type="text" class="fai-tkt-name w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" placeholder="Your Name" value="${escHtml(m.detectedName || state?.user?.name || state?.profile?.ownerName || '')}" />
-                <input type="email" class="fai-tkt-email w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono-bill" placeholder="Email ID (Auto-detected)" value="${escHtml(m.detectedEmail || state?.profile?.email || state?.user?.email || '')}" />
-                <textarea rows="2" class="fai-tkt-desc w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" placeholder="Describe your problem clearly..."></textarea>
-                <button type="button" class="btn-fai-submit-ticket w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs transition">Submit Ticket &amp; Send Email</button>
-              </div>`;
-          }
-          if (m.ticketId) {
-            extraCard += `<div class="mt-2 px-2.5 py-1.5 rounded-lg bg-emerald-100 text-emerald-900 font-mono-bill font-extrabold text-[10px] inline-block">Ticket Reference: ${escHtml(m.ticketId)}</div>`;
-          }
-
-          return `
-            <div class="flex flex-col ${alignCls} gap-0.5">
-              ${!isUser || timeStr ? `
-                <div class="flex items-center gap-1.5 px-1 text-[10px] ${isUser ? 'text-slate-400' : (isTeam ? 'text-emerald-700 font-bold' : 'text-slate-500 font-semibold')}">
-                  ${senderTag ? `<span>${senderTag}</span>` : ''}
-                  ${timeStr ? `<span class="text-slate-400 font-normal">${senderTag ? '&bull; ' : ''}${escHtml(timeStr)}</span>` : ''}
-                </div>` : ''}
-              <div class="max-w-[92%] px-3.5 py-2.5 text-[13px] leading-relaxed ${bubbleCls}">
-                <div class="${isUser ? 'text-white' : 'text-slate-800'}">${isUser ? escHtml(m.text).replace(/\n/g, '<br/>') : formatFaiRichText(m.text)}</div>
-                ${extraCard}
-              </div>
-            </div>`;
-        }).join('');
-
-        if (faiState.thinkingActive) {
-          html += `
-            <div class="flex flex-col items-start gap-1">
-              <div class="text-[10px] text-indigo-700 font-bold flex items-center gap-1.5">
-                <span>Fitly AI</span>
-                <span class="w-1.5 h-1.5 rounded-full bg-indigo-600 animate-ping"></span>
-              </div>
-              <div class="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-white border border-indigo-200 shadow-2xs text-xs text-indigo-900 flex items-center gap-2">
-                <span class="w-3.5 h-3.5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin shrink-0"></span>
-                <span class="font-semibold">${escHtml(faiState.thinkingLabel || 'Thinking...')}</span>
-              </div>
-            </div>`;
-        }
-
-        box.innerHTML = html;
-        box.scrollTop = box.scrollHeight;
-        syncFaiModeUI();
-        syncFaiAvailabilityPills();
-      }
-
-      async function loadFitlyAiSession(openDrawerAfter = false) {
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
-        if (!tok || window.__FITLITE_PREVIEW__) return;
-        try {
-          const r = await fetch('/api/fitly-ai/session', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok || !d.ok) {
-            if (d.disabled && typeof showToast === 'function') showToast('Fitly AI is currently disabled.', 'info');
-            return;
-          }
-          faiState.session = d.session;
-          faiState.canWorkMode = Boolean(d.canWorkMode);
-          faiState.teamOnline = Boolean(d.teamOnline);
-          faiState.teamOnlineCount = Number(d.teamOnlineCount || 0);
-          if (d.session?.mode === 'work' && faiState.canWorkMode) faiState.mode = 'work';
-          document.getElementById('sb-fai-unread')?.classList.add('hidden');
-          renderFaiMessages();
-          if (openDrawerAfter) openFitlyAiDrawer();
-        } catch {}
-      }
-
-      function openFitlyAiDrawer() {
-        if (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user)) {
-          if (typeof showToast === 'function') showToast('Fitly AI outlet drawer is prohibited in Superadmin Panel. Use Fitly AI Desk instead.', 'info');
-          return;
-        }
-        faiState.open = true;
-        document.getElementById('fitly-ai-backdrop')?.classList.remove('hidden');
-        const dr = document.getElementById('fitly-ai-drawer');
-        if (dr) { dr.classList.remove('hidden'); dr.classList.add('flex'); }
-        loadFitlyAiSession(false);
-        if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
-      }
-
-      function closeFitlyAiDrawer() {
-        faiState.open = false;
-        document.getElementById('fitly-ai-backdrop')?.classList.add('hidden');
-        const dr = document.getElementById('fitly-ai-drawer');
-        if (dr) { dr.classList.add('hidden'); dr.classList.remove('flex'); }
-      }
-
-      async function runPacedAiStages(stages, totalMs) {
-        const list = Array.isArray(stages) && stages.length ? stages : ['Thinking...', 'Generating response...'];
-        const ms = Math.max(1200, Number(totalMs || 2400));
-        faiState.thinkingActive = true;
-        const perStage = Math.floor(ms / list.length);
-        for (let i = 0; i < list.length; i++) {
-          if (!faiState.thinkingActive) break;
-          faiState.thinkingLabel = list[i];
-          renderFaiMessages();
-          await new Promise(r => setTimeout(r, perStage));
-        }
-        faiState.thinkingActive = false;
-      }
-
-      async function sendFitlyAiMessage(text, modeOverride) {
-        const clean = String(text || '').trim();
-        if (!clean || faiState.thinkingActive) return;
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
-        if (!tok) return;
-        if (modeOverride === 'work' || modeOverride === 'chat') faiState.mode = modeOverride;
-
-        // Optimistic user bubble
-        if (!faiState.session) faiState.session = { messages: [] };
-        faiState.session.messages = faiState.session.messages || [];
-        faiState.session.messages.push({ id: 'tmp-u-' + Date.now(), sender: 'user', mode: faiState.mode, text: clean, timeIso: new Date().toISOString() });
-        faiState.thinkingActive = true;
-        faiState.thinkingLabel = 'Reading your message...';
-        renderFaiMessages();
-
-        try {
-          const r = await fetch('/api/fitly-ai/message', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ text: clean, mode: faiState.mode })
-          });
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok || !d.ok) {
-            faiState.thinkingActive = false;
-            renderFaiMessages();
-            if (typeof showToast === 'function') showToast(d.error || 'Could not send message.', 'error');
-            return;
-          }
-          if (d.aiMessage && Number(d.thinkingDelayMs || 0) > 0) {
-            await runPacedAiStages(d.thinkingStages, d.thinkingDelayMs);
-          } else {
-            faiState.thinkingActive = false;
-          }
-          faiState.session = d.session;
-          if (d.session?.mode === 'work' && faiState.canWorkMode) faiState.mode = 'work';
-          else if (d.session?.mode === 'chat') faiState.mode = 'chat';
-          if (d.teamOnline !== undefined) faiState.teamOnline = Boolean(d.teamOnline);
-          renderFaiMessages();
-        } catch {
-          faiState.thinkingActive = false;
-          renderFaiMessages();
-        }
-      }
-
-      async function confirmFitlyAiAction(confirmationId, approved) {
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
-        if (!tok || faiState.thinkingActive) return;
-        if (approved) {
-          await runPacedAiStages(['Applying approved change...', 'Saving to FitLite Cloud...'], 1300);
-        }
-        try {
-          const r = await fetch('/api/fitly-ai/confirm', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ confirmationId, approved })
-          });
-          const d = await r.json().catch(() => ({}));
-          if (d.session) {
-            faiState.session = d.session;
-            renderFaiMessages();
-          }
-          if (!r.ok && d.error && typeof showToast === 'function') showToast(d.error, 'error');
-          if (d.executed && d.clientEffect) {
-            const eff = d.clientEffect;
-            if (eff.type === 'APPLY_THEME' && typeof applyPosThemeWithLoader === 'function') {
-              closeFitlyAiDrawer();
-              applyPosThemeWithLoader(eff.themeId, eff.mode);
-            } else if (typeof hydrateFromBackend === 'function') {
-              await hydrateFromBackend(true, { isLoginForce: true });
-            }
-          }
-        } catch {}
-      }
-
-      async function connectSupportTeamFromFai() {
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
-        if (!tok) return;
-        await runPacedAiStages(['Checking FitLite Support Team availability...'], 1600);
-        try {
-          const r = await fetch('/api/fitly-ai/connect-team', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }
-          });
-          const d = await r.json().catch(() => ({}));
-          if (r.ok && d.session) {
-            faiState.session = d.session;
-            faiState.teamOnline = Boolean(d.teamOnline);
-            renderFaiMessages();
-          }
-        } catch {}
-      }
-
-      // Bind Fitly AI Drawer Events
-      document.getElementById('btn-sidebar-fitly-ai')?.addEventListener('click', openFitlyAiDrawer);
-      document.getElementById('btn-mob-fitly-ai')?.addEventListener('click', () => {
-        if (typeof closeAndroidMoreSheet === 'function') closeAndroidMoreSheet();
-        document.getElementById('android-more-sheet')?.classList.remove('is-open');
-        openFitlyAiDrawer();
-      });
-      document.getElementById('btn-fai-close')?.addEventListener('click', closeFitlyAiDrawer);
-      document.getElementById('fitly-ai-backdrop')?.addEventListener('click', closeFitlyAiDrawer);
-      document.getElementById('btn-fai-mode-chat')?.addEventListener('click', () => { faiState.mode = 'chat'; syncFaiModeUI(); renderFaiMessages(); });
-      document.getElementById('btn-fai-mode-work')?.addEventListener('click', () => {
-        if (!faiState.canWorkMode) {
-          if (typeof showToast === 'function') showToast('Work Mode is restricted to Restaurant Owner & Counter Manager.', 'info');
-          return;
-        }
-        faiState.mode = 'work';
-        syncFaiModeUI();
-        renderFaiMessages();
-      });
-      document.getElementById('btn-fai-connect-team')?.addEventListener('click', connectSupportTeamFromFai);
-      document.getElementById('btn-fai-reset')?.addEventListener('click', async () => {
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
-        if (!tok) return;
-        const r = await fetch('/api/fitly-ai/reset', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ mode: faiState.mode }) });
-        const d = await r.json().catch(() => ({}));
-        if (r.ok && d.session) { faiState.session = d.session; renderFaiMessages(); }
-      });
-      document.getElementById('fai-input-form')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const inp = document.getElementById('fai-input');
-        const val = (inp?.value || '').trim();
-        if (!val) return;
-        inp.value = '';
-        sendFitlyAiMessage(val);
-      });
-      document.getElementById('fai-quick-chips')?.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-fai-q]');
-        if (!btn) return;
-        sendFitlyAiMessage(btn.dataset.faiQ, btn.dataset.faiMode || 'chat');
-      });
-      document.getElementById('fai-messages')?.addEventListener('click', async (e) => {
-        const optBtn = e.target.closest('[data-fai-opt]');
-        if (optBtn) {
-          sendFitlyAiMessage(optBtn.dataset.faiOpt || '');
-          return;
-        }
-        const cBtn = e.target.closest('[data-fai-confirm]');
-        if (cBtn) {
-          confirmFitlyAiAction(cBtn.dataset.faiConfirm, cBtn.dataset.faiApproved === '1');
-          return;
-        }
-        const tBtn = e.target.closest('.btn-fai-submit-ticket');
-        if (tBtn) {
-          const wrap = tBtn.closest('.mt-2\\.5');
-          const name = (wrap?.querySelector('.fai-tkt-name')?.value || '').trim();
-          const email = (wrap?.querySelector('.fai-tkt-email')?.value || '').trim();
-          const description = (wrap?.querySelector('.fai-tkt-desc')?.value || '').trim();
-          if (!email || !email.includes('@')) { if (typeof showToast === 'function') showToast('Enter valid email ID.', 'error'); return; }
-          if (description.length < 5) { if (typeof showToast === 'function') showToast('Please describe your issue.', 'error'); return; }
-          tBtn.disabled = true; tBtn.textContent = 'Creating Ticket & Sending Email...';
-          const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
-          try {
-            const r = await fetch('/api/fitly-ai/ticket', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-              body: JSON.stringify({ name, email, description })
-            });
-            const d = await r.json().catch(() => ({}));
-            if (r.ok && d.session) {
-              faiState.session = d.session;
-              renderFaiMessages();
-              if (typeof showToast === 'function') showToast(`Ticket ${d.ticket?.id || ''} created & confirmation emailed to ${email}!`, 'success');
-            } else {
-              if (typeof showToast === 'function') showToast(d.error || 'Failed to raise ticket.', 'error');
-              tBtn.disabled = false; tBtn.textContent = 'Submit Ticket & Send Email';
-            }
-          } catch {
-            tBtn.disabled = false; tBtn.textContent = 'Submit Ticket & Send Email';
-          }
-        }
-      });
-
-      // === SUPERADMIN FITLY AI & LIVE SUPPORT TEAM DESK ===
-      function renderSaFitlyAiDetail() {
-        const empty = document.getElementById('sa-fai-empty-pane');
-        const detail = document.getElementById('sa-fai-detail-pane');
-        const sessions = Array.isArray(faiState.saOverview?.sessions) ? faiState.saOverview.sessions : [];
-        const sess = sessions.find(s => s.id === faiState.saSelectedId) || sessions[0] || null;
-        if (!sess) {
-          empty?.classList.remove('hidden');
-          detail?.classList.add('hidden');
-          return;
-        }
-        faiState.saSelectedId = sess.id;
-        empty?.classList.add('hidden');
-        detail?.classList.remove('hidden');
-
-        const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-        setTxt('sa-fai-rest-name', sess.restName || 'Restaurant');
-        setTxt('sa-fai-rest-id', sess.restId || '—');
-        setTxt('sa-fai-rest-meta', `Owner: ${sess.ownerName || '—'} • Email: ${sess.restEmail || '—'} • Mode: ${String(sess.mode || 'chat').toUpperCase()}${sess.assignedTeamName ? ' • Team: ' + sess.assignedTeamName : ''}`);
-        const stPill = document.getElementById('sa-fai-status-pill');
-        if (stPill) {
-          const map = {
-            waiting_team: ['Waiting Team', 'bg-amber-100 text-amber-800'],
-            team_connected: ['Team Connected', 'bg-emerald-100 text-emerald-800'],
-            ticket_raised: ['Ticket Raised', 'bg-indigo-100 text-indigo-800'],
-            collecting_ticket: ['Offline Ticket', 'bg-slate-200 text-slate-700'],
-            ai_active: ['Fitly AI Active', 'bg-slate-100 text-slate-700'],
-            closed: ['Closed', 'bg-slate-100 text-slate-500']
-          }[sess.status] || ['AI Chat', 'bg-slate-100 text-slate-700'];
-          stPill.textContent = map[0];
-          stPill.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${map[1]}`;
-        }
-
-        const logEl = document.getElementById('sa-fai-chat-log');
-        if (logEl) {
-          logEl.innerHTML = (sess.messages || []).map(m => {
-            const tStr = fmtChatTime(m.timeIso);
-            const isTeam = m.sender === 'team';
-            const isUser = m.sender === 'user';
-            const cls = isUser
-              ? 'bg-slate-900 text-white ml-auto'
-              : (isTeam ? 'bg-emerald-50 border border-emerald-300 text-emerald-950 mr-auto' : 'bg-white border border-slate-200 text-slate-800 mr-auto');
-            return `
-              <div class="max-w-[85%] rounded-2xl p-3 text-xs space-y-1 ${cls}">
-                <div class="flex items-center justify-between gap-3 text-[10px] opacity-80 font-bold">
-                  <span>${escHtml(m.senderName || m.sender)} [${escHtml(String(m.mode || 'chat').toUpperCase())}]</span>
-                  <span>${escHtml(tStr)}</span>
-                </div>
-                <div>${isUser ? escHtml(m.text).replace(/\n/g, '<br/>') : formatFaiRichText(m.text)}</div>
-                ${m.confirmationRequest ? `<div class="text-[10px] font-semibold px-2 py-1 rounded bg-indigo-100/80 text-indigo-900">Action: ${escHtml(m.confirmationRequest.title)} (${escHtml(m.confirmationRequest.status || 'pending')})</div>` : ''}
-                ${m.ticketId ? `<div class="text-[10px] font-mono-bill font-bold px-2 py-1 rounded bg-amber-100 text-amber-900">Ticket: ${escHtml(m.ticketId)}</div>` : ''}
-              </div>`;
-          }).join('');
-          logEl.scrollTop = logEl.scrollHeight;
-        }
-      }
-
-      async function renderSaFitlyAiView(fetchFresh = false) {
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
-        if (!tok) return;
-        if (fetchFresh || !faiState.saOverview) {
-          try {
-            const r = await fetch('/api/superadmin/fitly-ai/overview', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
-            const d = await r.json().catch(() => ({}));
-            if (r.ok && d.ok) faiState.saOverview = d;
-          } catch {}
-        }
-        const ov = faiState.saOverview || { sessions: [], tickets: [], myOnline: false };
-        const sessions = Array.isArray(ov.sessions) ? ov.sessions : [];
-
-        // Toggle Online UI
-        const btnOn = document.getElementById('btn-sa-fai-online');
-        const dotOn = document.getElementById('sa-fai-online-dot');
-        const lblOn = document.getElementById('sa-fai-online-label');
-        if (btnOn && dotOn && lblOn) {
-          if (ov.myOnline) {
-            btnOn.className = 'px-4 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 text-xs font-extrabold flex items-center gap-2 transition shadow-xs';
-            dotOn.className = 'w-2.5 h-2.5 rounded-full bg-emerald-600 animate-pulse';
-            lblOn.textContent = 'Team Status: Online (Live Chats ON)';
-          } else {
-            btnOn.className = 'px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-extrabold flex items-center gap-2 transition shadow-xs';
-            dotOn.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
-            lblOn.textContent = 'Team Status: Offline (Ticket Mode)';
-          }
-        }
-
-        const waitCnt = sessions.filter(s => s.status === 'waiting_team').length;
-        const liveCnt = sessions.filter(s => s.status === 'team_connected').length;
-        const tktCnt = sessions.filter(s => s.status === 'ticket_raised').length;
-        if (document.getElementById('safai-kpi-wait')) document.getElementById('safai-kpi-wait').textContent = String(waitCnt);
-        if (document.getElementById('safai-kpi-live')) document.getElementById('safai-kpi-live').textContent = String(liveCnt);
-        if (document.getElementById('safai-kpi-total')) document.getElementById('safai-kpi-total').textContent = String(sessions.length);
-        if (document.getElementById('safai-kpi-tickets')) document.getElementById('safai-kpi-tickets').textContent = String(tktCnt);
-
-        const navBadge = document.getElementById('nav-sa-fai-badge');
-        if (navBadge) {
-          navBadge.textContent = String(waitCnt);
-          navBadge.classList.toggle('hidden', waitCnt <= 0);
-        }
-
-        const q = (faiState.saSearch || '').toLowerCase().trim();
-        const filtered = sessions.filter(s => {
-          if (faiState.saFilter === 'transfers' && !['waiting_team', 'team_connected'].includes(s.status)) return false;
-          if (faiState.saFilter === 'tickets' && !['ticket_raised', 'collecting_ticket'].includes(s.status)) return false;
-          if (q) {
-            const hay = `${s.restName} ${s.restId} ${s.restEmail} ${s.ownerName}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        });
-
-        const listBox = document.getElementById('sa-fai-sessions-list');
-        if (listBox) {
-          listBox.innerHTML = filtered.length ? filtered.map(s => {
-            const sel = s.id === (faiState.saSelectedId || filtered[0]?.id);
-            const last = (s.messages || [])[Math.max(0, (s.messages || []).length - 1)] || {};
-            return `
-              <button type="button" data-safai-sid="${escHtml(s.id)}" class="w-full text-left p-3 rounded-xl border ${sel ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900'} space-y-1 transition">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-bold text-xs truncate">${escHtml(s.restName || s.restId)}</span>
-                  <span class="text-[9px] font-mono-bill opacity-75">${escHtml(fmtChatTime(s.updatedAt))}</span>
-                </div>
-                <div class="flex items-center justify-between gap-2 text-[10px] opacity-80">
-                  <span class="truncate">${escHtml(s.restId)} &bull; ${escHtml(s.restEmail || 'No email')}</span>
-                  ${Number(s.unreadForTeam || 0) > 0 ? `<span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white font-bold">${s.unreadForTeam}</span>` : ''}
-                </div>
-                <p class="text-[11px] truncate opacity-75">${escHtml(last.text || '')}</p>
-              </button>`;
-          }).join('') : '<p class="text-xs text-slate-400 text-center py-6">No matching Fitly AI chats.</p>';
-        }
-        renderSaFitlyAiDetail();
-        if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
-      }
-
-      document.getElementById('btn-sa-fai-online')?.addEventListener('click', async () => {
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
-        if (!tok) return;
-        const nextOnline = !(faiState.saOverview?.myOnline);
-        const r = await fetch('/api/superadmin/fitly-ai/availability', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-          body: JSON.stringify({ online: nextOnline })
-        });
-        if (r.ok) {
-          await renderSaFitlyAiView(true);
-          if (typeof showToast === 'function') showToast(nextOnline ? 'You are now ONLINE for live Fitly AI chats!' : 'You are now Offline (Offline chats raise tickets).', 'success');
-        }
-      });
-      document.getElementById('btn-sa-fai-refresh')?.addEventListener('click', () => renderSaFitlyAiView(true));
-      document.getElementById('sa-fai-search')?.addEventListener('input', (e) => { faiState.saSearch = e.target.value || ''; renderSaFitlyAiView(false); });
-      document.querySelectorAll('.safai-filter-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          faiState.saFilter = btn.dataset.safaiFilter || 'all';
-          document.querySelectorAll('.safai-filter-btn').forEach(b => {
-            b.className = `safai-filter-btn px-2.5 py-1 rounded-lg ${b.dataset.safaiFilter === faiState.saFilter ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`;
-          });
-          renderSaFitlyAiView(false);
-        });
-      });
-      document.getElementById('sa-fai-sessions-list')?.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-safai-sid]');
-        if (!btn) return;
-        faiState.saSelectedId = btn.dataset.safaiSid;
-        renderSaFitlyAiView(false);
-      });
-      document.getElementById('btn-sa-fai-claim')?.addEventListener('click', async () => {
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
-        if (!tok || !faiState.saSelectedId) return;
-        const r = await fetch('/api/superadmin/fitly-ai/sessions/' + encodeURIComponent(faiState.saSelectedId) + '/claim', {
-          method: 'POST', headers: { Authorization: 'Bearer ' + tok }
-        });
-        if (r.ok) {
-          await renderSaFitlyAiView(true);
-          if (typeof showToast === 'function') showToast('Joined chat as Support Team!', 'success');
-        }
-      });
-      document.getElementById('btn-sa-fai-resolve')?.addEventListener('click', async () => {
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
-        if (!tok || !faiState.saSelectedId) return;
-        const r = await fetch('/api/superadmin/fitly-ai/sessions/' + encodeURIComponent(faiState.saSelectedId) + '/resolve', {
-          method: 'POST', headers: { Authorization: 'Bearer ' + tok }
-        });
-        if (r.ok) renderSaFitlyAiView(true);
-      });
-      document.getElementById('sa-fai-reply-form')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const inp = document.getElementById('sa-fai-reply-input');
-        const text = (inp?.value || '').trim();
-        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
-        if (!text || !tok || !faiState.saSelectedId) return;
-        inp.value = '';
-        const r = await fetch('/api/superadmin/fitly-ai/sessions/' + encodeURIComponent(faiState.saSelectedId) + '/reply', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-          body: JSON.stringify({ text })
-        });
-        if (r.ok) renderSaFitlyAiView(true);
-      });
-
-      window.onFitlyAiSocketEvent = function (kind, ev) {
-        if (kind === 'availability' && ev) {
-          faiState.teamOnline = Boolean(ev.teamOnline);
-          syncFaiAvailabilityPills();
-        }
-        if (kind === 'transfer' && ev?.session && typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user)) {
-          if (typeof showToast === 'function') showToast(`Live Team Request from ${ev.session.restName} (${ev.session.restId})!`, 'info');
-          renderSaFitlyAiView(true);
-          return;
-        }
-        if (kind === 'session' && ev) {
-          if (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user)) {
-            if (state.activeView === 'sa_fitly_ai') renderSaFitlyAiView(true);
-          } else if (ev.session && ev.session.restId === (state.user?.restId || state.user?.restaurantId)) {
-            faiState.session = ev.session;
-            if (!faiState.open && ev.teamReply) {
-              const badge = document.getElementById('sb-fai-unread');
-              if (badge) { badge.textContent = '1'; badge.classList.remove('hidden'); }
-              if (typeof showToast === 'function') showToast(`Reply from ${ev.teamReply.senderName || 'Support Team'}: ${ev.teamReply.text.slice(0, 50)}`, 'success');
-            }
-            renderFaiMessages();
-          }
-        }
-      };
-
-      window.openFitlyAiDrawer = openFitlyAiDrawer;
-      window.closeFitlyAiDrawer = closeFitlyAiDrawer;
-      window.renderSaFitlyAiView = renderSaFitlyAiView;
-    })();
-  </script>
+    </script>
 </body>
 </html>
