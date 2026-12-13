@@ -3627,41 +3627,86 @@
       </section>
 
 
-            <!-- VIEW 8C: PLANS & SUBSCRIPTIONS (Reference Wireframe) -->
+            <!-- VIEW 8C: PLANS & SUBSCRIPTIONS (Non-Scrolling 4-Step Flow Workspace) -->
       <section id="view-sa_plans" class="view-section hidden">
         <div class="space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="liquid-glass rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Plans &amp; Subscriptions</h2>
-              <p class="text-[11px] text-slate-500">Create and manage subscription plans, pricing and outlet subscriptions.</p>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Plans &amp; Subscriptions Flow</h2>
+              <p class="text-[11px] text-slate-500">Clean workspace: Tiers overview, live outlet subscriptions, UPI approvals &amp; global pricing.</p>
             </div>
             <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
-              <button data-sap-tab="plans" class="sap-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white">Plans</button>
-              <button data-sap-tab="subs" class="sap-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Subscriptions</button>
-              <button data-sap-tab="settings" class="sap-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Company UPI &amp; Plan Settings</button>
+              <button type="button" data-sap-tab="plans" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-slate-900 text-white shadow-2xs">1. Plans &amp; Tiers</button>
+              <button type="button" data-sap-tab="subs" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">2. Subscriptions <span id="sa-subs-count-pill" class="ml-1 px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">0</span></button>
+              <button type="button" data-sap-tab="approvals" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">3. UPI Approvals <span id="sa-pending-pay-tab-badge" class="ml-1 px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">0</span></button>
+              <button type="button" data-sap-tab="settings" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">4. UPI &amp; Pricing Setup</button>
             </div>
           </div>
 
-          <!-- Sub-tab 1: 5 Plans Overview + Active Subscriptions Table -->
+          <!-- Flow Step 1: Overview KPIs + 5 Plan Tiers (Fits on 1 screen, 0 scroll) -->
           <div id="sap-panel-plans" class="space-y-3">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div class="liquid-glass rounded-xl p-3 border border-slate-200">
+                <p class="text-[11px] font-semibold text-slate-500">Active Paid Outlets</p>
+                <p id="sap-kpi-paid" class="text-xl font-extrabold text-emerald-700 mt-0.5 tabular-nums">0</p>
+                <p class="text-[10px] text-slate-400">Starter, Growth, Pro &amp; Enterprise</p>
+              </div>
+              <div class="liquid-glass rounded-xl p-3 border border-slate-200">
+                <p class="text-[11px] font-semibold text-slate-500">7-Day Free Trial Outlets</p>
+                <p id="sap-kpi-trial" class="text-xl font-extrabold text-slate-900 mt-0.5 tabular-nums">0</p>
+                <p class="text-[10px] text-slate-400">Active trial evaluation tier</p>
+              </div>
+              <button type="button" onclick="document.querySelector('.sap-tab-btn[data-sap-tab=\'approvals\']')?.click()" class="text-left liquid-glass rounded-xl p-3 border border-amber-300 bg-amber-50/40 hover:bg-amber-50 transition">
+                <p class="text-[11px] font-semibold text-amber-800">Pending UTR Approvals &rarr;</p>
+                <p id="sap-kpi-pending" class="text-xl font-extrabold text-amber-700 mt-0.5 tabular-nums">0</p>
+                <p class="text-[10px] text-amber-700/80">Click to verify &amp; activate</p>
+              </button>
+              <button type="button" onclick="document.querySelector('.sap-tab-btn[data-sap-tab=\'settings\']')?.click()" class="text-left liquid-glass rounded-xl p-3 border border-slate-200 hover:bg-slate-50 transition">
+                <p class="text-[11px] font-semibold text-slate-500">Company UPI Receiver &rarr;</p>
+                <p id="sap-kpi-upi" class="text-sm font-extrabold font-mono-bill text-slate-900 mt-1 truncate">Not Configured</p>
+                <p class="text-[10px] text-slate-400">Click to update UPI / pricing</p>
+              </button>
+            </div>
+
             <div id="sa-plans-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
 
-            <div class="liquid-glass rounded-lg p-3.5 space-y-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <h3 class="text-xs font-bold text-slate-900">Active Outlet Subscriptions</h3>
-                <input id="sap-sub-search" type="text" placeholder="Search subscription (outlet, plan...)" class="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs w-56" />
+            <div class="liquid-glass rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <p class="text-slate-600"><strong class="text-slate-900">Quick Flow:</strong> Review outlet plans in <strong>Subscriptions</strong>, approve incoming UTRs in <strong>UPI Approvals</strong>, or edit pricing anytime.</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="document.querySelector('.sap-tab-btn[data-sap-tab=\'subs\']')?.click()" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 font-bold text-slate-800">Open Subscriptions List &rarr;</button>
+                <button type="button" onclick="document.querySelector('.sap-tab-btn[data-sap-tab=\'approvals\']')?.click()" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 font-bold text-white">Review UPI Queue &rarr;</button>
               </div>
-              <div class="overflow-x-auto">
+            </div>
+          </div>
+
+          <!-- Flow Step 2: Active Outlet Subscriptions (Internally scrollable table, 0 page scroll) -->
+          <div id="sap-panel-subs" class="hidden">
+            <div class="liquid-glass rounded-xl p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">Active Outlet Subscriptions</h3>
+                  <p class="text-[11px] text-slate-500">Search outlets, check live plan &amp; billing status, or open profile to upgrade/manage.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="sap-sub-plan-filter" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700">
+                    <option value="ALL">All Tiers</option>
+                    <option value="PAID">Paid Plans Only</option>
+                    <option value="FREE">7-Day Trial Only</option>
+                  </select>
+                  <input id="sap-sub-search" type="text" placeholder="Search outlet name, ID, plan..." class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs w-56" />
+                </div>
+              </div>
+              <div class="overflow-x-auto max-h-[calc(100vh-275px)] overflow-y-auto border border-slate-200 rounded-lg bg-white">
                 <table class="w-full text-left text-xs">
-                  <thead class="border-b border-slate-200 text-[11px] text-slate-500">
+                  <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600">
                     <tr>
-                      <th class="py-2 pr-2">#</th>
-                      <th class="py-2 pr-2">Outlet / Business</th>
-                      <th class="py-2 pr-2">Plan</th>
-                      <th class="py-2 pr-2">Billing Cycle</th>
-                      <th class="py-2 pr-2">Amount</th>
-                      <th class="py-2 pr-2">Status</th>
-                      <th class="py-2 text-right">Actions</th>
+                      <th class="py-2.5 pl-3 pr-2">#</th>
+                      <th class="py-2.5 pr-2">Outlet / Business</th>
+                      <th class="py-2.5 pr-2">Plan</th>
+                      <th class="py-2.5 pr-2">Billing Cycle</th>
+                      <th class="py-2.5 pr-2">Amount</th>
+                      <th class="py-2.5 pr-2">Status</th>
+                      <th class="py-2.5 pr-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="sa-active-subs-body" class="divide-y divide-slate-100"></tbody>
@@ -3670,49 +3715,75 @@
             </div>
           </div>
 
-          <!-- Sub-tab 2: Company UPI, Payment Verification Queue & Global Plan Pricing Settings -->
-          <div id="sap-panel-settings" class="hidden space-y-3">
-            <div class="liquid-glass rounded-lg p-4 space-y-3">
-              <h3 class="text-sm font-bold text-slate-900">Official FitLite.Pos Company UPI &amp; Payment QR</h3>
-              <p class="text-xs text-slate-500">Restaurants pay subscription &amp; add-on fees to this UPI ID. If empty, manual payment submission is disabled.</p>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <input id="sa-cfg-comp-name" type="text" value="fitlite.pro" placeholder="Company Name" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
-                <input id="sa-cfg-comp-upi" type="text" value="" placeholder="Company UPI ID (e.g. fitlite@icici)" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-mono-bill" />
-                <button id="btn-sa-save-comp-upi" type="button" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 px-4 rounded-md text-xs">Save Company UPI</button>
+          <!-- Flow Step 3: Payment Verification Requests Queue (Dedicated, internally scrollable) -->
+          <div id="sap-panel-approvals" class="hidden">
+            <div class="liquid-glass rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">UPI &amp; UTR Payment Verification Queue</h3>
+                  <p class="text-[11px] text-slate-500">Verify UTR &amp; attached screenshot before approving plan or add-on activation.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="sa-pending-pay-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">0 Pending</span>
+                </div>
               </div>
+              <div id="sa-payment-requests-list" class="space-y-2 max-h-[calc(100vh-280px)] overflow-y-auto pr-1"></div>
             </div>
+          </div>
 
-            <div class="liquid-glass rounded-lg p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-slate-900">Subscription Payment Verification Requests</h3>
-                <span id="sa-pending-pay-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">0 Pending</span>
+          <!-- Flow Step 4: Company UPI & Pricing Setup (Compact 2-Column, 0 page scroll) -->
+          <div id="sap-panel-settings" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
+              <div class="space-y-3">
+                <div class="liquid-glass rounded-xl p-4 space-y-3">
+                  <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Official Company UPI &amp; Payment QR</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Restaurants pay subscription &amp; add-on fees to this UPI ID via GPay / PhonePe / Paytm QR.</p>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-700 mb-1">Display / Merchant Name</label>
+                      <input id="sa-cfg-comp-name" type="text" value="fitlite.pro" placeholder="Company Name" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-700 mb-1">Receiving UPI ID</label>
+                      <input id="sa-cfg-comp-upi" type="text" value="" placeholder="Company UPI ID (e.g. sn.tyres@ptaxis)" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono-bill" />
+                    </div>
+                  </div>
+                  <button id="btn-sa-save-comp-upi" type="button" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-lg text-xs">Save Company UPI</button>
+                </div>
+
+                <div class="liquid-glass rounded-xl p-4 space-y-2.5">
+                  <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Global Feature Availability (Kill-Switch)</h3>
+                    <p class="text-[11px] text-slate-500">Live payment &amp; integration gateway status across all outlets.</p>
+                  </div>
+                  <div id="sa-global-features-list" class="flex flex-wrap gap-2"></div>
+                </div>
               </div>
-              <div id="sa-payment-requests-list" class="space-y-2"></div>
-            </div>
 
-            <div class="liquid-glass rounded-lg p-4 space-y-3">
-              <h3 class="text-sm font-bold text-slate-900">Global Feature Availability (Platform Kill-Switch)</h3>
-              <p class="text-xs text-slate-500">Unfinished integrations remain globally disabled across all plans including Enterprise until tested and enabled.</p>
-              <div id="sa-global-features-list" class="flex flex-wrap gap-2"></div>
-            </div>
-
-            <div class="liquid-glass rounded-lg p-4 space-y-3">
-              <h3 class="text-sm font-bold text-slate-900">Global SaaS Plan Pricing &amp; Free Limit</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div class="liquid-glass rounded-xl p-4 space-y-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Free Plan Visit Limit</label>
-                  <input id="sa-cfg-free-limit" type="number" min="10" value="100" class="w-full rounded-md border border-slate-300 px-3 py-2 text-xs font-mono-bill" />
+                  <h3 class="text-sm font-extrabold text-slate-900">Global SaaS Plan Pricing &amp; Trial Limits</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Changes reflect immediately across restaurant checkout &amp; pricing comparison screens.</p>
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Growth Price (₹/mo)</label>
-                  <input id="sa-cfg-growth-price" type="number" min="0" value="649" class="w-full rounded-md border border-slate-300 px-3 py-2 text-xs font-mono-bill" />
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Free Trial Visit Limit</label>
+                    <input id="sa-cfg-free-limit" type="number" min="10" value="100" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono-bill" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Growth Price (&#8377;/mo)</label>
+                    <input id="sa-cfg-growth-price" type="number" min="0" value="649" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono-bill" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pro Hotel Price (&#8377;/mo)</label>
+                    <input id="sa-cfg-pro-price" type="number" min="0" value="1149" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono-bill" />
+                  </div>
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Pro Hotel Price (₹/mo)</label>
-                  <input id="sa-cfg-pro-price" type="number" min="0" value="1149" class="w-full rounded-md border border-slate-300 px-3 py-2 text-xs font-mono-bill" />
-                </div>
-                <div class="flex items-end">
-                  <button id="btn-sa-save-pricing" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 px-4 rounded-md text-xs">Save Global Pricing</button>
+                <div class="pt-1 flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-[11px] text-slate-500">Yearly billing applies automatic ~17% discount.</span>
+                  <button id="btn-sa-save-pricing" type="button" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-5 rounded-lg text-xs">Save Global Pricing</button>
                 </div>
               </div>
             </div>
@@ -3783,9 +3854,9 @@
                   </select>
                   <button id="btn-sat-reset" type="button" class="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600">Reset</button>
                 </div>
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto max-h-[calc(100vh-300px)] overflow-y-auto border border-slate-200 rounded-lg bg-white">
                   <table class="w-full text-left text-xs">
-                    <thead id="sat-txns-head" class="border-b border-slate-200 text-[11px] text-slate-500">
+                    <thead id="sat-txns-head" class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600">
                       <tr>
                         <th class="py-2 pr-2">#</th>
                         <th class="py-2 pr-2">Restaurant / Outlet</th>
@@ -5484,166 +5555,224 @@
 
       <!-- VIEW 7: PLANS, PRICING, ADD-ONS & MANUAL UPI BILLING (Modern SaaS UI) -->
       <section id="view-plans" class="view-section hidden">
-        <div class="space-y-4">
-          <!-- Page Title Header -->
-          <div class="liquid-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                <i data-lucide="crown" class="w-5 h-5 text-amber-500"></i>
-                <span>Plans &amp; Billing</span>
-              </h2>
-              <p class="text-xs text-slate-500 mt-0.5">Manage your subscription, usage limits, add-ons, and billing in one place.</p>
+        <div class="space-y-3">
+          <!-- Compact Flow Navigation Command Bar (Zero-Scroll Workspace Switcher) -->
+          <div class="liquid-glass rounded-2xl px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-amber-100 border border-amber-300 text-amber-600 flex items-center justify-center shrink-0">
+                <i data-lucide="crown" class="w-4 h-4"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Plans &amp; Billing</h2>
+                  <span id="rplan-top-badge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wide">Active</span>
+                </div>
+                <p class="text-[11px] text-slate-500 truncate">Step-by-step plan flow: inspect usage, compare plans, add extras, or track UTR receipts without scrolling.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold shrink-0" role="tablist" aria-label="Plans & Billing Flow">
+              <button type="button" data-rplan-tab="overview" class="rplan-tab-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white shadow-2xs transition">1. Overview</button>
+              <button type="button" data-rplan-tab="plans" class="rplan-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1.5">
+                <span>2. Upgrade Plans</span>
+                <span id="rplan-offer-tab-pill" class="hidden px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">Offer</span>
+              </button>
+              <button type="button" data-rplan-tab="addons" class="rplan-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition">3. Add-ons</button>
+              <button type="button" data-rplan-tab="billing" class="rplan-tab-btn px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition inline-flex items-center gap-1.5">
+                <span>4. Receipts &amp; Help</span>
+                <span id="rplan-tx-tab-pill" class="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">0</span>
+              </button>
             </div>
           </div>
 
-          <!-- 3-Day Scheduled Downgrade Warning & Live Countdown Banner -->
-          <div id="plan-downgrade-countdown-banner" class="hidden rounded-2xl border-2 border-rose-300 bg-rose-50 p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-            <div class="space-y-1 min-w-0 flex-1">
+          <!-- Pinned Contextual Alerts (Visible only when Downgrade Timer / Notifications / Applied Offer exist) -->
+          <div id="plan-downgrade-countdown-banner" class="hidden rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
+            <div class="space-y-0.5 min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wide">Downgrade Scheduled (3-Day Timer)</span>
                 <span id="dg-countdown-clock" class="px-2.5 py-0.5 rounded-md bg-white border border-rose-300 font-mono-bill text-xs font-extrabold text-rose-700">2d 23h 59m 59s</span>
               </div>
               <p id="dg-countdown-desc" class="text-xs font-semibold text-rose-950">Your paid plan remains active until the 3-day cooling-off timer ends, after which it switches to 7-Day Free Trial (no refund).</p>
             </div>
-            <button id="btn-cancel-scheduled-downgrade" type="button" class="spring-btn px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Cancel Downgrade &amp; Keep Plan</button>
+            <button id="btn-cancel-scheduled-downgrade" type="button" class="spring-btn px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Cancel Downgrade &amp; Keep Plan</button>
           </div>
           <div id="plan-notifications-bar" class="hidden space-y-2"></div>
 
-          <!-- Top Active Plan Summary Hero Card (Responsive Grid across Mobile, Tablet & Desktop) -->
-          <div class="plans-hero-banner rounded-2xl p-4 sm:p-5 shadow-xs overflow-hidden">
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-center">
-              <div class="xl:col-span-4 space-y-1 min-w-0">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold tracking-wide uppercase whitespace-nowrap">Current Plan</span>
-                <h3 id="plan-current-title" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight truncate">7-Day Free Trial</h3>
-                <p id="plan-reset-note" class="text-xs text-slate-600 leading-relaxed">7-Day Free Trial • Upgrade before timer ends</p>
-              </div>
-
-              <div class="xl:col-span-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-y xl:border-y-0 xl:border-x border-emerald-200/70 py-3 xl:py-0 xl:px-4 min-w-0">
-                <div class="space-y-1 min-w-0">
-                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Status</p>
-                  <span id="plan-status-badge" class="inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active</span>
-                </div>
-                <div class="space-y-1 min-w-0">
-                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Cycle</p>
-                  <p id="plan-cycle-badge" class="text-xs font-bold text-slate-900 whitespace-nowrap">7-Day Trial</p>
-                </div>
-                <div class="space-y-1 min-w-0">
-                  <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="zap" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Valid Until</p>
-                  <p id="plan-valid-summary" class="text-xs font-bold text-slate-900 whitespace-nowrap">7 Days Trial</p>
-                </div>
-              </div>
-
-              <div class="xl:col-span-4 flex flex-wrap xl:justify-end items-center gap-2 min-w-0">
-                <button id="btn-plans-hero-upgrade" type="button" class="spring-btn px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-xs inline-flex items-center gap-1.5 whitespace-nowrap transition">
-                  <i data-lucide="arrow-up" class="w-3.5 h-3.5 shrink-0"></i> Upgrade Plan
-                </button>
-                <button id="btn-plans-hero-compare" type="button" class="spring-btn px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition">
-                  <i data-lucide="scale" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i> Compare Plans
-                </button>
-                <button id="btn-cancel-reactivate-plan" type="button" class="spring-btn px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold whitespace-nowrap transition">
-                  Downgrade Plan
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Resource Usage Quota Cards Row -->
-          <div id="plan-resource-bars" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3"></div>
-
-          <!-- Active Applied Offer & Promo Code Redemption Strip -->
-          <div id="plan-offer-banner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div id="plan-offer-banner" class="hidden rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
             <div class="space-y-0.5">
               <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500 text-white">Offer Generated by FitLite.Pro Team</span>
               <h3 id="plan-offer-title" class="text-sm font-extrabold text-slate-900">Offer Generated for Your Account!</h3>
               <p id="plan-offer-desc" class="text-xs text-amber-900"></p>
             </div>
             <div class="flex items-center gap-2">
-              <button id="btn-plan-offer-checkout" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Pay &amp; Activate Now &rarr;</button>
-              <button id="btn-plan-offer-clear" type="button" class="px-3 py-2 rounded-xl border border-amber-300 text-amber-900 text-xs font-semibold">Dismiss</button>
+              <button id="btn-plan-offer-checkout" type="button" class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Pay &amp; Activate Now &rarr;</button>
+              <button id="btn-plan-offer-clear" type="button" class="px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-amber-900 text-xs font-semibold">Dismiss</button>
             </div>
           </div>
 
-          <div id="plan-available-offers-section" class="liquid-glass rounded-2xl p-4 space-y-3 border border-amber-200/80">
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                  <span>🎁</span><span>Your Exclusive Offers &amp; Promo Codes</span>
-                </h3>
-                <p class="text-[11px] text-slate-500">Offers shared with your restaurant appear here automatically — click Apply to unlock discounted pricing.</p>
-              </div>
-              <div class="flex items-center gap-1.5 w-full sm:w-auto">
-                <input id="plan-coupon-code-input" type="text" placeholder="Enter code (e.g. DIWALI25)" class="flex-1 sm:w-48 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono-bill uppercase" />
-                <button id="btn-apply-plan-coupon" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Apply Code</button>
+          <!-- FLOW TAB 1: OVERVIEW & QUOTAS (Single-Screen Executive Snapshot) -->
+          <div id="rplan-panel-overview" class="space-y-3">
+            <!-- Top Active Plan Summary Hero Card -->
+            <div class="plans-hero-banner rounded-2xl p-4 shadow-xs overflow-hidden">
+              <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-center">
+                <div class="xl:col-span-4 space-y-1 min-w-0">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold tracking-wide uppercase whitespace-nowrap">Current Plan</span>
+                  <h3 id="plan-current-title" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight truncate">7-Day Free Trial</h3>
+                  <p id="plan-reset-note" class="text-xs text-slate-600 leading-relaxed">7-Day Free Trial &bull; Upgrade before timer ends</p>
+                </div>
+
+                <div class="xl:col-span-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-y xl:border-y-0 xl:border-x border-emerald-200/70 py-2.5 xl:py-0 xl:px-4 min-w-0">
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Status</p>
+                    <span id="plan-status-badge" class="inline-flex items-center whitespace-nowrap text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Active</span>
+                  </div>
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Cycle</p>
+                    <p id="plan-cycle-badge" class="text-xs font-bold text-slate-900 whitespace-nowrap">7-Day Trial</p>
+                  </div>
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1 whitespace-nowrap"><i data-lucide="zap" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i> Valid Until</p>
+                    <p id="plan-valid-summary" class="text-xs font-bold text-slate-900 whitespace-nowrap">7 Days Trial</p>
+                  </div>
+                </div>
+
+                <div class="xl:col-span-4 flex flex-wrap xl:justify-end items-center gap-2 min-w-0">
+                  <button id="btn-plans-hero-upgrade" type="button" class="spring-btn px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-xs inline-flex items-center gap-1.5 whitespace-nowrap transition">
+                    <i data-lucide="arrow-up" class="w-3.5 h-3.5 shrink-0"></i> Upgrade Plan
+                  </button>
+                  <button id="btn-plans-hero-compare" type="button" class="spring-btn px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition">
+                    <i data-lucide="scale" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i> Compare Plans
+                  </button>
+                  <button id="btn-cancel-reactivate-plan" type="button" class="spring-btn px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold whitespace-nowrap transition">
+                    Downgrade Plan
+                  </button>
+                </div>
               </div>
             </div>
-            <div id="plan-available-offers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
-          </div>
 
-          <!-- Pricing Plans Section ("Choose a Plan for Your Business") -->
-          <div id="plans-pricing-section" class="liquid-glass rounded-2xl p-4 sm:p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Choose a Plan for Your Business</h3>
-                <p class="text-xs text-slate-500">Free accounts are a 7-Day Free Trial (erased after 7 days unless upgraded). Yearly billing saves ~17% (12 months for price of 10).</p>
-              </div>
-              <div class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 p-1 rounded-xl text-xs font-bold">
-                <button id="btn-cycle-monthly" type="button" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs">Monthly</button>
-                <button id="btn-cycle-yearly" type="button" class="px-3.5 py-1.5 rounded-lg text-slate-600 flex items-center gap-1.5">
-                  <span>Yearly</span>
-                  <span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">Save 17%</span>
-                </button>
-              </div>
+            <!-- Live Quota Usage Row -->
+            <div id="plan-resource-bars" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5"></div>
+
+            <!-- Next Step Action Flow Cards (Direct jumps, zero scrolling) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+              <button type="button" onclick="window.setRestaurantPlanFlowTab('plans')" class="liquid-glass rounded-2xl p-3.5 text-left hover:border-slate-500 transition flex items-center justify-between gap-3 group">
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-amber-100 text-amber-700 inline-flex items-center justify-center text-[10px]">🎁</span> Compare Plans &amp; Offers</p>
+                  <p id="rplan-overview-offer-hint" class="text-[11px] text-slate-500 mt-0.5 truncate">Switch tiers, save 17% yearly, or apply promo codes</p>
+                </div>
+                <span class="text-xs font-extrabold text-slate-700 group-hover:translate-x-0.5 transition shrink-0">&rarr;</span>
+              </button>
+              <button type="button" onclick="window.setRestaurantPlanFlowTab('addons')" class="liquid-glass rounded-2xl p-3.5 text-left hover:border-slate-500 transition flex items-center justify-between gap-3 group">
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-indigo-100 text-indigo-700 inline-flex items-center justify-center text-[10px]">+</span> Expand Tables, Staff &amp; Visits</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5 truncate">Add capacity anytime without changing your base plan</p>
+                </div>
+                <span class="text-xs font-extrabold text-slate-700 group-hover:translate-x-0.5 transition shrink-0">&rarr;</span>
+              </button>
+              <button type="button" onclick="window.setRestaurantPlanFlowTab('billing')" class="liquid-glass rounded-2xl p-3.5 text-left hover:border-slate-500 transition flex items-center justify-between gap-3 group">
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-emerald-100 text-emerald-700 inline-flex items-center justify-center text-[10px]">₹</span> Receipts, UTR &amp; Help</p>
+                  <p id="rplan-overview-billing-hint" class="text-[11px] text-slate-500 mt-0.5 truncate">Check payment approvals, spend history &amp; terms</p>
+                </div>
+                <span class="text-xs font-extrabold text-slate-700 group-hover:translate-x-0.5 transition shrink-0">&rarr;</span>
+              </button>
             </div>
-            <div id="plans-pricing-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5"></div>
           </div>
 
-          <!-- Bottom Row: Add-Ons (Left) + Billing & Transactions Summary & Receipts (Right) -->
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-            <div class="xl:col-span-7 liquid-glass rounded-2xl p-4 sm:p-5 space-y-3">
+          <!-- FLOW TAB 2: COMPARE & UPGRADE PLANS + OFFERS (Single-Screen Comparison) -->
+          <div id="rplan-panel-plans" class="hidden space-y-2.5">
+            <div id="plan-available-offers-section" class="liquid-glass rounded-2xl p-3 space-y-2 border border-amber-200/80">
               <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-sm">🎁</span>
+                  <div>
+                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Exclusive Offers &amp; Promo Codes</h3>
+                    <p class="text-[10px] text-slate-500">Apply a promo code to discount your selected plan before UPI checkout.</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                  <input id="plan-coupon-code-input" type="text" placeholder="Promo code (e.g. DIWALI25)" class="flex-1 sm:w-48 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-mono-bill uppercase" />
+                  <button id="btn-apply-plan-coupon" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0">Apply Code</button>
+                </div>
+              </div>
+              <div id="plan-available-offers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"></div>
+            </div>
+
+            <div id="plans-pricing-section" class="liquid-glass rounded-2xl p-3.5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Choose Your FitLite.Pos Plan</h3>
+                  <p class="text-[11px] text-slate-500">All paid plans unlock WhatsApp Connect &amp; 27 Theme UI templates instantly upon verification. Yearly billing saves ~17%.</p>
+                </div>
+                <div class="inline-flex items-center gap-1 bg-slate-100 border border-slate-200 p-1 rounded-xl text-xs font-bold shrink-0">
+                  <button id="btn-cycle-monthly" type="button" class="px-3 py-1 rounded-lg bg-white text-slate-900 shadow-xs">Monthly</button>
+                  <button id="btn-cycle-yearly" type="button" class="px-3 py-1 rounded-lg text-slate-600 flex items-center gap-1.5">
+                    <span>Yearly</span>
+                    <span class="px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">-17%</span>
+                  </button>
+                </div>
+              </div>
+              <div id="plans-pricing-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5"></div>
+            </div>
+          </div>
+
+          <!-- FLOW TAB 3: ADD-ONS & EXTRA CAPACITY (Zero-Scroll Grid) -->
+          <div id="rplan-panel-addons" class="hidden space-y-3">
+            <div class="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
                   <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
                     <i data-lucide="puzzle" class="w-4 h-4 text-slate-500"></i>
-                    <span>Add-Ons</span>
+                    <span>Capacity Add-Ons</span>
                   </h3>
-                  <p class="text-[11px] text-slate-500">Extend FitLite.Pos with optional add-ons anytime (Paid plans only • Verified by FitLite.Pro Billing Team).</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Extend visits, tables, staff, CA accounts, menu capacity, or desktop devices anytime on paid plans.</p>
                 </div>
+                <button type="button" onclick="window.setRestaurantPlanFlowTab('plans')" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">&larr; Switch Base Plan</button>
               </div>
-              <div id="addons-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-            </div>
-
-            <div class="xl:col-span-5 liquid-glass rounded-2xl p-4 sm:p-5 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-                  <i data-lucide="receipt" class="w-4 h-4 text-slate-500"></i>
-                  <span>Billing &amp; Transactions</span>
-                </h3>
-                <span id="billing-tx-count" class="text-[11px] font-bold text-slate-500">0 records</span>
-              </div>
-              <div class="rounded-xl border border-slate-200 bg-slate-50/70 divide-y divide-slate-200 text-xs">
-                <div class="px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-500 font-medium">Last Payment</span><strong id="billing-last-payment" class="text-slate-900">No payments yet</strong></div>
-                <div class="px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-500 font-medium">Next Renewal</span><strong id="billing-next-renewal" class="text-slate-900">— (Free Plan)</strong></div>
-                <div class="px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-500 font-medium">Total Spend</span><strong id="billing-total-spend" class="text-slate-900 tabular-nums">&#8377;0</strong></div>
-              </div>
-              <div id="sub-payments-list" class="space-y-2 text-xs max-h-56 overflow-y-auto"></div>
+              <div id="addons-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
             </div>
           </div>
 
-          <!-- Billing FAQs Compact Grid -->
-          <div class="liquid-glass rounded-2xl p-4 sm:p-5">
-            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Billing FAQs &amp; Cancellation</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600">
-              <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 p-3 space-y-1">
-                <p class="font-bold text-slate-900">What happens after the 7-Day Free Trial?</p>
-                <p>7-Day Trial accounts include countdown alerts. After 7 days without upgrading to a Paid Plan, all data &amp; accounts are permanently erased.</p>
+          <!-- FLOW TAB 4: RECEIPTS, TRANSACTIONS & BILLING POLICY (2-Column Zero-Scroll) -->
+          <div id="rplan-panel-billing" class="hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+              <div class="lg:col-span-7 liquid-glass rounded-2xl p-4 space-y-3 flex flex-col">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="receipt" class="w-4 h-4 text-slate-500"></i>
+                    <span>Subscription Payment Records &amp; UTR Status</span>
+                  </h3>
+                  <span id="billing-tx-count" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">0 records</span>
+                </div>
+                <div id="sub-payments-list" class="space-y-2 text-xs flex-1 max-h-[calc(100vh-305px)] overflow-y-auto pr-1"></div>
               </div>
-              <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 p-3 space-y-1">
-                <p class="font-bold text-slate-900">Cancellation &amp; Downgrade policy</p>
-                <p>Downgrades switch after a 3-day cancel window with no refund, moving to 7-Day Free Trial retention rules.</p>
-              </div>
-              <div class="rounded-xl bg-slate-50/80 border border-slate-200/80 p-3 space-y-1">
-                <p class="font-bold text-slate-900">UPI verification &amp; Unlocks</p>
-                <p>Pay via GPay/PhonePe/Paytm QR, submit UTR, and unlock WhatsApp Connect + all 27 Theme UI templates immediately on approval.</p>
+
+              <div class="lg:col-span-5 space-y-3">
+                <div class="liquid-glass rounded-2xl p-4 space-y-2.5">
+                  <h3 class="text-sm font-extrabold text-slate-900">Billing Summary</h3>
+                  <div class="rounded-xl border border-slate-200 bg-white divide-y divide-slate-200 text-xs">
+                    <div class="px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-500 font-medium">Last Payment</span><strong id="billing-last-payment" class="text-slate-900">No payments yet</strong></div>
+                    <div class="px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-500 font-medium">Next Renewal</span><strong id="billing-next-renewal" class="text-slate-900">— (Free Plan)</strong></div>
+                    <div class="px-3.5 py-2.5 flex items-center justify-between"><span class="text-slate-500 font-medium">Total Spend</span><strong id="billing-total-spend" class="text-slate-900 tabular-nums">&#8377;0</strong></div>
+                  </div>
+                </div>
+
+                <div class="liquid-glass rounded-2xl p-4 space-y-2">
+                  <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Billing FAQs &amp; Rules</h3>
+                  <div class="space-y-2 text-[11px] text-slate-600">
+                    <div class="rounded-xl bg-white border border-slate-200 p-2.5">
+                      <p class="font-bold text-slate-900">7-Day Free Trial Retention</p>
+                      <p class="mt-0.5">Trial accounts show expiry alerts and are permanently erased after Day 7 unless upgraded to a paid tier.</p>
+                    </div>
+                    <div class="rounded-xl bg-white border border-slate-200 p-2.5">
+                      <p class="font-bold text-slate-900">3-Day Downgrade Cooling Window</p>
+                      <p class="mt-0.5">Paid downgrades keep current access during a 3-day cancel window with no refund on cancellation.</p>
+                    </div>
+                    <div class="rounded-xl bg-white border border-slate-200 p-2.5">
+                      <p class="font-bold text-slate-900">Instant UPI QR &amp; UTR Verification</p>
+                      <p class="mt-0.5">Pay via any UPI app QR, submit your 12-digit UTR &amp; screenshot, and unlock WhatsApp + all themes upon approval.</p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -11350,6 +11479,28 @@
         });
       }
       if (typeof renderPlanAvailableOffers === 'function') renderPlanAvailableOffers(activeOffList);
+      const topBadgeEl = document.getElementById('rplan-top-badge');
+      if (topBadgeEl) {
+        topBadgeEl.textContent = sub.planId === 'FREE' ? '7-Day Free Trial' : `${activePlan.name} (${sub.billingCycle === 'yearly' ? 'Yearly' : 'Monthly'})`;
+        topBadgeEl.className = sub.planId === 'FREE'
+          ? 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold uppercase tracking-wide'
+          : 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wide';
+      }
+      const offerPillEl = document.getElementById('rplan-offer-tab-pill');
+      const offerHintEl = document.getElementById('rplan-overview-offer-hint');
+      if (offerPillEl) {
+        if (activeOffList.length > 0) {
+          offerPillEl.textContent = `${activeOffList.length} Offer${activeOffList.length > 1 ? 's' : ''}`;
+          offerPillEl.classList.remove('hidden');
+        } else {
+          offerPillEl.classList.add('hidden');
+        }
+      }
+      if (offerHintEl) {
+        offerHintEl.textContent = activeOffList.length > 0
+          ? `${activeOffList.length} exclusive offer${activeOffList.length > 1 ? 's' : ''} ready (${activeOffList[0].code}) — click to apply`
+          : 'Switch tiers, save 17% yearly, or apply promo codes';
+      }
       const findBestOffer = (planId) => activeOffList.find(o => {
         if (!o || o.active === false) return false;
         const oPlan = String(o.planId || '').toUpperCase();
@@ -11483,6 +11634,20 @@
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${badgeCls}">${badgeText}</span>
           </div>`;
         }).join('');
+      }
+      const txTabPill = document.getElementById('rplan-tx-tab-pill');
+      const billHintEl = document.getElementById('rplan-overview-billing-hint');
+      const pendCnt = prList.filter(p => p.status === 'Pending Verification').length;
+      if (txTabPill) {
+        txTabPill.textContent = pendCnt > 0 ? `${pendCnt} Pending` : String(prList.length);
+        txTabPill.className = pendCnt > 0
+          ? 'px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold'
+          : 'px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold';
+      }
+      if (billHintEl) {
+        billHintEl.textContent = prList[0]
+          ? `Last: ₹${Number(prList[0].amount || 0).toLocaleString('en-IN')} (${prList[0].status}) • Total ₹${totalSpend.toLocaleString('en-IN')}`
+          : 'Check payment approvals, spend history & terms';
       }
       if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
     }
@@ -12607,6 +12772,28 @@
         });
       }
       if (typeof renderPlanAvailableOffers === 'function') renderPlanAvailableOffers(activeOffList);
+      const topBadgeEl = document.getElementById('rplan-top-badge');
+      if (topBadgeEl) {
+        topBadgeEl.textContent = sub.planId === 'FREE' ? '7-Day Free Trial' : `${activePlan.name} (${sub.billingCycle === 'yearly' ? 'Yearly' : 'Monthly'})`;
+        topBadgeEl.className = sub.planId === 'FREE'
+          ? 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold uppercase tracking-wide'
+          : 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wide';
+      }
+      const offerPillEl = document.getElementById('rplan-offer-tab-pill');
+      const offerHintEl = document.getElementById('rplan-overview-offer-hint');
+      if (offerPillEl) {
+        if (activeOffList.length > 0) {
+          offerPillEl.textContent = `${activeOffList.length} Offer${activeOffList.length > 1 ? 's' : ''}`;
+          offerPillEl.classList.remove('hidden');
+        } else {
+          offerPillEl.classList.add('hidden');
+        }
+      }
+      if (offerHintEl) {
+        offerHintEl.textContent = activeOffList.length > 0
+          ? `${activeOffList.length} exclusive offer${activeOffList.length > 1 ? 's' : ''} ready (${activeOffList[0].code}) — click to apply`
+          : 'Switch tiers, save 17% yearly, or apply promo codes';
+      }
       const findBestOffer = (planId) => activeOffList.find(o => {
         if (!o || o.active === false) return false;
         const oPlan = String(o.planId || '').toUpperCase();
@@ -12740,6 +12927,20 @@
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap shrink-0 ${badgeCls}">${badgeText}</span>
           </div>`;
         }).join('');
+      }
+      const txTabPill = document.getElementById('rplan-tx-tab-pill');
+      const billHintEl = document.getElementById('rplan-overview-billing-hint');
+      const pendCnt = prList.filter(p => p.status === 'Pending Verification').length;
+      if (txTabPill) {
+        txTabPill.textContent = pendCnt > 0 ? `${pendCnt} Pending` : String(prList.length);
+        txTabPill.className = pendCnt > 0
+          ? 'px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold'
+          : 'px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold';
+      }
+      if (billHintEl) {
+        billHintEl.textContent = prList[0]
+          ? `Last: ₹${Number(prList[0].amount || 0).toLocaleString('en-IN')} (${prList[0].status}) • Total ₹${totalSpend.toLocaleString('en-IN')}`
+          : 'Check payment approvals, spend history & terms';
       }
       if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
     }
@@ -14491,12 +14692,34 @@
       showToast(`Downloaded CSV report (${rows.length} bills)!`, 'success');
     });
 
-    // Plans, Pricing, Upgrade Popup & Manual UPI Verification Events
+    // Plans, Pricing, Upgrade Flow Tabs & Manual UPI Verification Events
+    window.setRestaurantPlanFlowTab = function setRestaurantPlanFlowTab(tab) {
+      const valid = ['overview', 'plans', 'addons', 'billing'];
+      const target = valid.includes(tab) ? tab : 'overview';
+      state.restaurantPlanTab = target;
+      document.querySelectorAll('.rplan-tab-btn').forEach(b => {
+        const act = b.dataset.rplanTab === target;
+        const badge = b.querySelector('span[id]');
+        const label = b.querySelector('span:not([id])');
+        b.className = `rplan-tab-btn px-3 py-1.5 rounded-xl transition inline-flex items-center gap-1.5 ${act ? 'bg-slate-900 text-white shadow-2xs' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'}`;
+        if (label && badge) {
+          // keep inner badge readable
+        }
+      });
+      valid.forEach(t => {
+        const panel = document.getElementById(`rplan-panel-${t}`);
+        if (panel) panel.classList.toggle('hidden', t !== target);
+      });
+      if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
+    };
+    document.querySelectorAll('.rplan-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => window.setRestaurantPlanFlowTab(btn.dataset.rplanTab));
+    });
     document.getElementById('btn-plans-hero-upgrade')?.addEventListener('click', () => {
-      document.getElementById('plans-pricing-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.setRestaurantPlanFlowTab('plans');
     });
     document.getElementById('btn-plans-hero-compare')?.addEventListener('click', () => {
-      document.getElementById('plans-pricing-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      window.setRestaurantPlanFlowTab('plans');
     });
     document.getElementById('btn-cycle-monthly')?.addEventListener('click', () => { state.billingCycleView = 'monthly'; renderPlansView(); });
     document.getElementById('btn-cycle-yearly')?.addEventListener('click', () => { state.billingCycleView = 'yearly'; renderPlansView(); });
@@ -16459,37 +16682,72 @@
       }).join('');
     }
 
+    function renderSaSubsTable() {
+      const subsBody = document.getElementById('sa-active-subs-body');
+      if (!subsBody) return;
+      const q = (document.getElementById('sap-sub-search')?.value || '').trim().toLowerCase();
+      const tierFilter = document.getElementById('sap-sub-plan-filter')?.value || 'ALL';
+      const all = (state.restaurants || []).filter(r => {
+        const planId = String(r.subscription?.planId || r.plan || 'FREE').toUpperCase();
+        if (tierFilter === 'FREE' && planId !== 'FREE') return false;
+        if (tierFilter === 'PAID' && planId === 'FREE') return false;
+        if (q) {
+          const hay = `${r.id} ${r.name} ${r.city || ''} ${planId} ${r.status || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      subsBody.innerHTML = all.length ? all.map((r, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 pl-3 pr-2 font-mono-bill text-slate-500">${i + 1}</td>
+          <td class="py-2.5 pr-2 font-bold text-slate-900">${escSat(r.name)} <span class="text-[10px] text-slate-400">(${escSat(r.id)})</span></td>
+          <td class="py-2.5 pr-2 font-semibold">${escSat(r.plan || r.subscription?.planId || 'FREE')}</td>
+          <td class="py-2.5 pr-2 text-slate-600 capitalize">${escSat(r.subscription?.billingCycle || 'Monthly')}</td>
+          <td class="py-2.5 pr-2 font-mono-bill font-semibold">₹${r.customPrice ?? getPlanFromCatalog(r.plan).price ?? 0}</td>
+          <td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${escSat(r.status)}</span></td>
+          <td class="py-2.5 pr-3 text-right">
+            <button type="button" onclick="window.openRestaurantProfileScreen('${escSat(r.id)}')" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Manage</button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="7" class="py-6 text-center text-slate-400">No matching outlet subscriptions.</td></tr>';
+    }
+
     function renderSaPlansWireframe() {
+      const restaurants = state.restaurants || [];
+      const reqs = state.paymentRequests || [];
+      const pendingCount = reqs.filter(p => p.status === 'Pending Verification').length;
+      const paidOutlets = restaurants.filter(r => String(r.subscription?.planId || r.plan || 'FREE').toUpperCase() !== 'FREE').length;
+      const trialOutlets = restaurants.length - paidOutlets;
+
+      if (document.getElementById('sap-kpi-paid')) document.getElementById('sap-kpi-paid').textContent = paidOutlets;
+      if (document.getElementById('sap-kpi-trial')) document.getElementById('sap-kpi-trial').textContent = trialOutlets;
+      if (document.getElementById('sap-kpi-pending')) document.getElementById('sap-kpi-pending').textContent = pendingCount;
+      if (document.getElementById('sap-kpi-upi')) document.getElementById('sap-kpi-upi').textContent = state.companyPayment?.upiId || 'Not Configured';
+      if (document.getElementById('sa-subs-count-pill')) document.getElementById('sa-subs-count-pill').textContent = String(restaurants.length);
+      if (document.getElementById('sa-pending-pay-tab-badge')) document.getElementById('sa-pending-pay-tab-badge').textContent = String(pendingCount);
+
       const cardsGrid = document.getElementById('sa-plans-cards-grid');
       if (cardsGrid) {
         const cat = Array.isArray(state.plansCatalog) ? state.plansCatalog : Object.values(state.plansCatalog || {});
-        cardsGrid.innerHTML = cat.map(p => `
-          <div class="liquid-glass rounded-lg p-3 space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-slate-900">${p.name}</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">₹${p.price ?? p.monthlyPrice ?? 0}/mo</span>
+        cardsGrid.innerHTML = cat.map(p => {
+          const onTier = restaurants.filter(r => String(r.subscription?.planId || r.plan || 'FREE').toUpperCase() === p.id).length;
+          return `
+          <div class="liquid-glass rounded-xl p-3 space-y-2 border border-slate-200 flex flex-col justify-between">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-extrabold text-slate-900">${escSat(p.name)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white">₹${p.price ?? p.monthlyPrice ?? 0}/mo</span>
+              </div>
+              <p class="text-[11px] text-slate-500">${p.limits?.monthlyVisits === Infinity ? '∞ Unlimited' : p.limits?.monthlyVisits} visits · ${p.limits?.tables === Infinity ? '∞ Unlimited' : p.limits?.tables} tables</p>
             </div>
-            <p class="text-[11px] text-slate-500">${p.limits?.monthlyVisits === Infinity ? 'Unlimited' : p.limits?.monthlyVisits} visits · ${p.limits?.tables === Infinity ? 'Unlimited' : p.limits?.tables} tables · Unlimited menu</p>
-          </div>
-        `).join('');
+            <div class="pt-1.5 border-t border-slate-200 flex items-center justify-between text-[10px]">
+              <span class="text-slate-500 font-semibold">${p.yearlyPrice ? `₹${p.yearlyPrice}/yr` : '7-Day Trial'}</span>
+              <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-bold">${onTier} outlet${onTier === 1 ? '' : 's'}</span>
+            </div>
+          </div>`;
+        }).join('');
       }
-      const subsBody = document.getElementById('sa-active-subs-body');
-      if (subsBody) {
-        const all = state.restaurants || [];
-        subsBody.innerHTML = all.length ? all.map((r, i) => `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 pr-2 font-mono-bill text-slate-500">${i + 1}</td>
-            <td class="py-2 pr-2 font-bold text-slate-900">${r.name} <span class="text-[10px] text-slate-400">(${r.id})</span></td>
-            <td class="py-2 pr-2 font-semibold">${r.plan}</td>
-            <td class="py-2 pr-2 text-slate-600">Monthly</td>
-            <td class="py-2 pr-2 font-mono-bill font-semibold">₹${r.customPrice ?? getPlanFromCatalog(r.plan).price ?? 0}</td>
-            <td class="py-2 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${r.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${r.status}</span></td>
-            <td class="py-2 text-right">
-              <button type="button" onclick="window.openRestaurantProfileScreen('${r.id}')" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Manage</button>
-            </td>
-          </tr>
-        `).join('') : '<tr><td colspan="7" class="py-4 text-center text-slate-400">No active outlet subscriptions yet.</td></tr>';
-      }
+      renderSaSubsTable();
       renderSaPlansView();
     }
 
@@ -16906,16 +17164,19 @@
       const sapBtn = e.target.closest('.sap-tab-btn');
       if (sapBtn) {
         const tab = sapBtn.dataset.sapTab;
+        const pPlans = document.getElementById('sap-panel-plans');
+        const pSubs = document.getElementById('sap-panel-subs');
+        const pApprovals = document.getElementById('sap-panel-approvals');
+        const pSettings = document.getElementById('sap-panel-settings');
+        pPlans?.classList.toggle('hidden', tab !== 'plans');
+        pSubs?.classList.toggle('hidden', tab !== 'subs');
+        pApprovals?.classList.toggle('hidden', tab !== 'approvals');
+        pSettings?.classList.toggle('hidden', tab !== 'settings');
         document.querySelectorAll('.sap-tab-btn').forEach(b => {
           const act = b.dataset.sapTab === tab;
-          b.className = `sap-tab-btn px-3 py-1.5 rounded-md ${act ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'}`;
+          b.className = `sap-tab-btn px-3 py-1.5 rounded-lg ${act ? 'bg-slate-900 text-white shadow-2xs' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'}`;
         });
-        const pPlans = document.getElementById('sap-panel-plans');
-        const pCards = document.getElementById('sa-plans-cards-grid');
-        const pSettings = document.getElementById('sap-panel-settings');
         if (tab === 'settings') {
-          pPlans?.classList.add('hidden');
-          pSettings?.classList.remove('hidden');
           if (document.getElementById('sa-cfg-comp-name')) document.getElementById('sa-cfg-comp-name').value = state.companyPayment?.name || 'fitlite.pro';
           if (document.getElementById('sa-cfg-comp-upi')) document.getElementById('sa-cfg-comp-upi').value = state.companyPayment?.upiId || '';
           const freePlan = typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog('FREE') : null;
@@ -16930,10 +17191,6 @@
           if (document.getElementById('sa-cfg-pro-price') && proPlan) {
             document.getElementById('sa-cfg-pro-price').value = proPlan.price ?? proPlan.monthlyPrice ?? 1149;
           }
-        } else {
-          pSettings?.classList.add('hidden');
-          pPlans?.classList.remove('hidden');
-          if (pCards) pCards.classList.toggle('hidden', tab === 'subs');
         }
         renderSaPlansWireframe();
         return;
@@ -16996,23 +17253,8 @@
       }
     });
 
-    document.getElementById('sap-sub-search')?.addEventListener('input', (e) => {
-      const q = (e.target.value || '').trim().toLowerCase();
-      const subsBody = document.getElementById('sa-active-subs-body');
-      if (!subsBody) return;
-      const all = (state.restaurants || []).filter(r => !q || `${r.id} ${r.name} ${r.plan}`.toLowerCase().includes(q));
-      subsBody.innerHTML = all.length ? all.map((r, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 pr-2 font-mono-bill text-slate-500">${i + 1}</td>
-          <td class="py-2 pr-2 font-bold text-slate-900">${r.name} <span class="text-[10px] text-slate-400">(${r.id})</span></td>
-          <td class="py-2 pr-2 font-semibold">${r.plan}</td>
-          <td class="py-2 pr-2">Monthly</td>
-          <td class="py-2 pr-2 font-mono-bill">₹${r.customPrice ?? getPlanFromCatalog(r.plan).price ?? 0}</td>
-          <td class="py-2 pr-2">${r.status}</td>
-          <td class="py-2 text-right text-[11px] text-slate-500">${r.expiresOn || (r.plan === 'FREE' ? '7-Day Trial' : 'Active')}</td>
-        </tr>
-      `).join('') : '<tr><td colspan="7" class="py-4 text-center text-slate-400">No matching subscriptions.</td></tr>';
-    });
+    document.getElementById('sap-sub-search')?.addEventListener('input', () => renderSaSubsTable());
+    document.getElementById('sap-sub-plan-filter')?.addEventListener('change', () => renderSaSubsTable());
 
     document.getElementById('btn-sa-save-comp-upi')?.addEventListener('click', async () => {
       const cname = document.getElementById('sa-cfg-comp-name')?.value.trim() || 'fitlite.pro';
