@@ -627,169 +627,167 @@
       transform: translate3d(0, -1px, 0);
       box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.10);
     }
-    /* Crisp High-Contrast Box Borders & Dark Readable Ink Across Dashboard (Light Mode) */
-    body:not(.dark-mode) #app-shell .border-slate-100,
-    body:not(.dark-mode) #app-shell .border-slate-200,
-    body:not(.dark-mode) #app-shell .border-gray-100,
-    body:not(.dark-mode) #app-shell .border-gray-200 {
+    /* Crisp High-Contrast Box Borders & Original Pure Black / Original CTA Colors Across Dashboard (Light Mode) */
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .border-slate-100,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .border-slate-200,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .border-gray-100,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .border-gray-200 {
       border-color: #94a3b8 !important;
     }
-    body:not(.dark-mode) #app-shell .border-slate-300,
-    body:not(.dark-mode) #app-shell .border-gray-300 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .border-slate-300,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .border-gray-300 {
       border-color: #64748b !important;
     }
-    body:not(.dark-mode) #app-shell .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
-    body:not(.dark-mode) #app-shell .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
-    body:not(.dark-mode) #app-shell .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-    body:not(.dark-mode) #app-shell .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
       border-color: #94a3b8 !important;
     }
-    body:not(.dark-mode) #app-shell main input,
-    body:not(.dark-mode) #app-shell main select,
-    body:not(.dark-mode) #app-shell main textarea {
+    body:not(.dark-mode) :is(main, [id$="-modal"]) input,
+    body:not(.dark-mode) :is(main, [id$="-modal"]) select,
+    body:not(.dark-mode) :is(main, [id$="-modal"]) textarea {
       border-color: #64748b !important;
-      color: #020617 !important;
-    }
-    body:not(.dark-mode) #app-shell .text-slate-900,
-    body:not(.dark-mode) #app-shell .text-gray-900,
-    body:not(.dark-mode) #app-shell .text-stone-900,
-    body:not(.dark-mode) #app-shell .text-slate-800,
-    body:not(.dark-mode) #app-shell .text-gray-800,
-    body:not(.dark-mode) #app-shell .text-stone-800,
-    body:not(.dark-mode) #app-shell .text-slate-700,
-    body:not(.dark-mode) #app-shell .text-gray-700,
-    body:not(.dark-mode) #app-shell .text-stone-700 {
       color: #000000 !important;
     }
-    body:not(.dark-mode) #app-shell .text-slate-600,
-    body:not(.dark-mode) #app-shell .text-gray-600,
-    body:not(.dark-mode) #app-shell .text-stone-600,
-    body:not(.dark-mode) #app-shell .text-slate-500,
-    body:not(.dark-mode) #app-shell .text-gray-500,
-    body:not(.dark-mode) #app-shell .text-stone-500,
-    body:not(.dark-mode) #app-shell .text-slate-400,
-    body:not(.dark-mode) #app-shell .text-gray-400,
-    body:not(.dark-mode) #app-shell .text-stone-400 {
-      color: #1e293b !important;
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-slate-900,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-gray-900,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-stone-900,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-slate-800,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-gray-800,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-stone-800,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-slate-700,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-gray-700,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-stone-700,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-slate-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-gray-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-stone-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-slate-500,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-gray-500,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-stone-500,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-slate-400,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-gray-400,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-stone-400 {
+      color: #000000 !important;
     }
-    body:not(.dark-mode) #app-shell .nav-btn:not(.bg-slate-900) {
-      color: #0f172a !important;
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .nav-btn:not(.bg-slate-900) {
+      color: #000000 !important;
       font-weight: 600 !important;
     }
-    body:not(.dark-mode) #app-shell .nav-btn.bg-slate-900 {
-      background: #0f172a !important;
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .nav-btn.bg-slate-900 {
+      background: #000000 !important;
       color: #ffffff !important;
       font-weight: 700 !important;
     }
-    body:not(.dark-mode) #app-shell main input::placeholder,
-    body:not(.dark-mode) #app-shell main textarea::placeholder {
+    body:not(.dark-mode) :is(main, [id$="-modal"]) input::placeholder,
+    body:not(.dark-mode) :is(main, [id$="-modal"]) textarea::placeholder {
       color: #475569 !important;
       opacity: 1;
     }
-    body:not(.dark-mode) #app-shell .text-rose-500,
-    body:not(.dark-mode) #app-shell .text-rose-600,
-    body:not(.dark-mode) #app-shell .text-rose-700,
-    body:not(.dark-mode) #app-shell .text-rose-800,
-    body:not(.dark-mode) #app-shell .text-rose-900,
-    body:not(.dark-mode) #app-shell .text-red-500,
-    body:not(.dark-mode) #app-shell .text-red-600,
-    body:not(.dark-mode) #app-shell .text-red-700,
-    body:not(.dark-mode) #app-shell .text-red-800 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-rose-500,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-rose-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-rose-700,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-rose-800,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-rose-900,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-red-500,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-red-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-red-700,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-red-800 {
       color: #dc2626 !important;
       font-weight: 700 !important;
     }
-    body:not(.dark-mode) #app-shell .text-rose-950,
-    body:not(.dark-mode) #app-shell .text-red-900,
-    body:not(.dark-mode) #app-shell .text-red-950 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-rose-950,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-red-900,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-red-950 {
       color: #991b1b !important;
       font-weight: 700 !important;
     }
-    body:not(.dark-mode) #app-shell .bg-rose-50,
-    body:not(.dark-mode) #app-shell .bg-rose-100,
-    body:not(.dark-mode) #app-shell .bg-red-50,
-    body:not(.dark-mode) #app-shell .bg-red-100 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-rose-50,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-rose-100,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-red-50,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-red-100 {
       background-color: #fef2f2 !important;
       border-color: #dc2626 !important;
     }
-    body:not(.dark-mode) #app-shell .bg-rose-500,
-    body:not(.dark-mode) #app-shell .bg-rose-600,
-    body:not(.dark-mode) #app-shell .bg-red-500,
-    body:not(.dark-mode) #app-shell .bg-red-600 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-rose-500,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-rose-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-red-500,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-red-600 {
       background-color: #dc2626 !important;
       color: #ffffff !important;
       font-weight: 700 !important;
     }
-    body:not(.dark-mode) #app-shell .text-emerald-600,
-    body:not(.dark-mode) #app-shell .text-emerald-700,
-    body:not(.dark-mode) #app-shell .text-emerald-800,
-    body:not(.dark-mode) #app-shell .text-green-600,
-    body:not(.dark-mode) #app-shell .text-green-700,
-    body:not(.dark-mode) #app-shell .text-green-800 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-emerald-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-emerald-700,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-emerald-800,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-green-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-green-700,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-green-800 {
       color: #047857 !important;
       font-weight: 700 !important;
     }
-    body:not(.dark-mode) #app-shell .bg-emerald-500,
-    body:not(.dark-mode) #app-shell .bg-emerald-600,
-    body:not(.dark-mode) #app-shell .bg-green-600 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-emerald-500,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-emerald-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-green-600 {
       background-color: #047857 !important;
       color: #ffffff !important;
       font-weight: 700 !important;
     }
-    body:not(.dark-mode) #app-shell .text-amber-600,
-    body:not(.dark-mode) #app-shell .text-amber-700,
-    body:not(.dark-mode) #app-shell .text-amber-800,
-    body:not(.dark-mode) #app-shell .text-amber-900 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-amber-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-amber-700,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-amber-800,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-amber-900 {
       color: #92400e !important;
       font-weight: 700 !important;
     }
-    body:not(.dark-mode) #app-shell .text-blue-600,
-    body:not(.dark-mode) #app-shell .text-blue-700,
-    body:not(.dark-mode) #app-shell .text-indigo-600,
-    body:not(.dark-mode) #app-shell .text-indigo-700 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-blue-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-blue-700,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-indigo-600,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-indigo-700 {
       color: #1d4ed8 !important;
       font-weight: 700 !important;
     }
-    body:not(.dark-mode) #app-shell .bg-amber-400,
-    body:not(.dark-mode) #app-shell .bg-amber-500,
-    body:not(.dark-mode) #app-shell .bg-yellow-400,
-    body:not(.dark-mode) #app-shell .bg-yellow-500 {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-amber-400,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-amber-500,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-yellow-400,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-yellow-500 {
       color: #000000 !important;
       font-weight: 800 !important;
     }
-    body:not(.dark-mode) #app-shell .bg-amber-400 *,
-    body:not(.dark-mode) #app-shell .bg-amber-500 *,
-    body:not(.dark-mode) #app-shell .bg-yellow-400 *,
-    body:not(.dark-mode) #app-shell .bg-yellow-500 * {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-amber-400 *,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-amber-500 *,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-yellow-400 *,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-yellow-500 * {
       color: #000000 !important;
     }
-    body:not(.dark-mode) #app-shell .nav-btn.bg-slate-900,
-    body:not(.dark-mode) #app-shell .bg-slate-900.text-white,
-    body:not(.dark-mode) #app-shell .bg-slate-900.text-white > span:not([class*="bg-"]),
-    body:not(.dark-mode) #app-shell .bg-slate-900.text-white > i,
-    body:not(.dark-mode) #app-shell .bg-slate-900.text-white > svg,
-    body:not(.dark-mode) #app-shell .bg-slate-950.text-white,
-    body:not(.dark-mode) #app-shell .bg-slate-950.text-white > span:not([class*="bg-"]),
-    body:not(.dark-mode) #app-shell .bg-slate-900 .text-slate-400,
-    body:not(.dark-mode) #app-shell .bg-slate-900 .text-slate-300,
-    body:not(.dark-mode) #app-shell .bg-slate-950 .text-slate-400,
-    body:not(.dark-mode) #app-shell .bg-slate-950 .text-slate-300,
-    body:not(.dark-mode) #app-shell .bg-slate-800 .text-slate-300,
-    body:not(.dark-mode) #app-shell .bg-slate-800 .text-slate-400,
-    body:not(.dark-mode) #app-shell .bg-red-600.text-white,
-    body:not(.dark-mode) #app-shell .bg-rose-600.text-white,
-    body:not(.dark-mode) #app-shell .bg-emerald-600.text-white,
-    body:not(.dark-mode) #app-shell .bg-emerald-700.text-white,
-    body:not(.dark-mode) #app-shell .bg-indigo-600.text-white,
-    body:not(.dark-mode) #app-shell .bg-blue-600.text-white,
-    body:not(.dark-mode) #app-shell .bg-\[\#0B4F30\].text-white,
-    body:not(.dark-mode) #app-shell .hover\:bg-red-600:hover,
-    body:not(.dark-mode) #app-shell .hover\:bg-slate-900:hover {
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .nav-btn.bg-slate-900,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-900.text-white,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-900.text-white > span:not([class*="bg-"]),
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-900.text-white > i,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-900.text-white > svg,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-950.text-white,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-950.text-white > span:not([class*="bg-"]),
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-900 .text-slate-400,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-900 .text-slate-300,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-950 .text-slate-400,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-950 .text-slate-300,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-800 .text-slate-300,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-slate-800 .text-slate-400,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-red-600.text-white,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-rose-600.text-white,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-emerald-600.text-white,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-emerald-700.text-white,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-indigo-600.text-white,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-blue-600.text-white,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .bg-\[\#0B4F30\].text-white,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .hover\:bg-red-600:hover,
+    body:not(.dark-mode) :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .hover\:bg-slate-900:hover {
       color: #ffffff !important;
     }
-    body.dark-mode #app-shell .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
-    body.dark-mode #app-shell .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
-    body.dark-mode #app-shell .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-    body.dark-mode #app-shell .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+    body.dark-mode :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+    body.dark-mode :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+    body.dark-mode :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+    body.dark-mode :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
       border-color: #334155 !important;
     }
     .spring-btn { transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms ease; }
@@ -835,7 +833,7 @@
       touch-action: manipulation;
       height: 100dvh;
     }
-    #app-shell {
+    html, body {
       height: 100dvh !important;
       max-height: 100dvh !important;
       overflow: hidden !important;
@@ -858,7 +856,7 @@
         gap: 8px;
         padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
       }
-      #app-shell > .flex-1 > main {
+      body > .flex-1 > main {
         padding: 1rem 1.25rem !important;
       }
     }
@@ -1079,19 +1077,19 @@
       border: 1px solid #334155 !important;
       color: #f8fafc !important;
     }
-    body.dark-mode #app-shell main button.bg-slate-900,
-    body.dark-mode #app-shell main a.bg-slate-900,
-    body.dark-mode #app-shell .rplan-tab-btn.bg-slate-900,
-    body.dark-mode #app-shell .sap-tab-btn.bg-slate-900 {
+    body.dark-mode :is(main, [id$="-modal"]) button.bg-slate-900,
+    body.dark-mode :is(main, [id$="-modal"]) a.bg-slate-900,
+    body.dark-mode .rplan-tab-btn.bg-slate-900,
+    body.dark-mode .sap-tab-btn.bg-slate-900 {
       background: #f8fafc !important;
       color: #090d16 !important;
       border-color: #e2e8f0 !important;
       font-weight: 700 !important;
     }
-    body.dark-mode #app-shell main button.bg-slate-900 *,
-    body.dark-mode #app-shell main a.bg-slate-900 *,
-    body.dark-mode #app-shell .rplan-tab-btn.bg-slate-900 > span:not([class*="bg-"]),
-    body.dark-mode #app-shell .sap-tab-btn.bg-slate-900 > span:not([class*="bg-"]) {
+    body.dark-mode :is(main, [id$="-modal"]) button.bg-slate-900 *,
+    body.dark-mode :is(main, [id$="-modal"]) a.bg-slate-900 *,
+    body.dark-mode .rplan-tab-btn.bg-slate-900 > span:not([class*="bg-"]),
+    body.dark-mode .sap-tab-btn.bg-slate-900 > span:not([class*="bg-"]) {
       color: #090d16 !important;
     }
     body.dark-mode .qr-paper-box { background: #ffffff !important; color: #0f172a !important; }
@@ -1556,13 +1554,13 @@
     body { max-width: 100vw; overflow-x: hidden; }
     @media (min-width: 1280px) { html { font-size: 15.5px; } }
     @media (max-width: 640px) { html { font-size: 14.5px; } }
-    #app-shell .text-\[10px\] { font-size: 11px !important; line-height: 1.35 !important; }
-    #app-shell .text-\[11px\] { font-size: 12px !important; line-height: 1.4 !important; }
+    :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-\[10px\] { font-size: 11px !important; line-height: 1.35 !important; }
+    :is(#app-sidebar, #app-topbar, main, #mobile-bottom-nav, [id$="-modal"]) .text-\[11px\] { font-size: 12px !important; line-height: 1.4 !important; }
 
   
     /* === SMOOTH 60FPS SLIDE & ZOOM ANIMATIONS === */
     html { scroll-behavior: smooth; }
-    #app-shell, #app-shell *, #app-shell main { scroll-behavior: auto; }
+    main, main * { scroll-behavior: auto; }
     #site-page-home > section {
       content-visibility: auto;
       contain-intrinsic-size: auto 560px;
