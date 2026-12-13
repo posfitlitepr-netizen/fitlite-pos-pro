@@ -1382,6 +1382,28 @@
     body.dark-mode[data-pos-theme] #bd-receipt-body * {
       color: #0f172a !important;
     }
+    @keyframes themeToggleSpin {
+      0% { transform: rotate(-40deg) scale(0.76); opacity: 0.7; }
+      65% { transform: rotate(372deg) scale(1.08); opacity: 1; }
+      100% { transform: rotate(360deg) scale(1); opacity: 1; }
+    }
+    #btn-theme-toggle, #site-btn-theme {
+      transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease;
+    }
+    #btn-theme-toggle svg, #site-btn-theme svg {
+      transform-origin: center;
+      will-change: transform, opacity;
+    }
+    #btn-theme-toggle.is-spinning svg, #site-btn-theme.is-spinning svg {
+      animation: themeToggleSpin 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+    ::view-transition-old(root) { z-index: 1; }
+    ::view-transition-new(root) { z-index: 2147483646; }
     @media print {
       #pos-theme-backdrop,
       #theme-preview-banner,
@@ -21169,10 +21191,18 @@
       const isDark = mode === 'dark';
       document.documentElement.classList.toggle('dark-mode', isDark);
       document.body.classList.toggle('dark-mode', isDark);
+      const triggerSpin = (el) => {
+        if (!el || !opts.animateSpin) return;
+        el.classList.remove('is-spinning');
+        void el.offsetWidth;
+        el.classList.add('is-spinning');
+        clearTimeout(el._spinTimer);
+        el._spinTimer = setTimeout(() => el.classList.remove('is-spinning'), 480);
+      };
       const btn = document.getElementById('btn-theme-toggle');
-      if (btn) btn.innerHTML = isDark ? THEME_SUN_SVG : THEME_MOON_SVG;
+      if (btn) { btn.innerHTML = isDark ? THEME_SUN_SVG : THEME_MOON_SVG; triggerSpin(btn); }
       const siteBtn = document.getElementById('site-btn-theme');
-      if (siteBtn) siteBtn.innerHTML = isDark ? THEME_SUN_SVG : THEME_MOON_SVG;
+      if (siteBtn) { siteBtn.innerHTML = isDark ? THEME_SUN_SVG : THEME_MOON_SVG; triggerSpin(siteBtn); }
       const siteEl = document.getElementById('public-website');
       if (siteEl) siteEl.classList.toggle('dark-mode', isDark);
       const meta = document.querySelector('meta[name="theme-color"]');
@@ -21186,7 +21216,7 @@
       const entry = getThemePackEntry(themeId);
       const validMode = mode === 'dark' ? 'dark' : 'light';
       const isDark = validMode === 'dark';
-      applyTheme(validMode, { skipSave: Boolean(opts.preview || opts.skipSave) });
+      applyTheme(validMode, { skipSave: Boolean(opts.preview || opts.skipSave), animateSpin: Boolean(opts.animateSpin) });
 
       const rootStyle = document.documentElement.style;
       rootStyle.setProperty('--pos-theme-accent', isDark ? entry.darkAccent : entry.accent);
@@ -21427,17 +21457,25 @@
 
     function setThemeUiAppearanceMode(nextMode, opts = {}) {
       const validMode = nextMode === 'dark' ? 'dark' : 'light';
+      const activeView = (typeof state !== 'undefined' && state?.activeView) ? state.activeView : '';
       if (_tuiRuntime.previewThemeId) {
         _tuiRuntime.previewMode = validMode;
-        applyThemeUiVisuals(_tuiRuntime.previewThemeId, validMode, { preview: true });
-        renderThemeUiView();
+        applyThemeUiVisuals(_tuiRuntime.previewThemeId, validMode, { preview: true, animateSpin: Boolean(opts.animateSpin) });
+        if (activeView === 'theme_ui') renderThemeUiView();
       } else if (opts.withLoader && _tuiRuntime.savedMode !== validMode) {
         applyPosThemeWithLoader(_tuiRuntime.savedThemeId || 'default', validMode, { stayInThemeUi: true, durationMs: 3000 });
       } else {
         const themeId = _tuiRuntime.savedThemeId || 'default';
-        saveUserThemePreference(themeId, validMode);
-        applyThemeUiVisuals(themeId, validMode, { preview: false });
-        renderThemeUiView();
+        applyThemeUiVisuals(themeId, validMode, { preview: false, skipSave: Boolean(opts.deferSave), animateSpin: Boolean(opts.animateSpin) });
+        if (opts.deferSave) {
+          setTimeout(() => {
+            saveUserThemePreference(themeId, validMode);
+            if (activeView === 'theme_ui') renderThemeUiView();
+          }, 420);
+        } else {
+          saveUserThemePreference(themeId, validMode);
+          if (activeView === 'theme_ui') renderThemeUiView();
+        }
       }
     }
 
@@ -21813,9 +21851,41 @@
       if (menu && wrap && !wrap.contains(e.target)) menu.classList.add('hidden');
     });
 
-    function toggleDarkLightTheme() {
+    function toggleDarkLightTheme(ev) {
       const next = document.body.classList.contains('dark-mode') ? 'light' : 'dark';
-      setThemeUiAppearanceMode(next);
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const btn = document.getElementById('btn-theme-toggle');
+      const rect = (ev?.currentTarget?.getBoundingClientRect?.() || btn?.getBoundingClientRect?.());
+      const x = ev?.clientX || (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
+      const y = ev?.clientY || (rect ? rect.top + rect.height / 2 : 28);
+      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+      const commitToggle = () => setThemeUiAppearanceMode(next, { deferSave: true, animateSpin: true });
+
+      if (typeof document.startViewTransition === 'function' && !reduceMotion) {
+        try {
+          const vt = document.startViewTransition(() => {
+            commitToggle();
+          });
+          vt.ready.then(() => {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  `circle(0px at ${x}px ${y}px)`,
+                  `circle(${Math.ceil(endRadius)}px at ${x}px ${y}px)`
+                ]
+              },
+              {
+                duration: 420,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)'
+              }
+            );
+          }).catch(() => {});
+          return;
+        } catch (_) {}
+      }
+      requestAnimationFrame(commitToggle);
     }
 
     document.getElementById('btn-theme-toggle')?.addEventListener('click', toggleDarkLightTheme);
