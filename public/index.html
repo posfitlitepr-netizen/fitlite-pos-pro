@@ -1091,7 +1091,7 @@
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main {
       background: transparent !important;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass {
       background: rgba(255, 255, 255, 0.86) !important;
       backdrop-filter: blur(10px) saturate(125%);
       -webkit-backdrop-filter: blur(10px) saturate(125%);
@@ -1099,7 +1099,7 @@
       box-shadow: 0 10px 26px -12px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
       color: #020617;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile {
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile {
       background: #ffffff !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
@@ -1107,7 +1107,7 @@
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06) !important;
       color: #020617;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile:hover {
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile:hover {
       background: #f8fafc !important;
       border-color: #475569 !important;
     }
@@ -1117,13 +1117,14 @@
       background: #ffffff !important;
       border-color: #0f172a !important;
     }
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter input,
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter select,
-    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter #bill-preview-box {
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main select,
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main textarea,
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main #bill-preview-box {
       background: #ffffff !important;
       border-color: #64748b !important;
     }
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass {
       background: rgba(10, 15, 28, 0.90) !important;
       backdrop-filter: blur(10px) saturate(125%);
       -webkit-backdrop-filter: blur(10px) saturate(125%);
@@ -1131,16 +1132,16 @@
       box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
       color: #f8fafc !important;
     }
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile,
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-white,
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-slate-50,
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-gray-50,
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-slate-100,
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .bg-gray-100,
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter [class*="bg-white/"],
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter [class*="bg-slate-50/"],
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter [class*="bg-slate-100/"],
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter [class*="bg-gray-50/"] {
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .bg-white,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .bg-slate-50,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .bg-gray-50,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .bg-slate-100,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main .bg-gray-100,
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-white/"],
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-slate-50/"],
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-slate-100/"],
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-gray-50/"] {
       background: rgba(17, 24, 42, 0.94) !important;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -1202,7 +1203,7 @@
       color: #0f172a !important;
       border-color: #cbd5e1 !important;
     }
-    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter #bill-preview-box {
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) main #bill-preview-box {
       background: rgba(12, 18, 34, 0.88) !important;
       color: #f8fafc !important;
       border-color: var(--pos-theme-frame, #334155) !important;
@@ -5485,7 +5486,7 @@
       <section id="view-plans" class="view-section hidden">
         <div class="space-y-4">
           <!-- Page Title Header -->
-          <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="liquid-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
                 <i data-lucide="crown" class="w-5 h-5 text-amber-500"></i>
@@ -10538,7 +10539,8 @@
         window._tuiOnReturnToGallery();
       }
       state.activeView = view;
-      document.body.classList.toggle('pos-counter-theme-active', view === 'counter');
+      const isSaThemeSkip = (view === 'superadmin' || String(view || '').startsWith('sa_'));
+      document.body.classList.toggle('pos-counter-theme-active', !isSaThemeSkip);
       if (typeof saveTempTestState === 'function') saveTempTestState(true);
       document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
       const activeEl = document.getElementById(`view-${view}`);
@@ -20844,7 +20846,8 @@
       rootStyle.setProperty('--pos-theme-rgb', '255, 255, 255');
 
       document.body.setAttribute('data-pos-theme', entry.id);
-      document.body.classList.toggle('pos-counter-theme-active', state.activeView === 'counter');
+      const isSaThemeSkip = (state.activeView === 'superadmin' || String(state.activeView || '').startsWith('sa_'));
+      document.body.classList.toggle('pos-counter-theme-active', !isSaThemeSkip);
       const backdropImg = document.getElementById('pos-theme-backdrop-img');
       if (backdropImg) {
         if (entry.thumb) {
