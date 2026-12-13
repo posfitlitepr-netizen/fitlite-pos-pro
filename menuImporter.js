@@ -49,7 +49,7 @@ function cleanCategoryLabel(rawCat) {
 function inferCategory(name, currentCat) {
   if (currentCat) return currentCat;
   const n = String(name || '').toLowerCase();
-  if (/\b(naan|roti|kulcha|paratha|chapati|bhakri|bhatura|puri)\b/.test(n)) return 'Breads';
+  if (/\b(naan|nan|roti|kulcha|paratha|chapati|bhakri|bhatura|puri)\b/.test(n)) return 'Breads';
   if (/\b(tea|chai|coffee|espresso|latte|cappuccino|lassi|buttermilk|chaas|juice|shake|mojito|mocktail|soda|cola|water|limbu|lemonade)\b/.test(n)) return 'Beverages';
   if (/\b(gulab\s*jamun|rasmalai|jalebi|halwa|kheer|ice\s*cream|brownie|cake|pastry|kulfi|rabri|dessert)\b/.test(n)) return 'Desserts';
   if (/\b(biryani|pulao|fried\s+rice|jeera\s+rice|steamed\s+rice|khichdi)\b/.test(n)) return 'Biryani & Rice';
@@ -227,8 +227,30 @@ function parseMenuLinesText(rawText) {
       }
     }
 
-    // Dual rate pattern like "Chicken Biryani 220 / 380" or "Paneer Tikka Half 160 Full 280"
     let worked = line;
+    // First detect multi-column OCR lines like "Pithale 140/- Roti 20" or "Methi-Pithale 150/- Butter Roti 25"
+    const colMatches = [...worked.matchAll(/([A-Za-z][A-Za-z0-9\s&'().,-]{1,42}?)\s*(?:\.{2,}|[-–—]{2,}|\s{1,})?\s*(?:₹|rs\.?|inr)?\s*(\d{2,4})(?:\.\d{1,2})?(?:\s*\/-)?(?=\s+|$)/gi)];
+    if (colMatches.length >= 2) {
+      let pushedCol = false;
+      for (const m of colMatches) {
+        const rawDish = m[1];
+        const price = parsePriceNumber(m[2]);
+        const cleanName = sanitizeDishName(rawDish);
+        if (cleanName && cleanName.length >= 2 && /[A-Za-z]{2,}/.test(cleanName) && price >= 5 && price <= 25000 && !IGNORE_LINE_RE.test(cleanName)) {
+          const selfCat = inferCategory(cleanName, '');
+          const cat = selfCat !== 'Main Course' ? selfCat : (activeCat || selfCat);
+          const veg = inferVeg(rawDish);
+          const key = `${cleanName.toLowerCase()}__${cat.toLowerCase()}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            items.push({ name: cleanName, price, cat, veg, desc: '' });
+            pushedCol = true;
+          }
+        }
+      }
+      if (pushedCol) continue;
+    }
+
     // Match trailing price patterns: ₹240, Rs 240, 240/-, 240.00, or trailing " 240"
     const priceMatch = worked.match(/(?:^|\s)(?:₹|rs\.?|inr)?\s*(\d{2,4})(?:\.\d{1,2})?(?:\s*\/-)?(?:\s*(?:\/|\||-|or)\s*(?:₹|rs\.?|inr)?\s*(\d{2,4})(?:\.\d{1,2})?(?:\s*\/-)?)?\s*$/i);
     if (priceMatch) {
