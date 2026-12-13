@@ -12,6 +12,7 @@ const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceSta
 const ent = require('./entitlements');
 const emailTpl = require('./email_templates');
 const waManager = require('./whatsappManager');
+const { parseImportedMenuBuffer } = require('./menuImporter');
 
 const app = express();
 app.disable('x-powered-by');
@@ -115,7 +116,9 @@ app.use(cors({
   origin: (origin, cb) => isAllowedOrigin(origin) ? cb(null, true) : cb(null, false),
   credentials: true
 }));
-app.use(express.json({ limit: '5mb', verify: (req, res, buf) => { req.rawBody = buf.toString('utf8'); } }));
+const jsonParserDefault = express.json({ limit: '5mb', verify: (req, res, buf) => { req.rawBody = buf.toString('utf8'); } });
+const jsonParserMenuImport = express.json({ limit: '14mb' });
+app.use((req, res, next) => (req.path === '/api/menu/parse-import' ? jsonParserMenuImport : jsonParserDefault)(req, res, next));
 
 // Brute-Force Lockout for MPIN Login (5 failed attempts -> 15 min lockout)
 const loginAttempts = new Map();
@@ -4405,6 +4408,38 @@ app.put('/api/store/config', authMiddleware, requireFeature('onlineOrdering'), a
   writeDb(db);
   await flushPersistence();
   res.json({ ok: true, slug: rest.slug, storeUrl: buildPublicStoreUrl(rest.slug), subdomainUrl: `https://${rest.slug}.pos.getfood.store`, storeConfig: rest.storeConfig, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+});
+
+app.post('/api/menu/parse-import', authMiddleware, async (req, res) => {
+  try {
+    const db = readDb();
+    const rest = db.restaurants.find(r => r.id === req.user.restId);
+    if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+    const role = String(req.user.role || '').trim();
+    const isOwnerOrMgr = role === 'Restaurant Owner' || role === 'Manager' || role === 'Admin' || role === 'Superadmin';
+    let actorPerms = {};
+    if (!isOwnerOrMgr && req.user.staffId && Array.isArray(rest.staff)) {
+      const staffRec = rest.staff.find(s => String(s.id) === String(req.user.staffId));
+      actorPerms = (staffRec && staffRec.permissions) ? staffRec.permissions : {};
+    }
+    if (!isOwnerOrMgr && !actorPerms.pos_menu_view && !actorPerms.pos_menu_avail) {
+      return res.status(403).json({ error: 'Menu management permission required.' });
+    }
+    const rawB64 = String(req.body?.dataBase64 || '').replace(/^data:[^;]+;base64,/i, '').trim();
+    if (!rawB64) return res.status(400).json({ error: 'Uploaded file data is required.' });
+    const buffer = Buffer.from(rawB64, 'base64');
+    if (!buffer.length || buffer.length > 10 * 1024 * 1024) {
+      return res.status(400).json({ error: 'File must be between 1 byte and 10 MB.' });
+    }
+    const result = await parseImportedMenuBuffer({
+      filename: String(req.body?.filename || '').slice(0, 160),
+      mimeType: String(req.body?.mimeType || '').slice(0, 120),
+      buffer
+    });
+    res.json({ ok: true, items: result.items || [], sourceType: result.sourceType, rawLineCount: result.rawLineCount || 0 });
+  } catch (err) {
+    res.status(400).json({ error: err?.message || 'Unable to parse uploaded menu file.' });
+  }
 });
 
 app.put('/api/store/menu', authMiddleware, async (req, res) => {

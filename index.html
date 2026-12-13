@@ -797,11 +797,12 @@
       transform: scale(0.98);
     }
     @keyframes viewFadeUp {
-      0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+      0% { opacity: 0.88; transform: translate3d(0, 6px, 0); }
       100% { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     .view-animate {
-      animation: viewFadeUp 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: viewFadeUp 0.13s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      will-change: transform, opacity;
     }
     @keyframes logoFloat {
       0%, 100% { transform: translate3d(0, 0, 0); }
@@ -1522,22 +1523,41 @@
     }
 
 
-    /* === COLLAPSIBLE SIDEBAR === */
-    #app-sidebar { transition: width 180ms ease; }
-    #app-sidebar.sidebar-collapsed { width: 4rem !important; }
-    #app-sidebar.sidebar-collapsed .sb-hide-collapsed { display: none !important; }
+    /* === COLLAPSIBLE SIDEBAR (120Hz Smooth GPU Toggle) === */
+    #app-sidebar {
+      transition: width 210ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: width, transform;
+      contain: layout style;
+    }
+    #app-sidebar.sidebar-collapsed { width: 4.5rem !important; }
+    #app-sidebar.sidebar-collapsed .sb-hide-collapsed,
+    #app-sidebar.sidebar-collapsed #sidebar-brand-logo { display: none !important; }
+    #app-sidebar.sidebar-collapsed .sidebar-header-border {
+      padding-left: 0.5rem !important;
+      padding-right: 0.5rem !important;
+      justify-content: center !important;
+    }
     #app-sidebar.sidebar-collapsed .nav-btn { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0 !important; gap: 0 !important; }
     #app-sidebar.sidebar-collapsed .nav-btn span#nav-online-badge { display: none !important; }
     #app-sidebar.sidebar-collapsed #sidebar-plan-card { justify-content: center; padding: 0.6rem; }
     #app-sidebar.sidebar-collapsed .sidebar-user-card { justify-content: center; padding: 0.4rem; }
+    #btn-sidebar-collapse #sb-collapse-svg {
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    #app-sidebar.sidebar-collapsed #btn-sidebar-collapse #sb-collapse-svg {
+      transform: rotate(180deg);
+    }
     body.dark-mode #sidebar-plan-card { background: #111116 !important; border-color: #27272a !important; }
 
 
-    /* === RESPONSIVE SCALE & ZERO OVERFLOW (ALL DEVICES) === */
-    html { font-size: 14px; max-width: 100%; overflow-x: hidden; }
+    /* === RESPONSIVE SCALE & COMFORTABLE LEGIBILITY (ALL DEVICES) === */
+    html { font-size: 15px; max-width: 100%; overflow-x: hidden; }
     body { max-width: 100vw; overflow-x: hidden; }
-    @media (min-width: 1280px) { html { font-size: 14.5px; } }
-    @media (max-width: 640px) { html { font-size: 13.5px; } }
+    @media (min-width: 1280px) { html { font-size: 15.5px; } }
+    @media (max-width: 640px) { html { font-size: 14.5px; } }
+    #app-shell .text-\[10px\] { font-size: 11px !important; line-height: 1.35 !important; }
+    #app-shell .text-\[11px\] { font-size: 12px !important; line-height: 1.4 !important; }
 
   
     /* === SMOOTH 60FPS SLIDE & ZOOM ANIMATIONS === */
@@ -3145,8 +3165,8 @@
             <p id="sidebar-brand-sub" class="text-[11px] text-slate-500 mt-0.5">Restaurant OS</p>
           </div>
         </div>
-        <button id="btn-sidebar-collapse" type="button" title="Collapse / Expand Menu" class="hidden lg:inline-flex p-1.5 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-900 shrink-0 transition">
-          <i data-lucide="panel-left-close" class="w-4 h-4"></i>
+        <button id="btn-sidebar-collapse" type="button" title="Collapse / Expand Menu" aria-label="Collapse or Expand Sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 shrink-0">
+          <svg id="sb-collapse-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-4 h-4"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
         </button>
         <button id="btn-mobile-sidebar-close" type="button" title="Close Menu" class="lg:hidden p-1.5 rounded-md hover:bg-slate-100 text-slate-600 hover:text-slate-900 shrink-0 transition">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="hdr-inline-svg w-4 h-4"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -6237,9 +6257,14 @@
         </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div id="android-menu-form-wrap" class="lg:col-span-4 android-mob-hidden liquid-glass rounded-xl p-5 space-y-3.5 h-fit">
-            <div>
-              <h2 id="menu-form-title" class="text-sm sm:text-base font-bold text-slate-900">Add Hotel Menu Item</h2>
-              <p class="text-[11px] text-slate-500">Add or update dishes &amp; prices across Counter POS and Online Store</p>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 id="menu-form-title" class="text-sm sm:text-base font-bold text-slate-900">Add Hotel Menu Item</h2>
+                <p class="text-[11px] text-slate-500">Add or update dishes &amp; prices across Counter POS and Online Store</p>
+              </div>
+              <button id="btn-open-menu-import-left" type="button" onclick="window.openMenuSmartImportModal && window.openMenuSmartImportModal()" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-black text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-2xs" title="Import Menu via Photo, PDF or Excel">
+                <span>AI Import</span>
+              </button>
             </div>
             <input id="menu-edit-id" type="hidden" value="" />
             <div class="space-y-2.5 text-xs">
@@ -6305,8 +6330,12 @@
                 <h3 class="text-sm font-bold text-slate-900">Hotel Menu Catalog (<span id="menu-total-count">0</span>)</h3>
                 <p class="text-[11px] text-slate-500">Edit prices, toggle availability, or remove items</p>
               </div>
-              <div class="flex gap-2 text-xs">
-                <input id="menu-mgr-search" type="text" placeholder="Search menu..." class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 w-40 sm:w-48" />
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <button id="btn-open-menu-import" type="button" onclick="window.openMenuSmartImportModal && window.openMenuSmartImportModal()" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold inline-flex items-center gap-1.5 shadow-2xs shrink-0">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>Smart Import (Photo / PDF / Excel)</span>
+                </button>
+                <input id="menu-mgr-search" type="text" placeholder="Search menu..." class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 w-36 sm:w-44" />
                 <select id="menu-mgr-cat" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold">
                   <option value="ALL">All</option>
                   <option value="Starters">Starters</option>
@@ -7928,6 +7957,80 @@
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             <span>Logout</span>
           </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart AI Menu Import Modal (Image / PDF / Excel -> Editable Review Grid -> Save) -->
+  <div id="menu-import-modal" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4">
+    <div class="liquid-glass rounded-2xl max-w-4xl w-full p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[92vh] flex flex-col">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-200 pb-3 shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-emerald-700 text-white inline-flex items-center justify-center text-xs font-extrabold">AI</span>
+            <span>Smart Menu Importer (Photo / PDF / Excel)</span>
+          </h3>
+          <p class="text-[11px] text-slate-600 mt-0.5">Upload a menu card photo, PDF menu, or Excel/CSV sheet. Review, edit dish names or rates, and save to your menu.</p>
+        </div>
+        <button id="btn-close-menu-import" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-900 shrink-0">Close</button>
+      </div>
+
+      <!-- Step 1: Upload Controls -->
+      <div class="rounded-xl border border-dashed border-slate-400 bg-slate-50/80 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
+        <div class="space-y-1 min-w-0">
+          <p class="text-xs font-bold text-slate-900">Choose Menu File (.jpg, .png, .webp, .pdf, .xlsx, .xls, .csv — max 10 MB)</p>
+          <input id="menu-import-file-input" type="file" accept=".xlsx,.xls,.csv,.pdf,image/png,image/jpeg,image/webp" class="block w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-slate-300 file:text-xs file:font-bold file:bg-white file:text-slate-900 hover:file:bg-slate-100 cursor-pointer" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-menu-import-sample" type="button" class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-bold text-slate-900">Sample Excel/CSV</button>
+          <button id="btn-menu-import-scan" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-black text-white text-xs font-bold">Scan &amp; Extract</button>
+        </div>
+      </div>
+
+      <!-- Progress / Status Strip -->
+      <div id="menu-import-status" class="hidden rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <span id="menu-import-status-text">Reading uploaded menu...</span>
+        <span id="menu-import-spinner" class="w-4 h-4 rounded-full border-2 border-slate-300 border-t-slate-900 animate-spin shrink-0"></span>
+      </div>
+
+      <!-- Step 2: Editable Preview Table -->
+      <div id="menu-import-review-wrap" class="hidden flex-1 min-h-0 flex flex-col space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <label class="inline-flex items-center gap-1.5 font-bold text-slate-900 cursor-pointer">
+              <input id="menu-import-select-all" type="checkbox" checked class="w-4 h-4 rounded border-slate-400" />
+              <span>Select All (<span id="menu-import-count">0</span>)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+              <input id="menu-import-update-existing" type="checkbox" checked class="w-4 h-4 rounded border-slate-400" />
+              <span>Update rate if dish name already exists</span>
+            </label>
+          </div>
+          <button id="btn-menu-import-add-row" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-900">+ Add Blank Row</button>
+        </div>
+
+        <datalist id="menu-import-cat-list"></datalist>
+
+        <div class="flex-1 min-h-0 overflow-auto border border-slate-300 rounded-xl bg-white">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 z-10 bg-slate-100 border-b border-slate-300 text-[11px] font-bold text-slate-800">
+              <tr>
+                <th class="py-2 pl-3 pr-2 w-8">#</th>
+                <th class="py-2 pr-2">Dish Name</th>
+                <th class="py-2 pr-2 w-36">Category</th>
+                <th class="py-2 pr-2 w-28">Type</th>
+                <th class="py-2 pr-2 w-24">Rate (₹)</th>
+                <th class="py-2 pr-3 w-12 text-right">Del</th>
+              </tr>
+            </thead>
+            <tbody id="menu-import-rows-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 shrink-0">
+          <p class="text-[11px] text-slate-600">Tip: Click any Dish Name, Category, Veg/Non-Veg, or Rate (₹) box to edit before saving.</p>
+          <button id="btn-menu-import-save" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">Save Selected Dishes to Menu</button>
         </div>
       </div>
     </div>
@@ -10817,13 +10920,17 @@
       state.activeView = view;
       const isSaThemeSkip = (view === 'superadmin' || String(view || '').startsWith('sa_'));
       document.body.classList.toggle('pos-counter-theme-active', !isSaThemeSkip);
-      if (typeof saveTempTestState === 'function') saveTempTestState(true);
+      clearTimeout(window._fitliteViewSaveTimer);
+      window._fitliteViewSaveTimer = setTimeout(() => {
+        if (typeof saveTempTestState === 'function') saveTempTestState(true);
+      }, 75);
       document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
       const activeEl = document.getElementById(`view-${view}`);
       if (!activeEl) return;
-      activeEl.classList.remove('hidden');
       activeEl.classList.remove('view-animate');
-      requestAnimationFrame(() => activeEl.classList.add('view-animate'));
+      activeEl.classList.remove('hidden');
+      void activeEl.offsetWidth;
+      activeEl.classList.add('view-animate');
       document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
       const isAndroidBoot = document.documentElement.classList.contains('boot-android-app');
       const mobSub = document.getElementById('android-topbar-subtitle');
@@ -20544,6 +20651,289 @@
     });
     syncCategorySelects();
 
+    // === SMART AI MENU IMPORTER (PHOTO / PDF / EXCEL -> EDITABLE REVIEW GRID -> SAVE) ===
+    (function initMenuSmartImporter() {
+      let _importRows = [];
+      const modal = document.getElementById('menu-import-modal');
+      const fileInput = document.getElementById('menu-import-file-input');
+      const statusBox = document.getElementById('menu-import-status');
+      const statusTxt = document.getElementById('menu-import-status-text');
+      const spinner = document.getElementById('menu-import-spinner');
+      const reviewWrap = document.getElementById('menu-import-review-wrap');
+      const tbody = document.getElementById('menu-import-rows-body');
+      const countEl = document.getElementById('menu-import-count');
+      const selectAllCb = document.getElementById('menu-import-select-all');
+      const saveBtn = document.getElementById('btn-menu-import-save');
+      const catDataList = document.getElementById('menu-import-cat-list');
+
+      function refreshCatDatalist() {
+        if (!catDataList) return;
+        const cats = new Set(menuCategories);
+        _importRows.forEach(r => { if (r.cat) cats.add(r.cat); });
+        catDataList.innerHTML = Array.from(cats).map(c => `<option value="${String(c).replace(/"/g, '&quot;')}"></option>`).join('');
+      }
+
+      function updateImportSelectionCount() {
+        const checked = _importRows.filter(r => r.selected !== false && r.name.trim() && Number(r.price) > 0).length;
+        if (countEl) countEl.textContent = String(_importRows.length);
+        if (saveBtn) {
+          saveBtn.textContent = `Save ${checked} Dish${checked === 1 ? '' : 'es'} to Menu`;
+          saveBtn.disabled = checked === 0;
+        }
+      }
+
+      function renderImportRows() {
+        if (!tbody) return;
+        refreshCatDatalist();
+        tbody.innerHTML = _importRows.length ? _importRows.map((row, idx) => `
+          <tr data-imp-idx="${idx}" class="hover:bg-slate-50">
+            <td class="py-1.5 pl-3 pr-2">
+              <input type="checkbox" class="imp-row-check w-4 h-4 rounded border-slate-400" ${row.selected !== false ? 'checked' : ''} />
+            </td>
+            <td class="py-1.5 pr-2">
+              <input type="text" value="${String(row.name || '').replace(/"/g, '&quot;')}" placeholder="Dish name" class="imp-row-name w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold" />
+            </td>
+            <td class="py-1.5 pr-2">
+              <input type="text" list="menu-import-cat-list" value="${String(row.cat || 'Main Course').replace(/"/g, '&quot;')}" placeholder="Category" class="imp-row-cat w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold" />
+            </td>
+            <td class="py-1.5 pr-2">
+              <select class="imp-row-veg w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-semibold">
+                <option value="true" ${row.veg !== false ? 'selected' : ''}>Veg</option>
+                <option value="false" ${row.veg === false ? 'selected' : ''}>Non-Veg</option>
+              </select>
+            </td>
+            <td class="py-1.5 pr-2">
+              <input type="number" min="1" step="1" value="${Number(row.price) || ''}" placeholder="Price" class="imp-row-price w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-mono-bill font-bold" />
+            </td>
+            <td class="py-1.5 pr-3 text-right">
+              <button type="button" class="imp-row-del px-2 py-1 rounded bg-red-50 hover:bg-red-600 text-red-600 hover:text-white font-bold text-xs">×</button>
+            </td>
+          </tr>
+        `).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-500 font-semibold">No dishes extracted yet. Click "+ Add Blank Row" or upload a clearer photo / PDF / Excel file.</td></tr>';
+        updateImportSelectionCount();
+      }
+
+      function setStatus(msg, busy = false) {
+        if (!statusBox || !statusTxt) return;
+        statusBox.classList.remove('hidden');
+        statusTxt.textContent = msg;
+        if (spinner) spinner.classList.toggle('hidden', !busy);
+      }
+
+      window.openMenuSmartImportModal = function openMenuSmartImportModal() {
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        refreshCatDatalist();
+      };
+
+      function closeMenuSmartImportModal() {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      document.getElementById('btn-close-menu-import')?.addEventListener('click', closeMenuSmartImportModal);
+      modal?.addEventListener('click', (e) => { if (e.target === modal) closeMenuSmartImportModal(); });
+
+      document.getElementById('btn-menu-import-sample')?.addEventListener('click', () => {
+        const csv = [
+          'Dish Name,Category,Type,Price,Description',
+          'Paneer Tikka,Starters,Veg,240,Chargrilled cottage cheese',
+          'Chicken Tandoori,Starters,Non-Veg,380,Smoky clay oven roast',
+          'Veg Dum Biryani,Main Course,Veg,220,Served with raita',
+          'Butter Naan,Breads,Veg,55,Crispy tandoor flatbread',
+          'Cold Coffee,Beverages,Veg,110,Chilled espresso blend'
+        ].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'fitlite-sample-menu.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (typeof showToast === 'function') showToast('Sample CSV downloaded — fill your dishes & import!', 'success');
+      });
+
+      async function handleMenuFileExtraction() {
+        const file = fileInput?.files?.[0];
+        if (!file) {
+          if (typeof showToast === 'function') showToast('Please select a Menu Image, PDF, or Excel/CSV file first.', 'error');
+          return;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          if (typeof showToast === 'function') showToast('File is larger than 10 MB limit.', 'error');
+          return;
+        }
+        const scanBtn = document.getElementById('btn-menu-import-scan');
+        if (scanBtn) scanBtn.disabled = true;
+        setStatus(`Scanning "${file.name}" — extracting dish names, categories & rates...`, true);
+        try {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || ''));
+            r.onerror = () => reject(new Error('Failed to read file.'));
+            r.readAsDataURL(file);
+          });
+          const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
+          const res = await fetch('/api/menu/parse-import', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(tok ? { Authorization: 'Bearer ' + tok } : {})
+            },
+            body: JSON.stringify({
+              filename: file.name,
+              mimeType: file.type || '',
+              dataBase64: dataUrl
+            })
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok || !json.ok) throw new Error(json.error || 'Could not extract dishes from this file.');
+          const extracted = Array.isArray(json.items) ? json.items : [];
+          _importRows = extracted.map(it => ({
+            selected: true,
+            name: String(it.name || '').trim(),
+            cat: String(it.cat || 'Main Course').trim(),
+            veg: it.veg !== false,
+            price: Number(it.price) || 100,
+            desc: String(it.desc || '').trim()
+          }));
+          reviewWrap?.classList.remove('hidden');
+          if (selectAllCb) selectAllCb.checked = true;
+          renderImportRows();
+          setStatus(
+            extracted.length > 0
+              ? `Extracted ${extracted.length} dish${extracted.length === 1 ? '' : 'es'} (${String(json.sourceType || 'file').toUpperCase()}). Verify or edit names/rates below, then Save.`
+              : 'No dishes matched automatically. Click "+ Add Blank Row" to add items or try a clearer photo/Excel file.',
+            false
+          );
+        } catch (err) {
+          setStatus(err.message || 'Scan failed.', false);
+          if (typeof showToast === 'function') showToast(err.message || 'Menu scan failed.', 'error');
+        } finally {
+          if (scanBtn) scanBtn.disabled = false;
+        }
+      }
+
+      document.getElementById('btn-menu-import-scan')?.addEventListener('click', handleMenuFileExtraction);
+      fileInput?.addEventListener('change', () => {
+        if (fileInput.files && fileInput.files[0]) handleMenuFileExtraction();
+      });
+
+      selectAllCb?.addEventListener('change', () => {
+        const checked = Boolean(selectAllCb.checked);
+        _importRows.forEach(r => { r.selected = checked; });
+        renderImportRows();
+      });
+
+      document.getElementById('btn-menu-import-add-row')?.addEventListener('click', () => {
+        reviewWrap?.classList.remove('hidden');
+        _importRows.push({ selected: true, name: '', cat: menuCategories[0] || 'Main Course', veg: true, price: 100, desc: '' });
+        renderImportRows();
+        const lastInput = tbody?.querySelector('tr:last-child .imp-row-name');
+        lastInput?.focus();
+      });
+
+      tbody?.addEventListener('input', (e) => {
+        const tr = e.target.closest('tr[data-imp-idx]');
+        if (!tr) return;
+        const idx = Number(tr.dataset.impIdx);
+        const row = _importRows[idx];
+        if (!row) return;
+        if (e.target.classList.contains('imp-row-name')) row.name = e.target.value;
+        else if (e.target.classList.contains('imp-row-cat')) row.cat = e.target.value;
+        else if (e.target.classList.contains('imp-row-price')) row.price = Number(e.target.value || 0);
+        updateImportSelectionCount();
+      });
+      tbody?.addEventListener('change', (e) => {
+        const tr = e.target.closest('tr[data-imp-idx]');
+        if (!tr) return;
+        const idx = Number(tr.dataset.impIdx);
+        const row = _importRows[idx];
+        if (!row) return;
+        if (e.target.classList.contains('imp-row-check')) {
+          row.selected = Boolean(e.target.checked);
+          updateImportSelectionCount();
+        } else if (e.target.classList.contains('imp-row-veg')) {
+          row.veg = e.target.value === 'true';
+        }
+      });
+      tbody?.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('.imp-row-del');
+        if (!delBtn) return;
+        const tr = delBtn.closest('tr[data-imp-idx]');
+        if (!tr) return;
+        const idx = Number(tr.dataset.impIdx);
+        _importRows.splice(idx, 1);
+        renderImportRows();
+      });
+
+      saveBtn?.addEventListener('click', () => {
+        const validToSave = _importRows.filter(r => r.selected !== false && String(r.name || '').trim().length >= 2 && Number(r.price) > 0);
+        if (!validToSave.length) {
+          if (typeof showToast === 'function') showToast('Select at least 1 dish with a valid name and price.', 'error');
+          return;
+        }
+        const updateExisting = Boolean(document.getElementById('menu-import-update-existing')?.checked);
+        const cap = typeof getEffectiveLimit === 'function' ? getEffectiveLimit('menuItems') : Infinity;
+        let added = 0;
+        let updated = 0;
+        let skippedCap = 0;
+        const nowBase = Date.now();
+
+        validToSave.forEach((row, i) => {
+          const cleanName = String(row.name).trim().slice(0, 120);
+          const cleanCat = String(row.cat || 'Main Course').trim().slice(0, 60) || 'Main Course';
+          const cleanPrice = Math.max(1, Math.round(Number(row.price) || 1));
+          const veg = row.veg !== false;
+          if (!menuCategories.includes(cleanCat)) {
+            menuCategories.push(cleanCat);
+          }
+          const existing = MENU.find(m => String(m.name || '').trim().toLowerCase() === cleanName.toLowerCase());
+          if (existing && updateExisting) {
+            existing.price = cleanPrice;
+            existing.cat = cleanCat;
+            existing.veg = veg;
+            updated++;
+          } else if (!existing) {
+            if (cap !== Infinity && MENU.length >= cap) {
+              skippedCap++;
+              return;
+            }
+            MENU.push({
+              id: `m_${nowBase}_${i}`,
+              name: cleanName,
+              desc: String(row.desc || cleanCat).trim(),
+              price: cleanPrice,
+              cat: cleanCat,
+              veg,
+              inStock: true,
+              available: true,
+              imageUrl: ''
+            });
+            added++;
+          }
+        });
+
+        syncCategorySelects();
+        if (typeof syncMenuToServer === 'function') syncMenuToServer();
+        if (typeof saveTempTestState === 'function') saveTempTestState();
+        if (typeof renderMenuManagerView === 'function') renderMenuManagerView();
+        if (typeof renderCounterQuickAdd === 'function') renderCounterQuickAdd();
+        closeMenuSmartImportModal();
+        const msgParts = [];
+        if (added) msgParts.push(`${added} added`);
+        if (updated) msgParts.push(`${updated} updated`);
+        if (skippedCap) msgParts.push(`${skippedCap} skipped (plan menu limit)`);
+        if (typeof showToast === 'function') {
+          showToast(msgParts.length ? `Menu saved: ${msgParts.join(', ')}!` : 'No new menu changes applied.', msgParts.length ? 'success' : 'info');
+        }
+      });
+    })();
+
   
     // === DEVICE PLATFORM ADAPTATION & PWA INSTALL ===
     (function initAdaptiveApp() {
@@ -21923,18 +22313,19 @@
     } catch (_) {}
 
   
-    // === COLLAPSIBLE SIDEBAR & PLAN CARD ===
+    // === COLLAPSIBLE SIDEBAR & PLAN CARD (120Hz Smooth, Zero Lucide Re-Scan Lag) ===
+    (function initSidebarTooltips() {
+      document.querySelectorAll('#app-sidebar .nav-btn').forEach(btn => {
+        const lbl = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+        if (lbl && !btn.getAttribute('title')) btn.setAttribute('title', lbl);
+      });
+    })();
     document.getElementById('btn-sidebar-collapse')?.addEventListener('click', () => {
       const sb = document.getElementById('app-sidebar');
       if (!sb) return;
       const collapsed = sb.classList.toggle('sidebar-collapsed');
       const btn = document.getElementById('btn-sidebar-collapse');
-      if (btn) {
-        btn.innerHTML = collapsed
-          ? '<i data-lucide="panel-left-open" class="w-4 h-4"></i>'
-          : '<i data-lucide="panel-left-close" class="w-4 h-4"></i>';
-        if (window.lucide) lucide.createIcons();
-      }
+      if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     });
     document.getElementById('sidebar-plan-card')?.addEventListener('click', () => switchView('plans'));
 
