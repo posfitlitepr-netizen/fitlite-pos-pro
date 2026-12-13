@@ -1111,20 +1111,20 @@
       height: 100%;
       object-fit: cover;
       object-position: center;
-      opacity: 0.96;
+      opacity: 1 !important;
       transition: opacity 0.35s ease, transform 0.5s ease;
     }
     #pos-theme-backdrop-scrim {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.16) 100%);
+      background: transparent;
       transition: background 0.3s ease;
     }
     body.dark-mode #pos-theme-backdrop-scrim {
       background: linear-gradient(180deg, rgba(5, 9, 19, 0.44) 0%, rgba(8, 13, 26, 0.36) 50%, rgba(5, 9, 19, 0.48) 100%);
     }
     body:not(.dark-mode):is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-scrim {
-      background: linear-gradient(180deg, rgba(6, 11, 26, 0.14) 0%, rgba(6, 11, 26, 0.06) 55%, rgba(6, 11, 26, 0.18) 100%);
+      background: rgba(0, 0, 0, 0.04);
     }
     body.dark-mode:is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-scrim {
       background: linear-gradient(180deg, rgba(4, 8, 20, 0.22) 0%, rgba(6, 11, 24, 0.14) 50%, rgba(4, 8, 20, 0.30) 100%);
@@ -5676,13 +5676,13 @@
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold shrink-0" role="tablist" aria-label="Plans & Billing">
-              <button type="button" data-rplan-tab="overview" class="rplan-tab-btn px-3.5 py-1.5 rounded-xl bg-slate-900 text-white transition">Overview</button>
-              <button type="button" data-rplan-tab="plans" class="rplan-tab-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-900 hover:bg-slate-50 transition inline-flex items-center gap-1.5">
+              <button type="button" data-rplan-tab="overview" class="rplan-tab-btn px-3.5 py-1.5 rounded-xl bg-slate-900 text-white">Overview</button>
+              <button type="button" data-rplan-tab="plans" class="rplan-tab-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-900 hover:bg-slate-50 inline-flex items-center gap-1.5">
                 <span>Plans</span>
                 <span id="rplan-offer-tab-pill" class="hidden px-1.5 py-0.2 rounded-full bg-amber-300 text-black text-[10px] font-extrabold">Offer</span>
               </button>
-              <button type="button" data-rplan-tab="addons" class="rplan-tab-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-900 hover:bg-slate-50 transition">Add-ons</button>
-              <button type="button" data-rplan-tab="billing" class="rplan-tab-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-900 hover:bg-slate-50 transition inline-flex items-center gap-1.5">
+              <button type="button" data-rplan-tab="addons" class="rplan-tab-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-900 hover:bg-slate-50">Add-ons</button>
+              <button type="button" data-rplan-tab="billing" class="rplan-tab-btn px-3.5 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-900 hover:bg-slate-50 inline-flex items-center gap-1.5">
                 <span>Billing</span>
                 <span id="rplan-tx-tab-pill" class="px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-900 text-[10px] font-extrabold">0</span>
               </button>
@@ -5758,25 +5758,22 @@
           </div>
 
           <!-- TAB 2: PLANS (Offers visible ONLY when offer exists or Promo toggle clicked) -->
-          <div id="rplan-panel-plans" class="hidden space-y-2.5">
-            <div id="plan-available-offers-section" class="hidden liquid-glass rounded-2xl p-3 space-y-2 border-2 border-amber-400">
+          <div id="rplan-panel-plans" class="hidden space-y-2">
+            <div id="plan-available-offers-section" class="hidden liquid-glass rounded-2xl p-2.5 space-y-2 border-2 border-amber-400">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="text-sm">🎁</span>
-                  <div>
-                    <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Available Offers &amp; Promo Codes</h3>
-                    <p class="text-[11px] text-slate-600">Apply a code before UPI checkout to claim your discount.</p>
-                  </div>
+                  <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Available Offers &amp; Promo Codes</h3>
                 </div>
                 <div class="flex items-center gap-1.5 w-full sm:w-auto">
-                  <input id="plan-coupon-code-input" type="text" placeholder="Enter promo code" class="flex-1 sm:w-44 rounded-xl border border-slate-400 bg-white px-3 py-1.5 text-xs font-mono-bill uppercase font-bold" />
-                  <button id="btn-apply-plan-coupon" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold shrink-0">Apply</button>
+                  <input id="plan-coupon-code-input" type="text" placeholder="Enter promo code" class="flex-1 sm:w-44 rounded-xl border border-slate-400 bg-white px-3 py-1 text-xs font-mono-bill uppercase font-bold" />
+                  <button id="btn-apply-plan-coupon" type="button" class="px-3.5 py-1 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold shrink-0">Apply</button>
                 </div>
               </div>
               <div id="plan-available-offers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"></div>
             </div>
 
-            <div id="plans-pricing-section" class="liquid-glass rounded-2xl p-4 space-y-3">
+            <div id="plans-pricing-section" class="liquid-glass rounded-2xl p-3 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Choose Your Plan</h3>
@@ -10783,8 +10780,8 @@
       }
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.className = btn.dataset.view === view
-          ? 'nav-btn nav-btn-active flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors duration-75 whitespace-nowrap bg-slate-900 text-white'
-          : 'nav-btn flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-75 whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+          ? 'nav-btn nav-btn-active flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-900 text-white'
+          : 'nav-btn flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-900 hover:bg-slate-100';
       });
       document.querySelectorAll('.mob-nav-btn').forEach(btn => {
         if (btn.id === 'btn-mob-nav-more' || btn.classList.contains('mob-nav-self-only')) return;
@@ -14765,17 +14762,17 @@
       state.restaurantPlanTab = target;
       document.querySelectorAll('.rplan-tab-btn').forEach(b => {
         const act = b.dataset.rplanTab === target;
-        const badge = b.querySelector('span[id]');
-        const label = b.querySelector('span:not([id])');
-        b.className = `rplan-tab-btn px-3 py-1.5 rounded-xl transition inline-flex items-center gap-1.5 ${act ? 'bg-slate-900 text-white shadow-2xs' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'}`;
-        if (label && badge) {
-          // keep inner badge readable
-        }
+        b.className = `rplan-tab-btn px-3.5 py-1.5 rounded-xl inline-flex items-center gap-1.5 ${act ? 'bg-slate-900 text-white shadow-2xs' : 'bg-white border border-slate-300 text-slate-900 hover:bg-slate-50'}`;
       });
       valid.forEach(t => {
         const panel = document.getElementById(`rplan-panel-${t}`);
         if (panel) panel.classList.toggle('hidden', t !== target);
       });
+      const offerBan = document.getElementById('plan-offer-banner');
+      if (offerBan) {
+        const shouldShowOnOverview = target === 'overview' && Boolean(state.activeClaimedOffer && state.activeClaimedOffer.code);
+        offerBan.classList.toggle('hidden', !shouldShowOnOverview);
+      }
       if (typeof scheduleLucideRefresh === 'function') scheduleLucideRefresh();
     };
     document.querySelectorAll('.rplan-tab-btn').forEach(btn => {
@@ -27131,7 +27128,8 @@
         const dvTxt = normalized.discountType === 'flat' ? `₹${normalized.discountValue} OFF` : `${normalized.discountValue}% OFF`;
         titleEl.textContent = `${normalized.title || 'Special Offer'} — Code ${normalized.code} Applied (${dvTxt})!`;
         descEl.textContent = `${calc.planObj.name} (${calc.cycle}): ₹${calc.finalAmt.toLocaleString('en-IN')} instead of ₹${calc.orig.toLocaleString('en-IN')}${normalized.validUntil ? ' • Valid until ' + normalized.validUntil : ''}. Complete payment to unlock immediately.`;
-        banner.classList.remove('hidden');
+        const onOv = (state.restaurantPlanTab || 'overview') === 'overview';
+        banner.classList.toggle('hidden', !onOv);
       }
       if (!opts.skipRender && typeof renderPlansView === 'function' && state.activeView === 'plans') {
         renderPlansView();
