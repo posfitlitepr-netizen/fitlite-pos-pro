@@ -1407,7 +1407,8 @@ app.get('/api/state', authMiddleware, (req, res) => {
     pendingOfferCode: rest.pendingOfferCode || null,
     leaveRequests: (db.leaveRequests || []).filter(l => l.restId === rest.id),
     supportTickets: (db.supportTickets || []).filter(t => t.restId === rest.id),
-    waStatus: waManager.getStatus(rest.id)
+    waStatus: waManager.getStatus(rest.id),
+    maintenanceAlerts: (db.maintenanceSchedules || []).filter(m => m.status === 'Active' || (m.dashboardBanner && m.status === 'Upcoming'))
   });
 });
 
@@ -5206,7 +5207,7 @@ app.post('/api/superadmin/releases', authMiddleware, requireSuperadmin, async (r
 // 12. SUPERADMIN MAINTENANCE MANAGEMENT
 app.get('/api/public/maintenance', (req, res) => {
   const db = readDb();
-  const activeOrUpcoming = (db.maintenanceSchedules || []).filter(m => m.dashboardBanner && (m.status === 'Active' || m.status === 'Upcoming'));
+  const activeOrUpcoming = (db.maintenanceSchedules || []).filter(m => m.status === 'Active' || (m.dashboardBanner && m.status === 'Upcoming'));
   res.json({ ok: true, notices: activeOrUpcoming });
 });
 
@@ -5217,23 +5218,31 @@ app.get('/api/superadmin/maintenance', authMiddleware, requireSuperadmin, (req, 
 
 app.post('/api/superadmin/maintenance', authMiddleware, requireSuperadmin, (req, res) => {
   const b = req.body || {};
-  if (!b.subject || !b.startDate || !b.startTime || !b.endDate || !b.endTime) {
+  const activateNow = Boolean(b.activateNow);
+  const nowIst = new Date(Date.now() + 330 * 60 * 1000);
+  const pad2 = n => String(n).padStart(2, '0');
+  const todayStr = `${nowIst.getUTCFullYear()}-${pad2(nowIst.getUTCMonth() + 1)}-${pad2(nowIst.getUTCDate())}`;
+  const startClock = `${pad2(nowIst.getUTCHours())}:${pad2(nowIst.getUTCMinutes())}`;
+  const endIst = new Date(nowIst.getTime() + 2 * 60 * 60 * 1000);
+  const endDateStr = `${endIst.getUTCFullYear()}-${pad2(endIst.getUTCMonth() + 1)}-${pad2(endIst.getUTCDate())}`;
+  const endClock = `${pad2(endIst.getUTCHours())}:${pad2(endIst.getUTCMinutes())}`;
+  if (!activateNow && (!b.subject || !b.startDate || !b.startTime || !b.endDate || !b.endTime)) {
     return res.status(400).json({ error: 'Subject, start date/time, and end date/time are required.' });
   }
   const db = readDb();
   db.maintenanceSchedules = db.maintenanceSchedules || [];
   const item = {
     id: 'MNT-' + (1010 + db.maintenanceSchedules.length),
-    subject: String(b.subject).trim().slice(0, 140),
-    startDate: String(b.startDate),
-    startTime: String(b.startTime),
-    endDate: String(b.endDate),
-    endTime: String(b.endTime),
+    subject: String(b.subject || 'System Maintenance Mode').trim().slice(0, 140),
+    startDate: String(b.startDate || todayStr),
+    startTime: String(b.startTime || startClock),
+    endDate: String(b.endDate || endDateStr),
+    endTime: String(b.endTime || endClock),
     timezone: String(b.timezone || 'IST'),
-    advanceNotify: String(b.advanceNotify || '24 hours before'),
-    emailOwners: b.emailOwners !== false,
+    advanceNotify: String(b.advanceNotify || (activateNow ? 'Immediately' : '24 hours before')),
+    emailOwners: b.emailOwners !== false && !activateNow,
     dashboardBanner: b.dashboardBanner !== false,
-    status: 'Upcoming',
+    status: activateNow ? 'Active' : 'Upcoming',
     createdAt: new Date().toISOString()
   };
   db.maintenanceSchedules.unshift(item);

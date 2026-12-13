@@ -463,6 +463,48 @@
       pointer-events: none !important;
       user-select: none !important;
     }
+    body.is-maintenance-active #app-sidebar,
+    body.is-maintenance-active #app-topbar,
+    body.is-maintenance-active main,
+    body.is-maintenance-active #mobile-bottom-nav,
+    body.is-maintenance-active #staff-self-portal,
+    body.is-maintenance-active #pos-theme-backdrop {
+      filter: blur(11px) saturate(0.85) !important;
+      pointer-events: none !important;
+      user-select: none !important;
+      transition: filter 0.25s ease;
+    }
+    @keyframes mntCatFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes mntZzzFloat {
+      0%, 100% { opacity: 0.45; transform: translate(0, 0) scale(0.95); }
+      50% { opacity: 1; transform: translate(3px, -5px) scale(1.06); }
+    }
+    #maintenance-mode-blur-overlay .mnt-cat-wrap { animation: mntCatFloat 3.4s ease-in-out infinite; }
+    #maintenance-mode-blur-overlay .mnt-zzz { animation: mntZzzFloat 2.6s ease-in-out infinite; }
+    html.dark-mode #maintenance-mode-blur-overlay .mnt-card {
+      background: #0f172a !important;
+      border-color: rgba(245, 158, 11, 0.42) !important;
+      color: #f8fafc !important;
+    }
+    html.dark-mode #maintenance-mode-blur-overlay .mnt-title { color: #ffffff !important; }
+    html.dark-mode #maintenance-mode-blur-overlay .mnt-subtitle { color: #e2e8f0 !important; }
+    html.dark-mode #maintenance-mode-blur-overlay .mnt-meta-box {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #cbd5e1 !important;
+    }
+    html.dark-mode #maintenance-mode-blur-overlay .mnt-recheck-btn {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+    }
+    html.dark-mode #maintenance-mode-blur-overlay .mnt-logout-btn {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
     html.boot-android-app #toast-container > div {
       pointer-events: none !important;
       background: rgba(6, 60, 35, 0.94) !important;
@@ -7652,7 +7694,12 @@
                 <p class="text-[11px] text-slate-500">Schedule, notify and manage system maintenance for all restaurants.</p>
               </div>
             </div>
-            <span id="samnt-sys-pill" class="px-3 py-1.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold">✓ System : Operational</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="samnt-sys-pill" class="px-3 py-1.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold">✓ System : Operational</span>
+              <button id="btn-samnt-quick-toggle" type="button" class="px-3.5 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
+                Activate Maintenance Mode Now
+              </button>
+            </div>
           </div>
 
           <!-- 4 KPI Cards -->
@@ -9194,6 +9241,76 @@
         </button>
         <p class="text-[11px] text-slate-500">Click above to open the Support &amp; Help menu and message our team.</p>
         <button id="btn-suspended-logout" type="button" class="w-full py-2 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition">Sign Out</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAINTENANCE MODE BLURRED CENTERED OVERLAY (CAT ICON) -->
+  <div id="maintenance-mode-blur-overlay" class="fixed inset-0 z-[139] bg-slate-900/45 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="mnt-ov-title">
+    <div class="mnt-card bg-white rounded-3xl max-w-md w-full p-7 sm:p-8 shadow-2xl border-2 border-amber-200/90 text-center space-y-4 my-auto">
+      <div class="mnt-cat-wrap relative w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-amber-50 via-orange-50 to-amber-100 border-2 border-amber-200 flex items-center justify-center shadow-inner">
+        <!-- Cute Resting Maintenance Cat SVG -->
+        <svg viewBox="0 0 120 120" class="w-20 h-20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <!-- Floating Zzz -->
+          <text x="86" y="30" fill="#d97706" font-size="13" font-weight="800" font-family="sans-serif" class="mnt-zzz">Z</text>
+          <text x="96" y="21" fill="#f59e0b" font-size="10" font-weight="800" font-family="sans-serif" class="mnt-zzz">z</text>
+          <!-- Tail curled -->
+          <path d="M84 89 C102 88, 106 72, 95 66 C89 63, 86 69, 91 74 C95 77, 92 82, 83 82" fill="#f59e0b" stroke="#92400e" stroke-width="2.5" stroke-linecap="round"/>
+          <!-- Cat body -->
+          <ellipse cx="60" cy="83" rx="28" ry="19" fill="#fbbf24" stroke="#92400e" stroke-width="2.6"/>
+          <ellipse cx="60" cy="86" rx="16" ry="12" fill="#fef3c7"/>
+          <!-- Ears -->
+          <path d="M35 47 L30 22 L52 34 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M85 47 L90 22 L68 34 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M36 41 L34 28 L47 36 Z" fill="#fda4af"/>
+          <path d="M84 41 L86 28 L73 36 Z" fill="#fda4af"/>
+          <!-- Head -->
+          <ellipse cx="60" cy="52" rx="27" ry="22" fill="#fbbf24" stroke="#92400e" stroke-width="2.6"/>
+          <!-- Forehead stripes -->
+          <path d="M55 31 L56 38 M60 30 L60 39 M65 31 L64 38" stroke="#b45309" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- Cheeks -->
+          <ellipse cx="42" cy="57" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.85"/>
+          <ellipse cx="78" cy="57" rx="4.5" ry="2.6" fill="#fda4af" opacity="0.85"/>
+          <!-- Cozy closed eyes -->
+          <path d="M44 50 Q48 54 52 50" stroke="#78350f" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <path d="M68 50 Q72 54 76 50" stroke="#78350f" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <!-- Nose & smile -->
+          <path d="M57 55 L63 55 L60 59 Z" fill="#f43f5e"/>
+          <path d="M60 59 C58 63, 53 63, 52 60 M60 59 C62 63, 67 63, 68 60" stroke="#78350f" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+          <!-- Whiskers -->
+          <path d="M26 52 L39 54 M25 58 L39 58 M94 52 L81 54 M95 58 L81 58" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+          <!-- Collar + Golden Bell -->
+          <path d="M43 71 Q60 77 77 71" stroke="#dc2626" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="60" cy="76" r="4" fill="#fde047" stroke="#92400e" stroke-width="1.8"/>
+          <!-- Cute front paws -->
+          <ellipse cx="47" cy="96" rx="7" ry="5" fill="#fef3c7" stroke="#92400e" stroke-width="2.3"/>
+          <ellipse cx="73" cy="96" rx="7" ry="5" fill="#fef3c7" stroke="#92400e" stroke-width="2.3"/>
+        </svg>
+        <span class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-amber-500 text-white border-2 border-white flex items-center justify-center shadow" title="Maintenance Active">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+        </span>
+      </div>
+
+      <div class="space-y-1.5">
+        <span class="inline-block px-3 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-extrabold uppercase tracking-wider">System Upgrade</span>
+        <h2 id="mnt-ov-title" class="mnt-title text-2xl font-extrabold text-slate-900 tracking-tight">Maintenance Mode</h2>
+        <p class="mnt-subtitle text-sm sm:text-[15px] font-bold text-slate-800 leading-snug">We are back shortly. Try after few hours.</p>
+        <p id="mnt-ov-rest" class="text-xs font-semibold text-slate-500 font-mono-bill"></p>
+      </div>
+
+      <div class="mnt-meta-box rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 text-left space-y-1.5">
+        <p id="mnt-ov-subject" class="text-xs font-extrabold text-slate-900">Scheduled Software Maintenance</p>
+        <p id="mnt-ov-window" class="text-xs font-semibold text-slate-700">Window: Updating servers &amp; performance</p>
+        <p class="text-[11px] font-medium text-emerald-700 pt-0.5">All restaurant orders, bills &amp; data remain completely safe.</p>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <button id="btn-maintenance-recheck" type="button" class="mnt-recheck-btn w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+          <span>Check Again &amp; Refresh</span>
+        </button>
+        <button id="btn-maintenance-logout" type="button" class="mnt-logout-btn w-full py-2 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition">
+          Sign Out
+        </button>
       </div>
     </div>
   </div>
@@ -13685,6 +13802,7 @@
       if (typeof window.closeTrialWarningModal === 'function') window.closeTrialWarningModal();
       if (typeof window.syncTrialCountdownUI === 'function') window.syncTrialCountdownUI();
       syncSuspendedAccountOverlay();
+      if (typeof syncMaintenanceModeOverlay === 'function') syncMaintenanceModeOverlay();
       if (typeof window.clearPosThemeOnLogout === 'function') window.clearPosThemeOnLogout();
       state.activeView = '';
       state.staff = [];
@@ -18780,6 +18898,10 @@
           }
           if (Array.isArray(data.auditLogs)) state.saAuditLogs = data.auditLogs;
           if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
+          if (Array.isArray(data.maintenanceAlerts)) {
+            saMaintList = data.maintenanceAlerts;
+            state.maintenanceAlerts = data.maintenanceAlerts;
+          }
           if (data.globalFeatures) state.globalFeatures = Object.assign({}, state.globalFeatures, data.globalFeatures);
           if (data.companyPayment) state.companyPayment = Object.assign({}, state.companyPayment, data.companyPayment);
           if (data.waStatus && typeof data.waStatus === 'object') {
@@ -18962,6 +19084,10 @@
           if (Array.isArray(data.paymentRequests)) state.paymentRequests = data.paymentRequests;
           if (Array.isArray(data.receipts)) state.receipts = data.receipts;
           if (Array.isArray(data.supportTickets)) state.supportTickets = data.supportTickets;
+          if (Array.isArray(data.maintenanceAlerts)) {
+            saMaintList = data.maintenanceAlerts;
+            state.maintenanceAlerts = data.maintenanceAlerts;
+          }
           if (Array.isArray(rest.billHistory)) state.billHistory = rest.billHistory;
           if (rest.tables && Object.keys(rest.tables).length) {
             state.tables = rest.tables;
@@ -26772,10 +26898,70 @@
       return `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ap}`;
     }
 
+    function syncMaintenanceModeOverlay() {
+      const ov = document.getElementById('maintenance-mode-blur-overlay');
+      const banner = document.getElementById('rest-maintenance-banner');
+      if (!ov) return false;
+      const list = Array.isArray(saMaintList) && saMaintList.length ? saMaintList : (state.maintenanceAlerts || []);
+      const activeAlert = list.find(x => x.status === 'Active');
+      const isPlatformUser = (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user))
+        || (typeof isSuperadminRoute === 'function' && isSuperadminRoute());
+      const isPublic = (typeof isPublicStoreOrQrUrl === 'function' && isPublicStoreOrQrUrl());
+      const shouldLock = Boolean(state.authenticated && activeAlert && !isPlatformUser && !isPublic);
+      if (shouldLock) {
+        document.body.classList.add('is-maintenance-active');
+        ov.classList.remove('hidden');
+        ov.classList.add('flex');
+        ov.style.display = 'flex';
+        if (banner) banner.classList.add('hidden');
+        const restEl = document.getElementById('mnt-ov-rest');
+        const subjEl = document.getElementById('mnt-ov-subject');
+        const winEl = document.getElementById('mnt-ov-window');
+        if (restEl) {
+          const rName = state.profile?.restaurantName || '';
+          const rId = state.profile?.restId || '';
+          restEl.textContent = rName ? `${rName}${rId ? ' • ' + rId : ''}` : '';
+        }
+        if (subjEl) subjEl.textContent = activeAlert.subject || 'Scheduled Software Maintenance';
+        if (winEl) {
+          winEl.textContent = (activeAlert.startDate && activeAlert.startTime)
+            ? `Window: ${activeAlert.startDate} (${fmtTime12(activeAlert.startTime)} – ${fmtTime12(activeAlert.endTime)} ${activeAlert.timezone || 'IST'})`
+            : 'Window: Maintenance in progress';
+        }
+        return true;
+      }
+      document.body.classList.remove('is-maintenance-active');
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+      ov.style.display = 'none';
+      return false;
+    }
+    window.syncMaintenanceModeOverlay = syncMaintenanceModeOverlay;
+
+    document.getElementById('btn-maintenance-recheck')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-maintenance-recheck');
+      if (btn) btn.disabled = true;
+      await syncMaintenanceAlerts(true);
+      if (btn) btn.disabled = false;
+      if (document.body.classList.contains('is-maintenance-active')) {
+        if (typeof showToast === 'function') showToast('Maintenance mode is still active. Please try again after a few hours.', 'info');
+      } else {
+        if (typeof showToast === 'function') showToast('System is back online!', 'success');
+      }
+    });
+    document.getElementById('btn-maintenance-logout')?.addEventListener('click', () => {
+      if (typeof logoutUser === 'function') logoutUser();
+    });
+
     function renderMaintenanceBanner() {
       const banner = document.getElementById('rest-maintenance-banner');
       const bText = document.getElementById('rest-mnt-banner-text');
+      const locked = syncMaintenanceModeOverlay();
       if (!banner || !bText) return;
+      if (locked) {
+        banner.classList.add('hidden');
+        return;
+      }
       const list = Array.isArray(saMaintList) && saMaintList.length ? saMaintList : (state.maintenanceAlerts || []);
       const liveAlert = list.find(x => x.dashboardBanner !== false && x.status === 'Active')
         || list.find(x => x.dashboardBanner !== false && x.status === 'Upcoming');
@@ -26885,6 +27071,13 @@
           ? 'px-3 py-1.5 rounded-full bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold'
           : 'px-3 py-1.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold';
       }
+      const qBtn = document.getElementById('btn-samnt-quick-toggle');
+      if (qBtn) {
+        qBtn.textContent = act.length ? 'End Maintenance Mode Now' : 'Activate Maintenance Mode Now';
+        qBtn.className = act.length
+          ? 'px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition'
+          : 'px-3.5 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition';
+      }
 
       renderMaintenanceBanner();
 
@@ -26974,6 +27167,60 @@
       document.getElementById('samnt-end-time').value = '04:00';
       updateMaintenanceEmailPreview();
     });
+    document.getElementById('btn-samnt-quick-toggle')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-samnt-quick-toggle');
+      const tok = getActiveAuthToken() || '';
+      const activeItems = saMaintList.filter(x => x.status === 'Active');
+      if (btn) btn.disabled = true;
+      try {
+        if (activeItems.length > 0) {
+          for (const item of activeItems) {
+            if (tok && !window.__FITLITE_PREVIEW__) {
+              const res = await fetch(`/api/superadmin/maintenance/${encodeURIComponent(item.id)}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+                body: JSON.stringify({ status: 'Completed' })
+              });
+              const d = await res.json();
+              if (!res.ok) throw new Error(d.error || 'Failed to complete maintenance');
+              if (d.item) Object.assign(item, d.item);
+            } else {
+              item.status = 'Completed';
+            }
+          }
+          if (typeof showToast === 'function') showToast('Maintenance Mode ended — Restaurants unlocked!', 'success');
+        } else {
+          const payload = {
+            subject: document.getElementById('samnt-subject')?.value || 'System Maintenance Mode',
+            timezone: document.getElementById('samnt-tz')?.value || 'IST',
+            dashboardBanner: true,
+            emailOwners: false,
+            activateNow: true
+          };
+          if (tok && !window.__FITLITE_PREVIEW__) {
+            const res = await fetch('/api/superadmin/maintenance', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+              body: JSON.stringify(payload)
+            });
+            const d = await res.json();
+            if (!res.ok) throw new Error(d.error || 'Failed to activate maintenance mode');
+            if (d.item) saMaintList.unshift(d.item);
+          } else {
+            saMaintList.unshift({ id: 'MNT-' + (1010 + saMaintList.length), ...payload, startDate: new Date().toISOString().slice(0, 10), startTime: '00:00', endTime: '04:00', status: 'Active' });
+          }
+          if (typeof showToast === 'function') showToast('Maintenance Mode Activated — Restaurants now see the blurred maintenance screen!', 'success');
+        }
+        state.maintenanceAlerts = saMaintList;
+        renderMaintenanceBanner();
+        renderMaintenanceView(true);
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Maintenance toggle error', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
     document.getElementById('btn-samnt-schedule')?.addEventListener('click', async () => {
       const payload = {
         subject: document.getElementById('samnt-subject')?.value,
