@@ -78,7 +78,7 @@ function createInitialData() {
   const saPinHash = bcrypt.hashSync(String(saSecret), 10);
 
   return {
-    globalFeatures: { cashfree: true, razorpay: false, whatsappAutomation: false },
+    globalFeatures: { cashfree: true, razorpay: false, whatsappAutomation: false, fitlyAi: true },
     companyPayment: { upiId: process.env.COMPANY_UPI_ID || 'sn.tyres@ptaxis', name: 'FitLite.Pro', note: 'Scan & Pay via any UPI App, then submit UTR below' },
     planOverrides: {},
     onlineOrderSeq: 1001,
@@ -102,6 +102,8 @@ function createInitialData() {
     receipts: [],
     notifications: [],
     supportTickets: [],
+    fitlyAiSessions: [],
+    supportTeamOnline: {},
     legalSettings: {
       brandName: 'FitLite.Pro',
       poweredBy: 'Powered by GetFood.store',
@@ -444,6 +446,7 @@ function purgeRestaurantData(db, restId) {
   db.supportTickets = (db.supportTickets || []).filter(t => !t || t.restId !== id);
   db.supportSubmissions = (db.supportSubmissions || []).filter(s => !s || s.restId !== id);
   db.grievances = (db.grievances || []).filter(g => !g || g.restId !== id);
+  db.fitlyAiSessions = (db.fitlyAiSessions || []).filter(s => !s || s.restId !== id);
   if (db.waSessions && typeof db.waSessions === 'object' && db.waSessions[id]) delete db.waSessions[id];
 
   // Only remove emails/mobiles from marketing lists if no active remaining account uses them
@@ -521,6 +524,8 @@ function mergeSnapshotStates(remoteState, localState) {
     receipts: mergeById(r.receipts, l.receipts, 'id').filter(notTombstonedRest),
     notifications: mergeById(r.notifications, l.notifications, 'id').filter(notTombstonedRest),
     supportTickets: mergeById(r.supportTickets, l.supportTickets, 'id').filter(notTombstonedRest),
+    fitlyAiSessions: mergeById(r.fitlyAiSessions, l.fitlyAiSessions, 'id').filter(notTombstonedRest),
+    supportTeamOnline: { ...(r.supportTeamOnline || {}), ...(l.supportTeamOnline || {}) },
     supportSubmissions: mergeById(r.supportSubmissions, l.supportSubmissions, 'id').filter(notTombstonedRest),
     grievances: mergeById(r.grievances, l.grievances, 'id').filter(notTombstonedRest),
     maintenanceSchedules: mergeById(r.maintenanceSchedules, l.maintenanceSchedules, 'id'),
@@ -743,6 +748,8 @@ function normalizeSchema(parsed) {
   if (!Array.isArray(parsed.maintenanceSchedules)) parsed.maintenanceSchedules = [];
   if (!Array.isArray(parsed.supportSubmissions)) parsed.supportSubmissions = [];
   if (!Array.isArray(parsed.supportTickets)) parsed.supportTickets = [];
+  if (!Array.isArray(parsed.fitlyAiSessions)) parsed.fitlyAiSessions = [];
+  if (!parsed.supportTeamOnline || typeof parsed.supportTeamOnline !== 'object') parsed.supportTeamOnline = {};
   if (!Array.isArray(parsed.grievances)) parsed.grievances = [];
   if (!Array.isArray(parsed.paymentRequests)) parsed.paymentRequests = [];
   if (!Array.isArray(parsed.emailCampaigns)) parsed.emailCampaigns = [];
