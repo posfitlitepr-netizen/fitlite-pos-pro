@@ -928,7 +928,10 @@
     #pos-theme-backdrop {
       display: none;
       position: absolute;
-      inset: 0;
+      top: 3.5rem;
+      left: 0;
+      right: 0;
+      bottom: 0;
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
@@ -1030,7 +1033,7 @@
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main {
       background: transparent !important;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-glass {
+    body[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass {
       background: rgba(255, 255, 255, 0.76) !important;
       backdrop-filter: blur(12px) saturate(135%);
       -webkit-backdrop-filter: blur(12px) saturate(135%);
@@ -1038,7 +1041,7 @@
       box-shadow: 0 10px 26px -12px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
       color: #0f172a;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-tile {
+    body[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile {
       background: rgba(255, 255, 255, 0.88) !important;
       backdrop-filter: blur(8px) saturate(125%);
       -webkit-backdrop-filter: blur(8px) saturate(125%);
@@ -1046,15 +1049,15 @@
       box-shadow: 0 6px 16px -8px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
       color: #0f172a;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-tile:hover {
+    body[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile:hover {
       background: rgba(255, 255, 255, 0.97) !important;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) .counter-tbl-btn.ring-2,
-    body[data-pos-theme]:not([data-pos-theme="default"]) .counter-seat-card.ring-2 {
+    body[data-pos-theme]:not([data-pos-theme="default"]) main .counter-tbl-btn.ring-2,
+    body[data-pos-theme]:not([data-pos-theme="default"]) main .counter-seat-card.ring-2 {
       --tw-ring-color: var(--pos-theme-accent, #0f172a) !important;
       background: rgba(255, 255, 255, 0.96) !important;
     }
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .liquid-glass {
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-glass {
       background: rgba(10, 15, 28, 0.78) !important;
       backdrop-filter: blur(12px) saturate(135%);
       -webkit-backdrop-filter: blur(12px) saturate(135%);
@@ -1062,18 +1065,18 @@
       box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
       color: #f8fafc !important;
     }
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .liquid-tile,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-white,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-slate-50,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-gray-50,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-slate-100,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-gray-100,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-stone-50,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-stone-100,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) [class*="bg-white/"],
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) [class*="bg-slate-50/"],
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) [class*="bg-slate-100/"],
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) [class*="bg-gray-50/"] {
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .liquid-tile,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-white,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-slate-50,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-gray-50,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-slate-100,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-gray-100,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-stone-50,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .bg-stone-100,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-white/"],
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-slate-50/"],
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-slate-100/"],
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main [class*="bg-gray-50/"] {
       background: rgba(17, 24, 42, 0.86) !important;
       backdrop-filter: blur(10px) saturate(130%);
       -webkit-backdrop-filter: blur(10px) saturate(130%);
@@ -1081,36 +1084,38 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
       color: #f8fafc !important;
     }
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .counter-tbl-btn.ring-2,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .counter-seat-card.ring-2 {
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .counter-tbl-btn.ring-2,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main .counter-seat-card.ring-2 {
       background: rgba(24, 34, 58, 0.94) !important;
       --tw-ring-color: var(--pos-theme-accent, #fbbf24) !important;
       border-color: var(--pos-theme-accent, #fbbf24) !important;
     }
+    /* Keep Top Header & Left Sidebar pure crisp white in Light Mode (and pure black in Dark Mode) — Theme applies strictly to Dashboard <main> */
     body[data-pos-theme]:not([data-pos-theme="default"]) #app-topbar {
-      background: rgba(255, 255, 255, 0.80) !important;
-      backdrop-filter: blur(12px) saturate(135%);
-      border-bottom: 1.5px solid var(--pos-theme-frame) !important;
+      background: #ffffff !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: 1px solid #e5e7eb !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
     }
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #app-topbar {
-      background: rgba(8, 13, 24, 0.84) !important;
-      backdrop-filter: blur(12px) saturate(135%);
-      border-bottom: 1.5px solid var(--pos-theme-frame) !important;
+      background: #000000 !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-bottom: 1px solid #1f1f23 !important;
     }
     body[data-pos-theme]:not([data-pos-theme="default"]) #app-sidebar {
-      background: rgba(255, 255, 255, 0.84) !important;
-      backdrop-filter: blur(12px) saturate(135%);
-      border-right: 1.5px solid var(--pos-theme-frame) !important;
+      background: #ffffff !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-right: 1px solid #e5e7eb !important;
     }
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #app-sidebar,
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #mobile-bottom-nav {
-      background: rgba(8, 12, 22, 0.88) !important;
-      backdrop-filter: blur(12px) saturate(135%);
-      border-color: var(--pos-theme-frame) !important;
-    }
-    body[data-pos-theme]:not([data-pos-theme="default"]) .nav-btn.bg-slate-900 {
-      background-color: var(--pos-theme-accent) !important;
-      color: var(--pos-theme-accent-fg) !important;
+      background: #000000 !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border-color: #1f1f23 !important;
     }
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) input,
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) select,
