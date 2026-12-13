@@ -1,6 +1,6 @@
 /**
- * Fitly AI — Isolated Free Domain AI, Work Mode Confirmation & Human Team Handover Module
- * Cleanly modularized so the entire feature can be disabled via globalFeatures.fitlyAi or removed cleanly.
+ * Fitly AI — Isolated Free Domain Assistant, Action Workflow & Human Team Handover
+ * Modularized so it can be toggled off via globalFeatures.fitlyAi or removed cleanly.
  */
 
 const ent = require('./entitlements');
@@ -16,34 +16,64 @@ const FITLY_AI_PROHIBITED_PATTERNS = [
 ];
 
 const THEME_KEYWORDS = [
-  { id: 'default', keys: ['default', 'classic', 'reset'] },
-  { id: 'botanical', keys: ['botanical', 'breeze', 'green leaf', 'leaves', 'nature'] },
+  { id: 'default', keys: ['default', 'classic', 'reset', 'normal', 'simple', 'plain', 'hatao', 'hata do', 'purani'] },
+  { id: 'botanical', keys: ['botanical', 'breeze', 'green leaf', 'leaves', 'nature', 'green', 'leaf', 'paudhe'] },
   { id: 'aurora', keys: ['aurora', 'silk', 'prism', 'iris'] },
-  { id: 'mandala', keys: ['mandala', 'lotus', 'floral'] },
+  { id: 'mandala', keys: ['mandala', 'lotus', 'floral', 'kamal'] },
   { id: 'noor', keys: ['noor', 'jade', 'emerald'] },
-  { id: 'ambedkar', keys: ['ambedkar', 'bhimrao', 'babasaheb'] },
-  { id: 'shivaji', keys: ['shivaji', 'swarajya', 'maharaj', 'raigad'] },
-  { id: 'kalam', keys: ['kalam', 'abdul kalam', 'missile'] },
-  { id: 'buddha', keys: ['buddha', 'bodh gaya', 'gautam'] },
+  { id: 'ambedkar', keys: ['ambedkar', 'bhimrao', 'babasaheb', 'baba saheb', 'bhim'] },
+  { id: 'shivaji', keys: ['shivaji', 'sivaji', 'chhatrapati', 'chatrapati', 'swarajya', 'maharaj', 'raigad'] },
+  { id: 'kalam', keys: ['kalam', 'abdul kalam', 'apj', 'missile'] },
+  { id: 'buddha', keys: ['buddha', 'buddh', 'bodh gaya', 'gautam'] },
   { id: 'gandhi', keys: ['gandhi', 'bapu', 'mahatma', 'sabarmati', 'charkha'] },
   { id: 'bhagatsingh', keys: ['bhagat', 'bhagat singh', 'inquilab', 'shaheed'] },
   { id: 'patel', keys: ['patel', 'sardar', 'vallabhbhai', 'ekta'] },
-  { id: 'lakshmibai', keys: ['lakshmibai', 'jhansi', 'rani'] },
-  { id: 'savitribai', keys: ['savitribai', 'phule', 'jyoti'] },
+  { id: 'lakshmibai', keys: ['lakshmibai', 'laxmibai', 'jhansi', 'rani'] },
+  { id: 'savitribai', keys: ['savitribai', 'savitri', 'phule', 'jyoti'] },
   { id: 'tagore', keys: ['tagore', 'rabindranath', 'shantiniketan'] },
-  { id: 'maharashtra', keys: ['maharashtra', 'gateway of india', 'mumbai', 'sahyadri'] },
-  { id: 'rajasthan', keys: ['rajasthan', 'jaipur', 'pink city', 'hawa mahal'] },
-  { id: 'punjab', keys: ['punjab', 'amritsar', 'golden temple', 'sarovar'] },
-  { id: 'kashmir', keys: ['kashmir', 'dal lake', 'chinar', 'ladakh', 'himachal', 'shikara'] },
-  { id: 'taj_up', keys: ['taj', 'taj mahal', 'agra', 'kashi', 'varanasi', 'ganga', 'up', 'uttar pradesh'] },
-  { id: 'kerala', keys: ['kerala', 'backwater', 'alleppey', 'houseboat'] },
+  { id: 'maharashtra', keys: ['maharashtra', 'maharastra', 'gateway of india', 'mumbai', 'sahyadri', 'pune'] },
+  { id: 'rajasthan', keys: ['rajasthan', 'rajsthan', 'jaipur', 'pink city', 'hawa mahal'] },
+  { id: 'punjab', keys: ['punjab', 'panjab', 'amritsar', 'golden temple', 'sarovar'] },
+  { id: 'kashmir', keys: ['kashmir', 'kashmeer', 'dal lake', 'chinar', 'ladakh', 'himachal', 'shikara', 'pahad'] },
+  { id: 'taj_up', keys: ['taj', 'tajmahal', 'taj mahal', 'agra', 'kashi', 'varanasi', 'ganga', 'up', 'uttar pradesh'] },
+  { id: 'kerala', keys: ['kerala', 'kerla', 'backwater', 'alleppey', 'houseboat'] },
   { id: 'tamilnadu', keys: ['tamil', 'tamilnadu', 'tamil nadu', 'shore temple', 'kolam', 'madurai'] },
-  { id: 'karnataka', keys: ['karnataka', 'mysore', 'hampi'] },
-  { id: 'odisha', keys: ['odisha', 'konark', 'puri', 'jagannath'] },
-  { id: 'northeast', keys: ['northeast', 'assam', 'kaziranga', 'tea', 'seven sisters'] },
-  { id: 'hyderabad', keys: ['hyderabad', 'charminar', 'telangana', 'deccan', 'andhra'] },
+  { id: 'karnataka', keys: ['karnataka', 'mysore', 'hampi', 'bangalore'] },
+  { id: 'odisha', keys: ['odisha', 'odisa', 'orissa', 'konark', 'puri', 'jagannath'] },
+  { id: 'northeast', keys: ['northeast', 'north east', 'assam', 'kaziranga', 'tea garden', 'seven sisters'] },
+  { id: 'hyderabad', keys: ['hyderabad', 'hydrabad', 'charminar', 'telangana', 'deccan', 'andhra'] },
   { id: 'goa', keys: ['goa', 'konkan', 'beach', 'coastal'] }
 ];
+
+const THEME_TITLES = {
+  default: 'Default Classic',
+  botanical: 'Botanical Breeze',
+  aurora: 'Aurora Silk',
+  mandala: 'Lotus Mandala',
+  noor: 'Noor Heritage',
+  ambedkar: 'Bhimrao Heritage (Dr. B. R. Ambedkar)',
+  shivaji: 'Swarajya Heritage (Chhatrapati Shivaji Maharaj)',
+  kalam: 'Kalam Inspiration (Dr. A. P. J. Abdul Kalam)',
+  buddha: 'Buddha Serenity',
+  gandhi: 'Bapu Sabarmati (Mahatma Gandhi)',
+  bhagatsingh: 'Inquilab Legacy (Shaheed Bhagat Singh)',
+  patel: 'Ekta Iron Legacy (Sardar Patel)',
+  lakshmibai: 'Jhansi Courage (Rani Lakshmibai)',
+  savitribai: 'Jyoti Education Legacy (Savitribai Phule)',
+  tagore: 'Shantiniketan Verse (Rabindranath Tagore)',
+  maharashtra: 'Maharashtra Pride',
+  rajasthan: 'Pink City Rajasthan',
+  punjab: 'Golden Sarovar (Punjab)',
+  kashmir: 'Dal Lake & Chinar (Kashmir)',
+  taj_up: 'Taj & Kashi Ghats (UP)',
+  kerala: 'Kerala Backwaters',
+  tamilnadu: 'Dravidian Coast (Tamil Nadu)',
+  karnataka: 'Mysore & Hampi (Karnataka)',
+  odisha: 'Konark Sun & Puri (Odisha)',
+  northeast: 'Northeast Tea Mist (Assam)',
+  hyderabad: 'Deccan Charminar (Telangana)',
+  goa: 'Konkan Coastline (Goa)'
+};
 
 function isPlatformUserRole(user) {
   const r = String(user?.role || '').trim();
@@ -57,15 +87,75 @@ function canUseWorkMode(user) {
   return false;
 }
 
+function getThemeTitleById(themeId) {
+  return THEME_TITLES[themeId] || themeId;
+}
+
+function findThemeFromText(text) {
+  const clean = ` ${String(text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ')} `;
+  // Sort keys longest-first so "taj mahal" or "bhagat singh" wins cleanly over short prefixes
+  const candidates = [];
+  for (const item of THEME_KEYWORDS) {
+    for (const k of item.keys) {
+      candidates.push({ id: item.id, key: k });
+    }
+  }
+  candidates.sort((a, b) => b.key.length - a.key.length);
+  for (const c of candidates) {
+    const escaped = c.key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rx = new RegExp(`(^|\\s)${escaped}(\\s|$)`, 'i');
+    if (rx.test(clean)) return c.id;
+  }
+  return null;
+}
+
 function getOutletSummaryContext(db, rest) {
   const sub = ent.resolveActiveSubscription(rest);
   const plan = ent.getPlanCatalog(db)[sub.planId] || ent.getPlanCatalog(db).FREE;
   const limits = ent.getEffectiveLimits(db, rest);
-  const menuCount = Array.isArray(rest.menu) ? rest.menu.length : 0;
-  const tableKeys = Object.keys(rest.tables || {}).filter(k => k !== 'ONLINE');
-  const staffCount = (db.staff || []).filter(s => s.restId === rest.id && s.role !== 'Restaurant Owner' && s.role !== 'Owner').length;
+  const menu = Array.isArray(rest.menu) ? rest.menu : [];
+  const outOfStockCount = menu.filter(m => m && (m.inStock === false || m.available === false)).length;
+
+  const tablesObj = rest.tables && typeof rest.tables === 'object' ? rest.tables : {};
+  const tableKeys = Object.keys(tablesObj).filter(k => k !== 'ONLINE');
+  let activeTables = 0;
+  let runningSeats = 0;
+  tableKeys.forEach(k => {
+    const t = tablesObj[k];
+    const seats = t?.seats || {};
+    let hasItems = false;
+    Object.values(seats).forEach(seat => {
+      if (seat && Array.isArray(seat.items) && seat.items.length > 0) {
+        hasItems = true;
+        runningSeats++;
+      }
+    });
+    if (hasItems || String(t?.status || '').toLowerCase() === 'occupied') activeTables++;
+  });
+
+  const staffList = (db.staff || []).filter(s => s && s.restId === rest.id && s.role !== 'Restaurant Owner' && s.role !== 'Owner');
+  const onDutyStaff = staffList.filter(s => s.onDuty);
+
+  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const bills = Array.isArray(rest.bills) ? rest.bills : (Array.isArray(db.bills) ? db.bills.filter(b => b.restId === rest.id) : []);
+  const todayBills = bills.filter(b => {
+    const d = String(b?.date || b?.createdAt || '').slice(0, 10);
+    return d === todayStr;
+  });
+  let todaySales = 0;
+  let todayCash = 0;
+  let todayUpi = 0;
+  todayBills.forEach(b => {
+    const amt = Number(b?.total || b?.grandTotal || 0) || 0;
+    todaySales += amt;
+    if (/upi|online|qr/i.test(String(b?.paymentMethod || ''))) todayUpi += amt;
+    else todayCash += amt;
+  });
+
   const waRes = ent.hasFeature(db, rest, 'whatsappConnect');
   const themeRes = ent.hasFeature(db, rest, 'themeGallery');
+  const curThemeId = rest.uiTheme?.themeId || 'default';
+  const curThemeMode = rest.uiTheme?.mode === 'dark' ? 'dark' : 'light';
 
   let trialDaysLeft = null;
   if (sub.planId === 'FREE') {
@@ -83,18 +173,33 @@ function getOutletSummaryContext(db, rest) {
     restName: rest.name || 'Your Restaurant',
     ownerName: rest.ownerName || 'Partner',
     email: rest.email || '',
-    city: rest.city || 'Pune',
+    city: rest.city || '',
+    address: rest.address || '',
     upiId: rest.upiId || '',
+    gstin: rest.gstin || '',
     planId: sub.planId,
     planName: plan.name || sub.planId,
     billingCycle: sub.billingCycle || 'monthly',
     expiresAt: sub.expiresAt || null,
     trialDaysLeft,
-    menuCount,
+    menuCount: menu.length,
+    outOfStockCount,
     tableCount: tableKeys.length,
-    staffCount,
+    activeTables,
+    runningSeats,
+    staffCount: staffList.length,
+    staffNames: staffList.slice(0, 6).map(s => `${s.name} (${s.role})`),
+    onDutyCount: onDutyStaff.length,
+    todayBillsCount: todayBills.length,
+    todaySales: Math.round(todaySales),
+    todayCash: Math.round(todayCash),
+    todayUpi: Math.round(todayUpi),
+    currentThemeId: curThemeId,
+    currentThemeName: getThemeTitleById(curThemeId),
+    currentThemeMode: curThemeMode,
     limits,
     whatsappUnlocked: Boolean(waRes.allowed),
+    whatsappLinked: Boolean(rest.waConfig?.connected || rest.whatsappConnected),
     allThemesUnlocked: Boolean(themeRes.allowed),
     scheduledDowngrade: sub.scheduledDowngrade || null
   };
@@ -110,305 +215,406 @@ function detectHumanTransferIntent(text) {
   return /\b(connect\s*(human|team|support|agent|person|admin)|talk\s*to\s*(human|team|someone|agent)|human\s*(support|help|chat)|insaan|real\s*person|customer\s*care|satisfied\s*nahi|not\s*satisfied|complaint\s*karna|team\s*se\s*baat|live\s*chat|support\s*team)\b/.test(s);
 }
 
-function buildChatModeReply(text, db, rest, ctx) {
+/**
+ * Detects whether a message (even when sent in Chat Mode) is clearly asking Fitly AI
+ * to PERFORM an authorized action (change theme, edit profile/UPI, add staff, cancel plan).
+ */
+function detectsActionIntent(text) {
   const s = String(text || '').toLowerCase();
+  const hasActionVerb = /\b(change|badal|badlo|lagao|laga\s*do|laga\s*de|set|apply|karo|kardo|kar\s*do|kar\s*de|switch|update|edit|rename|add|create|banao|bana\s*do|rakh|rakho|hata|hatao|reset|cancel|downgrade|turn\s*(on|off)|enable|disable|chalu|band)\b/.test(s);
+
+  const isThemeAction =
+    (/\b(theme|themes|wallpaper|background|look|dark\s*mode|light\s*mode)\b/.test(s) && hasActionVerb) ||
+    Boolean(findThemeFromText(s) && hasActionVerb);
+
+  const isProfileAction = /\b(upi|restaurant\s*name|outlet\s*name|naam|address|pata|city|shehar|gst|gstin|profile)\b/.test(s) && hasActionVerb;
+  const isStaffAction = /\b(staff|employee|waiter|cashier|chef|manager)\b/.test(s) && /\b(add|create|banao|bana\s*do|jodo|new|naya|banani)\b/.test(s);
+  const isCancelAction = /\b(cancel\s*plan|downgrade|unsubscribe|stop\s*subscription|plan\s*band|plan\s*cancel)\b/.test(s);
+
+  return isThemeAction || isProfileAction || isStaffAction || isCancelAction;
+}
+
+function buildPopularThemeQuickOptions(ctx) {
+  if (!ctx.allThemesUnlocked) {
+    return [
+      { label: 'Botanical Breeze (Free)', value: 'Botanical Breeze theme lagao' },
+      { label: 'Default Classic', value: 'Default Classic theme lagao' },
+      { label: 'Dark Mode', value: `${ctx.currentThemeName} dark mode karo` },
+      { label: 'Light Mode', value: `${ctx.currentThemeName} light mode karo` }
+    ];
+  }
+  return [
+    { label: 'Shivaji Maharaj', value: 'Shivaji theme apply karo' },
+    { label: 'Rajasthan Pink City', value: 'Rajasthan theme apply karo' },
+    { label: 'UP Taj & Kashi', value: 'Taj Mahal theme apply karo' },
+    { label: 'Botanical Breeze', value: 'Botanical Breeze theme apply karo' },
+    { label: 'Kerala Backwaters', value: 'Kerala theme apply karo' },
+    { label: 'Dr. Ambedkar', value: 'Ambedkar theme apply karo' },
+    { label: 'Dark Mode', value: `${ctx.currentThemeName} dark mode karo` },
+    { label: 'Default Classic', value: 'Default Classic theme apply karo' }
+  ];
+}
+
+function buildChatModeReply(text, db, rest, ctx) {
+  const s = String(text || '').toLowerCase().trim();
   const legal = db.legalSettings || {};
   const supportEmail = legal.customerEmail || 'posfitlite.pr@gmail.com';
   const supportPhone = legal.supportPhone || '+91 7821960307';
 
-  // 1. Prohibited Check
   if (detectsProhibitedRequest(s)) {
     return {
-      reply: `Sorry, yeh request **Access Prohibited** hai. Main **Fitly AI** hoon aur sirf **${ctx.restName} (${ctx.restId})** ke POS dashboard ki guidance aur authorized settings manage kar sakta hoon. Superadmin, platform settings, database ya kisi aur restaurant ka access strictly blocked hai.\n\nAgar aapko billing/account help chahiye toh niche **"Connect Support Team"** button dabayein.`,
+      reply: `Access Prohibited: Yeh request blocked hai. Main sirf ${ctx.restName} (${ctx.restId}) ka dashboard aur aapki outlet settings hi dekh sakta hoon — Superadmin panel, database ya kisi aur restaurant ka data allowed nahi hai.`,
+      thinkingDelayMs: 1400,
+      thinkingStages: ['Checking access rules...']
+    };
+  }
+
+  // Natural small talk (short, human, no brochure dump!)
+  if (/^(hi+|hello+|hey+|namaste|hii+|hy|good\s*(morning|afternoon|evening)|kya hal|kaise ho|bhai|sun)\b/.test(s) && s.length < 36) {
+    const note = ctx.planId === 'FREE' ? `Free Trial (${ctx.trialDaysLeft} din baaki)` : `${ctx.planName} Plan`;
+    return {
+      reply: `Namaste ${ctx.ownerName}! Bataiye aaj ${ctx.restName} ke liye kya karna hai?\nAbhi aapka outlet ${note} par hai aur ${ctx.activeTables}/${ctx.tableCount} tables running hain.`,
+      thinkingDelayMs: 1100,
+      thinkingStages: ['Checking outlet status...'],
+      quickOptions: [
+        { label: 'Aaj ki Sale?', value: 'Aaj kitni sale hui?' },
+        { label: 'Theme Change Karo', value: 'Theme change karo' },
+        { label: 'Refund Policy', value: 'Refund aur 7 day trial rule kya hai?' }
+      ]
+    };
+  }
+
+  if (/^(thanks|thank\s*you|shukriya|dhanyawad|ok+|okay|theek\s*hai|thik\s*hai|nice|good|great|badiya|badhiya|mast|done)\b/.test(s) && s.length < 28) {
+    return {
+      reply: `Bilkul ${ctx.ownerName}! Jab bhi kuch update karwana ho ya POS ke baare me poochhna ho, bas bol dena.`,
+      thinkingDelayMs: 900,
+      thinkingStages: ['Replying...']
+    };
+  }
+
+  // Live Sales / Today Revenue / Bills Question
+  if (/\b(sale|sales|revenue|kamai|earning|income|aaj\s*ka|today|kitne\s*bill|total\s*bill|business)\b/.test(s)) {
+    return {
+      reply: `Aaj (${ctx.restName}) me abhi tak **${ctx.todayBillsCount} bills** bane hain aur total sale **₹${ctx.todaySales}** hai (Cash: ₹${ctx.todayCash} | UPI/Online: ₹${ctx.todayUpi}).\n\nAbhi floor par ${ctx.activeTables}/${ctx.tableCount} tables par order chal rahe hain.`,
+      thinkingDelayMs: 1800,
+      thinkingStages: ['Checking today’s bills...', 'Calculating Cash & UPI totals...']
+    };
+  }
+
+  // Live Outlet Details / My Profile / UPI / ID / Expiry
+  if (/\b(my\s*(upi|id|plan|email|profile)|meri\s*(upi|id|theme|email)|rest\s*id|restaurant\s*id|kab\s*expire|validity|status\s*kya)\b/.test(s)) {
+    const expStr = ctx.planId === 'FREE'
+      ? `7-Day Free Trial (${ctx.trialDaysLeft} din baaki hain)`
+      : `${ctx.planName} Plan${ctx.expiresAt ? ' (Valid till ' + new Date(ctx.expiresAt).toLocaleDateString('en-IN') + ')' : ''}`;
+    return {
+      reply: `${ctx.restName} (${ctx.restId}) ki current details:\n• Plan: ${expStr}\n• UPI ID: ${ctx.upiId || 'Abhi set nahi hai'}\n• Email: ${ctx.email || 'Not set'}\n• Current Theme: ${ctx.currentThemeName} (${ctx.currentThemeMode === 'dark' ? 'Dark' : 'Light'} Mode)`,
+      thinkingDelayMs: 1700,
+      thinkingStages: ['Reading outlet profile...'],
+      quickOptions: [
+        { label: 'UPI Update Karo', value: 'UPI ID update karo' },
+        { label: 'Theme Badlo', value: 'Theme change karo' }
+      ]
+    };
+  }
+
+  // Refund, Cancellation & 7-Day Trial Auto-Erase Policy
+  if (/\b(refund|money\s*back|paise\s*wapas|cancellation|7\s*day|trial\s*delete|erase|auto\s*delete)\b/.test(s)) {
+    return {
+      reply: `FitLite.Pro Refund aur Trial rules simple hain:\n1. Paid plans (${ctx.planId === 'FREE' ? 'Starter ₹349, Growth ₹649, Pro ₹1,149' : ctx.planName}) activate hone ke baad **non-refundable** hote hain.\n2. Plan cancel/downgrade karne par **3 din ka timer** milta hai — tab tak features chalte rehte hain aur aap cancel rok bhi sakte hain.\n3. Free Trial sirf **7 din** ka hota hai — Day 7 tak upgrade na ho toh outlet data permanently delete ho jaata hai.\n\nAgar payment kat gaya aur UTR verify karwana hai toh niche **"Connect Human"** dabayein.`,
       thinkingDelayMs: 2600,
-      thinkingStages: ['Checking security boundaries...', 'Verifying access policy...']
+      thinkingStages: ['Checking Refund & Trial Policy v2.0...']
     };
   }
 
-  // 2. Greeting / Intro
-  if (/^(hi|hello|hey|namaste|hii|hy|good\s*(morning|afternoon|evening)|kya hal|kaise ho)\b/.test(s.trim())) {
-    const planNote = ctx.planId === 'FREE'
-      ? `**7-Day Free Trial** (${ctx.trialDaysLeft} din bache hain)`
-      : `**${ctx.planName}** plan`;
+  // Privacy / Legal / About
+  if (/\b(privacy|policy|terms|conditions|data\s*security|about\s*us|company|ceo|legal|grievance|malik|founder)\b/.test(s)) {
     return {
-      reply: `Namaste **${ctx.ownerName}**! Main **Fitly AI** hoon, **${ctx.restName}** ka smart POS assistant.\n\nAbhi aapka outlet ${planNote} par active hai (${ctx.menuCount} menu items, ${ctx.tableCount} tables).\n\n• **Chat Mode:** Mujhse Menu, Tables, QR Standees, WhatsApp Image Bills, Themes, Staff, ya Refund/Privacy Policy ke baare me poochhein.\n• **Work Mode:** Mujhse bolkar apni Restaurant Profile edit, Theme change, Staff create ya Plan downgrade request karwa sakte hain (har kaam aapke permission ke baad hi hoga!).\n\nBataiye kaise madad karoon?`,
+      reply: `FitLite.Pro (${legal.registeredEntity || 'Smart Ads Tech / GetFood.store'}) ke founder & grievance officer **${legal.ceoName || 'Md Shabab Anwar'}** hain.\nAapke outlet (${ctx.restName}) ka poora menu, bills aur customer data isolated rehta hai — kisi aur restaurant ke saath share nahi hota.\nOfficial support: ${supportEmail} | ${supportPhone}`,
       thinkingDelayMs: 2200,
-      thinkingStages: ['Reading your greeting...', 'Checking outlet status...']
+      thinkingStages: ['Checking FitLite.Pro v2.0 Legal Info...']
     };
   }
 
-  // 3. Refund, Cancellation & Trial Auto-Erase Policy
-  if (/\b(refund|money\s*back|paise\s*wapas|cancel\s*plan|cancellation|downgrade|7\s*day|trial\s*delete|erase|auto\s*delete)\b/.test(s)) {
+  // Theme List / Theme Info (when user is only asking about themes, NOT asking to change)
+  if (/\b(theme|themes|dark\s*mode|light\s*mode|background|wallpaper)\b/.test(s)) {
+    const accessLine = ctx.allThemesUnlocked
+      ? `Aapke **${ctx.planName}** plan me sabhi **27 themes unlocked** hain.`
+      : `Aapke Free Trial me **Botanical Breeze** aur **Default Classic** unlocked hain (baaki 25 Paid Plan ₹349/mo+ me khulte hain).`;
     return {
-      reply: `**FitLite.Pro Refund & Trial Policy (v2.0):**\n\n1. **Subscription Payments:** Activated paid plans (\`Starter ₹349/mo\`, \`Growth ₹649/mo\`, \`Pro Hotel ₹1,149/mo\`, \`Enterprise ₹2,649/mo\`) aur resource add-ons activation ke baad **non-refundable** hote hain.\n2. **3-Day Cancellation / Downgrade Rule:** Paid plan cancel/downgrade karne par **3 din ka cooling-off timer** chalta hai — tab tak paid features active rehte hain aur aap timer khatam hone se pehle cancel rok bhi sakte hain.\n3. **7-Day Free Trial Auto-Erase:** ₹0 Free Trial sirf **7 din** ke liye valid hai. Agar Day 7 tak Paid Plan upgrade na ho, toh outlet aur saara POS data permanently delete ho jaata hai.\n\n*Agar aapka UPI payment kat gaya aur plan activate nahi hua ya duplicate payment ho gayi hai, toh niche **"Connect Support Team"** button dabayein — hamari team UTR verify karke madad karegi.*`,
-      thinkingDelayMs: 5200,
-      thinkingStages: ['Reading your question...', 'Reviewing Refund & Cancellation Policy v2.0...', 'Generating clear response...']
+      reply: `Abhi aap **${ctx.currentThemeName} (${ctx.currentThemeMode === 'dark' ? 'Dark' : 'Light'} Mode)** par hain. ${accessLine}\n\nNiche kisi bhi theme par tap karein — main abhi apply kar dunga:`,
+      thinkingDelayMs: 1800,
+      thinkingStages: ['Checking current Theme UI...'],
+      quickOptions: buildPopularThemeQuickOptions(ctx)
     };
   }
 
-  // 4. Privacy Policy, Terms & About Us
-  if (/\b(privacy|policy|terms|conditions|data\s*security|about\s*us|company|owner|ceo|contact|legal|grievance)\b/.test(s)) {
-    return {
-      reply: `**FitLite.Pro Legal, Privacy & Company Info (Verified v2.0):**\n\n• **Company:** FitLite.Pro — Powered by **GetFood.store** (${legal.registeredEntity || 'Smart Ads Tech / GetFood.store'})\n• **Founder / Grievance Officer:** ${legal.ceoName || 'Md Shabab Anwar'}\n• **Data Privacy:** Aapka menu, bills, staff aur customer data sirf **${ctx.restName}** ke isolated workspace me rehta hai aur kisi dusre restaurant se share nahi hota.\n• **Support Contacts:** Email **${supportEmail}** | Phone **${supportPhone}**\n\nPoori policies dekhne ke liye Website footer me **Privacy Policy**, **Terms & Conditions**, ya **About Us** open kar sakte hain.`,
-      thinkingDelayMs: 4800,
-      thinkingStages: ['Checking FitLite.Pro v2.0 Legal Docs...', 'Preparing policy summary...']
-    };
-  }
-
-  // 5. Theme UI Guide
-  if (/\b(theme|themes|dark\s*mode|light\s*mode|background|wallpaper|design|look)\b/.test(s)) {
-    return {
-      reply: `**Theme UI Studio Guide (27 Themes + Dark/Light Mode):**\n\nLeft sidebar me **Theme UI** par click karein:\n• Yahan **27 themes** hain — Historical Legends (Chhatrapati Shivaji Maharaj, Dr. Ambedkar, APJ Kalam, Mahatma Gandhi, Bhagat Singh, etc.), Indian Landmarks & States (Rajasthan, Punjab, Kashmir, UP Taj/Kashi, Kerala, Tamil Nadu, Assam, Goa, etc.) aur Classic/Floral.\n• **Live Preview:** Bina active order ya cart khoye kisi bhi theme ka preview dekh sakte hain.\n• **Aapka Access:** ${ctx.allThemesUnlocked ? 'Aap Paid Plan par hain — sabhi **27 themes unlocked** hain!' : 'Aap **7-Day Free Trial** par hain — `Default Classic` aur `Botanical Breeze` free hain; baaki sabhi 25 themes Paid Plan (₹349/mo+) par unlock hote hain.'}\n\nAgar chahein toh **Work Mode** me jaakar mujhe bolein: *"Rajasthan theme apply karo"*!`,
-      thinkingDelayMs: 4200,
-      thinkingStages: ['Checking Theme UI catalog...', 'Checking your plan unlock status...', 'Generating guide...']
-    };
-  }
-
-  // 6. WhatsApp Connect & Image Bills
+  // WhatsApp Connect & Image Bills
   if (/\b(whatsapp|wa\s*connect|qr\s*link|image\s*bill|auto\s*send|pairing)\b/.test(s)) {
+    const waStatus = !ctx.whatsappUnlocked
+      ? 'Yeh feature Starter (₹349/mo) ya higher plan par unlock hota hai.'
+      : (ctx.whatsappLinked ? 'Aapka WhatsApp number already linked aur active hai!' : 'Plan par unlocked hai, lekin abhi number link nahi hua — sidebar me WhatsApp Connect kholkar QR/Pairing Code se link karein.');
     return {
-      reply: `**WhatsApp Connect (Visual Image Bills + Payment QR):**\n\nLeft sidebar me **WhatsApp Connect** menu kholein:\n• **Status:** ${ctx.whatsappUnlocked ? 'Unlocked on your Paid Plan!' : 'Paid Plans (Starter ₹349/mo+) par available hai. Abhi aap 7-Day Free Trial par hain.'}\n• **Setup:** QR Code scan karke ya 8-digit mobile Pairing Code se apna business/personal WhatsApp link karein.\n• **Auto-Send Bill:** Counter POS par bill settle karte hi customer ke WhatsApp number par **PNG Bill Receipt Image** chali jaati hai — Cash bills me aapki **UPI QR** saath jaati hai aur Online payment par **Paid Status Badge** dikhta hai.`,
-      thinkingDelayMs: 4600,
-      thinkingStages: ['Checking WhatsApp Connect module...', 'Preparing setup guide...']
+      reply: `WhatsApp Connect: ${waStatus}\nBill settle karte hi customer ke WhatsApp par direct **Bill Receipt Image** chali jaati hai (Cash bills me aapki UPI QR bhi saath jaati hai).`,
+      thinkingDelayMs: 2100,
+      thinkingStages: ['Checking WhatsApp Connect status...']
     };
   }
 
-  // 7. Table QR, Seat-Wise Billing, Menu & Printing
+  // Tables, QR Standees, Menu, Printing
   if (/\b(table|seat|qr|standee|print|bill|invoice|counter|pos|kot|gst|menu|dish|item)\b/.test(s)) {
     return {
-      reply: `**${ctx.restName} — POS, Menu & Table QR Guide:**\n\n• **Counter POS (\`Tables & Counter\`):** Har table me **Seat 1–4** alag-alag billing ya **Group Merge** kar sakte hain (Growth+ plans par Seat-Wise unlocked hai). Abhi aapke outlet me **${ctx.tableCount} tables** aur **${ctx.menuCount} dishes** hain.\n• **Menu Manager (\`Menu\`):** Unlimited dishes add/edit karein, Veg/Non-Veg aur Out-of-Stock toggle karein.\n• **Paytm-Style 4x6 QR Standees (\`Table QR\`):** Har table ka permanent QR Standee PNG gallery/system me save aur print karein.\n• **Bill Printing:** Cash / Counter UPI settle ke baad clean white thermal/A4 bill print karein ya WhatsApp share karein.`,
-      thinkingDelayMs: 4500,
-      thinkingStages: ['Reading your outlet stats...', 'Checking POS & QR tools...', 'Generating walkthrough...']
+      reply: `${ctx.restName} me abhi **${ctx.menuCount} menu items** (${ctx.outOfStockCount} out of stock) aur **${ctx.tableCount} tables** (${ctx.activeTables} occupied, ${ctx.runningSeats} active seats) hain.\n\n• **Counter POS** se table/seat-wise bill aur thermal/A4 print nikalein.\n• **Table QR** se 4x6 Paytm-style permanent standees download aur print karein.`,
+      thinkingDelayMs: 2000,
+      thinkingStages: ['Checking Tables, Menu & QR tools...']
     };
   }
 
-  // 8. Staff, Attendance, MPIN & Payroll
+  // Staff / Payroll / Attendance
   if (/\b(staff|employee|waiter|chef|manager|salary|payroll|attendance|punch|mpin|leave|permission)\b/.test(s)) {
+    const namesPreview = ctx.staffNames.length ? ctx.staffNames.join(', ') : 'Abhi koi staff added nahi hai';
     return {
-      reply: `**Staff, Attendance & Payroll Guide:**\n\n• **Add Staff (\`Staff & Payroll\`):** Staff ko Name, Role (Waiter/Cashier/Chef/Manager), Email/Mobile, MPIN aur specific menu **Permissions** ke saath add karein — unhe app me wahi menus dikhenge jo aap allow karenge.\n• **Current Usage:** ${ctx.staffCount} / ${ctx.limits.staffAccounts === Infinity ? '∞ Unlimited' : ctx.limits.staffAccounts} staff accounts used.\n• **Work Mode Shortcut:** Aap **Work Mode** switch karke mujhse directly naya staff create bhi karwa sakte hain!`,
-      thinkingDelayMs: 4000,
-      thinkingStages: ['Checking Staff quota & permissions...', 'Generating instructions...']
+      reply: `Aapke outlet me abhi **${ctx.staffCount}/${ctx.limits.staffAccounts === Infinity ? '∞' : ctx.limits.staffAccounts}** staff accounts hain (${ctx.onDutyCount} on duty).\nTeam: ${namesPreview}.\n\nAgar naya staff add karna ho toh bas bolein **"Naya staff add karo"**.`,
+      thinkingDelayMs: 1900,
+      thinkingStages: ['Checking Staff roster...'],
+      quickOptions: [
+        { label: '+ Naya Staff Banao', value: 'Naya staff add karo' }
+      ]
     };
   }
 
-  // 9. Plans & Upgrade Pricing
+  // Plans & Pricing
   if (/\b(plan|plans|price|pricing|upgrade|starter|growth|pro|enterprise|upi|pay)\b/.test(s)) {
     return {
-      reply: `**FitLite.Pro Subscription Plans (+17% Yearly Discount):**\n\n• **7-Day Free Trial (₹0 / 7 days):** 100 visits, 3 tables, 1 free theme (\`Botanical Breeze\`). *7 din baad upgrade na karne par account auto-delete hota hai.*\n• **Starter (\`₹349/mo\` | \`₹3,490/yr\`):** 1,000 visits, 10 tables, WhatsApp Connect, all **27 Themes**, 3 staff, Table QR Standees.\n• **Growth (\`₹649/mo\` | \`₹6,490/yr\`) — Most Popular:** 3,000 visits, 25 tables, Seat-Wise Billing, Online Store, Attendance & CA CSV Export.\n• **Pro Hotel (\`₹1,149/mo\` | \`₹11,490/yr\`):** 10,000 visits, 75 tables, Waitlist, Payroll & Advanced Role Permissions.\n• **Enterprise (\`₹2,649/mo\` | \`₹26,490/yr\`):** Unlimited sab kuch + Multi-Outlet.\n\n**Plans & Billing** me jaakar Company UPI QR (\`sn.tyres@ptaxis\`) par pay karke UTR submit karein!`,
-      thinkingDelayMs: 4900,
-      thinkingStages: ['Checking active plans catalog...', 'Reading pricing & features...', 'Formatting comparison...']
+      reply: `Current plans (Yearly me ~17% bachat):\n• **Free Trial:** ₹0 / 7 din (100 visits, 3 tables, 1 theme)\n• **Starter:** ₹349/mo (1,000 visits, 10 tables, WhatsApp + all 27 Themes)\n• **Growth:** ₹649/mo (3,000 visits, 25 tables, Seat-Wise + Online Store)\n• **Pro Hotel:** ₹1,149/mo (75 tables, Waitlist, Payroll)\n• **Enterprise:** ₹2,649/mo (Unlimited + Multi-Outlet)\n\nUpgrade ke liye **Plans & Billing** me Company UPI (\`sn.tyres@ptaxis\`) par pay karke UTR daalein.`,
+      thinkingDelayMs: 2300,
+      thinkingStages: ['Checking active plans...']
     };
   }
 
-  // 10. Android APK & Web Versions
+  // Android APK & Web Version
   if (/\b(apk|android|mobile\s*app|play\s*store|version|update|download)\b/.test(s)) {
     return {
-      reply: `**FitLite.Pro Android POS App & Web v2.4.0:**\n\n• **Web Dashboard:** Abhi aap **Web v2.4.0** par kaam kar rahe hain.\n• **Android POS APK:** Website ke **Android App** page par Play Store-style card se direct APK download kar sakte hain (**4.2★ rating**, **563+ downloads**, ~3.97 MB, latest + older version changelog available).\n• **In-App Auto-Updater:** Jab bhi naya APK release aata hai, mobile app 1%–100% animation ke saath app ke andar hi update install karta hai.`,
-      thinkingDelayMs: 3600,
-      thinkingStages: ['Checking app release details...', 'Generating answer...']
+      reply: `Aap abhi **Web v2.4.0** use kar rahe hain. Android POS App website ke **Android App** page par Play Store-style card se download kar sakte hain (4.2★ rating, 563+ downloads, ~3.97 MB). Mobile app me future updates app ke andar hi 1–100% progress ke saath install ho jaate hain.`,
+      thinkingDelayMs: 1800,
+      thinkingStages: ['Checking Web & APK release info...']
     };
   }
 
-  // 11. Work Mode request mentioned inside Chat Mode
-  if (/\b(edit\s*profile|change\s*theme|apply\s*theme|create\s*staff|add\s*staff|update\s*upi|rename\s*restaurant)\b/.test(s)) {
-    return {
-      reply: `Yeh kaam main directly kar sakta hoon! Upar **⚙️ Work Mode** par switch karein aur mujhe command dein (jaise *"Theme change karo"*, *"Restaurant UPI update karo"*, ya *"Naya staff add karo"*). Main pehle aapse details poochhunga aur **final permission request** ke baad hi change apply karunga!`,
-      thinkingDelayMs: 2800,
-      thinkingStages: ['Reading request...', 'Checking mode requirements...']
-    };
-  }
-
-  // 12. Default Smart Context Overview
+  // Helpful smart fallback — NOT a robotic brochure!
   return {
-    reply: `Main **Fitly AI** hoon (\`Chat Mode\`). Aap mujhse **${ctx.restName}** ke kisi bhi module ke baare me poochh sakte hain:\n\n• **Menu, Tables & Seat-Wise Billing**\n• **Paytm-Style 4x6 Table QR Standees & Print**\n• **Theme UI (27 Heritage/State Themes + Dark Mode)**\n• **WhatsApp Connect (Image Bills + UPI QR)**\n• **Staff Creation, Attendance & Payroll**\n• **Plans, Pricing, Refund Policy & Privacy Terms**\n\nAgar aapko directly profile edit, theme change, staff create ya plan downgrade karwana ho, toh upar **⚙️ Work Mode** chunein — ya human help ke liye **"Connect Support Team"** button dabayein!`,
-    thinkingDelayMs: 2500,
-    thinkingStages: ['Thinking...', 'Preparing helpful options...']
+    reply: `Main samajh nahi paaya ki aap exact kya poochna chahte hain — kya aap inme se koi cheez dekhna ya karwana chahte hain?`,
+    thinkingDelayMs: 1400,
+    thinkingStages: ['Thinking...'],
+    quickOptions: [
+      { label: 'Aaj ki Sale', value: 'Aaj kitni sale hui?' },
+      { label: 'Theme Change Karo', value: 'Theme change karo' },
+      { label: 'UPI / Profile Edit', value: 'Profile edit karo' },
+      { label: '+ Naya Staff Banao', value: 'Naya staff add karo' },
+      { label: 'Refund Policy', value: 'Refund policy kya hai?' }
+    ]
   };
-}
-
-function findThemeFromText(text) {
-  const s = String(text || '').toLowerCase();
-  for (const item of THEME_KEYWORDS) {
-    if (item.keys.some(k => s.includes(k))) return item.id;
-  }
-  return null;
-}
-
-function getThemeTitleById(themeId) {
-  const names = {
-    default: 'Default Classic', botanical: 'Botanical Breeze', aurora: 'Aurora Silk',
-    mandala: 'Lotus Mandala', noor: 'Noor Heritage', ambedkar: 'Bhimrao Heritage (Dr. B. R. Ambedkar)',
-    shivaji: 'Swarajya Heritage (Chhatrapati Shivaji Maharaj)', kalam: 'Kalam Inspiration (Dr. A. P. J. Abdul Kalam)',
-    buddha: 'Buddha Serenity', gandhi: 'Bapu Sabarmati (Mahatma Gandhi)',
-    bhagatsingh: 'Inquilab Legacy (Shaheed Bhagat Singh)', patel: 'Ekta Iron Legacy (Sardar Patel)',
-    lakshmibai: 'Jhansi Courage (Rani Lakshmibai)', savitribai: 'Jyoti Education Legacy (Savitribai Phule)',
-    tagore: 'Shantiniketan Verse (Rabindranath Tagore)', maharashtra: 'Maharashtra Pride',
-    rajasthan: 'Pink City Rajasthan', punjab: 'Golden Sarovar (Punjab)', kashmir: 'Dal Lake & Chinar (Kashmir)',
-    taj_up: 'Taj & Kashi Ghats (UP)', kerala: 'Kerala Backwaters', tamilnadu: 'Dravidian Coast (Tamil Nadu)',
-    karnataka: 'Mysore & Hampi (Karnataka)', odisha: 'Konark Sun & Puri (Odisha)',
-    northeast: 'Northeast Tea Mist (Assam)', hyderabad: 'Deccan Charminar (Telangana)',
-    goa: 'Konkan Coastline (Goa)'
-  };
-  return names[themeId] || themeId;
 }
 
 function handleWorkModeMessage(text, session, db, rest, user, ctx) {
   const raw = String(text || '').trim();
   const s = raw.toLowerCase();
 
-  // Strictly block prohibited panels / non-owner staff
   if (detectsProhibitedRequest(s)) {
     session.draftAction = null;
     return {
-      reply: `**Access Prohibited:** Work Mode sirf **${ctx.restName} (${ctx.restId})** ki authorized settings manage kar sakta hai. Superadmin panel, database, billing override ya kisi doosre outlet par koi action strictly blocked hai.`,
-      thinkingDelayMs: 2800,
-      thinkingStages: ['Checking authorization...', 'Enforcing access boundary...']
+      reply: `Access Prohibited: Main sirf ${ctx.restName} (${ctx.restId}) ki apni settings hi edit kar sakta hoon.`,
+      thinkingDelayMs: 1400,
+      thinkingStages: ['Checking authorization...']
     };
   }
   if (!canUseWorkMode(user)) {
     session.draftAction = null;
+    session.mode = 'chat';
     return {
-      reply: `Sorry **${user?.name || 'Team Member'}**, Work Mode me settings change karne ka access sirf **Restaurant Owner / Counter Manager** ko hai. Aap **Chat Mode** me POS guidance le sakte hain ya Owner se request kar sakte hain.`,
-      thinkingDelayMs: 2600,
-      thinkingStages: ['Checking staff permissions...']
+      reply: `Sorry ${user?.name || 'Team Member'}, settings change karne ka access sirf **Restaurant Owner** ya **Counter Manager** ko hai. Aap Chat Mode me POS ke baare me poochh sakte hain.`,
+      thinkingDelayMs: 1500,
+      thinkingStages: ['Checking role permissions...']
     };
   }
 
-  // Cancel any active draft if user says cancel/stop
-  if (session.draftAction && /^(cancel|nahi|mat|stop|rehne do|abort|no)\b/i.test(s)) {
+  // Cancel any active Q&A draft
+  if (session.draftAction && /^(cancel|nahi|mat|stop|rehne do|abort|no|chhodo)\b/i.test(s)) {
     session.draftAction = null;
     return {
-      reply: `Theek hai! Maine woh pending request cancel kar di hai. Koi change nahi kiya gaya. Bataiye ab kya karna hai?`,
-      thinkingDelayMs: 2100,
-      thinkingStages: ['Cancelling draft action...']
+      reply: `Theek hai, maine woh request cancel kar di hai. Koi change save nahi hua.`,
+      thinkingDelayMs: 1100,
+      thinkingStages: ['Cancelling draft...']
     };
   }
 
-  // Handle ongoing Q&A draft first!
+  // Detect if user jumped to a completely NEW Work Intent mid-draft (e.g., started profile edit, then clicked "Theme change karo")
   const draft = session.draftAction;
-  if (draft) {
-    if (draft.type === 'EDIT_PROFILE') {
-      if (draft.awaiting === 'field') {
-        if (/name|naam/i.test(s)) { draft.params.field = 'name'; draft.awaiting = 'value'; return { reply: `Great! Naya **Restaurant Name** kya rakhna hai?`, thinkingDelayMs: 2200, thinkingStages: ['Preparing field...'] }; }
-        if (/upi/i.test(s)) { draft.params.field = 'upiId'; draft.awaiting = 'value'; return { reply: `Theek hai! Naya **UPI ID** enter karein (jaise \`merchant@okaxis\`):`, thinkingDelayMs: 2200, thinkingStages: ['Preparing UPI update...'] }; }
-        if (/city|shehar/i.test(s)) { draft.params.field = 'city'; draft.awaiting = 'value'; return { reply: `Naya **City Name** batayein:`, thinkingDelayMs: 2200, thinkingStages: ['Preparing city update...'] }; }
-        if (/address|pata/i.test(s)) { draft.params.field = 'address'; draft.awaiting = 'value'; return { reply: `Naya **Restaurant Address** type karein:`, thinkingDelayMs: 2200, thinkingStages: ['Preparing address update...'] }; }
-        if (/gst/i.test(s)) { draft.params.field = 'gstin'; draft.awaiting = 'value'; return { reply: `Naya **GSTIN** number enter karein:`, thinkingDelayMs: 2200, thinkingStages: ['Preparing GSTIN update...'] }; }
+  const explicitlySwitchingIntent = draft && (
+    (draft.type !== 'CHANGE_THEME' && /\b(theme|dark\s*mode|light\s*mode)\b/.test(s) && /\b(change|badlo|lagao|karo|apply|set|reset)\b/.test(s)) ||
+    (draft.type !== 'CREATE_STAFF' && /\b(staff|employee)\b/.test(s) && /\b(add|create|banao)\b/.test(s)) ||
+    (draft.type !== 'CANCEL_OR_DOWNGRADE_PLAN' && /\b(cancel\s*plan|downgrade)\b/.test(s))
+  );
+  if (explicitlySwitchingIntent) {
+    session.draftAction = null;
+  }
+
+  // 1. Continue ongoing Q&A draft
+  const activeDraft = session.draftAction;
+  if (activeDraft) {
+    if (activeDraft.type === 'EDIT_PROFILE') {
+      if (activeDraft.awaiting === 'field') {
+        if (/name|naam/i.test(s)) { activeDraft.params.field = 'name'; activeDraft.awaiting = 'value'; return { reply: `Naya **Restaurant Name** kya rakhna hai? (Current: ${rest.name || 'Not Set'})`, thinkingDelayMs: 1300, thinkingStages: ['Opening name field...'] }; }
+        if (/upi/i.test(s)) { activeDraft.params.field = 'upiId'; activeDraft.awaiting = 'value'; return { reply: `Naya **UPI ID** batayein (jaise \`merchant@okaxis\`). Current: \`${rest.upiId || 'Not Set'}\``, thinkingDelayMs: 1300, thinkingStages: ['Opening UPI field...'] }; }
+        if (/city|shehar/i.test(s)) { activeDraft.params.field = 'city'; activeDraft.awaiting = 'value'; return { reply: `Naya **City Name** likhein (Current: ${rest.city || 'Not Set'}):`, thinkingDelayMs: 1300, thinkingStages: ['Opening city field...'] }; }
+        if (/address|pata/i.test(s)) { activeDraft.params.field = 'address'; activeDraft.awaiting = 'value'; return { reply: `Naya **Address** likhein:`, thinkingDelayMs: 1300, thinkingStages: ['Opening address field...'] }; }
+        if (/gst/i.test(s)) { activeDraft.params.field = 'gstin'; activeDraft.awaiting = 'value'; return { reply: `Naya **GSTIN** number likhein:`, thinkingDelayMs: 1300, thinkingStages: ['Opening GSTIN field...'] }; }
         return {
-          reply: `Aap profile me kya update karna chahte hain? Koi ek option type karein:\n• **Name**\n• **UPI ID**\n• **City**\n• **Address**\n• **GSTIN**`,
-          thinkingDelayMs: 2400,
-          thinkingStages: ['Checking profile fields...']
+          reply: `Profile me kya change karna hai? Niche se chunein:`,
+          thinkingDelayMs: 1200,
+          thinkingStages: ['Checking profile fields...'],
+          quickOptions: [
+            { label: 'UPI ID', value: 'UPI ID' },
+            { label: 'Restaurant Name', value: 'Restaurant Name' },
+            { label: 'City', value: 'City' },
+            { label: 'Address', value: 'Address' },
+            { label: 'GSTIN', value: 'GSTIN' }
+          ]
         };
       }
-      if (draft.awaiting === 'value') {
+      if (activeDraft.awaiting === 'value') {
         const val = raw.slice(0, 240).trim();
-        if (draft.params.field === 'upiId' && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+$/.test(val)) {
+        if (activeDraft.params.field === 'upiId' && !/^[a-zA-Z0-9._-]+@[a-zA-Z0-9._-]+$/.test(val)) {
           return {
-            reply: `Yeh valid UPI ID format nahi lag raha (\`example@bank\` jaisa hona chahiye). Kripya sahi UPI ID enter karein ya **"cancel"** likhein:`,
-            thinkingDelayMs: 2400,
-            thinkingStages: ['Validating UPI ID...']
+            reply: `Yeh valid UPI ID nahi lag rahi (` + '`name@bank`' + ` jaisa hona chahiye). Dobara daalein ya "cancel" likhein:`,
+            thinkingDelayMs: 1300,
+            thinkingStages: ['Checking UPI format...']
           };
         }
-        if (draft.params.field === 'name' && val.length < 2) {
-          return {
-            reply: `Restaurant name kam se kam 2 characters ka hona chahiye. Dobara enter karein:`,
-            thinkingDelayMs: 2200,
-            thinkingStages: ['Validating name...']
-          };
+        if (activeDraft.params.field === 'name' && val.length < 2) {
+          return { reply: `Naam kam se kam 2 letters ka hona chahiye, dobara likhein:`, thinkingDelayMs: 1200, thinkingStages: ['Validating...'] };
         }
-        draft.params.value = val;
-        const fieldLabel = { name: 'Restaurant Name', upiId: 'Billing UPI ID', city: 'City', address: 'Address', gstin: 'GSTIN' }[draft.params.field] || draft.params.field;
-        const oldVal = rest[draft.params.field] || '(Blank)';
+        const fieldLabel = { name: 'Restaurant Name', upiId: 'Billing UPI ID', city: 'City', address: 'Address', gstin: 'GSTIN' }[activeDraft.params.field] || activeDraft.params.field;
+        const oldVal = rest[activeDraft.params.field] || '(Blank)';
         const reqId = 'REQ-' + Date.now().toString(36).toUpperCase();
+        const paramsOut = { field: activeDraft.params.field, value: val };
         session.draftAction = null;
         return {
-          reply: `Maine **${fieldLabel}** update karne ki request tayyar kar li hai. Kripya niche check karke **Approve & Execute** par click karein:`,
-          thinkingDelayMs: 5500,
-          thinkingStages: ['Validating profile details...', 'Preparing confirmation request...', 'Waiting for your permission...'],
+          reply: `Done! Niche **Approve & Run** dabate hi **${fieldLabel}** save ho jayega:`,
+          thinkingDelayMs: 2800,
+          thinkingStages: ['Validating new detail...', 'Preparing permission card...'],
           confirmationRequest: {
             id: reqId,
             actionType: 'EDIT_PROFILE',
             title: `Update ${fieldLabel}`,
             summaryLines: [
               `Outlet: ${ctx.restName} (${ctx.restId})`,
-              `Current ${fieldLabel}: ${oldVal}`,
+              `Old ${fieldLabel}: ${oldVal}`,
               `New ${fieldLabel}: ${val}`
             ],
-            warningText: 'Aapki approval ke bina koi profile change save nahi hoga.',
-            params: { field: draft.params.field, value: val }
+            warningText: 'Aapki approval ke bina koi change save nahi hoga.',
+            params: paramsOut
           }
         };
       }
     }
 
-    if (draft.type === 'CHANGE_THEME') {
-      if (draft.awaiting === 'theme') {
-        const picked = findThemeFromText(s);
+    if (activeDraft.type === 'CHANGE_THEME') {
+      if (activeDraft.awaiting === 'theme') {
+        const hasModeWord = /\bdark\b/.test(s) ? 'dark' : (/\blight\b/.test(s) ? 'light' : '');
+        const picked = findThemeFromText(s) || (hasModeWord ? ctx.currentThemeId : null);
         if (!picked) {
           return {
-            reply: `Mujhe theme samajh nahi aayi — kisi theme ka naam likhein jaise:\n• *Botanical Breeze* (Free Trial)\n• *Shivaji Maharaj*, *Ambedkar*, *Gandhi*, *Bhagat Singh*, *APJ Kalam*\n• *Rajasthan*, *Punjab*, *Kashmir*, *Kerala*, *Taj Mahal UP*, *Goa*, *Default Classic*`,
-            thinkingDelayMs: 2600,
-            thinkingStages: ['Searching 27 themes...']
+            reply: `Mujhe theme naam nahi mila — niche se kisi par click karein ya theme ka naam likhein:`,
+            thinkingDelayMs: 1500,
+            thinkingStages: ['Searching 27 themes...'],
+            quickOptions: buildPopularThemeQuickOptions(ctx)
           };
         }
-        draft.params.themeId = picked;
-        if (/\bdark\b/.test(s)) draft.params.mode = 'dark';
-        else if (/\blight\b/.test(s)) draft.params.mode = 'light';
-        else {
-          draft.awaiting = 'mode';
+        activeDraft.params.themeId = picked;
+        if (hasModeWord) {
+          activeDraft.params.mode = hasModeWord;
+        } else {
+          activeDraft.awaiting = 'mode';
           return {
-            reply: `Bahut badhiya choice (**${getThemeTitleById(picked)}**)! Aap isse **Light Mode** me apply karna chahte hain ya **Dark Mode** me?`,
-            thinkingDelayMs: 2500,
-            thinkingStages: ['Checking theme artwork...', 'Confirming Light/Dark preference...']
+            reply: `**${getThemeTitleById(picked)}** ko **Light Mode** me lagayein ya **Dark Mode** me?`,
+            thinkingDelayMs: 1500,
+            thinkingStages: ['Checking theme preview...'],
+            quickOptions: [
+              { label: 'Light Mode', value: 'Light Mode' },
+              { label: 'Dark Mode', value: 'Dark Mode' }
+            ]
           };
         }
       }
-      if (draft.awaiting === 'mode') {
-        draft.params.mode = /\bdark\b/.test(s) ? 'dark' : 'light';
+      if (activeDraft.awaiting === 'mode') {
+        if (/dark|kala|night/i.test(s)) activeDraft.params.mode = 'dark';
+        else if (/light|safed|day|haan|ok|apply|kar/i.test(s)) activeDraft.params.mode = 'light';
+        else {
+          return {
+            reply: `Sirf batayein — **Light Mode** chahiye ya **Dark Mode**?`,
+            thinkingDelayMs: 1200,
+            thinkingStages: ['Waiting for mode choice...'],
+            quickOptions: [
+              { label: 'Light Mode', value: 'Light Mode' },
+              { label: 'Dark Mode', value: 'Dark Mode' }
+            ]
+          };
+        }
       }
-      const tid = draft.params.themeId;
-      const tmode = draft.params.mode || 'light';
+
+      const tid = activeDraft.params.themeId;
+      const tmode = activeDraft.params.mode || 'light';
       if (tid !== 'default' && tid !== 'botanical' && !ctx.allThemesUnlocked) {
         session.draftAction = null;
         return {
-          reply: `**${getThemeTitleById(tid)}** ek **Paid Plan Theme** hai. Abhi **${ctx.restName}** **7-Day Free Trial** par hai jisme **Default Classic** aur **Botanical Breeze** free hain.\n\n**Starter (₹349/mo)** ya higher plan upgrade karte hi sabhi 27 themes unlock ho jayengi — ya aap abhi *Botanical Breeze* try kar sakte hain!`,
-          thinkingDelayMs: 4200,
-          thinkingStages: ['Checking theme entitlement...', 'Verifying plan access...']
+          reply: `**${getThemeTitleById(tid)}** Paid Plan theme hai — abhi aap **7-Day Free Trial** par hain jisme **Botanical Breeze** aur **Default Classic** free hain.\n\nStarter (₹349/mo) upgrade karte hi sabhi 27 themes khul jayengi, ya abhi Botanical Breeze try karein:`,
+          thinkingDelayMs: 2400,
+          thinkingStages: ['Checking theme plan lock...'],
+          quickOptions: [
+            { label: 'Botanical Breeze (Light)', value: 'Botanical Breeze light theme lagao' },
+            { label: 'Botanical Breeze (Dark)', value: 'Botanical Breeze dark theme lagao' }
+          ]
         };
       }
       const reqId = 'REQ-' + Date.now().toString(36).toUpperCase();
       session.draftAction = null;
       return {
-        reply: `Theme request ready hai! Confirm karte hi 5-second setup animation ke saath aapka POS dashboard update ho jayega:`,
-        thinkingDelayMs: 5200,
-        thinkingStages: ['Preparing Theme UI package...', 'Checking mode & contrast...', 'Requesting your approval...'],
+        reply: `Sab ready hai! Confirm karte hi aapka POS bina koi order khoye **${getThemeTitleById(tid)}** par switch ho jayega:`,
+        thinkingDelayMs: 2800,
+        thinkingStages: ['Loading theme pack...', 'Preparing confirmation...'],
         confirmationRequest: {
           id: reqId,
           actionType: 'CHANGE_THEME',
           title: `Apply Theme: ${getThemeTitleById(tid)}`,
           summaryLines: [
-            `Selected Theme: ${getThemeTitleById(tid)}`,
-            `Appearance Mode: ${tmode === 'dark' ? 'Dark Mode' : 'Light Mode'}`,
-            `Active orders & tables stay 100% safe`
+            `Theme: ${getThemeTitleById(tid)}`,
+            `Mode: ${tmode === 'dark' ? 'Dark Mode' : 'Light Mode'}`,
+            `Active tables, cart & bills stay safe`
           ],
-          warningText: 'Approve karne ke baad hi theme aapke account me save hogi.',
+          warningText: 'Approve karne par hi theme live apply hogi.',
           params: { themeId: tid, mode: tmode }
         }
       };
     }
 
-    if (draft.type === 'CREATE_STAFF') {
-      if (draft.awaiting === 'name') {
-        if (raw.length < 2) return { reply: `Staff ka poora naam enter karein (kam se kam 2 letters):`, thinkingDelayMs: 2000, thinkingStages: ['Checking name...'] };
-        draft.params.name = raw.slice(0, 80);
-        draft.awaiting = 'role';
+    if (activeDraft.type === 'CREATE_STAFF') {
+      if (activeDraft.awaiting === 'name') {
+        if (raw.length < 2) return { reply: `Staff ka poora naam likhein (kam se kam 2 letters):`, thinkingDelayMs: 1100, thinkingStages: ['Checking name...'] };
+        activeDraft.params.name = raw.slice(0, 80);
+        activeDraft.awaiting = 'role';
         return {
-          reply: `Shukriya! **${draft.params.name}** ka **Role** kya rahega?\n(Jaise: \`Waiter\`, \`Cashier\`, \`Chef\`, ya \`Counter Manager\`)`,
-          thinkingDelayMs: 2400,
-          thinkingStages: ['Saving staff name...', 'Preparing role question...']
+          reply: `**${activeDraft.params.name}** ka **Role** kya rahega?`,
+          thinkingDelayMs: 1400,
+          thinkingStages: ['Preparing role selection...'],
+          quickOptions: [
+            { label: 'Waiter', value: 'Waiter' },
+            { label: 'Cashier', value: 'Cashier' },
+            { label: 'Chef', value: 'Chef' },
+            { label: 'Counter Manager', value: 'Counter Manager' }
+          ]
         };
       }
-      if (draft.awaiting === 'role') {
+      if (activeDraft.awaiting === 'role') {
         const roleMap = [
           { rx: /manager|counter/i, role: 'Counter Manager' },
           { rx: /cashier|bill/i, role: 'Cashier' },
@@ -416,50 +622,42 @@ function handleWorkModeMessage(text, session, db, rest, user, ctx) {
           { rx: /waiter|server|captain/i, role: 'Waiter' }
         ];
         const matched = roleMap.find(x => x.rx.test(s));
-        draft.params.role = matched ? matched.role : 'Waiter';
-        draft.awaiting = 'contact';
+        activeDraft.params.role = matched ? matched.role : 'Waiter';
+        activeDraft.awaiting = 'contact';
         return {
-          reply: `Role **${draft.params.role}** set kar diya. Ab staff ka **10-digit Mobile Number** ya **Email ID** enter karein:`,
-          thinkingDelayMs: 2500,
-          thinkingStages: ['Checking role permissions...', 'Preparing contact question...']
+          reply: `Role **${activeDraft.params.role}** set kiya. Ab unka **10-digit Mobile Number** ya **Email ID** likhein:`,
+          thinkingDelayMs: 1400,
+          thinkingStages: ['Setting role permissions...']
         };
       }
-      if (draft.awaiting === 'contact') {
+      if (activeDraft.awaiting === 'contact') {
         const digits = raw.replace(/\D/g, '');
         const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw);
         if (!isEmail && !/^\d{10}$/.test(digits)) {
-          return {
-            reply: `Kripya valid **10-digit Mobile Number** ya valid **Email ID** dein (ya \`cancel\` likhein):`,
-            thinkingDelayMs: 2200,
-            thinkingStages: ['Validating mobile/email...']
-          };
+          return { reply: `Valid 10-digit Mobile Number ya Email ID likhein (ya "cancel"):`, thinkingDelayMs: 1200, thinkingStages: ['Validating contact...'] };
         }
-        draft.params.mobile = /^\d{10}$/.test(digits) ? digits : '';
-        draft.params.email = isEmail ? raw.toLowerCase() : '';
-        draft.awaiting = 'mpin';
+        activeDraft.params.mobile = /^\d{10}$/.test(digits) ? digits : '';
+        activeDraft.params.email = isEmail ? raw.toLowerCase() : '';
+        activeDraft.awaiting = 'mpin';
         return {
-          reply: `Ab is staff ke login ke liye ek **4-digit MPIN** (jaise \`1234\`) batayein:`,
-          thinkingDelayMs: 2300,
-          thinkingStages: ['Validating contact...', 'Preparing MPIN setup...']
+          reply: `Ab login ke liye koi **4-digit MPIN** (jaise \`1234\`) batayein:`,
+          thinkingDelayMs: 1300,
+          thinkingStages: ['Preparing login MPIN...']
         };
       }
-      if (draft.awaiting === 'mpin') {
+      if (activeDraft.awaiting === 'mpin') {
         const pin = raw.replace(/\D/g, '');
         if (!/^\d{4,6}$/.test(pin)) {
-          return {
-            reply: `MPIN 4 se 6 digits ka number hona chahiye (jaise \`2580\`). Dobara enter karein:`,
-            thinkingDelayMs: 2200,
-            thinkingStages: ['Validating MPIN...']
-          };
+          return { reply: `MPIN 4 se 6 digits ka number hona chahiye (jaise 2580):`, thinkingDelayMs: 1100, thinkingStages: ['Checking MPIN...'] };
         }
-        draft.params.mpin = pin;
+        activeDraft.params.mpin = pin;
         const reqId = 'REQ-' + Date.now().toString(36).toUpperCase();
-        const p = { ...draft.params };
+        const p = { ...activeDraft.params };
         session.draftAction = null;
         return {
-          reply: `Saari staff details mil gayi hain! Niche confirm karte hi main **${p.name}** ka staff account create kar dunga:`,
-          thinkingDelayMs: 6500,
-          thinkingStages: ['Checking plan staff quota...', 'Preparing role access...', 'Generating approval card...'],
+          reply: `Sab details mil gayi! Confirm karte hi **${p.name}** ka staff login ban jayega:`,
+          thinkingDelayMs: 3200,
+          thinkingStages: ['Checking staff quota...', 'Generating approval card...'],
           confirmationRequest: {
             id: reqId,
             actionType: 'CREATE_STAFF',
@@ -467,45 +665,77 @@ function handleWorkModeMessage(text, session, db, rest, user, ctx) {
             summaryLines: [
               `Name: ${p.name}`,
               `Role: ${p.role}`,
-              `Login Contact: ${p.mobile || p.email}`,
-              `Login MPIN: ${'*'.repeat(p.mpin.length)}`
+              `Contact: ${p.mobile || p.email}`,
+              `MPIN: ${'*'.repeat(p.mpin.length)}`
             ],
-            warningText: 'Staff ko uske role ke hisaab se POS permissions milengi. Confirm karein?',
+            warningText: 'Role ke hisaab se app permissions milengi. Confirm karein?',
             params: p
           }
         };
       }
     }
 
-    if (draft.type === 'CANCEL_OR_DOWNGRADE_PLAN') {
-      if (draft.awaiting === 'reason') {
-        draft.params.reason = raw.slice(0, 200);
+    if (activeDraft.type === 'CANCEL_OR_DOWNGRADE_PLAN') {
+      if (activeDraft.awaiting === 'reason') {
+        activeDraft.params.reason = raw.slice(0, 200);
         const reqId = 'REQ-' + Date.now().toString(36).toUpperCase();
         session.draftAction = null;
         return {
-          reply: `Maine aapki **3-Day Plan Downgrade Request** prepare kar li hai. Kripya terms padh kar confirm karein:`,
-          thinkingDelayMs: 6800,
-          thinkingStages: ['Checking active subscription...', 'Calculating 3-day cooling-off window...', 'Preparing final confirmation...'],
+          reply: `Downgrade request ready hai. Terms check karke confirm karein:`,
+          thinkingDelayMs: 3400,
+          thinkingStages: ['Checking active plan...', 'Preparing 3-day cooling-off timer...'],
           confirmationRequest: {
             id: reqId,
             actionType: 'CANCEL_OR_DOWNGRADE_PLAN',
             title: `Schedule Downgrade (${ctx.planName} -> 7-Day Free Trial)`,
             summaryLines: [
               `Current Plan: ${ctx.planName}`,
-              `Cooling-off Timer: 3 Days (Paid features stay ON during 3 days)`,
-              `After 3 Days: Switches to 7-Day Free Trial (No refund for used cycle; can cancel downgrade anytime within 3 days)`
+              `3-Day Cooling-Off: Tab tak paid features chalu rahenge`,
+              `After 3 Days: 7-Day Free Trial par shift hoga (No refund on used cycle)`
             ],
-            warningText: 'Warning: Paid subscription fees non-refundable hain aur 7-Day Free Trial expiry par data auto-erase hota hai.',
-            params: { reason: draft.params.reason }
+            warningText: 'Warning: Paid fees non-refundable hain aur Free Trial khatam hone par data erase ho sakta hai.',
+            params: { reason: activeDraft.params.reason }
           }
         };
       }
     }
   }
 
-  // Start NEW Work Mode flows from user prompt!
-  // 1. Profile Edit
-  if (/\b(profile|name|naam|upi|address|city|gst|gstin|outlet\s*detail|edit\s*profile|update\s*profile)\b/.test(s)) {
+  // 2. Start NEW Work Mode flows
+  // Theme Change (supports explicit theme, dark/light mode, or asking user with clickable chips!)
+  if (/\b(theme|themes|dark\s*mode|light\s*mode|wallpaper|background|look|rang)\b/.test(s) || Boolean(findThemeFromText(s))) {
+    const hasDark = /\b(dark|kala|night)\b/.test(s);
+    const hasLight = /\b(light|safed|day)\b/.test(s);
+    const modePicked = hasDark ? 'dark' : (hasLight ? 'light' : '');
+    const picked = findThemeFromText(s) || (modePicked ? ctx.currentThemeId : null);
+
+    if (picked) {
+      session.draftAction = { type: 'CHANGE_THEME', awaiting: modePicked ? 'mode' : 'mode', params: { themeId: picked, mode: modePicked } };
+      if (!modePicked) {
+        return {
+          reply: `**${getThemeTitleById(picked)}** lagane ke liye **Light Mode** chahiye ya **Dark Mode**?`,
+          thinkingDelayMs: 1700,
+          thinkingStages: ['Finding theme in studio...'],
+          quickOptions: [
+            { label: 'Light Mode', value: 'Light Mode' },
+            { label: 'Dark Mode', value: 'Dark Mode' }
+          ]
+        };
+      }
+      return handleWorkModeMessage(modePicked, session, db, rest, user, ctx);
+    }
+
+    session.draftAction = { type: 'CHANGE_THEME', awaiting: 'theme', params: {} };
+    return {
+      reply: `Bilkul! Kaunsi theme lagani hai? Niche se tap karein ya naam likhein:`,
+      thinkingDelayMs: 1800,
+      thinkingStages: ['Loading your 27 themes...'],
+      quickOptions: buildPopularThemeQuickOptions(ctx)
+    };
+  }
+
+  // Profile Edit
+  if (/\b(profile|name|naam|upi|address|city|gst|gstin|outlet\s*detail)\b/.test(s)) {
     let preField = '';
     if (/\bupi\b/.test(s)) preField = 'upiId';
     else if (/\bgst|gstin\b/.test(s)) preField = 'gstin';
@@ -517,90 +747,83 @@ function handleWorkModeMessage(text, session, db, rest, user, ctx) {
       session.draftAction = { type: 'EDIT_PROFILE', awaiting: 'value', params: { field: preField } };
       const label = { name: 'Restaurant Name', upiId: 'UPI ID', city: 'City', address: 'Address', gstin: 'GSTIN' }[preField];
       return {
-        reply: `Bilkul! **${label}** update karne ke liye naya **${label}** batayein (abhi current value: \`${rest[preField] || 'Not Set'}\`):`,
-        thinkingDelayMs: 3800,
-        thinkingStages: ['Reading current restaurant profile...', 'Preparing edit step...']
+        reply: `Naya **${label}** batayein (abhi set hai: \`${rest[preField] || 'Blank'}\`):`,
+        thinkingDelayMs: 1600,
+        thinkingStages: ['Reading current profile...']
       };
     }
     session.draftAction = { type: 'EDIT_PROFILE', awaiting: 'field', params: {} };
     return {
-      reply: `Zaroor! Profile me aap kya edit karna chahte hain?\n• **Restaurant Name**\n• **UPI ID**\n• **City**\n• **Address**\n• **GSTIN**\n\nKisi ek ka naam likhein:`,
-      thinkingDelayMs: 3600,
-      thinkingStages: ['Opening profile settings...', 'Checking editable fields...']
+      reply: `Profile me kya change karna hai?`,
+      thinkingDelayMs: 1500,
+      thinkingStages: ['Checking profile fields...'],
+      quickOptions: [
+        { label: 'UPI ID', value: 'UPI ID' },
+        { label: 'Restaurant Name', value: 'Restaurant Name' },
+        { label: 'City', value: 'City' },
+        { label: 'Address', value: 'Address' },
+        { label: 'GSTIN', value: 'GSTIN' }
+      ]
     };
   }
 
-  // 2. Theme Change
-  if (/\b(theme|themes|dark\s*mode|light\s*mode|wallpaper|background|rang)\b/.test(s)) {
-    const picked = findThemeFromText(s);
-    if (picked) {
-      const modePicked = /\bdark\b/.test(s) ? 'dark' : (/\blight\b/.test(s) ? 'light' : '');
-      session.draftAction = { type: 'CHANGE_THEME', awaiting: modePicked ? 'confirm' : 'mode', params: { themeId: picked, mode: modePicked } };
-      if (!modePicked) {
-        return {
-          reply: `**${getThemeTitleById(picked)}** select karne ke liye aap **Light Mode** chahte hain ya **Dark Mode**?`,
-          thinkingDelayMs: 3400,
-          thinkingStages: ['Locating theme in 27-pack studio...', 'Checking plan access...']
-        };
-      }
-      // Run straight to confirmation!
-      session.draftAction.awaiting = 'mode';
-      return handleWorkModeMessage(modePicked, session, db, rest, user, ctx);
-    }
-    session.draftAction = { type: 'CHANGE_THEME', awaiting: 'theme', params: {} };
-    return {
-      reply: `Aap kaunsa Theme lagana chahte hain?\nKisi theme ka naam likhein jaise:\n• **Botanical Breeze** (Free Trial)\n• **Shivaji Maharaj**, **Dr. Ambedkar**, **APJ Kalam**, **Mahatma Gandhi**, **Bhagat Singh**\n• **Rajasthan**, **Punjab**, **Kashmir**, **Kerala**, **UP Taj/Kashi**, **Goa**, ya **Default Classic**`,
-      thinkingDelayMs: 3600,
-      thinkingStages: ['Loading Theme UI Studio...', 'Listing available themes...']
-    };
-  }
-
-  // 3. Staff Create
-  if (/\b(staff|employee|waiter|cashier|chef|add\s*staff|create\s*staff|team\s*member)\b/.test(s)) {
+  // Staff Create
+  if (/\b(staff|employee|waiter|cashier|chef|team\s*member)\b/.test(s)) {
     if (ctx.limits.staffAccounts !== Infinity && ctx.staffCount >= ctx.limits.staffAccounts) {
       return {
-        reply: `Aapke current **${ctx.planName}** plan par Staff limit (**${ctx.staffCount}/${ctx.limits.staffAccounts}**) poori ho chuki hai. Naya staff add karne ke liye **Plans & Billing** se upgrade karein (Starter par 3 staff, Growth par 10 staff milte hain)!`,
-        thinkingDelayMs: 4200,
-        thinkingStages: ['Checking staff quota...', 'Inspecting plan limits...']
+        reply: `Aapke **${ctx.planName}** plan ki staff limit (${ctx.staffCount}/${ctx.limits.staffAccounts}) full ho chuki hai. Plans & Billing se upgrade karke aur staff jodein.`,
+        thinkingDelayMs: 2000,
+        thinkingStages: ['Checking staff quota...']
       };
     }
     session.draftAction = { type: 'CREATE_STAFF', awaiting: 'name', params: {} };
     return {
-      reply: `Chaliye naya staff account banate hain (${ctx.staffCount}/${ctx.limits.staffAccounts === Infinity ? '∞' : ctx.limits.staffAccounts} used).\n\n**Question 1:** Staff ka poora **Naam (Name)** kya hai?`,
-      thinkingDelayMs: 3900,
-      thinkingStages: ['Checking staff limit availability...', 'Starting guided staff setup...']
+      reply: `Zaroor, naya staff banate hain (${ctx.staffCount}/${ctx.limits.staffAccounts === Infinity ? '∞' : ctx.limits.staffAccounts} used).\n\nStaff ka poora **Naam (Name)** likhein:`,
+      thinkingDelayMs: 1800,
+      thinkingStages: ['Starting staff setup...']
     };
   }
 
-  // 4. Plan Cancel / Downgrade
+  // Plan Cancel / Downgrade
   if (/\b(cancel\s*plan|downgrade|unsubscribe|stop\s*subscription|plan\s*band|plan\s*cancel)\b/.test(s)) {
     if (ctx.planId === 'FREE') {
       return {
-        reply: `Aapka outlet abhi **7-Day Free Trial** par hi hai (koi paid plan active nahi hai). Dhyaan rahe ki 7-day trial khatam hone se pehle upgrade na karne par account automatically erase ho jaata hai.`,
-        thinkingDelayMs: 3800,
-        thinkingStages: ['Checking current subscription...', 'Verifying plan status...']
+        reply: `Aap abhi **7-Day Free Trial** par hi hain (${ctx.trialDaysLeft} din baaki). Trial expire hone se pehle upgrade karne par data safe rehta hai.`,
+        thinkingDelayMs: 1800,
+        thinkingStages: ['Checking subscription...']
       };
     }
     if (ctx.scheduledDowngrade && ctx.scheduledDowngrade.status === 'PENDING') {
       return {
-        reply: `Aapke outlet par pehle se **3-Day Downgrade Schedule** active hai (` + new Date(ctx.scheduledDowngrade.effectiveAt).toLocaleDateString('en-IN') + ` ko active hoga). Aap **Plans & Billing** me jaakar ise cancel karke paid plan rakh sakte hain.`,
-        thinkingDelayMs: 4000,
-        thinkingStages: ['Checking scheduled downgrade timer...']
+        reply: `Aapke account me pehle se **3-Day Downgrade Timer** chal raha hai (${new Date(ctx.scheduledDowngrade.effectiveAt).toLocaleDateString('en-IN')} ko active hoga).`,
+        thinkingDelayMs: 1900,
+        thinkingStages: ['Checking scheduled downgrade...']
       };
     }
     session.draftAction = { type: 'CANCEL_OR_DOWNGRADE_PLAN', awaiting: 'reason', params: {} };
     return {
-      reply: `Aap abhi **${ctx.planName}** plan par hain. Plan cancel karne par **3 din ka cooling-off timer** shuru hota hai (no refund on active cycle).\n\nConfirmation request bhejne se pehle **chhota sa reason** likh dein (jaise *"Switching plan"* ya *"Testing"*):`,
-      thinkingDelayMs: 4500,
-      thinkingStages: ['Checking active subscription...', 'Reviewing cancellation policy...']
+      reply: `Plan cancel karne par **3 din ka cooling-off timer** chalega (koi refund nahi milega). Aage badhne ke liye chhota sa **reason** likhein:`,
+      thinkingDelayMs: 2200,
+      thinkingStages: ['Checking subscription policy...']
     };
   }
 
-  // Fallback Work Mode Menu
+  // If user asked a general/data question while in Work Mode, answer it naturally instead of forcing Work menu!
+  const chatAttempt = buildChatModeReply(text, db, rest, ctx);
+  if (chatAttempt && !chatAttempt.reply.startsWith('Main samajh nahi paaya')) {
+    return chatAttempt;
+  }
+
   return {
-    reply: `Main **Work Mode** me hoon! Aapke permission ke saath main **${ctx.restName}** ke liye yeh kaam kar sakta hoon:\n\n1. **Edit Restaurant Profile** (*"Restaurant UPI update karo"* ya *"Name change karo"*)\n2. **Change POS Theme** (*"Rajasthan Dark theme apply karo"*)\n3. **Create Staff Account** (*"Naya staff create karo"*)\n4. **Schedule Plan Downgrade** (*"Plan cancel karna hai"*)\n\nBataiye kaunsa kaam shuru karoon?`,
-    thinkingDelayMs: 2800,
-    thinkingStages: ['Ready in Work Mode...', 'Listing authorized actions...']
+    reply: `Main **Work Mode** me ready hoon — bataiye kya karna hai ya niche tap karein:`,
+    thinkingDelayMs: 1400,
+    thinkingStages: ['Checking available actions...'],
+    quickOptions: [
+      { label: 'Theme Change Karo', value: 'Theme change karo' },
+      { label: 'UPI Update Karo', value: 'UPI ID update karo' },
+      { label: '+ Staff Banao', value: 'Naya staff add karo' },
+      { label: 'Plan Downgrade', value: 'Plan cancel karna hai' }
+    ]
   };
 }
 
@@ -635,7 +858,7 @@ function executeConfirmedWorkAction(reqPayload, db, rest, user) {
       ok: true,
       actionType: type,
       clientEffect: { type: 'PROFILE_UPDATED', field, value: cleanVal },
-      resultMessage: `Done! **${field === 'upiId' ? 'UPI ID' : field === 'name' ? 'Restaurant Name' : field}** update ho gaya hai (\`${cleanVal}\`) aur live dashboard me save ho chuka hai.`
+      resultMessage: `Ho gaya! **${field === 'upiId' ? 'UPI ID' : field === 'name' ? 'Restaurant Name' : field}** update karke \`${cleanVal}\` save kar diya gaya hai.`
     };
   }
 
@@ -658,7 +881,7 @@ function executeConfirmedWorkAction(reqPayload, db, rest, user) {
       ok: true,
       actionType: type,
       clientEffect: { type: 'APPLY_THEME', themeId, mode },
-      resultMessage: `Theme **${getThemeTitleById(themeId)} (${mode === 'dark' ? 'Dark Mode' : 'Light Mode'})** apply ho rahi hai! Aapka koi bhi open order ya table data nahi jayega.`
+      resultMessage: `Done! **${getThemeTitleById(themeId)} (${mode === 'dark' ? 'Dark Mode' : 'Light Mode'})** abhi aapke dashboard par apply ho raha hai.`
     };
   }
 
@@ -714,7 +937,7 @@ function executeConfirmedWorkAction(reqPayload, db, rest, user) {
       ok: true,
       actionType: type,
       clientEffect: { type: 'STAFF_CREATED', staffId: newEmp.id },
-      resultMessage: `Staff **${name} (${role})** successfully create ho gaya hai! Ab woh apne ${mobile || email} aur MPIN se login kar sakte hain.`
+      resultMessage: `Done! Staff **${name} (${role})** create ho gaya hai — ab woh ${mobile || email} aur apne MPIN se login kar sakte hain.`
     };
   }
 
@@ -742,7 +965,7 @@ function executeConfirmedWorkAction(reqPayload, db, rest, user) {
       ok: true,
       actionType: type,
       clientEffect: { type: 'DOWNGRADE_SCHEDULED', effectiveAt },
-      resultMessage: `Done! **3-Day Cooling-Off Downgrade Timer** start ho gaya hai (` + new Date(effectiveAt).toLocaleDateString('en-IN') + ` ko Free Trial par switch hoga). Tab tak aapke saare paid features active rahenge aur aap chahein toh **Plans & Billing** se ise cancel bhi kar sakte hain.`
+      resultMessage: `Done! **3-Day Downgrade Timer** set ho gaya hai (${new Date(effectiveAt).toLocaleDateString('en-IN')} ko Free Trial par shift hoga). Tab tak paid features chalu rahenge.`
     };
   }
 
@@ -755,6 +978,7 @@ module.exports = {
   getOutletSummaryContext,
   detectsProhibitedRequest,
   detectHumanTransferIntent,
+  detectsActionIntent,
   buildChatModeReply,
   handleWorkModeMessage,
   executeConfirmedWorkAction

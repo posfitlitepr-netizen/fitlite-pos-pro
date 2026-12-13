@@ -8120,7 +8120,13 @@ function getOrCreateFitlySession(db, rest, user, modeHint) {
           sender: 'ai',
           senderName: 'Fitly AI',
           mode: 'chat',
-          text: `Namaste **${ctx.ownerName}**! Main **Fitly AI** hoon, **${ctx.restName}** ka smart POS companion (${planLabel}).\n\n• **Chat Mode:** POS features, Menu, QRs, WhatsApp, Themes, Refund & Privacy Policy ke baare me poochhein.\n• **Work Mode:** Mujhse permission ke saath Profile Edit, Theme Change, Staff Create ya Plan Downgrade karwayein.\n\n*Kisi human help ke liye beech me **"Connect Support Team"** button dabayein!*`,
+          text: `Namaste ${ctx.ownerName}! Main Fitly AI hoon — ${ctx.restName} (${planLabel}) ke liye bataiye kya madad karoon? Aap sale/staff check kar sakte hain, ya seedhe Theme, UPI, aur Staff change karwa sakte hain.`,
+          quickOptions: [
+            { label: 'Theme Change Karo', value: 'Theme change karo' },
+            { label: 'Aaj ki Sale?', value: 'Aaj kitni sale hui?' },
+            { label: 'UPI Update Karo', value: 'UPI ID update karo' },
+            { label: '+ Staff Banao', value: 'Naya staff add karo' }
+          ],
           timeIso: nowIso
         }
       ]
@@ -8202,7 +8208,10 @@ app.post('/api/fitly-ai/message', authMiddleware, async (req, res) => {
   if (!text) return res.status(400).json({ error: 'Please type a message first.' });
   const reqMode = req.body?.mode === 'work' ? 'work' : 'chat';
   const session = getOrCreateFitlySession(db, rest, req.user, reqMode);
-  session.mode = (reqMode === 'work' && fitlyAi.canUseWorkMode(req.user)) ? 'work' : 'chat';
+  const canWork = fitlyAi.canUseWorkMode(req.user);
+  const autoAction = Boolean(session.draftAction) || fitlyAi.detectsActionIntent(text);
+  const autoSwitchedToWork = Boolean(canWork && reqMode === 'chat' && autoAction);
+  session.mode = ((reqMode === 'work' || autoSwitchedToWork) && canWork) ? 'work' : 'chat';
 
   const nowIso = new Date().toISOString();
   const userMsg = {
@@ -8269,9 +8278,9 @@ app.post('/api/fitly-ai/message', authMiddleware, async (req, res) => {
     });
   }
 
-  // Generate AI reply cleanly in Chat Mode or Work Mode
+  // Generate AI reply cleanly in Chat Mode or Work Mode (also enforce role restriction if staff sent action intent)
   const ctx = fitlyAi.getOutletSummaryContext(db, rest);
-  const aiOut = session.mode === 'work'
+  const aiOut = (session.mode === 'work' || (autoAction && !canWork))
     ? fitlyAi.handleWorkModeMessage(text, session, db, rest, req.user, ctx)
     : fitlyAi.buildChatModeReply(text, db, rest, ctx);
 
@@ -8282,6 +8291,7 @@ app.post('/api/fitly-ai/message', authMiddleware, async (req, res) => {
     mode: session.mode,
     text: aiOut.reply,
     timeIso: new Date().toISOString(),
+    ...(Array.isArray(aiOut.quickOptions) && aiOut.quickOptions.length ? { quickOptions: aiOut.quickOptions } : {}),
     ...(aiOut.confirmationRequest ? { confirmationRequest: aiOut.confirmationRequest } : {})
   };
   session.messages.push(aiMsg);

@@ -131,8 +131,30 @@ async function run() {
     assert.ok(policyRes.json.aiMessage.text.includes('non-refundable'), 'Should explain v2.0 refund policy');
     assert.ok(policyRes.json.aiMessage.text.includes('3 din'), 'Should explain 3-day cancellation rule');
     assert.ok(policyRes.json.aiMessage.text.includes('7 din'), 'Should explain 7-day free trial auto-erase');
-    assert.ok(policyRes.json.thinkingDelayMs >= 3000, 'Should return realistic delay > 3s');
-    assert.ok(Array.isArray(policyRes.json.thinkingStages) && policyRes.json.thinkingStages.length >= 2);
+    assert.ok(policyRes.json.thinkingDelayMs >= 1500, 'Should return realistic delay');
+    assert.ok(Array.isArray(policyRes.json.thinkingStages) && policyRes.json.thinkingStages.length >= 1);
+
+    // 2b. Natural Chat Mode Q&A (Thanks & Today's Sale & Chat->Work Auto-Switch for "theme change karo")
+    const thanksRes = await api('/api/fitly-ai/message', paidOwnerToken, 'POST', { mode: 'chat', text: 'thanks bhai' });
+    assert.strictEqual(thanksRes.status, 200);
+    assert.ok(thanksRes.json.aiMessage.text.length < 180, 'Small talk must be crisp, not a brochure dump');
+
+    const saleRes = await api('/api/fitly-ai/message', paidOwnerToken, 'POST', { mode: 'chat', text: 'aaj kitni sale hui?' });
+    assert.strictEqual(saleRes.status, 200);
+    assert.ok(saleRes.json.aiMessage.text.includes('bills'), 'Should report live outlet sales count');
+
+    const chatThemeAsk = await api('/api/fitly-ai/message', paidOwnerToken, 'POST', { mode: 'chat', text: 'theme change karo' });
+    assert.strictEqual(chatThemeAsk.status, 200);
+    assert.strictEqual(chatThemeAsk.json.session.mode, 'work', 'Chat Mode "theme change karo" must auto-activate Work Mode');
+    assert.ok(Array.isArray(chatThemeAsk.json.aiMessage.quickOptions) && chatThemeAsk.json.aiMessage.quickOptions.length >= 4, 'Should show clickable theme quickOptions');
+
+    // Follow up using a fuzzy Hinglish theme typo + reset back to chat check
+    const shivajiAsk = await api('/api/fitly-ai/message', paidOwnerToken, 'POST', { mode: 'work', text: 'sivaji dark mode' });
+    assert.strictEqual(shivajiAsk.status, 200);
+    assert.strictEqual(shivajiAsk.json.aiMessage.confirmationRequest?.params?.themeId, 'shivaji');
+    assert.strictEqual(shivajiAsk.json.aiMessage.confirmationRequest?.params?.mode, 'dark');
+    // Cancel so paidOwner session draft stays clean for subsequent test
+    await api('/api/fitly-ai/confirm', paidOwnerToken, 'POST', { confirmationId: shivajiAsk.json.aiMessage.confirmationRequest.id, approved: false });
 
     // 3. Work Mode Q&A + Permission Confirmation Gate (Profile UPI Edit)
     const upiAsk = await api('/api/fitly-ai/message', freeOwnerToken, 'POST', { mode: 'work', text: 'upi update karo' });

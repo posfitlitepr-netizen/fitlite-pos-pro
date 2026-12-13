@@ -8094,18 +8094,18 @@
   <div id="fitly-ai-backdrop" class="fixed inset-0 z-[94] bg-slate-950/35 backdrop-blur-[2px] hidden"></div>
   <aside id="fitly-ai-drawer" class="fixed top-3 bottom-3 left-3 lg:left-[272px] z-[95] w-[calc(100vw-24px)] max-w-[410px] rounded-3xl bg-white border border-slate-200 shadow-2xl hidden flex-col overflow-hidden text-slate-900">
     <!-- Header -->
-    <div class="px-4 py-3.5 bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-950 text-white shrink-0 space-y-2.5">
+    <div class="px-4 py-3 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white shrink-0 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-            <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+          <div class="w-9 h-9 rounded-2xl bg-indigo-500/25 border border-indigo-400/40 flex items-center justify-center shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <h3 class="text-sm font-extrabold tracking-tight truncate">Fitly AI</h3>
               <span id="fai-hdr-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
             </div>
-            <p id="fai-hdr-subtitle" class="text-[10px] text-slate-300 truncate">Your POS Companion &bull; FitLite Team</p>
+            <p id="fai-hdr-subtitle" class="text-[11px] text-slate-300 truncate">Smart Outlet Assistant</p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -8117,10 +8117,10 @@
       <!-- 2-Mode Switcher -->
       <div class="grid grid-cols-2 gap-1.5 bg-white/10 p-1 rounded-xl text-[11px] font-bold">
         <button id="btn-fai-mode-chat" type="button" class="py-1.5 px-2.5 rounded-lg bg-white text-slate-900 shadow-xs flex items-center justify-center gap-1.5 transition">
-          <span>&#128172; Chat Mode</span>
+          <span>Chat Mode</span>
         </button>
         <button id="btn-fai-mode-work" type="button" class="py-1.5 px-2.5 rounded-lg text-white/85 hover:bg-white/10 flex items-center justify-center gap-1.5 transition">
-          <span>&#9881;&#65039; Work Mode</span>
+          <span>Work Mode</span>
         </button>
       </div>
     </div>
@@ -8141,13 +8141,14 @@
     <div class="px-3.5 py-2.5 bg-white border-t border-slate-200 space-y-2 shrink-0">
       <div class="flex items-center justify-between gap-2">
         <div id="fai-quick-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <button type="button" data-fai-q="Menu aur Table QR kaise use karein?" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Menu &amp; QR</button>
-          <button type="button" data-fai-q="Refund aur cancellation policy kya hai?" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Refund Policy</button>
-          <button type="button" data-fai-q="Theme change karo" data-fai-mode="work" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Change Theme</button>
-          <button type="button" data-fai-q="Naya staff add karna hai" data-fai-mode="work" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">+ Staff</button>
+          <button type="button" data-fai-q="Aaj kitni sale hui?" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Aaj ki Sale</button>
+          <button type="button" data-fai-q="Theme change karo" data-fai-mode="work" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Theme Change</button>
+          <button type="button" data-fai-q="UPI ID update karo" data-fai-mode="work" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Edit UPI</button>
+          <button type="button" data-fai-q="Naya staff add karo" data-fai-mode="work" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">+ Staff</button>
+          <button type="button" data-fai-q="Refund aur 7 day trial rule kya hai?" class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold transition">Refund Policy</button>
         </div>
         <button id="btn-fai-connect-team" type="button" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[10px] font-extrabold transition shadow-2xs">
-          <span>&#128587; Connect Human</span>
+          <span>Connect Human</span>
           <span id="fai-team-avail-pill" class="px-1.5 py-0.2 rounded-full bg-slate-700 text-white text-[8px]">Ticket</span>
         </button>
       </div>
@@ -29454,7 +29455,7 @@
           if (hdrSub) hdrSub.textContent = 'Waiting for Support Team to join...';
         } else {
           teamBanner?.classList.add('hidden');
-          if (hdrSub) hdrSub.textContent = `${faiState.mode === 'work' ? 'Work Mode (Approval Gate)' : 'Chat Mode (Guide & Policy)'} • FitLite Team`;
+          if (hdrSub) hdrSub.textContent = faiState.mode === 'work' ? 'Action Mode • Ready to Edit' : 'Smart Outlet Assistant';
         }
 
         let html = msgs.map(m => {
@@ -29476,10 +29477,20 @@
               ? 'bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-2xl rounded-bl-sm'
               : 'bg-white border border-slate-200 text-slate-800 rounded-2xl rounded-bl-sm shadow-2xs');
           const senderTag = isUser
-            ? 'You'
-            : (isTeam ? escHtml(m.senderName || 'FitLite Support Team') : `Fitly AI • ${m.mode === 'work' ? 'Work' : 'Chat'}`);
+            ? ''
+            : (isTeam ? escHtml(m.senderName || 'FitLite Support Team') : 'Fitly AI');
 
           let extraCard = '';
+          if (Array.isArray(m.quickOptions) && m.quickOptions.length && !m.confirmationRequest) {
+            extraCard += `
+              <div class="mt-2.5 flex flex-wrap gap-1.5">
+                ${m.quickOptions.map(opt => `
+                  <button type="button" data-fai-opt="${escHtml(opt.value || opt.label || '')}" class="px-2.5 py-1 rounded-full border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-600 hover:text-white text-indigo-900 text-[11px] font-bold transition shadow-2xs">
+                    ${escHtml(opt.label || opt.value || '')}
+                  </button>
+                `).join('')}
+              </div>`;
+          }
           if (m.confirmationRequest) {
             const cr = m.confirmationRequest;
             const crDone = Boolean(cr.status);
@@ -29515,13 +29526,14 @@
           }
 
           return `
-            <div class="flex flex-col ${alignCls} gap-1">
-              <div class="flex items-center gap-1.5 text-[10px] ${isUser ? 'text-slate-500' : (isTeam ? 'text-emerald-700 font-bold' : 'text-indigo-700 font-bold')}">
-                <span>${senderTag}</span>
-                ${timeStr ? `<span class="text-slate-400 font-normal">&bull; ${escHtml(timeStr)}</span>` : ''}
-              </div>
-              <div class="max-w-[92%] px-3.5 py-2.5 text-xs leading-relaxed ${bubbleCls}">
-                <div class="${isUser ? 'text-white' : ''}">${isUser ? escHtml(m.text).replace(/\n/g, '<br/>') : formatFaiRichText(m.text)}</div>
+            <div class="flex flex-col ${alignCls} gap-0.5">
+              ${!isUser || timeStr ? `
+                <div class="flex items-center gap-1.5 px-1 text-[10px] ${isUser ? 'text-slate-400' : (isTeam ? 'text-emerald-700 font-bold' : 'text-slate-500 font-semibold')}">
+                  ${senderTag ? `<span>${senderTag}</span>` : ''}
+                  ${timeStr ? `<span class="text-slate-400 font-normal">${senderTag ? '&bull; ' : ''}${escHtml(timeStr)}</span>` : ''}
+                </div>` : ''}
+              <div class="max-w-[92%] px-3.5 py-2.5 text-[13px] leading-relaxed ${bubbleCls}">
+                <div class="${isUser ? 'text-white' : 'text-slate-800'}">${isUser ? escHtml(m.text).replace(/\n/g, '<br/>') : formatFaiRichText(m.text)}</div>
                 ${extraCard}
               </div>
             </div>`;
@@ -29636,6 +29648,8 @@
             faiState.thinkingActive = false;
           }
           faiState.session = d.session;
+          if (d.session?.mode === 'work' && faiState.canWorkMode) faiState.mode = 'work';
+          else if (d.session?.mode === 'chat') faiState.mode = 'chat';
           if (d.teamOnline !== undefined) faiState.teamOnline = Boolean(d.teamOnline);
           renderFaiMessages();
         } catch {
@@ -29648,7 +29662,7 @@
         const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
         if (!tok || faiState.thinkingActive) return;
         if (approved) {
-          await runPacedAiStages(['Authorizing request...', 'Working on your change...', 'Saving to FitLite Cloud...'], 4200);
+          await runPacedAiStages(['Applying approved change...', 'Saving to FitLite Cloud...'], 1300);
         }
         try {
           const r = await fetch('/api/fitly-ai/confirm', {
@@ -29733,6 +29747,11 @@
         sendFitlyAiMessage(btn.dataset.faiQ, btn.dataset.faiMode || 'chat');
       });
       document.getElementById('fai-messages')?.addEventListener('click', async (e) => {
+        const optBtn = e.target.closest('[data-fai-opt]');
+        if (optBtn) {
+          sendFitlyAiMessage(optBtn.dataset.faiOpt || '');
+          return;
+        }
         const cBtn = e.target.closest('[data-fai-confirm]');
         if (cBtn) {
           confirmFitlyAiAction(cBtn.dataset.faiConfirm, cBtn.dataset.faiApproved === '1');
