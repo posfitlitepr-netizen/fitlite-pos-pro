@@ -915,6 +915,12 @@
     body.dark-mode #pos-theme-backdrop-scrim {
       background: linear-gradient(180deg, rgba(7, 11, 20, 0.78) 0%, rgba(10, 15, 28, 0.72) 50%, rgba(7, 11, 20, 0.84) 100%);
     }
+    body:not(.dark-mode):is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-scrim {
+      background: linear-gradient(180deg, rgba(241, 245, 255, 0.58) 0%, rgba(248, 250, 255, 0.46) 55%, rgba(241, 245, 255, 0.62) 100%);
+    }
+    body.dark-mode:is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-scrim {
+      background: linear-gradient(180deg, rgba(4, 8, 20, 0.42) 0%, rgba(6, 11, 24, 0.36) 50%, rgba(4, 8, 20, 0.52) 100%);
+    }
     body[data-pos-theme]:not([data-pos-theme="default"]) #pos-theme-backdrop {
       display: block;
     }
@@ -1400,7 +1406,7 @@
             <div class="rounded-2xl bg-white/8 border border-white/15 p-4 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center"><i data-lucide="palette" class="w-4 h-4"></i></span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200">New • 27 Themes</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/25 text-sky-200">New • 32 Themes</span>
               </div>
               <h3 class="text-sm font-extrabold text-white">Theme UI Studio (Heritage + States)</h3>
               <p class="text-xs text-slate-300 leading-relaxed">Customize your POS with 27 Indian heritage, historical icon &amp; all-state cultural themes, Light/Dark modes &amp; live preview (1 theme free, all 27 on Paid).</p>
@@ -1496,7 +1502,7 @@
 
 <div class="text-center max-w-xl mx-auto space-y-1.5">
             <h2 class="text-2xl sm:text-3xl font-extrabold text-stone-900">Simple, Transparent Pricing (INR ₹)</h2>
-            <p class="text-sm text-stone-600">Start with a 7-Day Free Trial (₹0). Upgrade before expiry to keep your workspace and unlock WhatsApp Connect &amp; all 27 Themes.</p>
+            <p class="text-sm text-stone-600">Start with a 7-Day Free Trial (₹0). Upgrade before expiry to keep your workspace and unlock WhatsApp Connect &amp; all 32 Themes.</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
             <div class="rounded-2xl bg-white p-5 border border-stone-200 flex flex-col justify-between space-y-4 hover-lift">
@@ -1504,19 +1510,19 @@
               <button type="button" class="site-start-free w-full py-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-900">Start 7-Day Trial</button>
             </div>
             <div class="rounded-2xl bg-white p-5 border border-stone-200 flex flex-col justify-between space-y-4 hover-lift">
-              <div class="space-y-2"><p class="text-xs font-bold text-stone-900">Starter</p><p class="text-2xl font-extrabold text-stone-900">₹349 <span class="text-xs font-normal text-stone-500">/mo</span></p><ul class="text-xs text-stone-600 space-y-1 pt-1"><li>✓ 1,000 Visits · 10 Tables</li><li>✓ WhatsApp Connect (Image Bills)</li><li>✓ All 27 Themes + Table QR</li></ul></div>
+              <div class="space-y-2"><p class="text-xs font-bold text-stone-900">Starter</p><p class="text-2xl font-extrabold text-stone-900">₹349 <span class="text-xs font-normal text-stone-500">/mo</span></p><ul class="text-xs text-stone-600 space-y-1 pt-1"><li>✓ 1,000 Visits · 10 Tables</li><li>✓ WhatsApp Connect (Image Bills)</li><li>✓ All 32 Themes + Table QR</li></ul></div>
               <button type="button" class="site-start-free w-full py-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-900">Choose Starter</button>
             </div>
             <div class="rounded-2xl bg-white p-5 border-2 border-orange-600 shadow-md flex flex-col justify-between space-y-4 hover-lift">
-              <div class="space-y-2"><div class="flex items-center justify-between"><p class="text-xs font-bold text-stone-900">Growth</p><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-100 text-orange-800">Popular</span></div><p class="text-2xl font-extrabold text-stone-900">₹649 <span class="text-xs font-normal text-stone-500">/mo</span></p><ul class="text-xs text-stone-600 space-y-1 pt-1"><li>✓ 3,000 Visits · 25 Tables</li><li>✓ WhatsApp Connect + All 27 Themes</li><li>✓ Seat-Wise Bills, Store &amp; CSV</li></ul></div>
+              <div class="space-y-2"><div class="flex items-center justify-between"><p class="text-xs font-bold text-stone-900">Growth</p><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-100 text-orange-800">Popular</span></div><p class="text-2xl font-extrabold text-stone-900">₹649 <span class="text-xs font-normal text-stone-500">/mo</span></p><ul class="text-xs text-stone-600 space-y-1 pt-1"><li>✓ 3,000 Visits · 25 Tables</li><li>✓ WhatsApp Connect + All 32 Themes</li><li>✓ Seat-Wise Bills, Store &amp; CSV</li></ul></div>
               <button type="button" class="site-start-free w-full py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-xs font-semibold text-white">Choose Growth</button>
             </div>
             <div class="rounded-2xl bg-white p-5 border border-stone-200 flex flex-col justify-between space-y-4 hover-lift">
-              <div class="space-y-2"><p class="text-xs font-bold text-stone-900">Pro Hotel</p><p class="text-2xl font-extrabold text-stone-900">₹1,149 <span class="text-xs font-normal text-stone-500">/mo</span></p><ul class="text-xs text-stone-600 space-y-1 pt-1"><li>✓ 10,000 Visits · 75 Tables</li><li>✓ Waitlist &amp; Full Payroll</li><li>✓ WhatsApp Connect + All 27 Themes</li></ul></div>
+              <div class="space-y-2"><p class="text-xs font-bold text-stone-900">Pro Hotel</p><p class="text-2xl font-extrabold text-stone-900">₹1,149 <span class="text-xs font-normal text-stone-500">/mo</span></p><ul class="text-xs text-stone-600 space-y-1 pt-1"><li>✓ 10,000 Visits · 75 Tables</li><li>✓ Waitlist &amp; Full Payroll</li><li>✓ WhatsApp Connect + All 32 Themes</li></ul></div>
               <button type="button" class="site-start-free w-full py-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-900">Choose Pro</button>
             </div>
             <div class="rounded-2xl bg-white p-5 border border-stone-200 flex flex-col justify-between space-y-4 hover-lift">
-              <div class="space-y-2"><p class="text-xs font-bold text-stone-900">Enterprise</p><p class="text-2xl font-extrabold text-stone-900">₹2,649 <span class="text-xs font-normal text-stone-500">/mo</span></p><ul class="text-xs text-stone-600 space-y-1 pt-1"><li>✓ Unlimited Visits &amp; Tables</li><li>✓ Multi-Outlet, WhatsApp &amp; All 27 Themes</li><li>✓ Priority Dedicated Support</li></ul></div>
+              <div class="space-y-2"><p class="text-xs font-bold text-stone-900">Enterprise</p><p class="text-2xl font-extrabold text-stone-900">₹2,649 <span class="text-xs font-normal text-stone-500">/mo</span></p><ul class="text-xs text-stone-600 space-y-1 pt-1"><li>✓ Unlimited Visits &amp; Tables</li><li>✓ Multi-Outlet, WhatsApp &amp; All 32 Themes</li><li>✓ Priority Dedicated Support</li></ul></div>
               <button type="button" data-site-page="partner-support" class="site-nav-trigger w-full py-2 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-xs font-semibold text-stone-900">Contact Sales</button>
             </div>
           </div>
@@ -1594,7 +1600,7 @@
       <section id="site-page-pricing" class="site-page hidden space-y-8">
         <div class="text-center max-w-2xl mx-auto space-y-3">
           <h1 class="text-3xl font-extrabold text-stone-900">Plans &amp; Pricing (INR ₹)</h1>
-          <p class="text-xs sm:text-sm text-stone-600">Start with our 7-Day Free Trial (₹0). Upgrade before expiry to keep your workspace and unlock WhatsApp Connect &amp; all 27 Themes.</p>
+          <p class="text-xs sm:text-sm text-stone-600">Start with our 7-Day Free Trial (₹0). Upgrade before expiry to keep your workspace and unlock WhatsApp Connect &amp; all 32 Themes.</p>
           <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-stone-200/80 text-xs font-semibold">
             <button id="site-cycle-monthly" type="button" class="px-4 py-1.5 rounded-lg bg-white text-stone-900 shadow-sm">Monthly</button>
             <button id="site-cycle-yearly" type="button" class="px-4 py-1.5 rounded-lg text-stone-600">Yearly <span class="text-emerald-700 font-bold">(Save ~17%)</span></button>
@@ -7086,7 +7092,7 @@
                 <span class="w-8 h-8 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0 shadow-xs">
                   <i data-lucide="palette" class="w-4 h-4"></i>
                 </span>
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Theme UI Studio <span class="text-xs font-bold text-amber-600">(27 Themes)</span></h2>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Theme UI Studio <span class="text-xs font-bold text-amber-600">(32 Themes)</span></h2>
                 <span id="tui-active-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Active: Default Classic</span>
                 <span id="tui-mode-badge" class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold uppercase">Light Mode</span>
               </div>
@@ -7109,7 +7115,8 @@
 
           <!-- Theme Category Filter Tabs -->
           <div id="tui-cat-tabs" class="flex flex-wrap items-center gap-2">
-            <button type="button" data-tui-cat="all" class="tui-cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shadow-xs transition">All Themes (27)</button>
+            <button type="button" data-tui-cat="all" class="tui-cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white shadow-xs transition">All Themes (32)</button>
+            <button type="button" data-tui-cat="space" class="tui-cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/85 border border-slate-200 text-slate-700 hover:bg-slate-100 transition">&#128752;&#65039; Space &amp; Antriksh (5)</button>
             <button type="button" data-tui-cat="legends" class="tui-cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/85 border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Historical Legends (10)</button>
             <button type="button" data-tui-cat="states" class="tui-cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/85 border border-slate-200 text-slate-700 hover:bg-slate-100 transition">India Places &amp; States (12)</button>
             <button type="button" data-tui-cat="classic" class="tui-cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/85 border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Classic &amp; Floral (5)</button>
@@ -7977,7 +7984,7 @@
       <div class="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-950 space-y-1.5 leading-relaxed">
         <p class="font-extrabold text-rose-800">Warning — Automatic Permanent Account Deletion:</p>
         <p>Your account is currently on the <strong>7-Day Free Trial</strong>. If you do not upgrade to a Paid Plan before the 7-day timer reaches zero, <strong>your entire software workspace, menu, bills, orders, staff logins, and customer data will be permanently deleted from our system automatically</strong>.</p>
-        <p class="text-[11px] text-slate-700 pt-0.5">Paid Plans start at just <strong>₹349/month</strong> and unlock <strong>WhatsApp Connect (Image Bills + QR)</strong>, <strong>All 27 POS Themes</strong>, Table QR Ordering, and permanent cloud data retention.</p>
+        <p class="text-[11px] text-slate-700 pt-0.5">Paid Plans start at just <strong>₹349/month</strong> and unlock <strong>WhatsApp Connect (Image Bills + QR)</strong>, <strong>All 32 POS Themes</strong>, Table QR Ordering, and permanent cloud data retention.</p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
@@ -8311,7 +8318,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-8 h-8"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
           <h2 class="text-2xl font-extrabold text-slate-900">You Are Ready to Start Billing!</h2>
-          <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">Your workspace is live on the 7-Day Free Trial. Explore Counter POS or upgrade to unlock WhatsApp Connect, all 27 Themes &amp; keep your data permanently.</p>
+          <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">Your workspace is live on the 7-Day Free Trial. Explore Counter POS or upgrade to unlock WhatsApp Connect, all 32 Themes &amp; keep your data permanently.</p>
           <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
             <button id="btn-tour-go-pos" type="button" class="px-5 py-2.5 rounded-xl bg-[#0B4F30] hover:bg-emerald-900 text-white text-xs font-extrabold">Launch Counter POS &rarr;</button>
             <button id="btn-tour-go-plans" type="button" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold">Explore Paid Plans</button>
@@ -8904,25 +8911,25 @@
           id: 'STARTER', name: 'Starter', price: 349, yearlyPrice: 3490, badge: 'Save 17%', popular: false,
           limits: { monthlyVisits: 1000, tables: 10, menuItems: Infinity, staffAccounts: 3, adminAccounts: 1, caAccounts: 0, desktopDevices: 2, outlets: 1, billThemes: 1, uiThemes: 27 },
           features: { counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true, staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true, seatWiseBilling: false, groupBillMerge: false, onlineOrdering: false, waitlist: false, fullHouseAlerts: false, staffManagement: true, attendanceKiosk: false, mpinAttendance: false, leaveManagement: false, salaryPayroll: false, coFounderAccess: false, caAccess: false, billHistory: true, itemizedBillViewer: true, advancedDateFilters: false, paymentModeFilters: true, stayDuration: false, csvExport: false, advancedRolePermissions: false, logoUpload: true, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true, removeBranding: false, multiOutlet: false, prioritySupport: false, whatsappConnect: true, themeGallery: true },
-          highlights: ['1,000 visits / mo • 10 Tables', 'WhatsApp Connect (QR + Image Bills)', 'All 27 Theme UI Templates + Dark Mode', 'Table QR Standees & 3 Staff Accounts']
+          highlights: ['1,000 visits / mo • 10 Tables', 'WhatsApp Connect (QR + Image Bills)', 'All 32 Theme UI Templates + Dark Mode', 'Table QR Standees & 3 Staff Accounts']
         },
         {
           id: 'GROWTH', name: 'Growth', price: 649, yearlyPrice: 6490, badge: 'Most Popular', popular: true,
           limits: { monthlyVisits: 3000, tables: 25, menuItems: Infinity, staffAccounts: 10, adminAccounts: 2, caAccounts: 1, desktopDevices: 5, outlets: 1, billThemes: 2, uiThemes: 27 },
           features: { counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true, staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true, seatWiseBilling: true, groupBillMerge: true, onlineOrdering: true, waitlist: false, fullHouseAlerts: false, staffManagement: true, attendanceKiosk: true, mpinAttendance: true, leaveManagement: false, salaryPayroll: false, coFounderAccess: true, caAccess: true, billHistory: true, itemizedBillViewer: true, advancedDateFilters: true, paymentModeFilters: true, stayDuration: true, csvExport: true, advancedRolePermissions: false, logoUpload: true, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true, removeBranding: true, multiOutlet: false, prioritySupport: false, whatsappConnect: true, themeGallery: true },
-          highlights: ['3,000 visits / mo • 25 Tables', 'WhatsApp Connect + All 27 Themes', 'Seat-wise Billing & Online Storefront', 'Attendance Kiosk, CA & CSV Export']
+          highlights: ['3,000 visits / mo • 25 Tables', 'WhatsApp Connect + All 32 Themes', 'Seat-wise Billing & Online Storefront', 'Attendance Kiosk, CA & CSV Export']
         },
         {
           id: 'PRO', name: 'Pro Hotel', price: 1149, yearlyPrice: 11490, badge: 'Full Team', popular: false,
           limits: { monthlyVisits: 10000, tables: 75, menuItems: Infinity, staffAccounts: 30, adminAccounts: 5, caAccounts: 3, desktopDevices: 15, outlets: 1, billThemes: 3, uiThemes: 27 },
           features: { counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true, staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true, seatWiseBilling: true, groupBillMerge: true, onlineOrdering: true, waitlist: true, fullHouseAlerts: true, staffManagement: true, attendanceKiosk: true, mpinAttendance: true, leaveManagement: true, salaryPayroll: true, coFounderAccess: true, caAccess: true, billHistory: true, itemizedBillViewer: true, advancedDateFilters: true, paymentModeFilters: true, stayDuration: true, csvExport: true, advancedRolePermissions: true, logoUpload: true, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true, removeBranding: true, multiOutlet: false, prioritySupport: true, whatsappConnect: true, themeGallery: true },
-          highlights: ['10,000 visits / mo • 75 Tables', 'WhatsApp Connect + All 27 Themes', 'Waitlist, Leave & Salary Payroll', 'Role Permissions & Priority Support']
+          highlights: ['10,000 visits / mo • 75 Tables', 'WhatsApp Connect + All 32 Themes', 'Waitlist, Leave & Salary Payroll', 'Role Permissions & Priority Support']
         },
         {
           id: 'ENTERPRISE', name: 'Enterprise', price: 2649, yearlyPrice: 26490, badge: 'Unlimited Access', popular: false,
           limits: { monthlyVisits: Infinity, tables: Infinity, menuItems: Infinity, staffAccounts: Infinity, adminAccounts: Infinity, caAccounts: Infinity, desktopDevices: Infinity, outlets: Infinity, billThemes: Infinity, uiThemes: Infinity },
           features: { counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true, staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true, seatWiseBilling: true, groupBillMerge: true, onlineOrdering: true, waitlist: true, fullHouseAlerts: true, staffManagement: true, attendanceKiosk: true, mpinAttendance: true, leaveManagement: true, salaryPayroll: true, coFounderAccess: true, caAccess: true, billHistory: true, itemizedBillViewer: true, advancedDateFilters: true, paymentModeFilters: true, stayDuration: true, csvExport: true, advancedRolePermissions: true, logoUpload: true, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true, removeBranding: true, multiOutlet: true, prioritySupport: true, whatsappConnect: true, themeGallery: true },
-          highlights: ['∞ Unlimited Visits, Tables & Staff', 'WhatsApp Connect + All 27 Themes', 'Multi-Outlet Command Center', 'All Features + Dedicated Priority Support']
+          highlights: ['∞ Unlimited Visits, Tables & Staff', 'WhatsApp Connect + All 32 Themes', 'Multi-Outlet Command Center', 'All Features + Dedicated Priority Support']
         }
       ],
       addonsCatalog: [
@@ -10795,7 +10802,7 @@
       csvExport: { title: 'Unlock CSV Reports & Advanced Filters', desc: 'Export sales reports to CSV, track customer stay duration, and filter across custom date ranges.' },
       dynamicUpiQr: { title: 'Unlock Dynamic Bill UPI QR', desc: 'Automatically generate scannable UPI payment QR codes with exact bill totals on every receipt.' },
       whatsappConnect: { title: 'Unlock WhatsApp Connect (Image Bills)', desc: 'Link your business or personal WhatsApp via QR/8-digit code and auto-send visual bill receipt images with Cash QR & Online payment status.' },
-      themeGallery: { title: 'Unlock All 27 Theme UI Templates', desc: '7-Day Free Trial includes 1 Theme (Botanical Breeze). Upgrade to Starter (₹349/mo) or higher to unlock all 27 POS Theme UI templates including Indian Heritage Icons & State Cultures.' }
+      themeGallery: { title: 'Unlock All 32 Theme UI Templates', desc: '7-Day Free Trial includes 1 Theme (Botanical Breeze). Upgrade to Starter (₹349/mo) or higher to unlock all 27 POS Theme UI templates including Indian Heritage Icons & State Cultures.' }
     };
 
     function getActivePlanObj() {
@@ -16071,7 +16078,7 @@
         { key: 'staticTableQr', label: 'Table QR Ordering' },
         { key: 'onlineOrdering', label: 'Online Store & Orders' },
         { key: 'whatsappConnect', label: 'WhatsApp Connect (Image Bills)' },
-        { key: 'themeGallery', label: 'All 27 POS Themes' },
+        { key: 'themeGallery', label: 'All 32 POS Themes' },
         { key: 'billHistory', label: 'Bill History & Tax' },
         { key: 'staffManagement', label: 'Staff & Payroll' },
         { key: 'csvExport', label: 'CSV / Tally Export' }
@@ -19885,7 +19892,7 @@
         regionTag: 'Free Trial Included',
         name: 'Botanical Breeze',
         subtitle: 'Sage & Watercolor Leaves',
-        thumb: '/themes/botanical.jpg',
+        thumb: '/themes/botanical.jpg?v=55',
         accent: '#0f766e',
         darkAccent: '#2dd4bf',
         accentFg: '#ffffff',
@@ -19902,7 +19909,7 @@
         regionTag: 'Modern',
         name: 'Aurora Silk',
         subtitle: 'Pastel Prism Waves',
-        thumb: '/themes/aurora.jpg',
+        thumb: '/themes/aurora.jpg?v=55',
         accent: '#4338ca',
         darkAccent: '#818cf8',
         accentFg: '#ffffff',
@@ -19919,7 +19926,7 @@
         regionTag: 'All-India Craft',
         name: 'Lotus Mandala',
         subtitle: 'Floral Pastel Motifs',
-        thumb: '/themes/mandala.jpg',
+        thumb: '/themes/mandala.jpg?v=55',
         accent: '#be185d',
         darkAccent: '#f472b6',
         accentFg: '#ffffff',
@@ -19936,7 +19943,7 @@
         regionTag: 'Heritage Craft',
         name: 'Noor Heritage',
         subtitle: 'Emerald Jade & Geometric',
-        thumb: '/themes/noor.jpg',
+        thumb: '/themes/noor.jpg?v=55',
         accent: '#047857',
         darkAccent: '#34d399',
         accentFg: '#ffffff',
@@ -19953,7 +19960,7 @@
         regionTag: 'Constitution Pioneer',
         name: 'Bhimrao Heritage',
         subtitle: 'Dr. B. R. Ambedkar Tribute',
-        thumb: '/themes/ambedkar.jpg',
+        thumb: '/themes/ambedkar.jpg?v=55',
         accent: '#1d4ed8',
         darkAccent: '#60a5fa',
         accentFg: '#ffffff',
@@ -19970,7 +19977,7 @@
         regionTag: 'Maharashtra Ideal',
         name: 'Swarajya Heritage',
         subtitle: 'Chhatrapati Shivaji Maharaj',
-        thumb: '/themes/shivaji.jpg?v=51',
+        thumb: '/themes/shivaji.jpg?v=55',
         accent: '#c2410c',
         darkAccent: '#fb923c',
         accentFg: '#ffffff',
@@ -19987,7 +19994,7 @@
         regionTag: 'Rameswaram & Youth Ideal',
         name: 'Kalam Inspiration',
         subtitle: 'Dr. A. P. J. Abdul Kalam',
-        thumb: '/themes/kalam.jpg',
+        thumb: '/themes/kalam.jpg?v=55',
         accent: '#0369a1',
         darkAccent: '#38bdf8',
         accentFg: '#ffffff',
@@ -20004,7 +20011,7 @@
         regionTag: 'Bodh Gaya • Bihar',
         name: 'Buddha Serenity',
         subtitle: 'Peace & Bodh Gaya Aura',
-        thumb: '/themes/buddha.jpg',
+        thumb: '/themes/buddha.jpg?v=55',
         accent: '#a16207',
         darkAccent: '#facc15',
         accentFg: '#ffffff',
@@ -20021,7 +20028,7 @@
         regionTag: 'Sabarmati • National Ideal',
         name: 'Bapu Sabarmati',
         subtitle: 'Mahatma Gandhi & Charkha',
-        thumb: '/themes/gandhi.jpg',
+        thumb: '/themes/gandhi.jpg?v=55',
         accent: '#92400e',
         darkAccent: '#fbbf24',
         accentFg: '#ffffff',
@@ -20038,7 +20045,7 @@
         regionTag: 'Punjab • Freedom Icon',
         name: 'Inquilab Legacy',
         subtitle: 'Shaheed Bhagat Singh',
-        thumb: '/themes/bhagatsingh.jpg',
+        thumb: '/themes/bhagatsingh.jpg?v=55',
         accent: '#b45309',
         darkAccent: '#fb923c',
         accentFg: '#ffffff',
@@ -20055,7 +20062,7 @@
         regionTag: 'Gujarat • Unity Ideal',
         name: 'Ekta Iron Legacy',
         subtitle: 'Sardar Vallabhbhai Patel',
-        thumb: '/themes/patel.jpg',
+        thumb: '/themes/patel.jpg?v=55',
         accent: '#0f766e',
         darkAccent: '#5eead4',
         accentFg: '#ffffff',
@@ -20072,7 +20079,7 @@
         regionTag: 'Jhansi • Bundelkhand',
         name: 'Jhansi Courage',
         subtitle: 'Rani Lakshmibai Heritage',
-        thumb: '/themes/lakshmibai.jpg',
+        thumb: '/themes/lakshmibai.jpg?v=55',
         accent: '#be123c',
         darkAccent: '#fb7185',
         accentFg: '#ffffff',
@@ -20089,7 +20096,7 @@
         regionTag: 'Pune • Education Pioneer',
         name: 'Jyoti Education Legacy',
         subtitle: 'Krantijyoti Savitribai Phule',
-        thumb: '/themes/savitribai.jpg',
+        thumb: '/themes/savitribai.jpg?v=55',
         accent: '#7e22ce',
         darkAccent: '#c084fc',
         accentFg: '#ffffff',
@@ -20106,7 +20113,7 @@
         regionTag: 'West Bengal • Nobel Laureate',
         name: 'Shantiniketan Verse',
         subtitle: 'Rabindranath Tagore',
-        thumb: '/themes/tagore.jpg',
+        thumb: '/themes/tagore.jpg?v=55',
         accent: '#4d7c0f',
         darkAccent: '#a3e635',
         accentFg: '#ffffff',
@@ -20123,7 +20130,7 @@
         regionTag: 'Maharashtra State',
         name: 'Maharashtra Pride',
         subtitle: 'Sahyadri & Gateway Canvas',
-        thumb: '/themes/maharashtra.jpg?v=51',
+        thumb: '/themes/maharashtra.jpg?v=55',
         accent: '#b45309',
         darkAccent: '#fbbf24',
         accentFg: '#ffffff',
@@ -20140,7 +20147,7 @@
         regionTag: 'Rajasthan • Jaipur',
         name: 'Pink City Rajasthan',
         subtitle: 'Hawa Mahal & Folk Peacocks',
-        thumb: '/themes/rajasthan.jpg',
+        thumb: '/themes/rajasthan.jpg?v=55',
         accent: '#c2410c',
         darkAccent: '#fb923c',
         accentFg: '#ffffff',
@@ -20157,7 +20164,7 @@
         regionTag: 'Punjab • Amritsar',
         name: 'Golden Sarovar',
         subtitle: 'Harmandir Sahib & Phulkari',
-        thumb: '/themes/punjab.jpg',
+        thumb: '/themes/punjab.jpg?v=55',
         accent: '#a16207',
         darkAccent: '#facc15',
         accentFg: '#ffffff',
@@ -20174,7 +20181,7 @@
         regionTag: 'Kashmir, Ladakh & Himachal',
         name: 'Dal Lake & Chinar',
         subtitle: 'Himalayan Shikara Mist',
-        thumb: '/themes/kashmir.jpg',
+        thumb: '/themes/kashmir.jpg?v=55',
         accent: '#0284c7',
         darkAccent: '#38bdf8',
         accentFg: '#ffffff',
@@ -20191,7 +20198,7 @@
         regionTag: 'Uttar Pradesh • Agra & Kashi',
         name: 'Taj & Kashi Ghats',
         subtitle: 'Marble Dawn & Ganga Diyas',
-        thumb: '/themes/taj_up.jpg?v=51',
+        thumb: '/themes/taj_up.jpg?v=55',
         accent: '#be185d',
         darkAccent: '#f472b6',
         accentFg: '#ffffff',
@@ -20208,7 +20215,7 @@
         regionTag: 'Kerala Culture',
         name: 'Kerala Backwaters',
         subtitle: 'Kettuvallam & Coconut Palms',
-        thumb: '/themes/kerala.jpg',
+        thumb: '/themes/kerala.jpg?v=55',
         accent: '#059669',
         darkAccent: '#34d399',
         accentFg: '#ffffff',
@@ -20225,7 +20232,7 @@
         regionTag: 'Tamil Nadu Culture',
         name: 'Dravidian Coast',
         subtitle: 'Shore Temple & Jasmine Kolam',
-        thumb: '/themes/tamilnadu.jpg?v=51',
+        thumb: '/themes/tamilnadu.jpg?v=55',
         accent: '#b45309',
         darkAccent: '#fbbf24',
         accentFg: '#ffffff',
@@ -20242,7 +20249,7 @@
         regionTag: 'Karnataka Heritage',
         name: 'Mysore & Hampi',
         subtitle: 'Palace Glow & Stone Chariot',
-        thumb: '/themes/karnataka.jpg',
+        thumb: '/themes/karnataka.jpg?v=55',
         accent: '#b45309',
         darkAccent: '#fcd34d',
         accentFg: '#ffffff',
@@ -20259,7 +20266,7 @@
         regionTag: 'Odisha & East India',
         name: 'Konark Sun & Puri',
         subtitle: 'Chakra & Pattachitra Art',
-        thumb: '/themes/odisha.jpg',
+        thumb: '/themes/odisha.jpg?v=55',
         accent: '#9a3412',
         darkAccent: '#fb923c',
         accentFg: '#ffffff',
@@ -20276,7 +20283,7 @@
         regionTag: 'Assam & Seven Sisters',
         name: 'Northeast Tea Mist',
         subtitle: 'Kaziranga Hills & Orchids',
-        thumb: '/themes/northeast.jpg?v=51',
+        thumb: '/themes/northeast.jpg?v=55',
         accent: '#15803d',
         darkAccent: '#4ade80',
         accentFg: '#ffffff',
@@ -20293,7 +20300,7 @@
         regionTag: 'Telangana & Andhra',
         name: 'Deccan Charminar',
         subtitle: 'Amethyst Pearls & Arches',
-        thumb: '/themes/hyderabad.jpg',
+        thumb: '/themes/hyderabad.jpg?v=55',
         accent: '#6d28d9',
         darkAccent: '#a78bfa',
         accentFg: '#ffffff',
@@ -20310,7 +20317,7 @@
         regionTag: 'Goa & Konkan Coast',
         name: 'Konkan Coastline',
         subtitle: 'Golden Palms & Arabian Sea',
-        thumb: '/themes/goa.jpg?v=51',
+        thumb: '/themes/goa.jpg?v=55',
         accent: '#0284c7',
         darkAccent: '#38bdf8',
         accentFg: '#ffffff',
@@ -20320,6 +20327,91 @@
         tint: '#fffcf5',
         swatches: ['#fed7aa', '#bae6fd', '#0284c7'],
         desc: 'Warm Arabian Sea sunset over swaying Konkan palms & peaceful coastal sailboat'
+      },
+      {
+        id: 'asteroids',
+        category: 'space',
+        regionTag: 'Asteroid Belt',
+        name: 'Asteroid Belt Odyssey',
+        subtitle: 'Cosmic Gold & Deep Space',
+        thumb: '/themes/asteroids.jpg?v=55',
+        accent: '#b45309',
+        darkAccent: '#fbbf24',
+        accentFg: '#ffffff',
+        darkAccentFg: '#1c1204',
+        frame: 'rgba(245, 158, 11, 0.48)',
+        glow: 'rgba(180, 83, 9, 0.28)',
+        tint: '#f3f5fc',
+        swatches: ['#1e1b4b', '#d97706', '#f8fafc'],
+        desc: 'High-detail golden asteroid belt drifting through luminous cosmic stardust'
+      },
+      {
+        id: 'starlight',
+        category: 'space',
+        regionTag: 'Milky Way Stars',
+        name: 'Starlight Milky Way',
+        subtitle: 'Shooting Stars & Constellations',
+        thumb: '/themes/starlight.jpg?v=55',
+        accent: '#1d4ed8',
+        darkAccent: '#38bdf8',
+        accentFg: '#ffffff',
+        darkAccentFg: '#06182c',
+        frame: 'rgba(56, 189, 248, 0.48)',
+        glow: 'rgba(29, 78, 216, 0.28)',
+        tint: '#eef6ff',
+        swatches: ['#0f172a', '#38bdf8', '#c084fc'],
+        desc: 'Panoramic starry Milky Way night sky with shooting comets and teal nebula glow'
+      },
+      {
+        id: 'satellite',
+        category: 'space',
+        regionTag: 'Orbital Space Tech',
+        name: 'Antriksh Satellite Orbit',
+        subtitle: 'Earth Horizon & Solar Probe',
+        thumb: '/themes/satellite.jpg?v=55',
+        accent: '#0369a1',
+        darkAccent: '#22d3ee',
+        accentFg: '#ffffff',
+        darkAccentFg: '#042636',
+        frame: 'rgba(6, 182, 212, 0.48)',
+        glow: 'rgba(3, 105, 161, 0.28)',
+        tint: '#eef8ff',
+        swatches: ['#082f49', '#22d3ee', '#eab308'],
+        desc: 'Golden solar-array satellite gliding above Earth’s bright cyan atmospheric curve'
+      },
+      {
+        id: 'antriksh',
+        category: 'space',
+        regionTag: 'Deep Antriksh',
+        name: 'Antriksh Deep Nebula',
+        subtitle: 'Spiral Galaxy & Cosmic Veil',
+        thumb: '/themes/antriksh.jpg?v=55',
+        accent: '#6d28d9',
+        darkAccent: '#c084fc',
+        accentFg: '#ffffff',
+        darkAccentFg: '#1d0a36',
+        frame: 'rgba(139, 92, 246, 0.50)',
+        glow: 'rgba(109, 40, 217, 0.30)',
+        tint: '#f5f2ff',
+        swatches: ['#2e1065', '#c084fc', '#2dd4bf'],
+        desc: 'Swirling violet-cyan Antriksh nebula clouds and luminous deep spiral galaxy'
+      },
+      {
+        id: 'chandrayaan',
+        category: 'space',
+        regionTag: 'Lunar Horizon',
+        name: 'Chandrayaan Moon Orbit',
+        subtitle: 'Crescent Earth & Lunar Craters',
+        thumb: '/themes/chandrayaan.jpg?v=55',
+        accent: '#334155',
+        darkAccent: '#60a5fa',
+        accentFg: '#ffffff',
+        darkAccentFg: '#0f172a',
+        frame: 'rgba(100, 116, 139, 0.48)',
+        glow: 'rgba(51, 65, 85, 0.26)',
+        tint: '#f1f5f9',
+        swatches: ['#090d16', '#94a3b8', '#60a5fa'],
+        desc: 'Blue crescent Earth rising above serene cratered lunar horizon in deep space'
       }
     ];
     window.POS_THEME_PACK = POS_THEME_PACK;
@@ -20555,9 +20647,9 @@
       const entry = getThemePackEntry(themeId);
       if (!isThemeUnlockedByPlan(entry.id)) {
         if (typeof showUpgradeModalForFeature === 'function') {
-          showUpgradeModalForFeature('themeGallery', `Unlock "${entry.name}" & All 27 POS Themes`);
+          showUpgradeModalForFeature('themeGallery', `Unlock "${entry.name}" & All 32 POS Themes`);
         } else if (typeof showToast === 'function') {
-          showToast('7-Day Free Trial includes Botanical Breeze. Upgrade to a Paid Plan to unlock all 27 POS themes.', 'info');
+          showToast('7-Day Free Trial includes Botanical Breeze. Upgrade to a Paid Plan to unlock all 32 POS themes.', 'info');
         }
         return;
       }
@@ -24299,7 +24391,7 @@
     let clientReleases = [
       {
         version: 'v2.4.0',
-        title: 'FitLite.Pro Web v2.4.0 (27 Themes, WhatsApp Bills & Launch Pack)',
+        title: 'FitLite.Pro Web v2.4.0 (32 Themes, WhatsApp Bills & Launch Pack)',
         notes: 'Web App release: 27 Indian Heritage & State POS Themes, WhatsApp Connect Visual Image Bills + UPI QR, Paytm-Style Table QR Standees & 7-Day Trial Guard.',
         publishedAt: '2026-12-13T04:00:00Z',
         channel: 'latest'
@@ -24345,7 +24437,7 @@
                 const has24 = webOnly.some(r => r.version === 'v2.4.0');
                 const webBaseline = {
                   version: 'v2.4.0',
-                  title: 'FitLite.Pro Web v2.4.0 (27 Themes, WhatsApp Bills & Launch Pack)',
+                  title: 'FitLite.Pro Web v2.4.0 (32 Themes, WhatsApp Bills & Launch Pack)',
                   notes: 'Web App release: 27 Indian Heritage & State POS Themes, WhatsApp Connect Visual Image Bills + UPI QR, Paytm-Style Table QR Standees & 7-Day Trial Guard.',
                   publishedAt: '2026-12-13T04:00:00Z',
                   channel: 'latest'
