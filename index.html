@@ -505,6 +505,40 @@
       border-color: #334155 !important;
       color: #e2e8f0 !important;
     }
+    body.is-kyc-restricted #app-sidebar,
+    body.is-kyc-restricted #app-topbar,
+    body.is-kyc-restricted main,
+    body.is-kyc-restricted #mobile-bottom-nav,
+    body.is-kyc-restricted #staff-self-portal,
+    body.is-kyc-restricted #pos-theme-backdrop {
+      filter: blur(11px) saturate(0.85) !important;
+      pointer-events: none !important;
+      user-select: none !important;
+      transition: filter 0.25s ease;
+    }
+    html.dark-mode #kyc-restriction-blur-overlay .kyc-card,
+    html.dark-mode #kyc-welcome-back-modal .kyc-card,
+    html.dark-mode #sa-kyc-doc-preview-modal .kyc-card {
+      background: #0f172a !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
+    html.dark-mode #kyc-restriction-blur-overlay .kyc-box,
+    html.dark-mode #kyc-welcome-back-modal .kyc-box {
+      background: #1e293b !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
+    html.dark-mode #kyc-restriction-blur-overlay .kyc-title,
+    html.dark-mode #kyc-welcome-back-modal .kyc-title {
+      color: #ffffff !important;
+    }
+    html.dark-mode #kyc-restriction-blur-overlay input,
+    html.dark-mode #kyc-restriction-blur-overlay textarea {
+      background: #0f172a !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
+    }
     html.boot-android-app #toast-container > div {
       pointer-events: none !important;
       background: rgba(6, 60, 35, 0.94) !important;
@@ -3458,6 +3492,10 @@
         </button>
         <button data-view="sa_restaurants" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="store" class="w-4 h-4 shrink-0"></i> Outlets / Businesses
+        </button>
+        <button data-view="sa_action_taker" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
+          <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i> Action Taker
+          <span id="nav-sa-action-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold">0</span>
         </button>
         <button data-view="sa_plans" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="layers" class="w-4 h-4 shrink-0"></i> Plans &amp; Subscriptions
@@ -7854,6 +7892,148 @@
         </div>
       </section>
 
+      <!-- VIEW 8O: SUPERADMIN ACTION TAKER — KYC RESTRICTION & CRITICAL LOGIN CENTER -->
+      <section id="view-sa_action_taker" class="view-section hidden">
+        <div class="space-y-4">
+          <!-- Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-700 shrink-0">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Action Taker — KYC &amp; Risk Enforcement</h2>
+                <p class="text-[11px] text-slate-500">Restrict accounts for KYC / Re-verification, review Aadhaar/PAN &amp; custom uploads, and auto-lock critical/suspicious logins.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 bg-white shadow-sm cursor-pointer text-xs font-bold text-slate-800">
+                <input id="saat-auto-risk-toggle" type="checkbox" checked class="accent-rose-600 w-3.5 h-3.5" />
+                <span>Auto-Restrict Critical Logins (5 fails / 3 IPs)</span>
+              </label>
+              <button id="btn-saat-refresh" type="button" class="px-3 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Cases
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="liquid-glass rounded-xl p-3.5 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700 shrink-0"><i data-lucide="file-clock" class="w-5 h-5"></i></div>
+              <div><p class="text-[11px] font-medium text-slate-500">Pending Review</p><p id="saat-kpi-review" class="text-xl font-extrabold text-slate-900 font-mono-bill">0</p></div>
+            </div>
+            <div class="liquid-glass rounded-xl p-3.5 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-700 shrink-0"><i data-lucide="lock" class="w-5 h-5"></i></div>
+              <div><p class="text-[11px] font-medium text-slate-500">Restricted</p><p id="saat-kpi-restricted" class="text-xl font-extrabold text-slate-900 font-mono-bill">0</p></div>
+            </div>
+            <div class="liquid-glass rounded-xl p-3.5 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700 shrink-0"><i data-lucide="radar" class="w-5 h-5"></i></div>
+              <div><p class="text-[11px] font-medium text-slate-500">Auto Security Alerts</p><p id="saat-kpi-auto" class="text-xl font-extrabold text-slate-900 font-mono-bill">0</p></div>
+            </div>
+            <div class="liquid-glass rounded-xl p-3.5 flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0"><i data-lucide="shield-check" class="w-5 h-5"></i></div>
+              <div><p class="text-[11px] font-medium text-slate-500">Verified &amp; Active</p><p id="saat-kpi-verified" class="text-xl font-extrabold text-slate-900 font-mono-bill">0</p></div>
+            </div>
+          </div>
+
+          <!-- Split Layout: Left Action Form / Right Queue -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <!-- Left Form: Apply Restriction -->
+            <div class="lg:col-span-5 liquid-glass rounded-xl p-4 sm:p-5 space-y-3.5 text-xs">
+              <div class="border-b border-slate-200 pb-2.5">
+                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5"><i data-lucide="gavel" class="w-4 h-4 text-rose-600"></i> Restrict Account &amp; Request KYC</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Blurs restaurant dashboard until selected documents are uploaded &amp; approved.</p>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Select Restaurant *</label>
+                <select id="saat-rest-select" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold"></select>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Action / Restriction Type *</label>
+                <select id="saat-reason-type" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold">
+                  <option value="KYC_VERIFICATION">Need KYC Verification</option>
+                  <option value="REVERIFICATION">Account Re-verification Required</option>
+                  <option value="SUSPICIOUS_LOGIN">Suspicious / Critical Login Check</option>
+                </select>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="block font-bold text-slate-700">Required Verification Documents</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer font-semibold">
+                    <input id="saat-doc-aadhaar" type="checkbox" checked class="accent-slate-900 rounded" />
+                    <span>Aadhaar Card</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer font-semibold">
+                    <input id="saat-doc-pan" type="checkbox" checked class="accent-slate-900 rounded" />
+                    <span>PAN Card</span>
+                  </label>
+                </div>
+                <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/70 cursor-pointer font-semibold">
+                  <input id="saat-doc-extra" type="checkbox" class="accent-slate-900 rounded" />
+                  <span>Request Additional Team Document</span>
+                </label>
+                <input id="saat-extra-label" type="text" placeholder="e.g., FSSAI License / Shop Act / Bank Statement / Owner Photo" class="hidden w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-semibold" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Message / Reason Shown to Restaurant</label>
+                <textarea id="saat-team-note" rows="3" placeholder="Example: Please upload Aadhaar, PAN & FSSAI certificate to complete re-verification and resume POS billing." class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 font-medium"></textarea>
+              </div>
+
+              <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                <input id="saat-send-email" type="checkbox" checked class="rounded" />
+                <span>Send email alert to restaurant owner</span>
+              </label>
+
+              <button id="btn-saat-restrict" type="button" class="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold flex items-center justify-center gap-2 shadow-sm transition">
+                <i data-lucide="shield-alert" class="w-4 h-4"></i> Restrict &amp; Request Verification
+              </button>
+            </div>
+
+            <!-- Right Panel: Case Review Queue -->
+            <div class="lg:col-span-7 liquid-glass rounded-xl p-4 sm:p-5 space-y-3 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar font-bold">
+                  <button type="button" data-saat-tab="ALL" class="saat-tab-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">All</button>
+                  <button type="button" data-saat-tab="UNDER_REVIEW" class="saat-tab-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">Pending Review (<span id="saat-tab-rev-cnt">0</span>)</button>
+                  <button type="button" data-saat-tab="RESTRICTED" class="saat-tab-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">Restricted</button>
+                  <button type="button" data-saat-tab="AUTO" class="saat-tab-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">Critical Logins</button>
+                  <button type="button" data-saat-tab="VERIFIED" class="saat-tab-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap">Verified</button>
+                </div>
+                <input id="saat-search" type="search" placeholder="Search restaurant / case ID..." class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs w-full sm:w-48" />
+              </div>
+
+              <div id="saat-cases-list" class="space-y-3 max-h-[640px] overflow-y-auto pr-0.5">
+                <p class="text-slate-400 text-center py-8">Loading Action Taker queue...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUPERADMIN KYC DOCUMENT PREVIEW MODAL -->
+      <div id="sa-kyc-doc-preview-modal" class="fixed inset-0 z-[155] bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="kyc-card bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+            <div>
+              <h4 id="sa-kyc-prev-title" class="text-sm font-extrabold text-slate-900">Document Preview</h4>
+              <p id="sa-kyc-prev-meta" class="text-[11px] text-slate-500"></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-sa-kyc-prev-download" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Download
+              </button>
+              <button id="btn-sa-kyc-prev-close" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold">Close</button>
+            </div>
+          </div>
+          <div id="sa-kyc-prev-body" class="bg-slate-50 rounded-xl border border-slate-200 min-h-[280px] max-h-[70vh] overflow-auto flex items-center justify-center p-2"></div>
+        </div>
+      </div>
+
       <!-- VIEW: VERSIONS & SOFTWARE UPDATES (Antigravity Releases + Rollback Switcher) -->
       <section id="view-versions" class="view-section hidden">
         <div class="space-y-4">
@@ -9315,6 +9495,135 @@
     </div>
   </div>
 
+  <!-- KYC RESTRICTION & VERIFICATION BLURRED OVERLAY -->
+  <div id="kyc-restriction-blur-overlay" class="fixed inset-0 z-[140] bg-slate-900/50 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="kyc-ov-title">
+    <div class="kyc-card bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border-2 border-rose-200/90 space-y-4 my-auto">
+      <!-- Header -->
+      <div class="text-center space-y-1.5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-rose-50 to-amber-50 border border-rose-200 text-rose-600 flex items-center justify-center shadow-sm">
+          <svg viewBox="0 0 24 24" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        </div>
+        <span id="kyc-ov-badge" class="inline-block px-3 py-0.5 rounded-full bg-rose-100 border border-rose-200 text-rose-800 text-[10.5px] font-extrabold uppercase tracking-wider">Account Restriction • KYC Needed</span>
+        <h2 id="kyc-ov-title" class="kyc-title text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">KYC Verification Required</h2>
+        <p id="kyc-ov-rest" class="text-xs font-bold text-slate-500 font-mono-bill"></p>
+      </div>
+
+      <!-- Reason / Note Box -->
+      <div class="kyc-box rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left space-y-1">
+        <p class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Verification Message</p>
+        <p id="kyc-ov-note" class="text-xs sm:text-[13px] font-semibold text-slate-800 leading-relaxed">Please upload your Aadhaar, PAN, and any requested verification documents to lift this restriction.</p>
+      </div>
+
+      <div id="kyc-ov-reject-box" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3 text-left text-xs text-rose-900 font-semibold">
+        <span class="block text-[10px] font-extrabold uppercase tracking-wider text-rose-700 mb-0.5">Team Review Remark — Action Needed</span>
+        <span id="kyc-ov-reject-text"></span>
+      </div>
+
+      <!-- STEP 1: DOCUMENT UPLOAD FORM -->
+      <div id="kyc-ov-upload-view" class="space-y-3 text-xs">
+        <div id="kyc-slot-aadhaar" class="kyc-box rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-slate-900">1. Aadhaar Card (Front/Back PDF or Photo) *</span>
+            <span id="kyc-stat-aadhaar" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Required</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="kyc-num-aadhaar" type="text" maxlength="16" placeholder="Aadhaar Last 4 or 12 digits (optional)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium" />
+            <label class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-800 cursor-pointer truncate">
+              <span>Choose File</span>
+              <input id="kyc-file-aadhaar" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" />
+            </label>
+          </div>
+          <p id="kyc-name-aadhaar" class="text-[11px] text-slate-500 truncate">No file chosen (JPG, PNG, WEBP, PDF max 5MB)</p>
+        </div>
+
+        <div id="kyc-slot-pan" class="kyc-box rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-slate-900">2. PAN Card (Clear Photo / PDF) *</span>
+            <span id="kyc-stat-pan" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Required</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="kyc-num-pan" type="text" maxlength="12" placeholder="PAN Number (optional)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium uppercase" />
+            <label class="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-slate-800 cursor-pointer truncate">
+              <span>Choose File</span>
+              <input id="kyc-file-pan" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" />
+            </label>
+          </div>
+          <p id="kyc-name-pan" class="text-[11px] text-slate-500 truncate">No file chosen (JPG, PNG, WEBP, PDF max 5MB)</p>
+        </div>
+
+        <div id="kyc-slot-additional" class="hidden kyc-box rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="kyc-additional-label-txt" class="font-extrabold text-slate-900">3. Additional Requested Document *</span>
+            <span id="kyc-stat-additional" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800">Team Requested</span>
+          </div>
+          <label class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-indigo-300 hover:bg-indigo-50 font-bold text-slate-900 cursor-pointer">
+            <span>Upload Requested Document</span>
+            <input id="kyc-file-additional" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" />
+          </label>
+          <p id="kyc-name-additional" class="text-[11px] text-slate-500 truncate">No file chosen (JPG, PNG, WEBP, PDF max 5MB)</p>
+        </div>
+
+        <input id="kyc-applicant-note" type="text" maxlength="300" placeholder="Optional note for our verification team..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium" />
+        <p id="kyc-submit-error" class="hidden text-xs font-bold text-rose-600 text-center"></p>
+
+        <div class="space-y-2 pt-1">
+          <button id="btn-kyc-submit" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2">
+            <span>Submit Documents for Team Review</span>
+          </button>
+          <button id="btn-kyc-logout" type="button" class="w-full py-2 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 2: UNDER TEAM REVIEW VIEW -->
+      <div id="kyc-ov-review-view" class="hidden space-y-3.5 text-xs text-center">
+        <div class="kyc-box rounded-2xl bg-amber-50/70 border border-amber-200 p-4 space-y-2.5">
+          <div class="flex items-center justify-center gap-2 text-amber-900 font-extrabold text-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+            <span>Documents Under Team Review</span>
+          </div>
+          <p id="kyc-rev-caseid" class="text-[11px] font-mono-bill font-bold text-slate-600"></p>
+          <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-bold pt-1">
+            <div class="p-2 rounded-lg bg-emerald-100 text-emerald-900">✓ Restricted</div>
+            <div class="p-2 rounded-lg bg-emerald-100 text-emerald-900">✓ Docs Uploaded</div>
+            <div class="p-2 rounded-lg bg-amber-200 text-amber-950 animate-pulse">● Team Reviewing</div>
+          </div>
+          <div id="kyc-rev-docs-list" class="text-left space-y-1 pt-1 text-[11px] text-slate-700"></div>
+        </div>
+        <div class="space-y-2">
+          <button id="btn-kyc-recheck" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-lg transition">
+            Refresh Review Status
+          </button>
+          <button id="btn-kyc-review-logout" type="button" class="w-full py-2 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs transition">
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WELCOME BACK — RESTRICTION REMOVED CELEBRATION MODAL -->
+  <div id="kyc-welcome-back-modal" class="fixed inset-0 z-[141] bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="kyc-card bg-white rounded-3xl max-w-md w-full p-7 shadow-2xl border-2 border-emerald-300 text-center space-y-4 my-auto">
+      <div class="w-18 h-18 w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-emerald-50 to-teal-100 border-2 border-emerald-300 text-emerald-600 flex items-center justify-center shadow-inner">
+        <svg viewBox="0 0 24 24" class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <div class="space-y-1.5">
+        <span class="inline-block px-3 py-0.5 rounded-full bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-extrabold uppercase tracking-wider">Verification Approved</span>
+        <h2 class="kyc-title text-2xl font-extrabold text-slate-900 tracking-tight">Welcome Back!</h2>
+        <p class="text-sm font-bold text-emerald-700">We Removed Your Account Restriction</p>
+        <p id="kyc-wb-note" class="text-xs text-slate-600 leading-relaxed pt-1">Your KYC documents have been verified by our compliance team. Full Counter POS, QR ordering, payouts, and reports are now active.</p>
+      </div>
+      <div class="kyc-box rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3 text-xs text-emerald-900 font-semibold">
+        <span id="kyc-wb-meta">Status: Active &amp; KYC Verified</span>
+      </div>
+      <button id="btn-kyc-welcome-ack" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg transition">
+        Continue to Dashboard &rarr;
+      </button>
+    </div>
+  </div>
+
   <!-- MOBILE-APP STYLE CUSTOMER DINE-IN QR & ONLINE STOREFRONT (Android Material 3 + iOS Safe Area) -->
   <div id="customer-storefront" class="fixed inset-0 z-[105] bg-[#EEF2F6] overflow-y-auto hidden">
     <!-- Native Sticky Top App Bar -->
@@ -9898,7 +10207,7 @@
       inAppNotifications: [],
       restaurants: [],
       rolePermissions: {
-        'Superadmin':      { sa_company_team: true, sa_storage: true, sa_maintenance: true, sa_email_marketing: true, sa_versions: true, sa_help: true, sa_transactions: true,  sa_support: true, support: false,  menu: false,  online_orders: false, online_store: false,  superadmin: true, sa_restaurants: true, sa_features: true, sa_plans: true, sa_logs: true, sa_legal: true, counter: false, customer: false, whatsapp: false, history: false, staff: false, plans: false, auth: false, versions: false },
+        'Superadmin':      { sa_company_team: true, sa_storage: true, sa_maintenance: true, sa_email_marketing: true, sa_versions: true, sa_help: true, sa_transactions: true,  sa_support: true, support: false,  menu: false,  online_orders: false, online_store: false,  superadmin: true, sa_restaurants: true, sa_action_taker: true, sa_features: true, sa_plans: true, sa_logs: true, sa_legal: true, counter: false, customer: false, whatsapp: false, history: false, staff: false, plans: false, auth: false, versions: false },
         'Restaurant Owner':      { sa_support: false, support: true,  menu: true,  online_orders: true, online_store: true,  superadmin: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, counter: true,  customer: true,  whatsapp: true,  history: true,  staff: true,  plans: true,  auth: true, versions: true },
         'Counter Manager': { sa_support: false, support: true,  menu: true,  online_orders: true, online_store: true,  superadmin: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, counter: true,  customer: true,  whatsapp: false, history: true,  staff: true,  plans: false, auth: false, versions: false },
         'Waiter':          { sa_support: false, support: true,  menu: false,  online_orders: false, online_store: false,  superadmin: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, counter: false, customer: false, whatsapp: false, history: false, staff: true,  plans: false, auth: false, versions: false },
@@ -11003,6 +11312,7 @@
     const VIEW_TITLES = {
       superadmin: 'FitLite.Pos — Company Dashboard & Support',
       sa_restaurants: 'Superadmin — Add Restaurant & KYC',
+      sa_action_taker: 'Superadmin — Action Taker & KYC Verification',
       sa_features: 'Superadmin — Tool & Feature Restrictions',
       sa_plans: 'Superadmin — Plans & Subscriptions',
       sa_transactions: 'Superadmin — Transactions & Payments',
@@ -11055,6 +11365,7 @@
     const SA_MODULE_DEFS = [
       { key: 'superadmin', label: 'Platform Overview' },
       { key: 'sa_restaurants', label: 'Restaurants & KYC' },
+      { key: 'sa_action_taker', label: 'Action Taker & KYC' },
       { key: 'sa_transactions', label: 'Payments & Billing' },
       { key: 'sa_plans', label: 'Plans & Offers' },
       { key: 'sa_help', label: 'Support & Help Inbox' },
@@ -11071,7 +11382,7 @@
     const SCT_ROLE_DEFAULT_PERMS = {
       CEO: Object.fromEntries(SA_MODULE_DEFS.map(m => [m.key, true])),
       Admin: Object.fromEntries(SA_MODULE_DEFS.map(m => [m.key, m.key !== 'sa_company_team' && m.key !== 'sa_storage'])),
-      'Team Lead': { superadmin: true, sa_restaurants: true, sa_help: true, sa_support: true, sa_logs: true },
+      'Team Lead': { superadmin: true, sa_restaurants: true, sa_action_taker: true, sa_help: true, sa_support: true, sa_logs: true },
       Support: { sa_help: true, sa_support: true },
       Developer: { sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true }
     };
@@ -11092,7 +11403,7 @@
     window.getFirstAllowedSaView = function() {
       if (state?.user?.role === 'Superadmin') return 'superadmin';
       const perms = state?.user?.permissions || {};
-      const order = ['superadmin', 'sa_help', 'sa_support', 'sa_restaurants', 'sa_transactions', 'sa_plans', 'sa_company_team', 'sa_email_marketing', 'sa_features', 'sa_versions', 'sa_maintenance', 'sa_logs', 'sa_storage', 'sa_legal'];
+      const order = ['superadmin', 'sa_help', 'sa_support', 'sa_restaurants', 'sa_action_taker', 'sa_transactions', 'sa_plans', 'sa_company_team', 'sa_email_marketing', 'sa_features', 'sa_versions', 'sa_maintenance', 'sa_logs', 'sa_storage', 'sa_legal'];
       return order.find(k => perms[k]) || 'sa_help';
     };
 
@@ -11127,7 +11438,7 @@
       const canMenu = Boolean(sp.pos_menu_view || sp.pos_menu_avail);
       const canBills = Boolean(sp.pos_bills || sp.pos_pay || sp.pos_reports);
       return {
-        sa_support: false, sa_restaurants: false, sa_features: false, sa_plans: false, sa_logs: false, sa_transactions: false, sa_help: false, sa_company_team: false, sa_storage: false, sa_maintenance: false, sa_email_marketing: false, sa_versions: false, sa_legal: false, superadmin: false,
+        sa_support: false, sa_restaurants: false, sa_action_taker: false, sa_features: false, sa_plans: false, sa_logs: false, sa_transactions: false, sa_help: false, sa_company_team: false, sa_storage: false, sa_maintenance: false, sa_email_marketing: false, sa_versions: false, sa_legal: false, superadmin: false,
         staff: true,
         counter: canCounter,
         online_orders: canOrders,
@@ -11260,7 +11571,7 @@
       activeEl.classList.remove('hidden');
       void activeEl.offsetWidth;
       activeEl.classList.add('view-animate');
-      document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
+      document.getElementById('topbar-title').textContent = ((view === 'superadmin' || view === 'sa_restaurants' || view === 'sa_action_taker' || view === 'sa_features' || view === 'sa_plans' || view === 'sa_logs' || view === 'sa_support' || view === 'sa_transactions' || view === 'sa_help' || view === 'sa_company_team' || view === 'sa_storage' || view === 'sa_maintenance' || view === 'sa_email_marketing' || view === 'sa_versions' || view === 'sa_legal' || view === 'sa_rest_detail')) ? 'FitLite.Pos — Platform Control Center' : `FitLite.Pos — ${VIEW_TITLES[view] || 'Dashboard'}`;
       const isAndroidBoot = document.documentElement.classList.contains('boot-android-app');
       const mobSub = document.getElementById('android-topbar-subtitle');
       if (mobSub) {
@@ -13667,7 +13978,7 @@
           if (btn.id === 'btn-mob-nav-more') { btn.classList.remove('hidden'); return; }
           const v = btn.dataset.view;
           if (v === 'whatsapp' && !waGlobalOn) { btn.classList.add('hidden'); return; }
-          btn.classList.toggle('hidden', ['superadmin', 'sa_restaurants', 'sa_features', 'sa_plans', 'sa_transactions', 'sa_support', 'sa_logs', 'sa_help', 'sa_company_team', 'sa_storage', 'sa_maintenance', 'sa_email_marketing', 'sa_versions', 'sa_rest_detail'].includes(v));
+          btn.classList.toggle('hidden', ['superadmin', 'sa_restaurants', 'sa_action_taker', 'sa_features', 'sa_plans', 'sa_transactions', 'sa_support', 'sa_logs', 'sa_help', 'sa_company_team', 'sa_storage', 'sa_maintenance', 'sa_email_marketing', 'sa_versions', 'sa_rest_detail'].includes(v));
         });
       }
       const navSaSupLbl = document.getElementById('nav-lbl-sa-support');
@@ -13722,6 +14033,7 @@
       else if (av === 'menu') safeRenderCall(() => renderMenuManagerView());
       else if (av === 'online_store') safeRenderCall(() => renderOnlineStoreView());
       else if (av === 'sa_restaurants') { safeRenderCall(() => renderSaRestaurantsView()); safeRenderCall(() => renderSaOutletsWireframe()); }
+      else if (av === 'sa_action_taker') safeRenderCall(() => typeof renderActionTakerView === 'function' && renderActionTakerView());
       else if (av === 'sa_rest_detail') safeRenderCall(() => renderSaDetailView());
       else if (av === 'sa_features') safeRenderCall(() => renderSaFeaturesView());
       else if (av === 'sa_plans') { safeRenderCall(() => renderSaPlansView()); safeRenderCall(() => renderSaPlansWireframe()); }
@@ -13754,6 +14066,7 @@
       safeRenderCall(() => renderMaintenanceBanner());
       safeRenderCall(() => updateSidebarPlanCard());
       safeRenderCall(() => syncSuspendedAccountOverlay());
+      safeRenderCall(() => typeof syncKycRestrictionOverlay === 'function' && syncKycRestrictionOverlay());
       scheduleLucideRefresh();
     }
 
@@ -13803,6 +14116,7 @@
       if (typeof window.syncTrialCountdownUI === 'function') window.syncTrialCountdownUI();
       syncSuspendedAccountOverlay();
       if (typeof syncMaintenanceModeOverlay === 'function') syncMaintenanceModeOverlay();
+      if (typeof syncKycRestrictionOverlay === 'function') syncKycRestrictionOverlay();
       if (typeof window.clearPosThemeOnLogout === 'function') window.clearPosThemeOnLogout();
       state.activeView = '';
       state.staff = [];
@@ -18646,6 +18960,20 @@
           if (typeof syncWaNavDot === 'function') syncWaNavDot();
           if (state.activeView === 'wa_connect' && typeof renderWaConnectView === 'function') renderWaConnectView();
         });
+        _fitliteSocket.on('kyc_restriction_updated', (payload) => {
+          if (!state.authenticated || !payload) return;
+          const myId = state.user?.restId || state.user?.restaurantId;
+          const isSuper = typeof isPlatformPortalUser === 'function' ? isPlatformPortalUser(state.user) : state.user?.role === 'Superadmin';
+          if (payload.kycRestriction && myId && payload.restId === myId && !isSuper) {
+            state.kycRestriction = payload.kycRestriction;
+            if (typeof syncKycRestrictionOverlay === 'function') syncKycRestrictionOverlay();
+          }
+          if (isSuper && typeof syncActionTakerCases === 'function') {
+            syncActionTakerCases(true);
+          } else if (!isSuper && (!payload.restId || payload.restId === myId) && typeof hydrateFromBackend === 'function') {
+            hydrateFromBackend(true, { isLoginForce: true });
+          }
+        });
         _fitliteSocket.on('restaurant_updated', async (payload) => {
           const myId = state.user?.restId || state.user?.restaurantId;
           const isSuper = typeof isPlatformPortalUser === 'function' ? isPlatformPortalUser(state.user) : state.user?.role === 'Superadmin';
@@ -18954,6 +19282,8 @@
           }
           const rStat = String(rest.status || 'Active').trim();
           state.accountStatus = rStat;
+          if (rest.kycRestriction !== undefined) state.kycRestriction = rest.kycRestriction;
+          else if (!rest.kycRestriction) state.kycRestriction = null;
           if (rStat === 'Active') _suspendedViewingSupport = false;
           if (document.documentElement.classList.contains('boot-android-app') && typeof window.showAndroidStatusScreen === 'function') {
             const sStat = String(rest.subscription?.status || '').toUpperCase();
@@ -27270,6 +27600,556 @@
       renderMaintenanceBanner();
       renderMaintenanceView(true);
       if (typeof showToast === 'function') showToast('Maintenance scheduled — Dashboard Notification Bell & Owner Emails triggered!', 'success');
+    });
+
+    // === ACTION TAKER (SUPERADMIN KYC RESTRICTION & VERIFICATION WORKFLOW) ===
+    let saActionCases = [];
+    let saActionRestaurants = [];
+    let saActionPolicy = { autoRestrictSuspiciousLogin: true };
+    let saActionActiveTab = 'ALL';
+    let _saActionSyncPromise = null;
+    let _kycSelectedFiles = { aadhaar: null, pan: null, additional: null };
+    let _saKycPreviewState = { restId: '', docKey: '', fileName: '' };
+
+    function _readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Failed to read selected file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function syncKycRestrictionOverlay() {
+      const ov = document.getElementById('kyc-restriction-blur-overlay');
+      const wbModal = document.getElementById('kyc-welcome-back-modal');
+      if (!ov) return false;
+      const isPlatformUser = (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user))
+        || (typeof isSuperadminRoute === 'function' && isSuperadminRoute());
+      const isPublic = (typeof isPublicStoreOrQrUrl === 'function' && isPublicStoreOrQrUrl());
+      const kr = state.kycRestriction && typeof state.kycRestriction === 'object' ? state.kycRestriction : null;
+      const isActiveRestriction = Boolean(state.authenticated && kr && kr.active && !isPlatformUser && !isPublic);
+      const pendingWb = Boolean(state.authenticated && !isActiveRestriction && kr && kr.pendingWelcomeBack && !isPlatformUser && !isPublic);
+
+      if (pendingWb && wbModal) {
+        const wbNote = document.getElementById('kyc-wb-note');
+        const wbMeta = document.getElementById('kyc-wb-meta');
+        if (wbNote) wbNote.textContent = kr.pendingWelcomeBack.note || 'Your KYC documents have been approved. Full POS & payout features are restored.';
+        if (wbMeta) wbMeta.textContent = `Approved by ${kr.pendingWelcomeBack.verifiedBy || 'Compliance Team'} • ${kr.caseId || 'KYC Verified'}`;
+        wbModal.classList.remove('hidden');
+        wbModal.classList.add('flex');
+      } else if (wbModal) {
+        wbModal.classList.add('hidden');
+        wbModal.classList.remove('flex');
+      }
+
+      if (!isActiveRestriction) {
+        document.body.classList.remove('is-kyc-restricted');
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+        ov.style.display = 'none';
+        return false;
+      }
+
+      document.body.classList.add('is-kyc-restricted');
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+      ov.style.display = 'flex';
+
+      const badgeEl = document.getElementById('kyc-ov-badge');
+      const titleEl = document.getElementById('kyc-ov-title');
+      const restEl = document.getElementById('kyc-ov-rest');
+      const noteEl = document.getElementById('kyc-ov-note');
+      const rejBox = document.getElementById('kyc-ov-reject-box');
+      const rejTxt = document.getElementById('kyc-ov-reject-text');
+      const upView = document.getElementById('kyc-ov-upload-view');
+      const revView = document.getElementById('kyc-ov-review-view');
+
+      const rName = state.profile?.restaurantName || '';
+      const rId = state.profile?.restId || state.user?.restId || '';
+      if (restEl) restEl.textContent = rName ? `${rName}${rId ? ' • ' + rId : ''}` : '';
+      if (noteEl) noteEl.textContent = kr.teamNote || 'Please upload Aadhaar, PAN, and any requested verification documents.';
+      if (badgeEl) {
+        badgeEl.textContent = kr.triggerSource === 'SYSTEM_CRITICAL_LOGIN'
+          ? 'Critical Login Security Alert'
+          : (kr.status === 'UNDER_REVIEW' ? 'Review In Progress' : kr.status === 'REJECTED_RESUBMIT' ? 'Resubmission Required' : 'Account Restricted • KYC Needed');
+      }
+      if (titleEl) titleEl.textContent = kr.reasonTitle || 'KYC Verification Required';
+
+      if (kr.status === 'UNDER_REVIEW') {
+        upView?.classList.add('hidden');
+        revView?.classList.remove('hidden');
+        rejBox?.classList.add('hidden');
+        const cidEl = document.getElementById('kyc-rev-caseid');
+        if (cidEl) cidEl.textContent = `Case ID: ${kr.caseId || 'KYC'} • Submitted ${kr.submittedAt ? new Date(kr.submittedAt).toLocaleString() : 'just now'}`;
+        const listEl = document.getElementById('kyc-rev-docs-list');
+        if (listEl) {
+          const docs = Object.values(kr.submittedDocs || {});
+          listEl.innerHTML = docs.length
+            ? docs.map(d => `<div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-amber-200"><span class="font-bold text-slate-800">✓ ${escHtml(d.label || d.docKey)}</span><span class="text-slate-500 truncate max-w-[160px]">${escHtml(d.fileName || '')}</span></div>`).join('')
+            : '<p class="text-center text-slate-500">Documents received by verification team.</p>';
+        }
+      } else {
+        revView?.classList.add('hidden');
+        upView?.classList.remove('hidden');
+        if (kr.status === 'REJECTED_RESUBMIT' && kr.rejectionRemark) {
+          rejBox?.classList.remove('hidden');
+          if (rejTxt) rejTxt.textContent = kr.rejectionRemark;
+        } else {
+          rejBox?.classList.add('hidden');
+        }
+        const reqDocs = kr.requiredDocs || { aadhaar: true, pan: true, additional: false };
+        document.getElementById('kyc-slot-aadhaar')?.classList.toggle('hidden', reqDocs.aadhaar === false);
+        document.getElementById('kyc-slot-pan')?.classList.toggle('hidden', reqDocs.pan === false);
+        const showExtra = Boolean(reqDocs.additional || reqDocs.additionalLabel);
+        document.getElementById('kyc-slot-additional')?.classList.toggle('hidden', !showExtra);
+        const addLbl = document.getElementById('kyc-additional-label-txt');
+        if (addLbl) addLbl.textContent = `3. ${reqDocs.additionalLabel || 'Additional Team Document'} *`;
+
+        ['aadhaar', 'pan', 'additional'].forEach(k => {
+          const existing = kr.submittedDocs && kr.submittedDocs[k];
+          const statEl = document.getElementById('kyc-stat-' + k);
+          if (statEl) {
+            if (_kycSelectedFiles[k]) {
+              statEl.textContent = 'Ready to Upload';
+              statEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            } else if (existing) {
+              statEl.textContent = 'Uploaded';
+              statEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+            } else {
+              statEl.textContent = k === 'additional' ? 'Team Requested' : 'Required';
+              statEl.className = k === 'additional'
+                ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800'
+                : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+            }
+          }
+          const nameEl = document.getElementById('kyc-name-' + k);
+          if (nameEl && !_kycSelectedFiles[k] && existing?.fileName) {
+            nameEl.textContent = `Previously uploaded: ${existing.fileName} (choose new file to replace)`;
+          }
+        });
+      }
+      return true;
+    }
+    window.syncKycRestrictionOverlay = syncKycRestrictionOverlay;
+
+    ['aadhaar', 'pan', 'additional'].forEach(k => {
+      document.getElementById('kyc-file-' + k)?.addEventListener('change', (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        if (f.size > 5 * 1024 * 1024) {
+          if (typeof showToast === 'function') showToast('File must be 5 MB or smaller.', 'error');
+          ev.target.value = '';
+          return;
+        }
+        _kycSelectedFiles[k] = f;
+        const nameEl = document.getElementById('kyc-name-' + k);
+        if (nameEl) nameEl.textContent = `Selected: ${f.name} (${Math.max(1, Math.round(f.size / 1024))} KB)`;
+        syncKycRestrictionOverlay();
+      });
+    });
+
+    document.getElementById('btn-kyc-submit')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-kyc-submit');
+      const errEl = document.getElementById('kyc-submit-error');
+      const kr = state.kycRestriction || {};
+      const reqDocs = kr.requiredDocs || { aadhaar: true, pan: true, additional: false };
+      const existingDocs = kr.submittedDocs || {};
+      if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+
+      const checkNeed = (k, label) => {
+        const needed = k === 'additional' ? Boolean(reqDocs.additional || reqDocs.additionalLabel) : (reqDocs[k] !== false);
+        if (needed && !_kycSelectedFiles[k] && !existingDocs[k]) {
+          throw new Error(`Please select a file for ${label}.`);
+        }
+      };
+
+      try {
+        checkNeed('aadhaar', 'Aadhaar Card');
+        checkNeed('pan', 'PAN Card');
+        checkNeed('additional', reqDocs.additionalLabel || 'Additional Document');
+
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span>Uploading Documents Securely...</span>'; }
+        const docsPayload = {};
+        for (const k of ['aadhaar', 'pan', 'additional']) {
+          const f = _kycSelectedFiles[k];
+          if (f) {
+            const dataUrl = await _readFileAsDataUrl(f);
+            const docNum = k === 'aadhaar' ? (document.getElementById('kyc-num-aadhaar')?.value || '') : k === 'pan' ? (document.getElementById('kyc-num-pan')?.value || '') : '';
+            docsPayload[k] = { fileName: f.name, mimeType: f.type, dataUrl, docNumber: docNum };
+          }
+        }
+        const tok = getActiveAuthToken() || '';
+        const res = await fetch('/api/restaurant/kyc/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({
+            documents: docsPayload,
+            applicantNote: document.getElementById('kyc-applicant-note')?.value || ''
+          })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || 'Failed to upload KYC documents');
+        _kycSelectedFiles = { aadhaar: null, pan: null, additional: null };
+        state.kycRestriction = d.kycRestriction;
+        syncKycRestrictionOverlay();
+        if (typeof showToast === 'function') showToast('Documents submitted for verification review!', 'success');
+      } catch (err) {
+        if (errEl) { errEl.textContent = err.message || 'Upload failed'; errEl.classList.remove('hidden'); }
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<span>Submit Documents for Team Review</span>'; }
+      }
+    });
+
+    document.getElementById('btn-kyc-recheck')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-kyc-recheck');
+      if (btn) btn.disabled = true;
+      if (typeof hydrateFromBackend === 'function') await hydrateFromBackend('login');
+      if (btn) btn.disabled = false;
+      if (state.kycRestriction?.active) {
+        if (typeof showToast === 'function') showToast('Still under review by compliance team.', 'info');
+      }
+    });
+    ['btn-kyc-logout', 'btn-kyc-review-logout'].forEach(id => {
+      document.getElementById(id)?.addEventListener('click', () => {
+        if (typeof logoutUser === 'function') logoutUser();
+      });
+    });
+
+    document.getElementById('btn-kyc-welcome-ack')?.addEventListener('click', async () => {
+      const tok = getActiveAuthToken() || '';
+      if (state.kycRestriction) state.kycRestriction.pendingWelcomeBack = null;
+      syncKycRestrictionOverlay();
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        fetch('/api/restaurant/kyc/welcome-ack', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }
+        }).catch(() => {});
+      }
+    });
+
+    async function syncActionTakerCases(force = false) {
+      if (!isPlatformPortalUser(state.user)) return;
+      if (_saActionSyncPromise && !force) return _saActionSyncPromise;
+      _saActionSyncPromise = (async () => {
+        try {
+          const tok = getActiveAuthToken() || '';
+          if (!tok) return;
+          const r = await fetch('/api/superadmin/action-taker', { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+          if (!r.ok) return;
+          const d = await r.json();
+          if (Array.isArray(d.cases)) saActionCases = d.cases;
+          if (Array.isArray(d.restaurantsSummary)) saActionRestaurants = d.restaurantsSummary;
+          if (d.policy) saActionPolicy = d.policy;
+        } catch (_) {} finally {
+          _saActionSyncPromise = null;
+          if (state.activeView === 'sa_action_taker') renderActionTakerView(true);
+          else {
+            const revCnt = saActionCases.filter(c => c.kycRestriction?.status === 'UNDER_REVIEW').length;
+            const b = document.getElementById('nav-sa-action-badge');
+            if (b) { b.textContent = String(revCnt); b.classList.toggle('hidden', revCnt === 0); }
+          }
+        }
+      })();
+      return _saActionSyncPromise;
+    }
+
+    async function _saFetchKycDocObjectUrl(restId, docKey) {
+      const tok = getActiveAuthToken() || '';
+      const r = await fetch(`/api/superadmin/action-taker/${encodeURIComponent(restId)}/doc/${encodeURIComponent(docKey)}?inline=1`, {
+        headers: { Authorization: 'Bearer ' + tok }
+      });
+      if (!r.ok) throw new Error('Unable to fetch document');
+      const blob = await r.blob();
+      return { url: URL.createObjectURL(blob), mime: blob.type || r.headers.get('content-type') || '' };
+    }
+
+    window.saActionDownloadDoc = async function(restId, docKey, fileName) {
+      try {
+        const tok = getActiveAuthToken() || '';
+        const r = await fetch(`/api/superadmin/action-taker/${encodeURIComponent(restId)}/doc/${encodeURIComponent(docKey)}`, {
+          headers: { Authorization: 'Bearer ' + tok }
+        });
+        if (!r.ok) throw new Error('Download failed');
+        const blob = await r.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName || `${restId}_${docKey}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Document download error', 'error');
+      }
+    };
+
+    window.saActionPreviewDoc = async function(restId, docKey, label, fileName) {
+      try {
+        const { url, mime } = await _saFetchKycDocObjectUrl(restId, docKey);
+        _saKycPreviewState = { restId, docKey, fileName };
+        const mod = document.getElementById('sa-kyc-doc-preview-modal');
+        const titleEl = document.getElementById('sa-kyc-prev-title');
+        const metaEl = document.getElementById('sa-kyc-prev-meta');
+        const bodyEl = document.getElementById('sa-kyc-prev-body');
+        if (titleEl) titleEl.textContent = `${label || docKey} — Document Preview`;
+        if (metaEl) metaEl.textContent = `${restId} • ${fileName || docKey}`;
+        if (bodyEl) {
+          bodyEl.innerHTML = mime.includes('pdf')
+            ? `<iframe src="${url}" class="w-full h-[62vh] rounded-lg border-0 bg-white"></iframe>`
+            : `<img src="${url}" alt="${escHtml(fileName || label)}" class="max-h-[65vh] w-auto rounded-lg object-contain shadow" />`;
+        }
+        mod?.classList.remove('hidden');
+        mod?.classList.add('flex');
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Could not preview document', 'error');
+      }
+    };
+
+    document.getElementById('btn-sa-kyc-prev-close')?.addEventListener('click', () => {
+      const mod = document.getElementById('sa-kyc-doc-preview-modal');
+      mod?.classList.add('hidden');
+      mod?.classList.remove('flex');
+    });
+    document.getElementById('btn-sa-kyc-prev-download')?.addEventListener('click', () => {
+      if (_saKycPreviewState.restId && _saKycPreviewState.docKey) {
+        window.saActionDownloadDoc(_saKycPreviewState.restId, _saKycPreviewState.docKey, _saKycPreviewState.fileName);
+      }
+    });
+
+    function renderActionTakerView(skipFetch = false) {
+      if (!skipFetch) syncActionTakerCases(false);
+      const revCases = saActionCases.filter(c => c.kycRestriction?.status === 'UNDER_REVIEW');
+      const resCases = saActionCases.filter(c => c.kycRestriction?.status === 'RESTRICTED' || c.kycRestriction?.status === 'REJECTED_RESUBMIT');
+      const autoCases = saActionCases.filter(c => c.kycRestriction?.triggerSource === 'SYSTEM_CRITICAL_LOGIN' || (c.securitySignals?.failedCount15m || 0) >= 3);
+      const verCases = saActionCases.filter(c => c.kycRestriction?.status === 'VERIFIED');
+
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setT('saat-kpi-review', revCases.length);
+      setT('saat-kpi-restricted', resCases.length);
+      setT('saat-kpi-auto', autoCases.length);
+      setT('saat-kpi-verified', verCases.length);
+      setT('saat-tab-rev-cnt', revCases.length);
+
+      const navBadge = document.getElementById('nav-sa-action-badge');
+      if (navBadge) {
+        navBadge.textContent = String(revCases.length);
+        navBadge.classList.toggle('hidden', revCases.length === 0);
+      }
+      const polToggle = document.getElementById('saat-auto-risk-toggle');
+      if (polToggle) polToggle.checked = saActionPolicy?.autoRestrictSuspiciousLogin !== false;
+
+      const sel = document.getElementById('saat-rest-select');
+      if (sel) {
+        const prevVal = sel.value;
+        const srcList = saActionRestaurants.length ? saActionRestaurants : (state.restaurants || []).map(r => ({ id: r.id, name: r.name, email: r.email || '', kycStatus: r.kycRestriction?.status || 'NONE' }));
+        sel.innerHTML = srcList.length
+          ? srcList.map(r => `<option value="${escHtml(r.id)}">${escHtml(r.name)} (${escHtml(r.id)}) — ${escHtml(r.email || 'No email')}${r.kycStatus && r.kycStatus !== 'NONE' ? ' [' + escHtml(r.kycStatus) + ']' : ''}</option>`).join('')
+          : '<option value="">No restaurants available</option>';
+        if (prevVal && srcList.some(r => r.id === prevVal)) sel.value = prevVal;
+      }
+
+      const listEl = document.getElementById('saat-cases-list');
+      if (!listEl) return;
+      const q = (document.getElementById('saat-search')?.value || '').trim().toLowerCase();
+      let filtered = saActionCases.filter(c => {
+        const st = c.kycRestriction?.status || '';
+        if (saActionActiveTab === 'UNDER_REVIEW' && st !== 'UNDER_REVIEW') return false;
+        if (saActionActiveTab === 'RESTRICTED' && st !== 'RESTRICTED' && st !== 'REJECTED_RESUBMIT') return false;
+        if (saActionActiveTab === 'AUTO' && c.kycRestriction?.triggerSource !== 'SYSTEM_CRITICAL_LOGIN' && (c.securitySignals?.failedCount15m || 0) < 3) return false;
+        if (saActionActiveTab === 'VERIFIED' && st !== 'VERIFIED') return false;
+        if (q) {
+          const hay = `${c.name} ${c.restId} ${c.email} ${c.kycRestriction?.caseId || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500 font-semibold">No cases in this filter yet. Select a restaurant on the left to restrict or wait for live security alerts.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(c => {
+        const kr = c.kycRestriction || {};
+        const st = kr.status || 'MONITORED';
+        const stBadge = st === 'UNDER_REVIEW'
+          ? 'bg-amber-100 text-amber-900 border-amber-300'
+          : st === 'VERIFIED'
+            ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+            : (st === 'RESTRICTED' || st === 'REJECTED_RESUBMIT')
+              ? 'bg-rose-100 text-rose-900 border-rose-300'
+              : 'bg-slate-100 text-slate-700 border-slate-200';
+        const docs = Object.values(kr.submittedDocs || {});
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-sm">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-sm font-extrabold text-slate-900">${escHtml(c.name)}</span>
+                  <span class="text-[10.5px] font-mono-bill font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escHtml(c.restId)}</span>
+                  ${kr.triggerSource === 'SYSTEM_CRITICAL_LOGIN' ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">⚡ SYSTEM CRITICAL LOGIN</span>' : ''}
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">${escHtml(c.email || c.mobile || '')} ${kr.caseId ? '• ' + escHtml(kr.caseId) : ''}</p>
+              </div>
+              <span class="text-[10.5px] font-extrabold px-2.5 py-1 rounded-full border ${stBadge}">${escHtml(st.replace(/_/g, ' '))}</span>
+            </div>
+
+            ${kr.teamNote ? `<p class="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">${escHtml(kr.teamNote)}</p>` : ''}
+            ${kr.systemSignalSummary ? `<p class="text-[11px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5">Signal: ${escHtml(kr.systemSignalSummary)}</p>` : ''}
+            ${kr.applicantNote ? `<p class="text-[11px] font-semibold text-slate-700">Partner Note: "${escHtml(kr.applicantNote)}"</p>` : ''}
+
+            ${docs.length ? `
+              <div class="space-y-1.5">
+                <p class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Uploaded KYC Documents (${docs.length})</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${docs.map(d => `
+                    <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+                      <div class="min-w-0">
+                        <p class="text-xs font-extrabold text-slate-900 truncate">${escHtml(d.label || d.docKey)}</p>
+                        <p class="text-[10px] text-slate-500 truncate">${escHtml(d.fileName || '')}${d.docNumber ? ' • ' + escHtml(d.docNumber) : ''}</p>
+                      </div>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" onclick="saActionPreviewDoc('${escHtml(c.restId)}','${escHtml(d.docKey)}','${escHtml(d.label || d.docKey)}','${escHtml(d.fileName || '')}')" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-bold text-[11px] text-slate-800">View</button>
+                        <button type="button" onclick="saActionDownloadDoc('${escHtml(c.restId)}','${escHtml(d.docKey)}','${escHtml(d.fileName || '')}')" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-[11px]">Download</button>
+                      </div>
+                    </div>`).join('')}
+                </div>
+              </div>` : `<p class="text-[11px] font-semibold text-amber-700">Awaiting document upload from restaurant.</p>`}
+
+            ${kr.active ? `
+              <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+                <button type="button" data-saat-verify="${escHtml(c.restId)}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm">
+                  ✓ Verify &amp; Activate Account
+                </button>
+                <button type="button" data-saat-more="${escHtml(c.restId)}" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs">
+                  Request Re-upload / Extra Doc
+                </button>
+              </div>` : ''}
+          </div>`;
+      }).join('');
+
+      listEl.querySelectorAll('[data-saat-verify]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const restId = btn.dataset.saatVerify;
+          btn.disabled = true;
+          try {
+            const tok = getActiveAuthToken() || '';
+            const res = await fetch(`/api/superadmin/action-taker/${encodeURIComponent(restId)}/verify`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+              body: JSON.stringify({ note: 'Welcome back! We verified your KYC documents and removed your account restriction.' })
+            });
+            const d = await res.json();
+            if (!res.ok) throw new Error(d.error || 'Verify failed');
+            if (typeof showToast === 'function') showToast('Verified & Activated — Welcome Back screen sent to restaurant!', 'success');
+            await syncActionTakerCases(true);
+          } catch (e) {
+            btn.disabled = false;
+            if (typeof showToast === 'function') showToast(e.message || 'Verification failed', 'error');
+          }
+        });
+      });
+
+      listEl.querySelectorAll('[data-saat-more]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const restId = btn.dataset.saatMore;
+          const remark = window.prompt('Enter review remark / reason for re-upload (shown to restaurant):', 'Please upload clearer Aadhaar/PAN photos.');
+          if (!remark) return;
+          const extraDoc = window.prompt('Need an extra document? Enter document name (leave blank if none):', '') || '';
+          btn.disabled = true;
+          try {
+            const tok = getActiveAuthToken() || '';
+            const res = await fetch(`/api/superadmin/action-taker/${encodeURIComponent(restId)}/request-more`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+              body: JSON.stringify({ remark, additionalLabel: extraDoc.trim() })
+            });
+            const d = await res.json();
+            if (!res.ok) throw new Error(d.error || 'Failed to update case');
+            if (typeof showToast === 'function') showToast('Re-upload request sent to restaurant!', 'success');
+            await syncActionTakerCases(true);
+          } catch (e) {
+            btn.disabled = false;
+            if (typeof showToast === 'function') showToast(e.message || 'Failed', 'error');
+          }
+        });
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById('saat-doc-extra')?.addEventListener('change', (ev) => {
+      document.getElementById('saat-extra-label')?.classList.toggle('hidden', !ev.target.checked);
+    });
+    document.getElementById('saat-auto-risk-toggle')?.addEventListener('change', async (ev) => {
+      try {
+        const tok = getActiveAuthToken() || '';
+        const res = await fetch('/api/superadmin/action-taker/policy', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ autoRestrictSuspiciousLogin: Boolean(ev.target.checked) })
+        });
+        if (res.ok && typeof showToast === 'function') {
+          showToast(`Auto Critical Login Restriction ${ev.target.checked ? 'Enabled' : 'Paused'}.`, 'success');
+        }
+      } catch (_) {}
+    });
+    document.getElementById('btn-saat-refresh')?.addEventListener('click', () => syncActionTakerCases(true));
+    document.getElementById('saat-search')?.addEventListener('input', () => renderActionTakerView(true));
+    document.querySelectorAll('.saat-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        saActionActiveTab = btn.dataset.saatTab || 'ALL';
+        document.querySelectorAll('.saat-tab-btn').forEach(b => {
+          b.className = b === btn
+            ? 'saat-tab-btn px-2.5 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap'
+            : 'saat-tab-btn px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 whitespace-nowrap';
+        });
+        renderActionTakerView(true);
+      });
+    });
+
+    document.getElementById('btn-saat-restrict')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btn-saat-restrict');
+      const restId = document.getElementById('saat-rest-select')?.value || '';
+      if (!restId) {
+        if (typeof showToast === 'function') showToast('Please select a restaurant first.', 'error');
+        return;
+      }
+      const needExtra = Boolean(document.getElementById('saat-doc-extra')?.checked);
+      const extraLabel = (document.getElementById('saat-extra-label')?.value || '').trim();
+      if (needExtra && !extraLabel) {
+        if (typeof showToast === 'function') showToast('Please enter the Additional Document name required from the restaurant.', 'error');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const tok = getActiveAuthToken() || '';
+        const res = await fetch('/api/superadmin/action-taker/restrict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({
+            restId,
+            reasonType: document.getElementById('saat-reason-type')?.value || 'KYC_VERIFICATION',
+            teamNote: (document.getElementById('saat-team-note')?.value || '').trim(),
+            sendEmail: Boolean(document.getElementById('saat-send-email')?.checked),
+            requiredDocs: {
+              aadhaar: Boolean(document.getElementById('saat-doc-aadhaar')?.checked),
+              pan: Boolean(document.getElementById('saat-doc-pan')?.checked),
+              additional: needExtra,
+              additionalLabel: needExtra ? extraLabel : ''
+            }
+          })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || 'Failed to apply restriction');
+        if (typeof showToast === 'function') showToast('Account restricted — KYC upload screen pushed to restaurant!', 'success');
+        await syncActionTakerCases(true);
+      } catch (e) {
+        if (typeof showToast === 'function') showToast(e.message || 'Restriction failed', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     });
 
     // === CASHFREE SUBSCRIPTION CHECKOUT (PRODUCTION JS SDK v3) ===

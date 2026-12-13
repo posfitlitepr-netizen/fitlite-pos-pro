@@ -118,7 +118,12 @@ app.use(cors({
 }));
 const jsonParserDefault = express.json({ limit: '5mb', verify: (req, res, buf) => { req.rawBody = buf.toString('utf8'); } });
 const jsonParserMenuImport = express.json({ limit: '14mb' });
-app.use((req, res, next) => (req.path === '/api/menu/parse-import' ? jsonParserMenuImport : jsonParserDefault)(req, res, next));
+const jsonParserKycSubmit = express.json({ limit: '18mb' });
+app.use((req, res, next) => (
+  req.path === '/api/menu/parse-import' ? jsonParserMenuImport :
+  req.path === '/api/restaurant/kyc/submit' ? jsonParserKycSubmit :
+  jsonParserDefault
+)(req, res, next));
 
 // Brute-Force Lockout for MPIN Login (5 failed attempts -> 15 min lockout)
 const loginAttempts = new Map();
@@ -382,6 +387,7 @@ function customerAuthMiddleware(req, res, next) {
 const SA_MODULE_LABELS = {
   superadmin: 'Platform Overview',
   sa_restaurants: 'Restaurants & KYC',
+  sa_action_taker: 'Action Taker & KYC',
   sa_transactions: 'Payments & Billing',
   sa_plans: 'Plans & Offers',
   sa_help: 'Support & Help Inbox',
@@ -397,9 +403,9 @@ const SA_MODULE_LABELS = {
 };
 
 const DEFAULT_COMPANY_ROLE_PERMS = {
-  CEO: { superadmin: true, sa_restaurants: true, sa_transactions: true, sa_plans: true, sa_help: true, sa_support: true, sa_company_team: true, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_storage: true, sa_logs: true, sa_legal: true },
-  Admin: { superadmin: true, sa_restaurants: true, sa_transactions: true, sa_plans: true, sa_help: true, sa_support: true, sa_company_team: false, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_storage: false, sa_logs: true, sa_legal: true },
-  'Team Lead': { superadmin: true, sa_restaurants: true, sa_help: true, sa_support: true, sa_logs: true },
+  CEO: { superadmin: true, sa_restaurants: true, sa_action_taker: true, sa_transactions: true, sa_plans: true, sa_help: true, sa_support: true, sa_company_team: true, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_storage: true, sa_logs: true, sa_legal: true },
+  Admin: { superadmin: true, sa_restaurants: true, sa_action_taker: true, sa_transactions: true, sa_plans: true, sa_help: true, sa_support: true, sa_company_team: false, sa_email_marketing: true, sa_features: true, sa_versions: true, sa_maintenance: true, sa_storage: false, sa_logs: true, sa_legal: true },
+  'Team Lead': { superadmin: true, sa_restaurants: true, sa_action_taker: true, sa_help: true, sa_support: true, sa_logs: true },
   Support: { sa_help: true, sa_support: true },
   Developer: { sa_features: true, sa_versions: true, sa_maintenance: true, sa_logs: true }
 };
@@ -464,6 +470,7 @@ function resolveSaRoutePermKey(urlPath) {
   const p = String(urlPath || '').toLowerCase();
   if (p.includes('/api/superadmin/smtp-settings')) return '__SUPERADMIN_ONLY__';
   if (p.includes('/api/superadmin/company-team')) return 'sa_company_team';
+  if (p.includes('/api/superadmin/action-taker')) return 'sa_action_taker';
   if (p.includes('/api/superadmin/restaurants')) return 'sa_restaurants';
   if (p.includes('/api/superadmin/payments') || p.includes('/api/superadmin/cashfree') || p.includes('/api/superadmin/company-payment')) return 'sa_transactions';
   if (p.includes('/api/superadmin/pricing')) return 'sa_plans';
@@ -781,6 +788,15 @@ app.post('/api/auth/verify-code', (req, res) => {
   clearLoginFail(lockKey);
 
   const db = readDb();
+  if (purpose === 'login') {
+    const failedOtpUser = (db.staff || []).find(u => u && String(u.email || '').toLowerCase() === email);
+    if (failedOtpUser && failedOtpUser.restId && failedOtpUser.restId !== 'PLATFORM') {
+      const restFail = (db.restaurants || []).find(r => r.id === failedOtpUser.restId);
+      if (restFail && (!rec || Date.now() > rec.expiresAt || rec.code !== code)) {
+        evaluateLoginSecurityRisk(db, restFail, req, 'failed_otp', { email });
+      }
+    }
+  }
   if (purpose === 'signup' || purpose === 'profile_email_change') {
     const verifiedAt = new Date().toISOString();
     const verificationToken = jwt.sign(
@@ -812,6 +828,7 @@ app.post('/api/auth/verify-code', (req, res) => {
   }
   const restObj = (db.restaurants || []).find(r => r.id === user.restId);
   if (!restObj) return res.status(404).json({ error: 'Restaurant not found for this account.' });
+  evaluateLoginSecurityRisk(db, restObj, req, 'login_success', { method: 'otp', email });
   sendOfficialTemplateEmail(db, 'acc_email_verified', {
     to: email,
     dedupeKey: `email_verified:${email}:${getIstDateStr()}`,
@@ -1133,6 +1150,10 @@ app.post('/api/auth/login', (req, res) => {
   const user = candidates.find(c => verifyStaffCredential(c, cleanPin)) || candidates[0];
   if (!verifyStaffCredential(user, cleanPin)) {
     recordLoginFail(lockKey);
+    if (user && user.restId && user.restId !== 'PLATFORM') {
+      const restFail = (db.restaurants || []).find(r => r.id === user.restId);
+      if (restFail) evaluateLoginSecurityRisk(db, restFail, req, 'failed_password', { identifier: cleanMob });
+    }
     return res.status(401).json({
       error: 'Incorrect password. Please try again or click Forgot Password.',
       field: 'password'
@@ -1187,6 +1208,7 @@ app.post('/api/auth/login', (req, res) => {
         return res.status(401).json({ error: expReason, code: 'TRIAL_EXPIRED_DELETED' });
       }
       rest.lastLoginAt = new Date().toISOString();
+      evaluateLoginSecurityRisk(db, rest, req, 'login_success', { method: 'password', actorId: user.id });
       const sub = ent.resolveActiveSubscription(rest);
       activePlanId = sub.planId || 'FREE';
       if (user.role === 'CA' && !ent.hasFeature(db, rest, 'caAccess').allowed) {
@@ -3232,6 +3254,7 @@ app.put('/api/superadmin/grievance/:refId', authMiddleware, requireSuperadmin, (
   writeDb(db);
   res.json({ ok: true, item });
 });
+
 
 app.put('/api/superadmin/legal', authMiddleware, requireSuperadmin, async (req, res) => {
   const db = readDb();
@@ -5317,6 +5340,566 @@ app.patch('/api/superadmin/maintenance/:id', authMiddleware, requireSuperadmin, 
     })();
   }
   res.json({ ok: true, item });
+});
+
+// 12B. ACTION TAKER — ACCOUNT RESTRICTION, KYC VERIFICATION & CRITICAL LOGIN RISK ENGINE
+function ensureActionTakerDb(db) {
+  if (!db.securityPolicy || typeof db.securityPolicy !== 'object') {
+    db.securityPolicy = {
+      autoRestrictSuspiciousLogin: true,
+      failedThreshold: 5,
+      ipBurstThreshold: 3,
+      updatedAt: new Date().toISOString()
+    };
+  }
+  if (!db.kycDocumentFiles || typeof db.kycDocumentFiles !== 'object') {
+    db.kycDocumentFiles = {};
+  }
+  return db.securityPolicy;
+}
+
+const ACTION_REASON_TITLES = {
+  KYC_VERIFICATION: 'KYC Verification Required',
+  REVERIFICATION: 'Account Re-verification Required',
+  SUSPICIOUS_LOGIN: 'Critical / Suspicious Login Detected'
+};
+
+function sanitizeKycFileName(name, fallbackName) {
+  const clean = String(name || fallbackName || 'document').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 90);
+  return clean || 'document.bin';
+}
+
+function parseAndValidateKycDoc(docObj, defaultBase) {
+  if (!docObj || typeof docObj !== 'object') return null;
+  const raw = String(docObj.dataUrl || docObj.dataBase64 || '').trim();
+  if (!raw) return null;
+  let mime = String(docObj.mimeType || '').toLowerCase();
+  let b64 = raw;
+  const m = raw.match(/^data:([a-z0-9.+\-\/]+);base64,(.+)$/i);
+  if (m) {
+    mime = m[1].toLowerCase();
+    b64 = m[2];
+  }
+  const allowedMimes = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf']);
+  if (mime === 'image/jpg') mime = 'image/jpeg';
+  if (!allowedMimes.has(mime)) {
+    throw new Error('Only JPG, PNG, WEBP, or PDF files are accepted.');
+  }
+  const buf = Buffer.from(b64, 'base64');
+  if (!buf || buf.length < 32) {
+    throw new Error('Uploaded file appears empty or corrupted.');
+  }
+  if (buf.length > 5 * 1024 * 1024) {
+    throw new Error('Each uploaded document must be 5 MB or smaller.');
+  }
+  const isPdf = buf.slice(0, 5).toString('ascii') === '%PDF-';
+  const isJpg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const isPng = buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  const isWebp = buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP';
+  if ((mime === 'application/pdf' && !isPdf) ||
+      (mime === 'image/jpeg' && !isJpg) ||
+      (mime === 'image/png' && !isPng) ||
+      (mime === 'image/webp' && !isWebp)) {
+    throw new Error('File content does not match its declared JPG/PNG/WEBP/PDF format.');
+  }
+  const ext = mime === 'application/pdf' ? 'pdf' : mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+  const fileName = sanitizeKycFileName(docObj.fileName, `${defaultBase}.${ext}`);
+  return {
+    fileName,
+    mimeType: mime,
+    sizeBytes: buf.length,
+    dataBase64: buf.toString('base64'),
+    docNumber: String(docObj.docNumber || '').trim().slice(0, 32)
+  };
+}
+
+function applyKycRestrictionToRestaurant(db, rest, opts = {}) {
+  if (!rest) return null;
+  ensureActionTakerDb(db);
+  const nowIso = new Date().toISOString();
+  const prev = (rest.kycRestriction && typeof rest.kycRestriction === 'object') ? rest.kycRestriction : {};
+  const reasonType = ['KYC_VERIFICATION', 'REVERIFICATION', 'SUSPICIOUS_LOGIN'].includes(opts.reasonType)
+    ? opts.reasonType
+    : 'KYC_VERIFICATION';
+  const reqDocs = {
+    aadhaar: opts.requiredDocs?.aadhaar !== false,
+    pan: opts.requiredDocs?.pan !== false,
+    additional: Boolean(opts.requiredDocs?.additional || (opts.requiredDocs?.additionalLabel && String(opts.requiredDocs.additionalLabel).trim())),
+    additionalLabel: String(opts.requiredDocs?.additionalLabel || '').trim().slice(0, 80)
+  };
+  const nextCaseId = (prev.active && prev.caseId) ? prev.caseId : ('KYC-' + Math.floor(100000 + Math.random() * 900000));
+  const history = Array.isArray(prev.history) ? prev.history.slice(0, 14) : [];
+  history.unshift({
+    at: nowIso,
+    action: opts.triggerSource === 'SYSTEM_CRITICAL_LOGIN' ? 'AUTO_RESTRICTED' : 'TEAM_RESTRICTED',
+    actor: opts.actor || 'Platform Risk Team',
+    note: String(opts.teamNote || ACTION_REASON_TITLES[reasonType]).slice(0, 220)
+  });
+  rest.kycRestriction = {
+    active: true,
+    caseId: nextCaseId,
+    status: 'RESTRICTED',
+    triggerSource: opts.triggerSource === 'SYSTEM_CRITICAL_LOGIN' ? 'SYSTEM_CRITICAL_LOGIN' : 'SUPERADMIN_MANUAL',
+    reasonType,
+    reasonTitle: String(opts.reasonTitle || ACTION_REASON_TITLES[reasonType]).slice(0, 100),
+    teamNote: String(opts.teamNote || 'Please upload your Aadhaar, PAN, and any requested verification documents to lift your account restriction.').slice(0, 500),
+    requiredDocs: reqDocs,
+    submittedDocs: opts.resetDocs ? {} : (prev.submittedDocs || {}),
+    rejectionRemark: '',
+    systemSignalSummary: String(opts.systemSignalSummary || prev.systemSignalSummary || '').slice(0, 220),
+    pendingWelcomeBack: null,
+    triggeredBy: opts.actor || 'Platform Team',
+    triggeredAt: prev.active && prev.triggeredAt ? prev.triggeredAt : nowIso,
+    updatedAt: nowIso,
+    history
+  };
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: nowIso,
+    actor: opts.actor || 'Action Taker',
+    action: `${opts.triggerSource === 'SYSTEM_CRITICAL_LOGIN' ? '[AUTO SECURITY] ' : ''}Restricted ${rest.name} (${rest.id}) — ${rest.kycRestriction.reasonTitle} [${nextCaseId}]`
+  });
+  return rest.kycRestriction;
+}
+
+function evaluateLoginSecurityRisk(db, rest, req, eventType, meta = {}) {
+  try {
+    if (!rest || rest.id === 'PLATFORM') return false;
+    const policy = ensureActionTakerDb(db);
+    const now = Date.now();
+    const windowMs = 15 * 60 * 1000;
+    const ipWindowMs = 10 * 60 * 1000;
+    const ip = String(req?.ip || req?.socket?.remoteAddress || 'unknown').replace(/^::ffff:/, '').slice(0, 64);
+    const ua = String(req?.get?.('user-agent') || '').slice(0, 120);
+    if (!rest._securitySignals || typeof rest._securitySignals !== 'object') {
+      rest._securitySignals = { failedWindow: [], recentLogins: [], lastEvaluatedAt: null };
+    }
+    const sig = rest._securitySignals;
+    sig.failedWindow = (Array.isArray(sig.failedWindow) ? sig.failedWindow : []).filter(x => x && (now - x.ts) < windowMs).slice(-25);
+    sig.recentLogins = (Array.isArray(sig.recentLogins) ? sig.recentLogins : []).filter(x => x && (now - x.ts) < ipWindowMs).slice(-25);
+    sig.lastEvaluatedAt = new Date(now).toISOString();
+
+    if (eventType === 'failed_password' || eventType === 'failed_otp') {
+      sig.failedWindow.push({ ts: now, ip, eventType });
+      const failLimit = Number(policy.failedThreshold || 5);
+      if (policy.autoRestrictSuspiciousLogin !== false && sig.failedWindow.length >= failLimit && !rest.kycRestriction?.active) {
+        const distinctIps = new Set(sig.failedWindow.map(x => x.ip)).size;
+        const summary = `${sig.failedWindow.length} failed login/OTP attempts in 15m from ${distinctIps} IP(s) (latest: ${ip})`;
+        applyKycRestrictionToRestaurant(db, rest, {
+          triggerSource: 'SYSTEM_CRITICAL_LOGIN',
+          reasonType: 'SUSPICIOUS_LOGIN',
+          reasonTitle: 'Critical Login Attempt Blocked — KYC Required',
+          teamNote: `Security engine detected ${sig.failedWindow.length} failed sign-in attempts on your restaurant account. Upload Aadhaar & PAN to verify identity and unlock your dashboard.`,
+          systemSignalSummary: summary,
+          actor: 'FitLite Security Engine',
+          requiredDocs: { aadhaar: true, pan: true, additional: false, additionalLabel: '' }
+        });
+        writeDb(db);
+        flushPersistence().catch(() => {});
+        io.to(`rest_${rest.id}`).emit('kyc_restriction_updated', { restId: rest.id, kycRestriction: rest.kycRestriction });
+        io.to('superadmin').emit('kyc_restriction_updated', { restId: rest.id, reason: 'SYSTEM_CRITICAL_LOGIN' });
+        return true;
+      }
+      writeDb(db);
+      return false;
+    }
+
+    if (eventType === 'login_success') {
+      sig.recentLogins.push({ ts: now, ip, ua, method: meta.method || 'password' });
+      const distinctIps = new Set(sig.recentLogins.map(x => x.ip));
+      const ipBurstLimit = Number(policy.ipBurstThreshold || 3);
+      const recentFailBurst = sig.failedWindow.length >= Math.max(3, Number(policy.failedThreshold || 5) - 1);
+      if (policy.autoRestrictSuspiciousLogin !== false && !rest.kycRestriction?.active && (distinctIps.size >= ipBurstLimit || recentFailBurst)) {
+        const summary = recentFailBurst
+          ? `Suspicious login immediately after ${sig.failedWindow.length} failed attempts (IP: ${ip})`
+          : `Rapid multi-location logins from ${distinctIps.size} distinct IPs within 10m (${Array.from(distinctIps).slice(0, 4).join(', ')})`;
+        applyKycRestrictionToRestaurant(db, rest, {
+          triggerSource: 'SYSTEM_CRITICAL_LOGIN',
+          reasonType: 'SUSPICIOUS_LOGIN',
+          reasonTitle: 'Unusual Login Activity — Re-verification Needed',
+          teamNote: `Critical multi-device/IP login activity detected (${summary}). Complete quick Aadhaar, PAN & confirmation document verification so we can keep your POS protected.`,
+          systemSignalSummary: summary,
+          actor: 'FitLite Security Engine',
+          requiredDocs: {
+            aadhaar: true,
+            pan: true,
+            additional: true,
+            additionalLabel: 'Owner Live Shop Photo or Business License (Optional Extra Check)'
+          }
+        });
+        writeDb(db);
+        flushPersistence().catch(() => {});
+        io.to(`rest_${rest.id}`).emit('kyc_restriction_updated', { restId: rest.id, kycRestriction: rest.kycRestriction });
+        io.to('superadmin').emit('kyc_restriction_updated', { restId: rest.id, reason: 'SYSTEM_CRITICAL_LOGIN' });
+        return true;
+      }
+    }
+  } catch (_) {}
+  return false;
+}
+
+app.post('/api/restaurant/kyc/submit', authMiddleware, async (req, res) => {
+  if (!req.user || req.user.restId === 'PLATFORM') {
+    return res.status(403).json({ error: 'Only restaurant accounts can submit KYC verification.' });
+  }
+  const db = readDb();
+  ensureActionTakerDb(db);
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found.' });
+  const kr = rest.kycRestriction && typeof rest.kycRestriction === 'object' ? rest.kycRestriction : null;
+  if (!kr || !kr.active) {
+    return res.status(400).json({ error: 'No active KYC restriction requires submission right now.' });
+  }
+
+  const bodyDocs = req.body?.documents || req.body || {};
+  const reqDocs = kr.requiredDocs || { aadhaar: true, pan: true, additional: false };
+  const existingDocs = kr.submittedDocs || {};
+  const parsedDocs = {};
+
+  try {
+    for (const key of ['aadhaar', 'pan', 'additional']) {
+      if (bodyDocs[key] && (bodyDocs[key].dataUrl || bodyDocs[key].dataBase64)) {
+        parsedDocs[key] = parseAndValidateKycDoc(bodyDocs[key], `${rest.id}_${key}`);
+      }
+    }
+  } catch (err) {
+    return res.status(400).json({ error: err.message || 'Invalid KYC document file.' });
+  }
+
+  if (reqDocs.aadhaar && !parsedDocs.aadhaar && !existingDocs.aadhaar) {
+    return res.status(400).json({ error: 'Please upload your Aadhaar Card document.' });
+  }
+  if (reqDocs.pan && !parsedDocs.pan && !existingDocs.pan) {
+    return res.status(400).json({ error: 'Please upload your PAN Card document.' });
+  }
+  if (reqDocs.additional && !parsedDocs.additional && !existingDocs.additional) {
+    return res.status(400).json({ error: `Please upload the requested document: ${reqDocs.additionalLabel || 'Additional Document'}.` });
+  }
+
+  const nowIso = new Date().toISOString();
+  const nextSubmittedDocs = { ...existingDocs };
+  for (const [docKey, parsed] of Object.entries(parsedDocs)) {
+    const fileStoreKey = `${rest.id}__${docKey}`;
+    db.kycDocumentFiles[fileStoreKey] = {
+      restId: rest.id,
+      docKey,
+      label: docKey === 'aadhaar' ? 'Aadhaar Card' : docKey === 'pan' ? 'PAN Card' : (reqDocs.additionalLabel || 'Additional Document'),
+      fileName: parsed.fileName,
+      mimeType: parsed.mimeType,
+      sizeBytes: parsed.sizeBytes,
+      dataBase64: parsed.dataBase64,
+      uploadedAt: nowIso
+    };
+    nextSubmittedDocs[docKey] = {
+      docKey,
+      label: db.kycDocumentFiles[fileStoreKey].label,
+      fileName: parsed.fileName,
+      mimeType: parsed.mimeType,
+      sizeBytes: parsed.sizeBytes,
+      docNumber: parsed.docNumber || '',
+      uploadedAt: nowIso
+    };
+  }
+
+  kr.submittedDocs = nextSubmittedDocs;
+  kr.applicantNote = String(req.body?.applicantNote || '').trim().slice(0, 350);
+  kr.status = 'UNDER_REVIEW';
+  kr.submittedAt = nowIso;
+  kr.updatedAt = nowIso;
+  kr.rejectionRemark = '';
+  kr.history = Array.isArray(kr.history) ? kr.history.slice(0, 14) : [];
+  kr.history.unshift({
+    at: nowIso,
+    action: 'DOCS_SUBMITTED',
+    actor: req.user.name || rest.name,
+    note: `Submitted ${Object.keys(nextSubmittedDocs).join(', ')} for Team Review`
+  });
+
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: nowIso,
+    actor: req.user.name || rest.name,
+    action: `KYC documents submitted by ${rest.name} (${rest.id}) [${kr.caseId}]`
+  });
+  writeDb(db);
+  await flushPersistence();
+  io.to(`rest_${rest.id}`).emit('kyc_restriction_updated', { restId: rest.id, kycRestriction: rest.kycRestriction });
+  io.to('superadmin').emit('kyc_restriction_updated', { restId: rest.id, status: 'UNDER_REVIEW' });
+  res.json({ ok: true, kycRestriction: rest.kycRestriction });
+});
+
+app.post('/api/restaurant/kyc/welcome-ack', authMiddleware, async (req, res) => {
+  if (!req.user || req.user.restId === 'PLATFORM') {
+    return res.status(403).json({ error: 'Invalid scope.' });
+  }
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found.' });
+  if (rest.kycRestriction && rest.kycRestriction.pendingWelcomeBack) {
+    rest.kycRestriction.pendingWelcomeBack = null;
+    rest.kycRestriction.updatedAt = new Date().toISOString();
+    writeDb(db);
+    await flushPersistence();
+  }
+  res.json({ ok: true });
+});
+
+app.get('/api/superadmin/action-taker', authMiddleware, requireSuperadmin, (req, res) => {
+  const db = readDb();
+  const policy = ensureActionTakerDb(db);
+  const cases = (db.restaurants || [])
+    .filter(r => r && (r.kycRestriction || (r._securitySignals && ((r._securitySignals.failedWindow?.length || 0) > 0 || (r._securitySignals.recentLogins?.length || 0) > 1))))
+    .map(r => ({
+      restId: r.id,
+      name: r.name,
+      email: r.email || '',
+      mobile: r.mobile || '',
+      city: r.city || '',
+      status: r.status || 'Active',
+      verificationStatus: r.verificationStatus || 'Verified',
+      kycRestriction: r.kycRestriction || null,
+      securitySignals: {
+        failedCount15m: r._securitySignals?.failedWindow?.length || 0,
+        recentLoginsCount10m: r._securitySignals?.recentLogins?.length || 0,
+        lastIp: r._securitySignals?.recentLogins?.[r._securitySignals.recentLogins.length - 1]?.ip || ''
+      }
+    }))
+    .sort((a, b) => {
+      const rank = s => s === 'UNDER_REVIEW' ? 0 : s === 'RESTRICTED' ? 1 : s === 'REJECTED_RESUBMIT' ? 2 : 3;
+      const ra = rank(a.kycRestriction?.status);
+      const rb = rank(b.kycRestriction?.status);
+      if (ra !== rb) return ra - rb;
+      return new Date(b.kycRestriction?.updatedAt || 0).getTime() - new Date(a.kycRestriction?.updatedAt || 0).getTime();
+    });
+  const restaurantsSummary = (db.restaurants || []).map(r => ({
+    id: r.id,
+    name: r.name,
+    email: r.email || '',
+    mobile: r.mobile || '',
+    kycStatus: r.kycRestriction?.status || 'NONE',
+    kycActive: Boolean(r.kycRestriction?.active)
+  }));
+  res.json({ ok: true, policy, cases, restaurantsSummary });
+});
+
+app.patch('/api/superadmin/action-taker/policy', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  const policy = ensureActionTakerDb(db);
+  if (typeof req.body?.autoRestrictSuspiciousLogin === 'boolean') {
+    policy.autoRestrictSuspiciousLogin = req.body.autoRestrictSuspiciousLogin;
+  }
+  if (Number.isFinite(Number(req.body?.failedThreshold)) && Number(req.body.failedThreshold) >= 3 && Number(req.body.failedThreshold) <= 20) {
+    policy.failedThreshold = Math.round(Number(req.body.failedThreshold));
+  }
+  if (Number.isFinite(Number(req.body?.ipBurstThreshold)) && Number(req.body.ipBurstThreshold) >= 2 && Number(req.body.ipBurstThreshold) <= 15) {
+    policy.ipBurstThreshold = Math.round(Number(req.body.ipBurstThreshold));
+  }
+  policy.updatedAt = new Date().toISOString();
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: policy.updatedAt,
+    actor: req.user.name || 'Superadmin',
+    action: `Updated Action Taker Auto-Risk Policy (autoRestrict=${policy.autoRestrictSuspiciousLogin})`
+  });
+  writeDb(db);
+  await flushPersistence();
+  res.json({ ok: true, policy });
+});
+
+app.post('/api/superadmin/action-taker/restrict', authMiddleware, requireSuperadmin, async (req, res) => {
+  const b = req.body || {};
+  const restId = String(b.restId || '').trim();
+  if (!restId) return res.status(400).json({ error: 'Please select a restaurant.' });
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found.' });
+
+  const kr = applyKycRestrictionToRestaurant(db, rest, {
+    triggerSource: b.simulateCriticalLogin ? 'SYSTEM_CRITICAL_LOGIN' : 'SUPERADMIN_MANUAL',
+    reasonType: b.reasonType || 'KYC_VERIFICATION',
+    reasonTitle: b.reasonTitle,
+    teamNote: b.teamNote,
+    requiredDocs: b.requiredDocs || { aadhaar: true, pan: true, additional: Boolean(b.additionalLabel), additionalLabel: b.additionalLabel || '' },
+    resetDocs: Boolean(b.resetDocs),
+    actor: req.user.name || req.user.email || 'Platform Team'
+  });
+
+  writeDb(db);
+  await flushPersistence();
+  io.to(`rest_${rest.id}`).emit('kyc_restriction_updated', { restId: rest.id, kycRestriction: kr });
+  io.to('superadmin').emit('kyc_restriction_updated', { restId: rest.id, status: kr.status });
+
+  if (b.sendEmail !== false && rest.email && rest.email.includes('@')) {
+    const basePublicUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+    const docList = [
+      kr.requiredDocs.aadhaar ? 'Aadhaar Card' : null,
+      kr.requiredDocs.pan ? 'PAN Card' : null,
+      kr.requiredDocs.additional ? (kr.requiredDocs.additionalLabel || 'Additional Document') : null
+    ].filter(Boolean).join(', ');
+    sendPlatformEmail({
+      to: rest.email,
+      channel: 'partner',
+      subject: `Action Required: ${kr.reasonTitle} — ${rest.name} (FitLite.Pro)`,
+      html: buildFitLiteEmailHtml({
+        badge: 'ACTION REQUIRED • KYC',
+        accent: '#dc2626',
+        title: kr.reasonTitle,
+        greeting: `Hello ${rest.name} Partner,`,
+        subtitle: 'Your restaurant dashboard is temporarily restricted until verification is completed.',
+        bodyHtml: escapeHtmlEmail(kr.teamNote),
+        details: [
+          ['Case ID', kr.caseId],
+          ['Restaurant', `${rest.name} (${rest.id})`],
+          ['Required Documents', docList || 'Aadhaar & PAN']
+        ],
+        footerNote: 'Sign in to your FitLite.Pos dashboard and upload the requested documents to restore full access.',
+        ctaText: 'Upload Verification Docs →',
+        ctaUrl: basePublicUrl
+      }),
+      text: `Action Required (${kr.caseId}): ${kr.reasonTitle}. Please log in to FitLite.Pos and upload: ${docList}.`
+    }).catch(() => {});
+  }
+  res.json({ ok: true, kycRestriction: kr });
+});
+
+app.post('/api/superadmin/action-taker/:restId/verify', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  ensureActionTakerDb(db);
+  const rest = (db.restaurants || []).find(r => r.id === req.params.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found.' });
+  const nowIso = new Date().toISOString();
+  const actor = req.user.name || req.user.email || 'Platform Team';
+  const prev = (rest.kycRestriction && typeof rest.kycRestriction === 'object') ? rest.kycRestriction : {};
+  const history = Array.isArray(prev.history) ? prev.history.slice(0, 14) : [];
+  history.unshift({
+    at: nowIso,
+    action: 'VERIFIED_AND_ACTIVATED',
+    actor,
+    note: String(req.body?.note || 'KYC verified and account restriction removed.').slice(0, 220)
+  });
+
+  rest.kycRestriction = {
+    ...prev,
+    active: false,
+    status: 'VERIFIED',
+    verifiedAt: nowIso,
+    verifiedBy: actor,
+    updatedAt: nowIso,
+    rejectionRemark: '',
+    pendingWelcomeBack: {
+      id: 'WB-' + Date.now(),
+      verifiedAt: nowIso,
+      verifiedBy: actor,
+      note: String(req.body?.note || 'Welcome back! We verified your documents and removed your account restriction.').slice(0, 300)
+    },
+    history
+  };
+  if (rest.status !== 'Banned') rest.status = 'Active';
+  rest.verificationStatus = 'KYC Verified';
+  rest.updatedAt = nowIso;
+  if (rest._securitySignals) {
+    rest._securitySignals.failedWindow = [];
+  }
+
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: nowIso,
+    actor,
+    action: `KYC Verified & Restriction Removed for ${rest.name} (${rest.id}) [${rest.kycRestriction.caseId || 'KYC'}]`
+  });
+  writeDb(db);
+  await flushPersistence();
+  io.to(`rest_${rest.id}`).emit('kyc_restriction_updated', { restId: rest.id, kycRestriction: rest.kycRestriction });
+  io.to('superadmin').emit('kyc_restriction_updated', { restId: rest.id, status: 'VERIFIED' });
+
+  if (rest.email && rest.email.includes('@')) {
+    const basePublicUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+    sendPlatformEmail({
+      to: rest.email,
+      channel: 'partner',
+      subject: `Welcome Back! Account Restriction Removed — ${rest.name} (FitLite.Pro)`,
+      html: buildFitLiteEmailHtml({
+        badge: 'VERIFIED & ACTIVE',
+        accent: '#059669',
+        title: 'Welcome Back! Restriction Removed',
+        greeting: `Hello ${rest.name} Partner,`,
+        subtitle: 'Your documents have been verified successfully and full restaurant POS access is restored.',
+        bodyHtml: escapeHtmlEmail(rest.kycRestriction.pendingWelcomeBack.note),
+        details: [
+          ['Case ID', rest.kycRestriction.caseId || 'KYC'],
+          ['Verified By', actor],
+          ['Status', 'Active & Verified']
+        ],
+        footerNote: 'Thank you for helping keep FitLite.Pro safe and compliant.',
+        ctaText: 'Open Dashboard →',
+        ctaUrl: basePublicUrl
+      }),
+      text: `Welcome back! Your FitLite.Pro account (${rest.name}) restriction has been removed.`
+    }).catch(() => {});
+  }
+  res.json({ ok: true, kycRestriction: rest.kycRestriction });
+});
+
+app.post('/api/superadmin/action-taker/:restId/request-more', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  ensureActionTakerDb(db);
+  const rest = (db.restaurants || []).find(r => r.id === req.params.restId);
+  if (!rest || !rest.kycRestriction) return res.status(404).json({ error: 'Restriction case not found.' });
+  const nowIso = new Date().toISOString();
+  const actor = req.user.name || req.user.email || 'Platform Team';
+  const remark = String(req.body?.remark || 'Uploaded documents were unclear. Please re-upload clear copies.').trim().slice(0, 400);
+  const addLabel = String(req.body?.additionalLabel || '').trim().slice(0, 80);
+  const kr = rest.kycRestriction;
+  kr.active = true;
+  kr.status = 'REJECTED_RESUBMIT';
+  kr.rejectionRemark = remark;
+  kr.updatedAt = nowIso;
+  if (addLabel) {
+    kr.requiredDocs = kr.requiredDocs || { aadhaar: true, pan: true, additional: false, additionalLabel: '' };
+    kr.requiredDocs.additional = true;
+    kr.requiredDocs.additionalLabel = addLabel;
+    if (kr.submittedDocs && kr.submittedDocs.additional) delete kr.submittedDocs.additional;
+  }
+  kr.history = Array.isArray(kr.history) ? kr.history.slice(0, 14) : [];
+  kr.history.unshift({
+    at: nowIso,
+    action: 'REUPLOAD_REQUESTED',
+    actor,
+    note: remark + (addLabel ? ` (+ Requested: ${addLabel})` : '')
+  });
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: nowIso,
+    actor,
+    action: `Requested KYC re-upload/additional doc from ${rest.name} (${rest.id}): ${remark}`
+  });
+  writeDb(db);
+  await flushPersistence();
+  io.to(`rest_${rest.id}`).emit('kyc_restriction_updated', { restId: rest.id, kycRestriction: kr });
+  io.to('superadmin').emit('kyc_restriction_updated', { restId: rest.id, status: 'REJECTED_RESUBMIT' });
+  res.json({ ok: true, kycRestriction: kr });
+});
+
+app.get('/api/superadmin/action-taker/:restId/doc/:docKey', authMiddleware, requireSuperadmin, (req, res) => {
+  const restId = String(req.params.restId || '').trim();
+  const docKey = String(req.params.docKey || '').trim().toLowerCase();
+  if (!['aadhaar', 'pan', 'additional'].includes(docKey)) {
+    return res.status(400).json({ error: 'Invalid document key.' });
+  }
+  const db = readDb();
+  ensureActionTakerDb(db);
+  const fileRec = db.kycDocumentFiles[`${restId}__${docKey}`];
+  if (!fileRec || !fileRec.dataBase64) {
+    return res.status(404).json({ error: 'Document file not found.' });
+  }
+  const buf = Buffer.from(fileRec.dataBase64, 'base64');
+  const isInline = req.query.inline === '1' || req.query.inline === 'true';
+  const safeName = sanitizeKycFileName(fileRec.fileName, `${restId}_${docKey}.bin`);
+  res.setHeader('Content-Type', fileRec.mimeType || 'application/octet-stream');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Content-Disposition', `${isInline ? 'inline' : 'attachment'}; filename="${safeName}"`);
+  res.send(buf);
 });
 
 
