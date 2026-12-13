@@ -981,6 +981,7 @@
       --pos-theme-frame: rgba(148, 163, 184, 0.35);
       --pos-theme-glow: rgba(15, 23, 42, 0.08);
       --pos-theme-tint: #f8fafc;
+      --pos-theme-rgb: 248, 250, 252;
     }
     #pos-theme-backdrop {
       display: none;
@@ -1007,17 +1008,17 @@
     #pos-theme-backdrop-scrim {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.24) 55%, rgba(255, 255, 255, 0.38) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.08) 55%, rgba(255, 255, 255, 0.16) 100%);
       transition: background 0.3s ease;
     }
     body.dark-mode #pos-theme-backdrop-scrim {
-      background: linear-gradient(180deg, rgba(5, 9, 19, 0.58) 0%, rgba(8, 13, 26, 0.50) 50%, rgba(5, 9, 19, 0.64) 100%);
+      background: linear-gradient(180deg, rgba(5, 9, 19, 0.44) 0%, rgba(8, 13, 26, 0.36) 50%, rgba(5, 9, 19, 0.48) 100%);
     }
     body:not(.dark-mode):is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-scrim {
-      background: linear-gradient(180deg, rgba(241, 245, 255, 0.50) 0%, rgba(248, 250, 255, 0.40) 55%, rgba(241, 245, 255, 0.54) 100%);
+      background: linear-gradient(180deg, rgba(6, 11, 26, 0.14) 0%, rgba(6, 11, 26, 0.06) 55%, rgba(6, 11, 26, 0.18) 100%);
     }
     body.dark-mode:is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-scrim {
-      background: linear-gradient(180deg, rgba(4, 8, 20, 0.36) 0%, rgba(6, 11, 24, 0.28) 50%, rgba(4, 8, 20, 0.48) 100%);
+      background: linear-gradient(180deg, rgba(4, 8, 20, 0.22) 0%, rgba(6, 11, 24, 0.14) 50%, rgba(4, 8, 20, 0.30) 100%);
     }
     @keyframes spaceCosmicDrift {
       0% { transform: scale(1.06) translate3d(0%, 0%, 0); }
@@ -1091,28 +1092,34 @@
       background: transparent !important;
     }
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
-      background: rgba(255, 255, 255, 0.92) !important;
-      backdrop-filter: blur(10px) saturate(125%);
-      -webkit-backdrop-filter: blur(10px) saturate(125%);
+      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.84) !important;
+      backdrop-filter: blur(12px) saturate(135%);
+      -webkit-backdrop-filter: blur(12px) saturate(135%);
       border: 1.5px solid var(--pos-theme-frame) !important;
-      box-shadow: 0 10px 26px -12px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+      box-shadow: 0 10px 26px -12px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
       color: #020617;
     }
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile {
-      background: rgba(255, 255, 255, 0.97) !important;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.90) !important;
+      backdrop-filter: blur(8px) saturate(125%);
+      -webkit-backdrop-filter: blur(8px) saturate(125%);
       border: 1.5px solid var(--pos-theme-frame) !important;
       box-shadow: 0 4px 12px -6px var(--pos-theme-glow) !important;
       color: #020617;
     }
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-tile:hover {
-      background: #ffffff !important;
+      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.98) !important;
     }
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-tbl-btn.ring-2,
     body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .counter-seat-card.ring-2 {
       --tw-ring-color: var(--pos-theme-accent, #0f172a) !important;
-      background: #ffffff !important;
+      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.96) !important;
+    }
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter input,
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter select,
+    body.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter #bill-preview-box {
+      background: rgba(var(--pos-theme-rgb, 248, 250, 252), 0.90) !important;
+      border-color: var(--pos-theme-frame) !important;
     }
     body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter .liquid-glass {
       background: rgba(10, 15, 28, 0.90) !important;
@@ -1185,17 +1192,16 @@
       color: #f8fafc !important;
     }
 
-    /* Printed bills & modal receipt preview MUST stay clean white; on-screen POS bill adapts cleanly to Dark Mode */
+    /* Printed bills & modal receipt preview MUST stay clean white; on-screen POS bill adapts cleanly to Dark & Counter Themes */
     .bill-paper-white,
-    body[data-pos-theme] #bill-preview-box,
     body[data-pos-theme] #bd-receipt-body,
     body.dark-mode[data-pos-theme] #bd-receipt-body {
       background: #ffffff !important;
       color: #0f172a !important;
       border-color: #cbd5e1 !important;
     }
-    body.dark-mode[data-pos-theme] #bill-preview-box {
-      background: rgba(12, 18, 34, 0.92) !important;
+    body.dark-mode.pos-counter-theme-active[data-pos-theme]:not([data-pos-theme="default"]) #view-counter #bill-preview-box {
+      background: rgba(12, 18, 34, 0.88) !important;
       color: #f8fafc !important;
       border-color: var(--pos-theme-frame, #334155) !important;
     }
@@ -20833,6 +20839,24 @@
       rootStyle.setProperty('--pos-theme-frame', entry.frame);
       rootStyle.setProperty('--pos-theme-glow', entry.glow);
       rootStyle.setProperty('--pos-theme-tint', isDark ? '#0b1120' : entry.tint);
+      const isSpacePack = entry.category === 'space';
+      const parseHexRgb = (hx) => {
+        const c = String(hx || '').replace('#', '').trim();
+        if (!/^[0-9a-fA-F]{6}$/.test(c)) return null;
+        return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+      };
+      let rgbArr = isSpacePack ? [207, 224, 252] : (parseHexRgb(entry.tint) || [244, 247, 252]);
+      if (!isSpacePack && Array.isArray(entry.swatches)) {
+        const lightSw = entry.swatches.map(parseHexRgb).find(arr => arr && (arr[0] + arr[1] + arr[2]) > 540);
+        if (lightSw) {
+          rgbArr = [
+            Math.round(rgbArr[0] * 0.52 + lightSw[0] * 0.48),
+            Math.round(rgbArr[1] * 0.52 + lightSw[1] * 0.48),
+            Math.round(rgbArr[2] * 0.52 + lightSw[2] * 0.48)
+          ];
+        }
+      }
+      rootStyle.setProperty('--pos-theme-rgb', rgbArr.join(', '));
 
       document.body.setAttribute('data-pos-theme', entry.id);
       document.body.classList.toggle('pos-counter-theme-active', state.activeView === 'counter');
