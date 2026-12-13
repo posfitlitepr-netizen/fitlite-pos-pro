@@ -919,7 +919,69 @@
       background: linear-gradient(180deg, rgba(241, 245, 255, 0.58) 0%, rgba(248, 250, 255, 0.46) 55%, rgba(241, 245, 255, 0.62) 100%);
     }
     body.dark-mode:is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-scrim {
-      background: linear-gradient(180deg, rgba(4, 8, 20, 0.42) 0%, rgba(6, 11, 24, 0.36) 50%, rgba(4, 8, 20, 0.52) 100%);
+      background: linear-gradient(180deg, rgba(4, 8, 20, 0.36) 0%, rgba(6, 11, 24, 0.28) 50%, rgba(4, 8, 20, 0.48) 100%);
+    }
+    @keyframes spaceCosmicDrift {
+      0% { transform: scale(1.06) translate3d(0%, 0%, 0); }
+      33% { transform: scale(1.13) translate3d(-2.2%, -1.4%, 0); }
+      66% { transform: scale(1.10) translate3d(2.0%, -0.8%, 0); }
+      100% { transform: scale(1.08) translate3d(-0.8%, 1.6%, 0); }
+    }
+    @keyframes spaceStarsGlide {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-160px, -120px, 0); }
+    }
+    @keyframes spaceStarsTwinkle {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.92; }
+    }
+    #pos-space-stars-layer {
+      display: none;
+      position: absolute;
+      inset: -160px;
+      pointer-events: none;
+      will-change: transform, opacity;
+      background-image:
+        radial-gradient(1.6px 1.6px at 24px 36px, rgba(255, 255, 255, 0.95) 55%, transparent 100%),
+        radial-gradient(1.2px 1.2px at 96px 112px, rgba(186, 230, 253, 0.9) 55%, transparent 100%),
+        radial-gradient(2px 2px at 178px 64px, rgba(253, 230, 138, 0.9) 55%, transparent 100%),
+        radial-gradient(1.3px 1.3px at 234px 190px, rgba(221, 214, 254, 0.85) 55%, transparent 100%),
+        radial-gradient(1px 1px at 142px 245px, rgba(255, 255, 255, 0.75) 55%, transparent 100%);
+      background-size: 280px 280px;
+    }
+    body.dark-mode:is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-img {
+      will-change: transform;
+      animation: spaceCosmicDrift 38s ease-in-out infinite alternate;
+      opacity: 1;
+    }
+    body.dark-mode:is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-space-stars-layer {
+      display: block;
+      animation: spaceStarsGlide 60s linear infinite, spaceStarsTwinkle 7s ease-in-out infinite;
+    }
+    body.dark-mode #view-theme_ui .tui-cat-btn {
+      background: rgba(15, 23, 42, 0.84) !important;
+      border-color: rgba(148, 163, 184, 0.28) !important;
+      color: #e2e8f0 !important;
+    }
+    body.dark-mode #view-theme_ui .tui-cat-btn.tui-cat-active {
+      background: #f59e0b !important;
+      border-color: #f59e0b !important;
+      color: #090d16 !important;
+    }
+    body.dark-mode #tui-cards-grid .tui-card-apply-btn {
+      background: rgba(30, 41, 59, 0.92) !important;
+      border-color: rgba(148, 163, 184, 0.32) !important;
+      color: #f8fafc !important;
+    }
+    body.dark-mode #tui-cards-grid .tui-card-apply-btn:hover {
+      background: rgba(51, 65, 85, 0.96) !important;
+    }
+    body.dark-mode #tui-cards-grid .tui-region-badge {
+      background: rgba(30, 41, 59, 0.85) !important;
+      color: #cbd5e1 !important;
+    }
+    body.dark-mode #tui-cards-grid .tui-card-desc {
+      color: #cbd5e1 !important;
     }
     body[data-pos-theme]:not([data-pos-theme="default"]) #pos-theme-backdrop {
       display: block;
@@ -2856,6 +2918,7 @@
     <!-- Theme UI Live Backdrop Layer (Only active when a Theme UI template is applied/previewed) -->
     <div id="pos-theme-backdrop" aria-hidden="true">
       <img id="pos-theme-backdrop-img" src="" alt="" />
+      <div id="pos-space-stars-layer"></div>
       <div id="pos-theme-backdrop-scrim"></div>
     </div>
 
@@ -20558,8 +20621,19 @@
       const btnLight = document.getElementById('btn-tui-light');
       const btnDark = document.getElementById('btn-tui-dark');
       if (btnLight && btnDark) {
-        const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-slate-900 text-white shadow-xs';
-        const idleCls = 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition text-slate-600 hover:bg-slate-100';
+        const isDm = activeMode === 'dark';
+        const wrap = btnLight.parentElement;
+        if (wrap) {
+          wrap.className = isDm
+            ? 'inline-flex rounded-xl border border-slate-700 bg-slate-900/90 p-1 shadow-xs'
+            : 'inline-flex rounded-xl border border-slate-200 bg-white/80 p-1 shadow-xs';
+        }
+        const activeCls = isDm
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-amber-500 text-slate-950 shadow-xs'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition bg-slate-900 text-white shadow-xs';
+        const idleCls = isDm
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition text-slate-300 hover:bg-slate-800'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition text-slate-600 hover:bg-slate-100';
         btnLight.className = activeMode === 'light' ? activeCls : idleCls;
         btnDark.className = activeMode === 'dark' ? activeCls : idleCls;
       }
@@ -20567,7 +20641,7 @@
       const activeCat = _tuiRuntime.activeCategory || 'all';
       document.querySelectorAll('.tui-cat-btn').forEach(b => {
         const match = b.dataset.tuiCat === activeCat;
-        b.className = `tui-cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition ${match ? 'bg-slate-900 text-white shadow-xs' : 'bg-white/85 border border-slate-200 text-slate-700 hover:bg-slate-100'}`;
+        b.className = `tui-cat-btn px-3.5 py-1.5 rounded-full text-xs font-bold transition ${match ? 'tui-cat-active bg-slate-900 text-white shadow-xs' : 'bg-white/85 border border-slate-200 text-slate-700 hover:bg-slate-100'}`;
       });
 
       const list = activeCat === 'all' ? POS_THEME_PACK : POS_THEME_PACK.filter(t => t.category === activeCat);
@@ -20575,27 +20649,31 @@
         const isActive = t.id === activeId;
         const unlocked = isThemeUnlockedByPlan(t.id);
         const swatchesHtml = t.swatches.map(c => `<span class="w-3.5 h-3.5 rounded-full border border-slate-300/70 inline-block" style="background:${c}"></span>`).join('');
+        const isSpaceTheme = t.category === 'space';
+        const isDarkPreviewCard = activeMode === 'dark';
+        const cardAccent = isDarkPreviewCard ? t.darkAccent : t.accent;
+        const cardAccentFg = isDarkPreviewCard ? t.darkAccentFg : t.accentFg;
         const previewVisual = t.thumb
-          ? `<img src="${t.thumb}" alt="${escHtml(t.name)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />`
-          : `<div class="w-full h-full bg-gradient-to-br from-slate-100 via-white to-amber-50 flex items-center justify-center"><span class="text-xs font-extrabold tracking-tight text-slate-700">FitLite.<span class="text-amber-500">Pos</span></span></div>`;
+          ? `<img src="${t.thumb}" alt="${escHtml(t.name)}" loading="lazy" class="w-full h-full object-cover ${isSpaceTheme && isDarkPreviewCard ? 'scale-105 group-hover:scale-110' : 'group-hover:scale-105'} transition-transform duration-700" />`
+          : `<div class="w-full h-full ${isDarkPreviewCard ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950' : 'bg-gradient-to-br from-slate-100 via-white to-amber-50'} flex items-center justify-center"><span class="text-xs font-extrabold tracking-tight ${isDarkPreviewCard ? 'text-white' : 'text-slate-700'}">FitLite.<span class="text-amber-500">Pos</span></span></div>`;
         const topBadge = !unlocked
           ? `<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold shadow-sm">Paid Plan</span>`
-          : (t.id === 'botanical' ? '<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shadow-sm">Free Trial Included</span>' : '');
+          : (t.id === 'botanical' ? '<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold shadow-sm">Free Trial Included</span>' : (isSpaceTheme && isDarkPreviewCard ? '<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-indigo-600/90 text-white text-[10px] font-extrabold shadow-sm">Slow-Move Cosmos</span>' : ''));
         const regionBadge = t.regionTag
-          ? `<span class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 mb-1">${escHtml(t.regionTag)}</span>`
+          ? `<span class="tui-region-badge inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 mb-1">${escHtml(t.regionTag)}</span>`
           : '';
         return `
           <div class="liquid-glass group rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-200 ${isActive ? 'ring-2 ring-emerald-500 shadow-lg' : 'hover:-translate-y-0.5 hover:shadow-md'}" style="border-color:${t.frame}">
             <div>
-              <div class="relative h-36 sm:h-40 overflow-hidden bg-slate-100 border-b border-slate-200/70">
+              <div class="relative h-36 sm:h-40 overflow-hidden bg-slate-900/10 border-b border-slate-200/70">
                 ${previewVisual}
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent pointer-events-none"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent pointer-events-none"></div>
                 ${topBadge}
-                <!-- Miniature Card Frame Mockup Showing Frosted POS Frame -->
-                <div class="absolute bottom-2.5 left-2.5 right-2.5 rounded-xl bg-white/88 backdrop-blur-sm border px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-sm" style="border-color:${t.frame}">
+                <!-- Miniature Card Frame Mockup Showing Frosted POS Frame in Light or Dark Mode -->
+                <div class="absolute bottom-2.5 left-2.5 right-2.5 rounded-xl ${isDarkPreviewCard ? 'bg-slate-900/85 text-white' : 'bg-white/88 text-slate-900'} backdrop-blur-sm border px-2.5 py-1.5 flex items-center justify-between gap-2 shadow-sm" style="border-color:${t.frame}">
                   <div class="min-w-0">
-                    <p class="text-[11px] font-extrabold text-slate-900 truncate leading-tight">${escHtml(t.name)}</p>
-                    <p class="text-[9px] text-slate-600 truncate">${escHtml(t.subtitle)}</p>
+                    <p class="text-[11px] font-extrabold ${isDarkPreviewCard ? 'text-white' : 'text-slate-900'} truncate leading-tight">${escHtml(t.name)}</p>
+                    <p class="text-[9px] ${isDarkPreviewCard ? 'text-slate-300' : 'text-slate-600'} truncate">${escHtml(t.subtitle)}</p>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">${swatchesHtml}</div>
                 </div>
@@ -20603,14 +20681,14 @@
               </div>
               <div class="p-3.5 space-y-1">
                 ${regionBadge}
-                <p class="text-[11px] text-slate-600 leading-relaxed line-clamp-2">${escHtml(t.desc)}</p>
+                <p class="tui-card-desc text-[11px] text-slate-600 leading-relaxed line-clamp-2">${escHtml(t.desc)}</p>
               </div>
             </div>
             <div class="px-3.5 pb-3.5 pt-1 flex items-center gap-2">
-              <button type="button" data-tui-preview="${t.id}" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition text-white shadow-xs" style="background:${t.accent}">
+              <button type="button" data-tui-preview="${t.id}" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-xs" style="background:${cardAccent};color:${cardAccentFg}">
                 <i data-lucide="eye" class="w-3.5 h-3.5"></i> Preview
               </button>
-              <button type="button" data-tui-quick-apply="${t.id}" title="${unlocked ? ('Apply ' + escHtml(t.name) + ' directly') : 'Paid Plan Required'}" class="py-2 px-3 rounded-xl border border-slate-200 bg-white/90 hover:bg-slate-100 text-slate-800 text-xs font-bold transition shrink-0 flex items-center gap-1">
+              <button type="button" data-tui-quick-apply="${t.id}" title="${unlocked ? ('Apply ' + escHtml(t.name) + ' directly') : 'Paid Plan Required'}" class="tui-card-apply-btn py-2 px-3 rounded-xl border border-slate-200 bg-white/90 hover:bg-slate-100 text-slate-800 text-xs font-bold transition shrink-0 flex items-center gap-1">
                 ${!unlocked ? '<i data-lucide="lock" class="w-3 h-3 text-amber-600"></i> Unlock' : (isActive ? 'Re-Apply' : 'Apply')}
               </button>
             </div>
@@ -20642,7 +20720,7 @@
       renderThemeUiView();
     }
 
-    function applyPosThemeWithLoader(themeId, modeOverride) {
+    function applyPosThemeWithLoader(themeId, modeOverride, opts = {}) {
       if (_tuiRuntime.applying) return;
       const entry = getThemePackEntry(themeId);
       if (!isThemeUnlockedByPlan(entry.id)) {
@@ -20685,7 +20763,7 @@
         overlay.classList.add('flex');
       }
 
-      const DURATION_MS = 5000;
+      const DURATION_MS = Number(opts.durationMs || 5000);
       const startedAt = performance.now();
       function tickLoader(now) {
         const elapsed = now - startedAt;
@@ -20695,10 +20773,10 @@
         if (barEl) barEl.style.width = pct + '%';
         if (pctEl) pctEl.textContent = pct + '%';
         if (stepEl) {
-          if (pct < 35) stepEl.textContent = 'Loading background artwork...';
-          else if (pct < 70) stepEl.textContent = 'Styling cards, inputs & frames...';
+          if (pct < 35) stepEl.textContent = nextMode === 'dark' ? 'Preparing Dark Mode contrast & artwork...' : 'Loading background artwork...';
+          else if (pct < 70) stepEl.textContent = (entry.category === 'space' && nextMode === 'dark') ? 'Activating slow-drift cosmic animation...' : 'Styling cards, inputs & frames...';
           else if (pct < 95) stepEl.textContent = 'Saving your theme preference...';
-          else stepEl.textContent = 'Launching your POS dashboard...';
+          else stepEl.textContent = opts.stayInThemeUi ? 'Updating Theme UI Studio...' : 'Launching your POS dashboard...';
         }
         if (elapsed < DURATION_MS) {
           requestAnimationFrame(tickLoader);
@@ -20712,28 +20790,33 @@
             overlay.classList.add('hidden');
             overlay.classList.remove('flex');
           }
-          const targetDash = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state?.user) && getEffectiveUserPermissions()?.counter === false)
-            ? 'staff'
-            : 'counter';
-          if (typeof switchView === 'function') switchView(targetDash);
+          if (!opts.stayInThemeUi) {
+            const targetDash = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state?.user) && getEffectiveUserPermissions()?.counter === false)
+              ? 'staff'
+              : 'counter';
+            if (typeof switchView === 'function') switchView(targetDash);
+          }
           renderThemeUiView();
-          if (typeof showToast === 'function') showToast(`Theme "${entry.name}" applied cleanly!`, 'success');
+          if (typeof showToast === 'function') showToast(`Theme "${entry.name}" (${nextMode === 'dark' ? 'Dark Mode' : 'Light Mode'}) applied!`, 'success');
         }
       }
       requestAnimationFrame(tickLoader);
     }
 
-    function setThemeUiAppearanceMode(nextMode) {
+    function setThemeUiAppearanceMode(nextMode, opts = {}) {
       const validMode = nextMode === 'dark' ? 'dark' : 'light';
       if (_tuiRuntime.previewThemeId) {
         _tuiRuntime.previewMode = validMode;
         applyThemeUiVisuals(_tuiRuntime.previewThemeId, validMode, { preview: true });
+        renderThemeUiView();
+      } else if (opts.withLoader && _tuiRuntime.savedMode !== validMode) {
+        applyPosThemeWithLoader(_tuiRuntime.savedThemeId || 'default', validMode, { stayInThemeUi: true, durationMs: 3000 });
       } else {
         const themeId = _tuiRuntime.savedThemeId || 'default';
         saveUserThemePreference(themeId, validMode);
         applyThemeUiVisuals(themeId, validMode, { preview: false });
+        renderThemeUiView();
       }
-      renderThemeUiView();
     }
 
     function resetThemeUiDefault() {
@@ -21114,8 +21197,8 @@
     }
 
     document.getElementById('btn-theme-toggle')?.addEventListener('click', toggleDarkLightTheme);
-    document.getElementById('btn-tui-light')?.addEventListener('click', () => setThemeUiAppearanceMode('light'));
-    document.getElementById('btn-tui-dark')?.addEventListener('click', () => setThemeUiAppearanceMode('dark'));
+    document.getElementById('btn-tui-light')?.addEventListener('click', () => setThemeUiAppearanceMode('light', { withLoader: true }));
+    document.getElementById('btn-tui-dark')?.addEventListener('click', () => setThemeUiAppearanceMode('dark', { withLoader: true }));
     document.getElementById('btn-tui-reset')?.addEventListener('click', resetThemeUiDefault);
     document.getElementById('btn-tui-preview-back')?.addEventListener('click', () => exitThemePreview(true));
     document.getElementById('btn-tui-preview-mode')?.addEventListener('click', () => {
