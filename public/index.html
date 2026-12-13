@@ -354,15 +354,21 @@
       font-size: 11px !important;
     }
     html.boot-android-app.app-logged-in main .liquid-glass {
-      background: #FFFDF8 !important;
-      border: 1px solid #E5DFCE !important;
+      background: #FFFDF8;
+      border: 1px solid #E5DFCE;
       border-radius: 20px !important;
       box-shadow: 0 8px 22px -10px rgba(6, 60, 35, 0.09) !important;
     }
     html.boot-android-app.dark-mode.app-logged-in main .liquid-glass {
-      background: #08331F !important;
-      border-color: #165235 !important;
-      color: #FCF9EE !important;
+      background: #0b1424;
+      border-color: #1f2937;
+      color: #f8fafc;
+    }
+    html.boot-android-app.dark-mode #counter-table-grid .counter-tbl-btn.ring-2,
+    html.boot-android-app.dark-mode #counter-seat-grid .counter-seat-card.ring-2 {
+      border: 2px solid #34d399 !important;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.22) !important;
+      background: rgba(6, 78, 59, 0.42) !important;
     }
     html.boot-android-app.app-logged-in main .bg-slate-900,
     html.boot-android-app.app-logged-in main .bg-indigo-600,
@@ -381,8 +387,8 @@
       color: #FCF9EE !important;
     }
     html.boot-android-app #mob-nav-orders-badge.hidden { display: none !important; }
-    html.boot-android-app.app-logged-in #view-counter .text-indigo-700,
-    html.boot-android-app.app-logged-in #view-counter .text-blue-700 {
+    html.boot-android-app.app-logged-in:not(.dark-mode) #view-counter .text-indigo-700,
+    html.boot-android-app.app-logged-in:not(.dark-mode) #view-counter .text-blue-700 {
       color: #0B4F30 !important;
     }
     /* Android APK Exclusive Bottom Navigation (completely hidden on desktop & web browsers) */
@@ -789,8 +795,8 @@
     body.dark-mode #public-website .bg-stone-50, body.dark-mode #public-website .bg-stone-100, body.dark-mode #public-website footer { background: #09090b !important; border-color: #27272a !important; }
     body.dark-mode #site-btn-theme, body.dark-mode #btn-theme-toggle { background: #18181b !important; border-color: #27272a !important; color: #fbbf24 !important; }
     body.dark-mode .liquid-glass {
-      background: #09090b !important;
-      border-color: #1f1f23 !important;
+      background: rgba(11, 15, 26, 0.90) !important;
+      border-color: #27272a !important;
       color: #f4f4f5 !important;
     }
     body.dark-mode .liquid-tile,
@@ -798,14 +804,23 @@
     body.dark-mode .bg-gray-50,
     body.dark-mode .bg-slate-50,
     body.dark-mode .bg-slate-100,
+    body.dark-mode .bg-gray-100,
+    body.dark-mode .bg-stone-50,
+    body.dark-mode .bg-stone-100,
     body.dark-mode [class*="bg-white/"],
     body.dark-mode [class*="bg-slate-50/"],
     body.dark-mode [class*="bg-gray-50/"],
     body.dark-mode [class*="bg-slate-100/"],
-    body.dark-mode [class*="bg-gray-100/"] {
-      background: #111113 !important;
+    body.dark-mode [class*="bg-gray-100/"],
+    body.dark-mode [class*="bg-stone-50/"],
+    body.dark-mode [class*="bg-stone-100/"] {
+      background: rgba(20, 26, 42, 0.90) !important;
       border-color: #27272a !important;
       color: #f4f4f5 !important;
+    }
+    body.dark-mode .ring-slate-900 {
+      --tw-ring-color: var(--pos-theme-accent, #fbbf24) !important;
+      border-color: var(--pos-theme-accent, #fbbf24) !important;
     }
     body.dark-mode thead,
     body.dark-mode thead tr,
@@ -825,39 +840,61 @@
       fill: #a1a1aa !important;
     }
     body.dark-mode .bg-emerald-100,
-    body.dark-mode .bg-emerald-50 {
-      background: rgba(16, 185, 129, 0.14) !important;
-      border-color: rgba(16, 185, 129, 0.3) !important;
+    body.dark-mode .bg-emerald-50,
+    body.dark-mode [class*="bg-emerald-50/"] {
+      background: rgba(16, 185, 129, 0.16) !important;
+      border-color: rgba(16, 185, 129, 0.35) !important;
       color: #6ee7b7 !important;
     }
     body.dark-mode .bg-amber-100,
-    body.dark-mode .bg-amber-50 {
-      background: rgba(245, 158, 11, 0.14) !important;
-      border-color: rgba(245, 158, 11, 0.3) !important;
+    body.dark-mode .bg-amber-50,
+    body.dark-mode [class*="bg-amber-50/"] {
+      background: rgba(245, 158, 11, 0.16) !important;
+      border-color: rgba(245, 158, 11, 0.35) !important;
       color: #fcd34d !important;
     }
-    body.dark-mode .text-emerald-800, body.dark-mode .text-emerald-700 { color: #6ee7b7 !important; }
+    body.dark-mode .bg-rose-100,
+    body.dark-mode .bg-rose-50,
+    body.dark-mode [class*="bg-rose-50/"] {
+      background: rgba(244, 63, 94, 0.16) !important;
+      border-color: rgba(244, 63, 94, 0.35) !important;
+      color: #fda4af !important;
+    }
+    body.dark-mode .bg-indigo-100,
+    body.dark-mode .bg-indigo-50,
+    body.dark-mode [class*="bg-indigo-50/"],
+    body.dark-mode .bg-blue-100,
+    body.dark-mode .bg-blue-50,
+    body.dark-mode [class*="bg-blue-50/"] {
+      background: rgba(59, 130, 246, 0.16) !important;
+      border-color: rgba(96, 165, 250, 0.35) !important;
+      color: #93c5fd !important;
+    }
+    body.dark-mode .text-emerald-900, body.dark-mode .text-emerald-800, body.dark-mode .text-emerald-700 { color: #6ee7b7 !important; }
     body.dark-mode .text-amber-900, body.dark-mode .text-amber-800, body.dark-mode .text-amber-700 { color: #fcd34d !important; }
-    body.dark-mode .text-indigo-700, body.dark-mode .text-blue-700 { color: #93c5fd !important; }
+    body.dark-mode .text-rose-800, body.dark-mode .text-rose-700, body.dark-mode .text-rose-600 { color: #fda4af !important; }
+    body.dark-mode .text-indigo-900, body.dark-mode .text-indigo-700, body.dark-mode .text-indigo-600, body.dark-mode .text-blue-700, body.dark-mode .text-blue-800 { color: #93c5fd !important; }
+    body.dark-mode .text-stone-900, body.dark-mode .text-stone-800, body.dark-mode .text-stone-700,
     body.dark-mode .text-slate-900, body.dark-mode .text-gray-900,
     body.dark-mode .text-slate-800, body.dark-mode .text-gray-800,
     body.dark-mode .text-slate-700, body.dark-mode .text-gray-700 {
       color: #f4f4f5 !important;
     }
+    body.dark-mode .text-stone-600, body.dark-mode .text-stone-500,
     body.dark-mode .text-slate-600, body.dark-mode .text-slate-500,
     body.dark-mode .text-gray-600, body.dark-mode .text-gray-500 {
       color: #a1a1aa !important;
     }
-    body.dark-mode input, body.dark-mode select, body.dark-mode textarea {
-      background: #09090b !important;
-      color: #ffffff !important;
+    body.dark-mode input, body.dark-mode select, body.dark-mode textarea, body.dark-mode select option {
+      background: #0b1120 !important;
+      color: #f8fafc !important;
       border-color: #27272a !important;
     }
-    body.dark-mode .qr-paper-box { background: #ffffff !important; }
+    body.dark-mode .qr-paper-box { background: #ffffff !important; color: #0f172a !important; }
     body.dark-mode #bill-preview-box {
-      background: #09090b !important;
-      border-color: #27272a !important;
-      color: #f4f4f5 !important;
+      background: #0b1120 !important;
+      border-color: #334155 !important;
+      color: #f8fafc !important;
     }
     body.dark-mode .free-wm-text {
       color: rgba(255, 255, 255, 0.06) !important;
@@ -904,20 +941,20 @@
       height: 100%;
       object-fit: cover;
       object-position: center;
-      opacity: 0.94;
+      opacity: 0.96;
       transition: opacity 0.35s ease, transform 0.5s ease;
     }
     #pos-theme-backdrop-scrim {
       position: absolute;
       inset: 0;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.14) 55%, rgba(255, 255, 255, 0.28) 100%);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.24) 55%, rgba(255, 255, 255, 0.38) 100%);
       transition: background 0.3s ease;
     }
     body.dark-mode #pos-theme-backdrop-scrim {
-      background: linear-gradient(180deg, rgba(7, 11, 20, 0.78) 0%, rgba(10, 15, 28, 0.72) 50%, rgba(7, 11, 20, 0.84) 100%);
+      background: linear-gradient(180deg, rgba(5, 9, 19, 0.58) 0%, rgba(8, 13, 26, 0.50) 50%, rgba(5, 9, 19, 0.64) 100%);
     }
     body:not(.dark-mode):is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-scrim {
-      background: linear-gradient(180deg, rgba(241, 245, 255, 0.58) 0%, rgba(248, 250, 255, 0.46) 55%, rgba(241, 245, 255, 0.62) 100%);
+      background: linear-gradient(180deg, rgba(241, 245, 255, 0.50) 0%, rgba(248, 250, 255, 0.40) 55%, rgba(241, 245, 255, 0.54) 100%);
     }
     body.dark-mode:is([data-pos-theme="asteroids"], [data-pos-theme="starlight"], [data-pos-theme="satellite"], [data-pos-theme="antriksh"], [data-pos-theme="chandrayaan"]) #pos-theme-backdrop-scrim {
       background: linear-gradient(180deg, rgba(4, 8, 20, 0.36) 0%, rgba(6, 11, 24, 0.28) 50%, rgba(4, 8, 20, 0.48) 100%);
@@ -993,40 +1030,83 @@
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) main {
       background: transparent !important;
     }
-    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-glass,
-    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-tile {
-      background: rgba(255, 255, 255, 0.86) !important;
-      backdrop-filter: blur(12px) saturate(130%);
-      -webkit-backdrop-filter: blur(12px) saturate(130%);
+    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-glass {
+      background: rgba(255, 255, 255, 0.76) !important;
+      backdrop-filter: blur(12px) saturate(135%);
+      -webkit-backdrop-filter: blur(12px) saturate(135%);
       border: 1.5px solid var(--pos-theme-frame) !important;
       box-shadow: 0 10px 26px -12px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+      color: #0f172a;
     }
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .liquid-glass,
+    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-tile {
+      background: rgba(255, 255, 255, 0.88) !important;
+      backdrop-filter: blur(8px) saturate(125%);
+      -webkit-backdrop-filter: blur(8px) saturate(125%);
+      border: 1.5px solid var(--pos-theme-frame) !important;
+      box-shadow: 0 6px 16px -8px var(--pos-theme-glow), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+      color: #0f172a;
+    }
+    body[data-pos-theme]:not([data-pos-theme="default"]) .liquid-tile:hover {
+      background: rgba(255, 255, 255, 0.97) !important;
+    }
+    body[data-pos-theme]:not([data-pos-theme="default"]) .counter-tbl-btn.ring-2,
+    body[data-pos-theme]:not([data-pos-theme="default"]) .counter-seat-card.ring-2 {
+      --tw-ring-color: var(--pos-theme-accent, #0f172a) !important;
+      background: rgba(255, 255, 255, 0.96) !important;
+    }
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .liquid-glass {
+      background: rgba(10, 15, 28, 0.78) !important;
+      backdrop-filter: blur(12px) saturate(135%);
+      -webkit-backdrop-filter: blur(12px) saturate(135%);
+      border-color: var(--pos-theme-frame) !important;
+      box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+      color: #f8fafc !important;
+    }
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .liquid-tile,
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-white,
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-slate-50,
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-gray-50 {
-      background: rgba(15, 23, 42, 0.84) !important;
-      backdrop-filter: blur(12px) saturate(130%);
-      -webkit-backdrop-filter: blur(12px) saturate(130%);
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-gray-50,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-slate-100,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-gray-100,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-stone-50,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .bg-stone-100,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) [class*="bg-white/"],
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) [class*="bg-slate-50/"],
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) [class*="bg-slate-100/"],
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) [class*="bg-gray-50/"] {
+      background: rgba(17, 24, 42, 0.86) !important;
+      backdrop-filter: blur(10px) saturate(130%);
+      -webkit-backdrop-filter: blur(10px) saturate(130%);
       border-color: var(--pos-theme-frame) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
       color: #f8fafc !important;
     }
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .counter-tbl-btn.ring-2,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) .counter-seat-card.ring-2 {
+      background: rgba(24, 34, 58, 0.94) !important;
+      --tw-ring-color: var(--pos-theme-accent, #fbbf24) !important;
+      border-color: var(--pos-theme-accent, #fbbf24) !important;
+    }
     body[data-pos-theme]:not([data-pos-theme="default"]) #app-topbar {
-      background: rgba(255, 255, 255, 0.84) !important;
+      background: rgba(255, 255, 255, 0.80) !important;
+      backdrop-filter: blur(12px) saturate(135%);
       border-bottom: 1.5px solid var(--pos-theme-frame) !important;
     }
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #app-topbar {
-      background: rgba(10, 15, 28, 0.86) !important;
+      background: rgba(8, 13, 24, 0.84) !important;
+      backdrop-filter: blur(12px) saturate(135%);
       border-bottom: 1.5px solid var(--pos-theme-frame) !important;
     }
     body[data-pos-theme]:not([data-pos-theme="default"]) #app-sidebar {
-      background: rgba(255, 255, 255, 0.92) !important;
+      background: rgba(255, 255, 255, 0.84) !important;
+      backdrop-filter: blur(12px) saturate(135%);
       border-right: 1.5px solid var(--pos-theme-frame) !important;
     }
-    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #app-sidebar {
-      background: rgba(9, 13, 24, 0.92) !important;
-      border-right: 1.5px solid var(--pos-theme-frame) !important;
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #app-sidebar,
+    body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) #mobile-bottom-nav {
+      background: rgba(8, 12, 22, 0.88) !important;
+      backdrop-filter: blur(12px) saturate(135%);
+      border-color: var(--pos-theme-frame) !important;
     }
     body[data-pos-theme]:not([data-pos-theme="default"]) .nav-btn.bg-slate-900 {
       background-color: var(--pos-theme-accent) !important;
@@ -1035,7 +1115,7 @@
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) input,
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) select,
     body.dark-mode[data-pos-theme]:not([data-pos-theme="default"]) textarea {
-      background: rgba(15, 23, 42, 0.95) !important;
+      background: rgba(12, 18, 34, 0.92) !important;
       color: #f8fafc !important;
       border-color: var(--pos-theme-frame) !important;
     }
@@ -1045,20 +1125,28 @@
       color: #f8fafc !important;
     }
 
-    /* Printed bills & on-screen paper receipts MUST ALWAYS stay clean white */
+    /* Printed bills & modal receipt preview MUST stay clean white; on-screen POS bill adapts cleanly to Dark Mode */
     .bill-paper-white,
     body[data-pos-theme] #bill-preview-box,
-    body.dark-mode[data-pos-theme] #bill-preview-box,
     body[data-pos-theme] #bd-receipt-body,
     body.dark-mode[data-pos-theme] #bd-receipt-body {
       background: #ffffff !important;
       color: #0f172a !important;
       border-color: #cbd5e1 !important;
     }
+    body.dark-mode[data-pos-theme] #bill-preview-box {
+      background: rgba(12, 18, 34, 0.92) !important;
+      color: #f8fafc !important;
+      border-color: var(--pos-theme-frame, #334155) !important;
+    }
     body.dark-mode[data-pos-theme] #bill-preview-box .text-slate-900,
+    body.dark-mode[data-pos-theme] #bill-preview-box .text-stone-900,
+    body.dark-mode[data-pos-theme] #bill-preview-box .text-amber-900,
     body.dark-mode[data-pos-theme] #bill-preview-box .text-slate-700,
     body.dark-mode[data-pos-theme] #bill-preview-box .text-slate-600,
-    body.dark-mode[data-pos-theme] #bill-preview-box .text-slate-500,
+    body.dark-mode[data-pos-theme] #bill-preview-box .text-slate-500 {
+      color: #e2e8f0 !important;
+    }
     body.dark-mode[data-pos-theme] #bd-receipt-body * {
       color: #0f172a !important;
     }
