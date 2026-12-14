@@ -170,7 +170,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(255, 255, 255, 0.72);
+      background: rgba(250, 248, 244, 0.80);
       backdrop-filter: blur(18px) saturate(140%);
       -webkit-backdrop-filter: blur(18px) saturate(140%);
       opacity: 1;
@@ -214,16 +214,16 @@
       position: absolute;
       inset: 0;
       border-radius: 9999px;
-      border: 3px solid rgba(249, 115, 22, 0.15);
-      border-top-color: #f97316;
-      border-right-color: #10b981;
+      border: 3px solid rgba(234, 88, 12, 0.16);
+      border-top-color: #ea580c;
+      border-right-color: #0B4F30;
       animation: fdlSpin 0.9s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
     }
     #fitlite-dashboard-loader .fdl-ring-inner {
       inset: 6px;
       border-width: 2px;
-      border-color: rgba(15, 23, 42, 0.06);
-      border-bottom-color: #6366f1;
+      border-color: rgba(11, 79, 48, 0.08);
+      border-bottom-color: #0B4F30;
       animation: fdlSpinReverse 1.35s linear infinite;
     }
     html.dark-mode #fitlite-dashboard-loader .fdl-ring-inner {
@@ -303,7 +303,7 @@
       left: 0;
       width: 48%;
       border-radius: 9999px;
-      background: linear-gradient(90deg, #f97316, #10b981);
+      background: linear-gradient(90deg, #ea580c, #0B4F30, #10b981);
       animation: fdlProgressSlide 1.15s ease-in-out infinite;
     }
     @keyframes fdlSpin { to { transform: rotate(360deg); } }
@@ -1935,25 +1935,25 @@
       color: #71717a !important;
     }
 
-    /* === SPLIT SIGNUP REFERENCE UI (ALL 3 STEPS + DESKTOP/TABLET/MOBILE) === */
+    /* === SPLIT SIGNUP WEBSITE-MATCHED THEME (EMERALD + WARM CREAM + ORANGE) === */
     #auth-gate.gs-signup-active {
-      background: linear-gradient(135deg, #070e1d 0%, #0b162d 55%, #070e1d 100%) !important;
+      background: linear-gradient(135deg, #FAF8F4 0%, #F2F9F5 55%, #FFF7ED 100%) !important;
       padding: 0 !important;
       align-items: stretch !important;
       justify-content: flex-start !important;
     }
     body.dark-mode #auth-gate.gs-signup-active {
-      background: linear-gradient(135deg, #050a14 0%, #091224 55%, #050a14 100%) !important;
+      background: linear-gradient(135deg, #06160e 0%, #091e14 55%, #06160e 100%) !important;
     }
     #gs-hero-panel {
-      background: #081122;
+      background: linear-gradient(165deg, #0B4F30 0%, #06351F 68%, #042516 100%);
       color: #ffffff;
     }
     .gs-hero-step-card {
       transition: transform 180ms ease, opacity 180ms ease;
     }
     #auth-gate.gs-signup-active #auth-gate-card {
-      box-shadow: 0 24px 60px -15px rgba(2, 6, 23, 0.55);
+      box-shadow: 0 22px 54px -15px rgba(11, 79, 48, 0.16), 0 8px 20px -6px rgba(28, 25, 23, 0.08);
     }
     @media (max-width: 767px) {
       #auth-gate.gs-signup-active #auth-gate-card {
@@ -2922,11 +2922,11 @@
 
   
   <!-- REAL-TIME BACKEND ACCOUNT PROVISIONING & SUCCESS OVERLAY -->
-  <div id="setup-loading-overlay" class="fixed inset-0 z-[110] bg-slate-950/95 backdrop-blur-md hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full p-5 sm:p-6 space-y-4 text-slate-900 my-auto">
+  <div id="setup-loading-overlay" class="fixed inset-0 z-[110] bg-[#FAF8F4]/90 backdrop-blur-md hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white border border-stone-200 rounded-2xl shadow-2xl max-w-md w-full p-5 sm:p-6 space-y-4 text-slate-900 my-auto">
       <div class="flex items-center justify-between gap-2">
-        <div class="text-xl font-extrabold tracking-tight leading-none">FitLite.<span class="text-amber-500">pro</span></div>
-        <span id="setup-pct-badge" class="text-[11px] font-mono-bill font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Initializing</span>
+        <div class="text-xl font-extrabold tracking-tight leading-none text-stone-900">FitLite.<span class="text-orange-600">Pro</span></div>
+        <span id="setup-pct-badge" class="text-[11px] font-mono-bill font-bold px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200 text-orange-800">Initializing</span>
       </div>
 
       <div id="setup-progress-panel" class="space-y-4">
@@ -2934,42 +2934,42 @@
           <h3 id="setup-rest-heading" class="text-base font-extrabold text-slate-900">Setting up your account</h3>
           <p id="setup-rest-subtitle" class="text-xs text-slate-500 mt-0.5">Preparing your restaurant workspace.</p>
         </div>
-        <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-          <div id="setup-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all duration-300" style="width: 0%;"></div>
+        <div class="w-full h-2 rounded-full bg-stone-100 overflow-hidden">
+          <div id="setup-progress-bar" class="h-full bg-gradient-to-r from-orange-600 via-[#0B4F30] to-emerald-600 transition-all duration-300" style="width: 0%;"></div>
         </div>
         <div id="setup-steps-list" class="space-y-2 text-xs"></div>
         <div id="setup-error-box" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2 text-xs text-rose-800">
           <p id="setup-error-text" class="font-semibold"></p>
           <div class="flex flex-wrap gap-2">
-            <button id="btn-setup-retry" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold">Retry Setup</button>
-            <button id="btn-setup-back" type="button" class="px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold">Back to Review</button>
+            <button id="btn-setup-retry" type="button" class="px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold transition">Retry Setup</button>
+            <button id="btn-setup-back" type="button" class="px-3.5 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-semibold transition">Back to Review</button>
           </div>
         </div>
       </div>
 
       <div id="setup-success-panel" class="hidden text-center space-y-4 py-2 view-animate">
-        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shadow-sm">
+        <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-[#0B4F30] flex items-center justify-center shadow-sm">
           <i data-lucide="check-circle-2" class="w-8 h-8"></i>
         </div>
         <div class="space-y-1">
           <h3 class="text-lg font-extrabold text-slate-900">Account Created Successfully</h3>
           <p class="text-xs text-slate-500">Your FitLite.Pro workspace and POS are active.</p>
         </div>
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-left space-y-2 text-xs">
+        <div class="rounded-xl bg-stone-50 border border-stone-200 p-3.5 text-left space-y-2 text-xs">
           <div class="flex items-center justify-between gap-2">
             <span class="text-slate-500">Restaurant Name</span>
             <strong id="setup-success-name" class="text-slate-900 text-right">—</strong>
           </div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-slate-500">Unique Restaurant ID</span>
-            <span id="setup-success-id" class="px-2 py-0.5 rounded bg-slate-900 text-white font-mono-bill font-bold text-[11px]">FL-101</span>
+            <span id="setup-success-id" class="px-2 py-0.5 rounded bg-[#0B4F30] text-white font-mono-bill font-bold text-[11px]">FL-101</span>
           </div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-slate-500">Subscription</span>
             <strong class="text-emerald-700">7-Day Free Trial (Active)</strong>
           </div>
         </div>
-        <button id="btn-setup-open-dashboard" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+        <button id="btn-setup-open-dashboard" type="button" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm flex items-center justify-center gap-1.5">
           <span>Open Dashboard</span><span>&rarr;</span>
         </button>
       </div>
@@ -3048,20 +3048,20 @@
     </div>
   </div>
 
-  <!-- FULL-SCREEN LOGIN / SIGNUP / LINK DEVICE GATE (All Devices Responsive) -->
-  <div id="auth-gate" class="fixed inset-0 z-[90] bg-slate-100 flex items-center justify-center p-3 sm:p-6 overflow-y-auto hidden">
+  <!-- FULL-SCREEN LOGIN / SIGNUP / LINK DEVICE GATE (Website Theme Matched & All Devices Responsive) -->
+  <div id="auth-gate" class="fixed inset-0 z-[90] bg-[#FAF8F4] flex items-center justify-center p-3 sm:p-6 overflow-y-auto hidden">
     <div id="auth-gate-shell" class="w-full flex items-center justify-center">
-      <!-- LEFT NAVY BRAND & STEP ROADMAP PANEL (Shown cleanly in Signup Mode across Desktop, Tablet & Mobile) -->
+      <!-- LEFT EMERALD FOREST BRAND & STEP ROADMAP PANEL (Shown cleanly in Signup Mode across Desktop, Tablet & Mobile) -->
       <aside id="gs-hero-panel" class="hidden relative overflow-hidden flex flex-col justify-between text-white md:w-[300px] lg:w-[39%] xl:w-[40%] md:max-w-[530px] shrink-0 md:min-h-[100dvh]">
-        <!-- Subtle Warm Restaurant Table Ambiance Backdrop (Bottom Fade) -->
+        <!-- Subtle Warm Restaurant Table Ambiance Backdrop (Bottom Fade to Forest Green) -->
         <div class="pointer-events-none select-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_88%,rgba(245,158,11,0.18),transparent_55%)]"></div>
+          <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_68%_88%,rgba(249,115,22,0.18),transparent_55%)]"></div>
           <svg viewBox="0 0 480 320" preserveAspectRatio="xMidYMax slice" class="hidden md:block absolute bottom-0 left-0 right-0 w-full h-[46%] opacity-90">
             <defs>
               <linearGradient id="gsFadeTop" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#081122" stop-opacity="1"/>
-                <stop offset="52%" stop-color="#081122" stop-opacity="0.78"/>
-                <stop offset="100%" stop-color="#081122" stop-opacity="0.12"/>
+                <stop offset="0%" stop-color="#06351F" stop-opacity="1"/>
+                <stop offset="52%" stop-color="#06351F" stop-opacity="0.78"/>
+                <stop offset="100%" stop-color="#042516" stop-opacity="0.12"/>
               </linearGradient>
               <radialGradient id="gsLampGlow" cx="50%" cy="52%" r="46%">
                 <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.95"/>
@@ -3223,11 +3223,11 @@
         <div class="text-2xl font-extrabold tracking-tight leading-none text-[#0B4F30]">FitLite.<span class="text-[#E5AF3A]">Pro</span></div>
       </div>
 
-      <!-- Centered FitLite.pro Wordmark -->
+      <!-- Centered FitLite.Pro Wordmark -->
       <div class="text-center space-y-1">
-        <div class="android-hide-wordmark text-2xl font-extrabold tracking-tight text-slate-900 leading-none">FitLite.<span class="text-amber-500">pro</span></div>
-        <h2 id="gate-heading" class="text-lg font-bold text-slate-900 pt-1">Welcome Back</h2>
-        <p id="gate-subheading" class="text-xs text-slate-500">Login to your account</p>
+        <div class="android-hide-wordmark text-2xl font-extrabold tracking-tight text-stone-900 leading-none">FitLite.<span class="text-orange-600">Pro</span></div>
+        <h2 id="gate-heading" class="text-lg font-bold text-stone-900 pt-1">Welcome Back</h2>
+        <p id="gate-subheading" class="text-xs text-stone-500">Login to your account</p>
       </div>
 
       <!-- Contextual Email Deep-Link / Unlocked Offer Banner -->
@@ -3241,11 +3241,11 @@
       </div>
 
       <!-- Mode Pill Toggle (Email + Password | Desktop Link via Phone QR) -->
-      <div id="gate-mode-pills" class="grid grid-cols-1 lg:grid-cols-2 bg-slate-100 p-1 rounded-full text-xs font-semibold">
-        <button id="gate-tab-login" type="button" class="py-2 px-3 rounded-full bg-slate-900 text-white shadow-sm flex items-center justify-center gap-1.5 transition">
+      <div id="gate-mode-pills" class="grid grid-cols-1 lg:grid-cols-2 bg-stone-100 border border-stone-200 p-1 rounded-full text-xs font-semibold">
+        <button id="gate-tab-login" type="button" class="py-2 px-3 rounded-full bg-[#0B4F30] text-white shadow-sm flex items-center justify-center gap-1.5 transition">
           <i data-lucide="mail" class="w-3.5 h-3.5"></i> Email &amp; Password
         </button>
-        <button id="gate-tab-qr" type="button" class="hidden lg:flex py-2 px-3 rounded-full text-slate-600 hover:text-slate-900 items-center justify-center gap-1.5 transition">
+        <button id="gate-tab-qr" type="button" class="hidden lg:flex py-2 px-3 rounded-full text-stone-600 hover:text-stone-900 items-center justify-center gap-1.5 transition">
           <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Scan from Phone
         </button>
       </div>
@@ -3254,7 +3254,7 @@
       <div id="gate-login-box" class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Email / Account ID</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+          <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
             <span class="px-3 text-slate-400"><i data-lucide="mail" class="w-3.5 h-3.5"></i></span>
             <input id="gate-login-email" type="text" autocomplete="username" autocapitalize="none" value="" placeholder="Enter email or ID" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
           </div>
@@ -3262,9 +3262,9 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="block text-xs font-semibold text-slate-700">Password</label>
-            <button id="btn-gate-forgot" type="button" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 hover:underline">Forgot Password?</button>
+            <button id="btn-gate-forgot" type="button" class="text-[11px] font-semibold text-orange-600 hover:text-orange-700 hover:underline">Forgot Password?</button>
           </div>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+          <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
             <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
             <input id="gate-login-password" type="password" value="" placeholder="Enter password" class="w-full py-2.5 text-sm focus:outline-none bg-transparent" />
             <button id="btn-toggle-login-pass" type="button" class="px-3 text-slate-400 hover:text-slate-700" title="Show/Hide Password"><i data-lucide="eye" class="w-4 h-4"></i></button>
@@ -3272,11 +3272,11 @@
         </div>
 
         <p id="gate-login-err" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
-        <button id="btn-gate-login" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+        <button id="btn-gate-login" type="button" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm flex items-center justify-center gap-1.5">
           <span>Login</span><span>&rarr;</span>
         </button>
-        <p class="text-center text-xs text-slate-600">
-          Don't have an account? <button id="btn-go-signup" type="button" class="font-bold text-slate-900 underline">Sign Up</button>
+        <p class="text-center text-xs text-stone-600">
+          Don't have an account? <button id="btn-go-signup" type="button" class="font-bold text-[#0B4F30] hover:text-orange-600 underline">Sign Up</button>
         </p>
         
       </div>
@@ -3291,20 +3291,20 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">New Permanent Password (min 6 chars) *</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+          <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
             <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
             <input id="gate-fp-new" type="password" placeholder="Create strong password" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password *</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+          <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
             <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
             <input id="gate-fp-confirm" type="password" placeholder="Confirm password" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
           </div>
         </div>
         <p id="gate-fp-err" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
-        <button id="btn-gate-fp-save" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+        <button id="btn-gate-fp-save" type="button" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm flex items-center justify-center gap-1.5">
           <span>Set Password &amp; Enter POS</span><span>&rarr;</span>
         </button>
       </div>
@@ -3312,32 +3312,32 @@
       <div id="gate-forgot-box" class="hidden space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Registered Email Address *</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+          <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
             <span class="px-3 text-slate-400"><i data-lucide="mail" class="w-3.5 h-3.5"></i></span>
             <input id="gate-forgot-email" type="email" placeholder="you@restaurant.com" class="w-full py-2.5 text-sm focus:outline-none bg-transparent" />
-            <button id="btn-gate-send-otp" type="button" class="mr-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0 transition">Send OTP</button>
+            <button id="btn-gate-send-otp" type="button" class="mr-1.5 px-3 py-1.5 rounded-lg bg-[#0B4F30] hover:bg-[#083D24] text-white text-[11px] font-semibold shrink-0 transition">Send OTP</button>
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">6-Digit Email OTP *</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+          <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
             <span class="px-3 text-slate-400"><i data-lucide="key-round" class="w-3.5 h-3.5"></i></span>
             <input id="gate-forgot-otp" type="text" maxlength="6" placeholder="Enter 6-digit OTP" class="w-full py-2.5 pr-3 text-sm tracking-widest font-mono-bill focus:outline-none bg-transparent" />
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">New Password (min 6 chars) *</label>
-          <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+          <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
             <span class="px-3 text-slate-400"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
             <input id="gate-forgot-new-pass" type="password" placeholder="Create new password" class="w-full py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
           </div>
         </div>
         <p id="gate-forgot-msg" class="hidden text-xs font-semibold rounded-lg px-3 py-2"></p>
-        <button id="btn-gate-reset-pass" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+        <button id="btn-gate-reset-pass" type="button" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm flex items-center justify-center gap-1.5">
           <span>Reset Password</span><span>&rarr;</span>
         </button>
-        <p class="text-center text-xs text-slate-600">
-          Remembered your password? <button id="btn-forgot-back-login" type="button" class="font-bold text-slate-900 underline">Back to Login</button>
+        <p class="text-center text-xs text-stone-600">
+          Remembered your password? <button id="btn-forgot-back-login" type="button" class="font-bold text-[#0B4F30] hover:text-orange-600 underline">Back to Login</button>
         </p>
       </div>
 
@@ -3345,16 +3345,16 @@
         <!-- 3-Step Registration Indicator & Animated Progress -->
         <div class="space-y-2">
           <div class="flex items-center justify-between text-[11px] font-semibold">
-            <span id="gs-step-indicator" class="px-2.5 py-0.5 rounded-full bg-slate-900 text-white">Step 1 of 3</span>
-            <span id="gs-step-title" class="text-slate-600">Account Details</span>
+            <span id="gs-step-indicator" class="px-2.5 py-0.5 rounded-full bg-[#0B4F30] text-white">Step 1 of 3</span>
+            <span id="gs-step-title" class="text-stone-600">Account Details</span>
           </div>
-          <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
-            <div id="gs-progress-bar" class="h-full bg-slate-900 transition-all duration-300" style="width: 33.33%;"></div>
+          <div class="w-full h-1.5 rounded-full bg-stone-200/80 overflow-hidden">
+            <div id="gs-progress-bar" class="h-full bg-gradient-to-r from-[#0B4F30] to-emerald-600 transition-all duration-300" style="width: 33.33%;"></div>
           </div>
           <div class="grid grid-cols-3 gap-1.5 text-[10px] sm:text-[11px] font-semibold">
-            <div id="gs-pill-1" onclick="if(typeof _gsStep==='number'&&1<_gsStep&&typeof goSignupStep==='function')goSignupStep(1)" class="flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg bg-[#0b1324] text-white shadow-sm transition cursor-pointer"><i data-lucide="user" class="w-3 h-3 shrink-0"></i><span class="gs-pill-num">1.</span><span class="truncate">Account</span></div>
-            <div id="gs-pill-2" onclick="if(typeof _gsStep==='number'&&2<_gsStep&&typeof goSignupStep==='function')goSignupStep(2)" class="flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg bg-slate-100 text-slate-500 transition"><i data-lucide="store" class="w-3 h-3 shrink-0"></i><span class="gs-pill-num">2.</span><span class="truncate">Restaurant</span></div>
-            <div id="gs-pill-3" class="flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg bg-slate-100 text-slate-500 transition"><i data-lucide="check-square" class="w-3 h-3 shrink-0"></i><span class="gs-pill-num">3.</span><span class="truncate">Review</span></div>
+            <div id="gs-pill-1" onclick="if(typeof _gsStep==='number'&&1<_gsStep&&typeof goSignupStep==='function')goSignupStep(1)" class="flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-full bg-[#0B4F30] text-white shadow-sm transition cursor-pointer"><i data-lucide="user" class="w-3 h-3 shrink-0"></i><span class="gs-pill-num">1.</span><span class="truncate">Account</span></div>
+            <div id="gs-pill-2" onclick="if(typeof _gsStep==='number'&&2<_gsStep&&typeof goSignupStep==='function')goSignupStep(2)" class="flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-full bg-stone-100 text-stone-500 transition"><i data-lucide="store" class="w-3 h-3 shrink-0"></i><span class="gs-pill-num">2.</span><span class="truncate">Restaurant</span></div>
+            <div id="gs-pill-3" class="flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-full bg-stone-100 text-stone-500 transition"><i data-lucide="check-square" class="w-3 h-3 shrink-0"></i><span class="gs-pill-num">3.</span><span class="truncate">Review</span></div>
           </div>
         </div>
 
@@ -3365,28 +3365,28 @@
               <label class="block text-xs font-semibold text-slate-700">Owner Email Address *</label>
               <span id="gs-email-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">Verification Required</span>
             </div>
-            <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+            <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
               <span class="px-3 text-slate-400 shrink-0"><i data-lucide="mail" class="w-3.5 h-3.5"></i></span>
               <input id="gate-signup-email" type="email" autocomplete="email" placeholder="owner@restaurant.com" class="w-full min-w-0 py-2.5 text-sm focus:outline-none bg-transparent" />
-              <button id="btn-gs-send-otp" type="button" class="mr-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold shrink-0 transition">Send OTP</button>
+              <button id="btn-gs-send-otp" type="button" class="mr-1.5 px-2.5 py-1.5 rounded-lg bg-[#0B4F30] hover:bg-[#083D24] text-white text-[11px] font-semibold shrink-0 transition">Send OTP</button>
             </div>
           </div>
 
-          <div id="gs-otp-row" class="hidden space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+          <div id="gs-otp-row" class="hidden space-y-1.5 rounded-xl border border-emerald-200 bg-emerald-50/50 p-2.5">
             <div class="flex items-center justify-between text-[11px]">
               <span class="font-semibold text-slate-700">6-Digit Email Verification Code *</span>
               <span id="gs-otp-hint" class="text-slate-500">Valid for 10 min</span>
             </div>
             <div class="flex items-center gap-1.5">
-              <input id="gate-signup-otp" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tracking-widest font-mono-bill focus:outline-none focus:ring-2 focus:ring-slate-900" />
-              <button id="btn-gs-verify-otp" type="button" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold shrink-0 transition">Verify</button>
+              <input id="gate-signup-otp" type="text" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP" class="flex-1 min-w-0 rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm tracking-widest font-mono-bill focus:outline-none focus:ring-2 focus:ring-[#0B4F30]" />
+              <button id="btn-gs-verify-otp" type="button" class="px-3 py-2 rounded-lg bg-[#0B4F30] hover:bg-[#083D24] text-white text-xs font-semibold shrink-0 transition">Verify</button>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Create Password *</label>
-              <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+              <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
                 <span class="px-2.5 text-slate-400 shrink-0"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
                 <input id="gate-signup-password" type="password" autocomplete="new-password" placeholder="Min 6 chars" class="w-full min-w-0 py-2.5 text-sm focus:outline-none bg-transparent" />
                 <button id="btn-toggle-signup-pass" type="button" class="px-2.5 text-slate-400 hover:text-slate-700" title="Show/Hide Password"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
@@ -3394,7 +3394,7 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Confirm Password *</label>
-              <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+              <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
                 <span class="px-2.5 text-slate-400 shrink-0"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
                 <input id="gate-signup-password-confirm" type="password" autocomplete="new-password" placeholder="Re-enter" class="w-full min-w-0 py-2.5 text-sm focus:outline-none bg-transparent" />
                 <button id="btn-toggle-signup-confirm" type="button" class="px-2.5 text-slate-400 hover:text-slate-700" title="Show/Hide Password"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
@@ -3404,13 +3404,13 @@
 
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Contact Mobile (Optional)</label>
-            <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
-              <span class="inline-flex items-center gap-1 px-3 py-2.5 border-r border-slate-200 bg-slate-50 text-slate-600 text-xs font-semibold shrink-0"><i data-lucide="phone" class="w-3.5 h-3.5"></i> +91</span>
+            <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
+              <span class="inline-flex items-center gap-1 px-3 py-2.5 border-r border-stone-200 bg-stone-50 text-slate-600 text-xs font-semibold shrink-0"><i data-lucide="phone" class="w-3.5 h-3.5"></i> +91</span>
               <input id="gate-signup-mobile" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit Mobile Number" class="w-full min-w-0 px-3 py-2.5 text-sm font-mono-bill focus:outline-none bg-transparent" />
             </div>
           </div>
 
-          <button id="btn-gs-next-1" type="button" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+          <button id="btn-gs-next-1" type="button" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm flex items-center justify-center gap-1.5">
             <span>Continue</span><span>&rarr;</span>
           </button>
         </div>
@@ -3420,18 +3420,18 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant / Business Name *</label>
-              <div class="flex items-center rounded-xl border border-slate-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-slate-900">
+              <div class="flex items-center rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-[#0B4F30]">
                 <span class="px-3 text-slate-400 shrink-0"><i data-lucide="store" class="w-3.5 h-3.5"></i></span>
                 <input id="gate-signup-name" type="text" placeholder="e.g., Spice Garden Bistro" class="w-full min-w-0 py-2.5 pr-3 text-sm focus:outline-none bg-transparent" />
               </div>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
-              <input id="gate-signup-city" type="text" value="Pune" placeholder="e.g., Pune" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <input id="gate-signup-city" type="text" value="Pune" placeholder="e.g., Pune" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F30]" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Default Billing Tax / GST</label>
-              <select id="gate-signup-tax" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900">
+              <select id="gate-signup-tax" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0B4F30]">
                 <option value="NON_GST">Non-GST (0%)</option>
                 <option value="GST_5" selected>GST 5% (2.5% + 2.5%)</option>
                 <option value="GST_12">GST 12% (6% + 6%)</option>
@@ -3441,21 +3441,21 @@
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold text-slate-700 mb-1">Restaurant Address (Optional)</label>
-              <input id="gate-signup-address" type="text" placeholder="Shop/Building, Street, Area" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <input id="gate-signup-address" type="text" placeholder="Shop/Building, Street, Area" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F30]" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">GSTIN (Optional)</label>
-              <input id="gate-signup-gstin" type="text" placeholder="Leave blank if unregistered" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-mono-bill uppercase focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <input id="gate-signup-gstin" type="text" placeholder="Leave blank if unregistered" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-mono-bill uppercase focus:outline-none focus:ring-2 focus:ring-[#0B4F30]" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Merchant UPI ID (Optional)</label>
-              <input id="gate-signup-upi" type="text" placeholder="e.g., outlet@okaxis" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-mono-bill focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <input id="gate-signup-upi" type="text" placeholder="e.g., outlet@okaxis" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-mono-bill focus:outline-none focus:ring-2 focus:ring-[#0B4F30]" />
             </div>
           </div>
 
           <div class="flex items-center gap-2 pt-0.5">
-            <button id="btn-gs-back-2" type="button" class="flex-1 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">&larr; Back</button>
-            <button id="btn-gs-next-2" type="button" class="flex-[1.5] bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+            <button id="btn-gs-back-2" type="button" class="flex-1 py-2.5 rounded-full border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-semibold text-sm transition">&larr; Back</button>
+            <button id="btn-gs-next-2" type="button" class="flex-[1.5] bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm flex items-center justify-center gap-1.5">
               <span>Continue</span><span>&rarr;</span>
             </button>
           </div>
@@ -3463,18 +3463,18 @@
 
         <!-- STEP 3: Review & Confirm -->
         <div id="gs-step-3" class="hidden space-y-3 view-animate">
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+          <div class="rounded-xl border border-stone-200 bg-stone-50/70 p-3 space-y-2 text-xs">
+            <div class="flex items-center justify-between border-b border-stone-200 pb-1.5">
               <span class="font-bold text-slate-900">Account Information</span>
-              <button id="btn-gs-edit-1" type="button" class="text-[11px] font-semibold text-amber-700 hover:underline">Edit Account Details</button>
+              <button id="btn-gs-edit-1" type="button" class="text-[11px] font-semibold text-orange-600 hover:underline">Edit Account Details</button>
             </div>
             <div id="gs-rev-account" class="space-y-1 text-slate-600"></div>
           </div>
 
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs">
-            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+          <div class="rounded-xl border border-stone-200 bg-stone-50/70 p-3 space-y-2 text-xs">
+            <div class="flex items-center justify-between border-b border-stone-200 pb-1.5">
               <span class="font-bold text-slate-900">Restaurant Information</span>
-              <button id="btn-gs-edit-2" type="button" class="text-[11px] font-semibold text-amber-700 hover:underline">Edit Restaurant Details</button>
+              <button id="btn-gs-edit-2" type="button" class="text-[11px] font-semibold text-orange-600 hover:underline">Edit Restaurant Details</button>
             </div>
             <div id="gs-rev-restaurant" class="space-y-1 text-slate-600"></div>
           </div>
@@ -3485,30 +3485,30 @@
           </div>
 
           <label class="flex items-start gap-2 text-[11px] text-slate-600 cursor-pointer pt-0.5">
-            <input id="gate-signup-terms" type="checkbox" class="mt-0.5 rounded border-slate-300" />
-            <span>I agree to the <button type="button" data-open-policy="terms-and-conditions" class="font-semibold text-slate-900 underline">Terms &amp; Conditions</button> and acknowledge the <button type="button" data-open-policy="privacy-policy" class="font-semibold text-slate-900 underline">Privacy Policy</button>.</span>
+            <input id="gate-signup-terms" type="checkbox" class="mt-0.5 rounded border-stone-300" />
+            <span>I agree to the <button type="button" data-open-policy="terms-and-conditions" class="font-semibold text-[#0B4F30] underline">Terms &amp; Conditions</button> and acknowledge the <button type="button" data-open-policy="privacy-policy" class="font-semibold text-[#0B4F30] underline">Privacy Policy</button>.</span>
           </label>
 
           <div class="flex items-center gap-2">
-            <button id="btn-gs-back-3" type="button" class="flex-1 py-2.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">&larr; Back</button>
-            <button id="btn-gate-signup" type="button" class="flex-[1.6] bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-full text-sm transition flex items-center justify-center gap-1.5">
+            <button id="btn-gs-back-3" type="button" class="flex-1 py-2.5 rounded-full border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 font-semibold text-sm transition">&larr; Back</button>
+            <button id="btn-gate-signup" type="button" class="flex-[1.6] bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm flex items-center justify-center gap-1.5">
               <span>Create Account</span><span>&rarr;</span>
             </button>
           </div>
         </div>
 
         <p id="gate-signup-err" class="hidden text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
-        <p class="text-center text-xs text-slate-600">
-          Already have an account? <button id="btn-go-login" type="button" class="font-bold text-slate-900 underline">Login</button>
+        <p class="text-center text-xs text-stone-600">
+          Already have an account? <button id="btn-go-login" type="button" class="font-bold text-[#0B4F30] hover:text-orange-600 underline">Login</button>
         </p>
       </div>
 
       <!-- Gate QR Link Box (Clean New WhatsApp/UPI-Style Desktop QR Login) -->
       <div id="gate-qr-box" class="hidden space-y-3.5">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-white border border-stone-200 rounded-2xl p-4 sm:p-5 shadow-sm">
           <div class="md:col-span-6 space-y-3 text-left">
             <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0 shadow-sm">
+              <div class="w-9 h-9 rounded-xl bg-[#0B4F30] text-amber-300 flex items-center justify-center shrink-0 shadow-sm">
                 <i data-lucide="qr-code" class="w-5 h-5"></i>
               </div>
               <div>
@@ -3518,21 +3518,21 @@
             </div>
             <ol class="space-y-2 text-xs text-slate-700 pt-1">
               <li class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                <span class="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200 text-[#0B4F30] text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
                 <span>Open the <strong>FitLite.Pos Mobile App</strong> (or mobile browser) logged into your outlet.</span>
               </li>
               <li class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                <span class="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200 text-[#0B4F30] text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
                 <span>Tap <strong>&ldquo;Scan Desktop QR&rdquo;</strong> in the More menu or Settings &rarr; Linked Devices.</span>
               </li>
               <li class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                <span class="w-5 h-5 rounded-full bg-emerald-50 border border-emerald-200 text-[#0B4F30] text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
                 <span>Point your camera at this QR code and confirm login.</span>
               </li>
             </ol>
           </div>
           <div class="md:col-span-6 flex flex-col items-center space-y-2.5">
-            <div class="relative p-3 rounded-2xl bg-white border-2 border-slate-200 shadow-md flex items-center justify-center">
+            <div class="relative p-3 rounded-2xl bg-white border-2 border-emerald-200 shadow-md flex items-center justify-center">
               <img id="gate-link-qr-img" src="" alt="Desktop Login QR Code" class="hidden w-40 h-40 object-contain rounded-lg" />
               <div id="gate-link-qr-svg" class="w-40 h-40 bg-white rounded-lg flex items-center justify-center overflow-hidden"></div>
             </div>
@@ -3540,21 +3540,21 @@
               <span id="gate-qr-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
                 <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Waiting for phone scan...
               </span>
-              <span class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-600">
+              <span class="px-2.5 py-1 rounded-full bg-stone-100 border border-stone-200 text-[11px] font-semibold text-stone-600">
                 Expires <strong id="gate-qr-timer" class="text-slate-900 font-mono-bill">03:00</strong>
               </span>
             </div>
           </div>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-4 py-2.5 text-xs">
           <div class="flex items-center gap-3">
             <div>
               <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Desktop Pair Code</span>
               <span id="gate-qr-pair-code" class="text-sm font-mono-bill font-extrabold text-slate-900 tracking-wider">Generating...</span>
             </div>
-            <button id="btn-gate-qr-copy" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">Copy</button>
+            <button id="btn-gate-qr-copy" type="button" class="px-2.5 py-1 rounded-lg border border-stone-300 bg-white hover:bg-stone-100 text-slate-700 text-[11px] font-bold transition">Copy</button>
           </div>
-          <button id="btn-gate-qr-refresh" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+          <button id="btn-gate-qr-refresh" type="button" class="px-3.5 py-1.5 rounded-lg bg-[#0B4F30] hover:bg-[#083D24] text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh QR
           </button>
         </div>
@@ -20315,32 +20315,20 @@
     function goSignupStep(step) {
       _gsStep = Math.max(1, Math.min(3, Number(step) || 1));
       showSignupError('');
-      [1, 2, 3].forEach(n => {
-        document.getElementById(`gs-step-${n}`)?.classList.toggle('hidden', n !== _gsStep);
-        const pill = document.getElementById(`gs-pill-${n}`);
-        if (pill) {
-          const isDone = n < _gsStep;
-          const isAct = n === _gsStep;
-          pill.className = 'flex items-center justify-center gap-1 py-1 px-1.5 rounded-lg transition text-[10px] font-semibold ' + (
-            isAct ? 'bg-slate-900 text-white shadow-sm'
-              : isDone ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-slate-100 text-slate-500'
-          );
-          const numSpan = pill.querySelector('span');
-          if (numSpan) numSpan.textContent = isDone ? '✓' : `${n}.`;
-        }
-      });
       const isAndroidBoot = document.documentElement.classList.contains('boot-android-app');
       [1, 2, 3].forEach(n => {
+        document.getElementById(`gs-step-${n}`)?.classList.toggle('hidden', n !== _gsStep);
         const isDone = n < _gsStep;
         const isAct = n === _gsStep;
         const pill = document.getElementById(`gs-pill-${n}`);
         if (pill) {
           pill.className = 'flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-full transition text-[10px] sm:text-[11px] font-semibold ' + (
-            isAct ? (isAndroidBoot ? 'bg-[#0B4F30] text-white shadow-sm' : 'bg-[#0b1324] text-white shadow-sm')
-              : isDone ? (isAndroidBoot ? 'bg-[#E6F4EC] text-[#0B4F30] border border-[#0B4F30]/25 cursor-pointer' : 'bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-pointer hover:bg-emerald-100')
-              : (isAndroidBoot ? 'bg-[#F3EFE2] text-[#5B6D62] border border-[#E5DFCE]' : 'bg-slate-100 text-slate-500')
+            isAct ? 'bg-[#0B4F30] text-white shadow-sm'
+              : isDone ? (isAndroidBoot ? 'bg-[#E6F4EC] text-[#0B4F30] border border-[#0B4F30]/25 cursor-pointer' : 'bg-emerald-50 text-[#0B4F30] border border-emerald-200 cursor-pointer hover:bg-emerald-100')
+              : (isAndroidBoot ? 'bg-[#F3EFE2] text-[#5B6D62] border border-[#E5DFCE]' : 'bg-stone-100 text-stone-500')
           );
+          const numSpan = pill.querySelector('.gs-pill-num') || pill.querySelector('span');
+          if (numSpan) numSpan.textContent = isDone ? '✓' : `${n}.`;
         }
         const heroRow = document.getElementById(`gs-hero-step-${n}`);
         const heroIcon = document.getElementById(`gs-hero-icon-${n}`);
@@ -20352,27 +20340,27 @@
         if (heroIcon) {
           heroIcon.className = 'w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 transition-all ' + (
             isAct ? 'border-white/55 bg-white/15 text-white shadow-sm'
-              : isDone ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-300'
-              : 'border-white/15 bg-white/5 text-slate-300'
+              : isDone ? 'border-emerald-300/60 bg-emerald-400/20 text-emerald-200'
+              : 'border-white/15 bg-white/5 text-emerald-100/75'
           );
         }
         if (heroBadge) {
           heroBadge.textContent = isDone ? '\u2713' : String(n);
-          heroBadge.style.background = isDone ? '#10b981' : (isAct ? '#f59e0b' : 'rgba(245, 158, 11, 0.88)');
-          heroBadge.style.color = isDone ? '#ffffff' : '#090d16';
+          heroBadge.style.background = isDone ? '#10b981' : (isAct ? '#f97316' : 'rgba(249, 115, 22, 0.85)');
+          heroBadge.style.color = '#ffffff';
         }
         const mobRow = document.getElementById(`gs-mobile-step-${n}`);
         if (mobRow) {
           mobRow.className = 'flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10px] min-w-0 transition ' + (
-            isAct ? 'border-amber-400/70 bg-white/15 text-white font-bold'
-              : isDone ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200 font-semibold'
-              : 'border-white/15 bg-white/5 text-slate-300 font-semibold'
+            isAct ? 'border-orange-300/70 bg-white/15 text-white font-bold'
+              : isDone ? 'border-emerald-300/60 bg-emerald-400/20 text-emerald-100 font-semibold'
+              : 'border-white/15 bg-white/5 text-emerald-100/80 font-semibold'
           );
           const mb = mobRow.querySelector('.gs-m-badge');
           if (mb) {
             mb.textContent = isDone ? '\u2713' : String(n);
             mb.className = 'gs-m-badge w-4 h-4 rounded-full font-extrabold flex items-center justify-center shrink-0 text-[9px] ' + (
-              isAct ? 'bg-amber-500 text-slate-950'
+              isAct ? 'bg-orange-500 text-white'
                 : isDone ? 'bg-emerald-500 text-white'
                 : 'bg-white/15 text-white'
             );
@@ -20579,7 +20567,6 @@
       const btn = document.getElementById('btn-gate-signup');
       _gsSubmitting = true;
       setAuthBtnLoading(btn, true, 'Creating Account...');
-      if (typeof window.showActionLoader === 'function') window.showActionLoader('Creating Your Restaurant', 'Generating 6-7 digit Restaurant ID & setting up tables...');
       try {
         await runRealAccountProvisioning({
           clientRequestId: getSignupRequestId(false),
@@ -20589,7 +20576,6 @@
       } finally {
         _gsSubmitting = false;
         setAuthBtnLoading(btn, false);
-        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     });
 
@@ -25483,6 +25469,7 @@
       signupBox?.classList.toggle('hidden', !isSignup);
       qrBox?.classList.toggle('hidden', mode !== 'qr');
       document.getElementById('gate-forgot-box')?.classList.add('hidden');
+      document.getElementById('gate-force-pass-box')?.classList.add('hidden');
       pills?.classList.toggle('hidden', isSignup);
 
       if (card) {
@@ -25505,8 +25492,8 @@
         }
       }
       if (tabLogin && tabQr) {
-        tabLogin.className = 'py-2 px-3 rounded-full flex items-center justify-center gap-1.5 transition ' + (mode === 'login' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
-        tabQr.className = 'py-2 px-3 rounded-full flex items-center justify-center gap-1.5 transition ' + (mode === 'qr' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
+        tabLogin.className = 'py-2 px-3 rounded-full flex items-center justify-center gap-1.5 transition ' + (mode === 'login' ? 'bg-[#0B4F30] text-white shadow-sm' : 'text-stone-600 hover:text-stone-900');
+        tabQr.className = 'py-2 px-3 rounded-full flex items-center justify-center gap-1.5 transition ' + (mode === 'qr' ? 'bg-[#0B4F30] text-white shadow-sm' : 'text-stone-600 hover:text-stone-900');
       }
       if (mode === 'qr') {
         if (typeof startRealQrLoginSession === 'function') startRealQrLoginSession();
@@ -30517,10 +30504,13 @@
             if (d.code === 'SA_GATE_REQUIRED' && typeof window.syncSaPreloginGate === 'function') window.syncSaPreloginGate(true);
             return showMsg(d.error || 'OTP verification failed.', true);
           }
-          showMsg('Password updated! You can now log in with your new password.', false);
+          showMsg('Password updated! Returning to login...', false);
           const lEmail = document.getElementById(loginEmailId);
           if (lEmail) lEmail.value = email;
-          setTimeout(() => box?.classList.add('hidden'), 1400);
+          setTimeout(() => {
+            box?.classList.add('hidden');
+            if (prefix === 'gate' && typeof setAuthGateMode === 'function') setAuthGateMode('login');
+          }, 1200);
         } catch (e) {
           showMsg('Server connection error while resetting password.', true);
         } finally {
@@ -30766,6 +30756,8 @@
 
         state.authenticated = true;
         state.user = {
+          id: serverUser?.id || '',
+          empId: serverUser?.empId || serverUser?.id || '',
           name: serverUser?.name || `${payload.name} Owner`,
           email: payload.email,
           mobile: payload.mobile || '',
