@@ -9600,6 +9600,7 @@ app.post('/api/whatsapp/send-bill', authMiddleware, requireFeature('whatsappConn
     enrichedBillData.phone = enrichedBillData.phone || rest.mobile || '';
     enrichedBillData.gstin = enrichedBillData.gstin || rest.gstin || '';
     enrichedBillData.upiId = enrichedBillData.upiId || rest.upiId || '';
+    enrichedBillData.billTheme = String(enrichedBillData.billTheme || rest.billTheme || 'minimal').trim();
     if (enrichedBillData.showPoweredBy === undefined) {
       enrichedBillData.showPoweredBy = planId === 'FREE' || !feats.removeBranding;
     }

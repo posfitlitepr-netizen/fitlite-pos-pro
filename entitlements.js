@@ -32,7 +32,7 @@ const PLANS = {
     yearlyPrice: 3490,
     badge: 'Save 17% Yearly',
     popular: false,
-    limits: { monthlyVisits: 1000, tables: 10, menuItems: Infinity, staffAccounts: 3, adminAccounts: 1, caAccounts: 0, desktopDevices: 2, outlets: 1, billThemes: 1, uiThemes: 27 },
+    limits: { monthlyVisits: 1000, tables: 10, menuItems: Infinity, staffAccounts: 3, adminAccounts: 1, caAccounts: 0, desktopDevices: 2, outlets: 1, billThemes: 4, uiThemes: 27 },
     features: {
       counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true,
       staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true,
@@ -53,7 +53,7 @@ const PLANS = {
     yearlyPrice: 6490,
     badge: 'Most Popular',
     popular: true,
-    limits: { monthlyVisits: 3000, tables: 25, menuItems: Infinity, staffAccounts: 10, adminAccounts: 2, caAccounts: 1, desktopDevices: 5, outlets: 1, billThemes: 2, uiThemes: 27 },
+    limits: { monthlyVisits: 3000, tables: 25, menuItems: Infinity, staffAccounts: 10, adminAccounts: 2, caAccounts: 1, desktopDevices: 5, outlets: 1, billThemes: 8, uiThemes: 27 },
     features: {
       counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true,
       staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true,
@@ -74,7 +74,7 @@ const PLANS = {
     yearlyPrice: 11490,
     badge: 'Full Operations',
     popular: false,
-    limits: { monthlyVisits: 10000, tables: 75, menuItems: Infinity, staffAccounts: 30, adminAccounts: 5, caAccounts: 3, desktopDevices: 15, outlets: 1, billThemes: 3, uiThemes: 27 },
+    limits: { monthlyVisits: 10000, tables: 75, menuItems: Infinity, staffAccounts: 30, adminAccounts: 5, caAccounts: 3, desktopDevices: 15, outlets: 1, billThemes: 12, uiThemes: 27 },
     features: {
       counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true,
       staticTableQr: true, qrDownloadPrint: true, liveQrSync: true, dynamicUpiQr: true,
