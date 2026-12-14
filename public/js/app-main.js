@@ -11245,12 +11245,13 @@ let MENU = [];
         }
       }
       const authBtn = document.getElementById('cf-customer-auth-btn');
+      const authTxtEl = document.getElementById('cf-customer-auth-txt');
       const outBtn = document.getElementById('cf-customer-logout-btn');
-      if (authBtn) {
-        authBtn.textContent = state.storeCustomer
-          ? `${String(state.storeCustomer.name || 'Account').split(' ')[0]} (${String(state.storeCustomer.mobile || '').slice(-4)})`
-          : 'Login / Signup';
-      }
+      const authLabel = state.storeCustomer
+        ? `${String(state.storeCustomer.name || 'Account').split(' ')[0]} (${String(state.storeCustomer.mobile || '').slice(-4)})`
+        : 'Login / Signup';
+      if (authTxtEl) authTxtEl.textContent = authLabel;
+      else if (authBtn) authBtn.textContent = authLabel;
       if (outBtn) outBtn.classList.toggle('hidden', !state.storeCustomer);
       const histCntBadge = document.getElementById('cf-nav-badge-history');
       if (histCntBadge) {
@@ -11265,48 +11266,55 @@ let MENU = [];
         if (!dynCats.includes(state.cfCat)) state.cfCat = 'ALL';
         catsWrap.innerHTML = dynCats.map(c => {
           const act = state.cfCat === c;
-          return `<button data-cf-cat="${escHtml(c)}" class="cf-cat-btn cf-tap px-3.5 py-1.5 rounded-full shrink-0 text-xs font-bold transition ${act ? 'bg-[#0B4F30] text-white shadow-xs' : 'bg-white border border-stone-200 text-stone-700 hover:border-stone-300'}">${c === 'ALL' ? 'All Items' : escHtml(c)}</button>`;
+          return `<button data-cf-cat="${escHtml(c)}" class="cf-cat-btn cf-tap px-4 py-1.5 rounded-full shrink-0 text-xs font-bold transition ${act ? 'cf-cat-active text-white shadow-xs' : ''}">${c === 'ALL' ? 'All Items' : escHtml(c)}</button>`;
         }).join('');
       }
       const vegBtn = document.getElementById('btn-cf-veg-only');
       if (vegBtn) {
         vegBtn.className = state.cfVegOnly
-          ? 'cf-tap shrink-0 px-3 py-2.5 rounded-xl border border-[#0B4F30] bg-emerald-50 text-[#0B4F30] text-xs font-extrabold flex items-center gap-1.5'
-          : 'cf-tap shrink-0 px-3 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-700 text-xs font-bold flex items-center gap-1.5';
+          ? 'cf-tap cf-veg-active shrink-0 px-3 py-2.5 rounded-xl border text-xs font-extrabold flex items-center gap-1.5'
+          : 'cf-tap shrink-0 px-3 py-2.5 rounded-xl border border-[#2D3566] bg-[#0E132D] text-white text-xs font-bold flex items-center gap-1.5';
       }
 
       const q = (document.getElementById('cf-search')?.value || '').toLowerCase();
       const items = MENU.filter(m => m.inStock !== false && m.available !== false && (!state.cfVegOnly || m.veg !== false) && (state.cfCat === 'ALL' || m.cat === state.cfCat) && (!q || m.name.toLowerCase().includes(q)));
       const grid = document.getElementById('cf-menu-grid');
       if (!items.length) {
-        grid.innerHTML = '<div class="cf-dish-card bg-white rounded-xl border border-stone-200 p-8 text-center text-xs text-stone-500">No dishes match your search or filter.</div>';
+        grid.innerHTML = '<div class="cf-dish-card rounded-2xl border p-8 text-center text-xs text-slate-300">No dishes match your search or filter.</div>';
       } else {
         grid.innerHTML = items.map(m => {
           const qty = state.cfCart[m.id] || 0;
+          const catSub = m.desc ? escHtml(m.desc) : escHtml((m.cat || 'Special').toUpperCase());
           return `
-            <div class="cf-dish-card bg-white rounded-xl border border-stone-200 hover:border-stone-300 p-3.5 flex items-center justify-between gap-3 transition">
-              <div class="flex items-center gap-3 min-w-0 flex-1">
+            <div class="cf-dish-card rounded-2xl border p-4 flex items-center justify-between gap-3 relative overflow-hidden transition">
+              <svg viewBox="0 0 48 48" fill="none" class="w-11 h-11 text-violet-300 opacity-15 absolute right-1 top-1 pointer-events-none" aria-hidden="true">
+                <path d="M38 10C28 10 20 18 20 28C20 31 21 34 22 36C32 36 40 28 40 18C40 15 39 12 38 10Z" fill="currentColor"/>
+                <path d="M12 20C12 13 18 8 24 8C24 14 19 20 12 20Z" fill="currentColor" opacity="0.7"/>
+              </svg>
+              <div class="flex items-center gap-3 min-w-0 flex-1 relative z-[1]">
                 ${m.imageUrl
-                  ? `<img src="${escHtml(m.imageUrl)}" alt="${escHtml(m.name)}" class="w-16 h-16 rounded-xl object-cover border border-stone-200 shrink-0" />`
+                  ? `<img src="${escHtml(m.imageUrl)}" alt="${escHtml(m.name)}" class="w-16 h-16 rounded-xl object-cover border border-violet-300/20 shrink-0" />`
                   : ''}
                 <div class="space-y-1 min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5">
-                    <span class="w-3.5 h-3.5 rounded-[3px] border shrink-0 ${m.veg !== false ? 'border-emerald-700' : 'border-rose-600'} flex items-center justify-center bg-white"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-700' : 'bg-rose-600'}"></span></span>
-                    <h4 class="text-[14px] font-bold text-stone-900 leading-snug truncate">${escHtml(m.name)}</h4>
+                  <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-[3px] border shrink-0 ${m.veg !== false ? 'border-emerald-500' : 'border-rose-500'} flex items-center justify-center bg-white"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-600' : 'bg-rose-600'}"></span></span>
+                    <h4 class="text-[15px] font-extrabold text-white leading-snug truncate">${escHtml(m.name)}</h4>
                   </div>
-                  ${m.desc ? `<p class="text-[11px] text-stone-500 line-clamp-1">${escHtml(m.desc)}</p>` : `<p class="text-[11px] text-stone-500 truncate">${escHtml(m.cat || 'Special')}</p>`}
-                  <p class="text-[13px] font-extrabold text-stone-900 font-mono-bill">₹${m.price}</p>
+                  <p class="text-[10.5px] font-semibold tracking-wider text-slate-300/80 truncate">${catSub}</p>
+                  <div class="pt-0.5">
+                    <span class="cf-price-pill inline-flex items-center px-3 py-0.5 rounded-full text-[13px] font-extrabold font-mono-bill shadow-xs">₹${m.price}</span>
+                  </div>
                 </div>
               </div>
-              <div class="shrink-0">
+              <div class="shrink-0 relative z-[1]">
                 ${qty > 0 ? `
-                  <div class="inline-flex items-center gap-2 bg-[#0B4F30] text-white rounded-xl px-2.5 py-1.5 font-bold text-xs shadow-xs">
-                    <button data-cf-act="dec" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-lg bg-white/15 hover:bg-white/25">-</button>
+                  <div class="cf-qty-stepper inline-flex items-center gap-2 text-white rounded-full px-3 py-1.5 font-extrabold text-xs">
+                    <button data-cf-act="dec" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25">-</button>
                     <span class="min-w-[14px] text-center">${qty}</span>
-                    <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-lg bg-white/15 hover:bg-white/25">+</button>
+                    <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25">+</button>
                   </div>
                 ` : `
-                  <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-add-btn cf-tap min-w-[74px] px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-[#0B4F30]/40 text-[#0B4F30] hover:bg-[#0B4F30] hover:text-white font-bold text-xs transition">+ Add</button>
+                  <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-add-btn cf-tap min-w-[82px] px-4 py-2 rounded-full text-white font-extrabold text-xs transition">+ Add</button>
                 `}
               </div>
             </div>
@@ -16731,12 +16739,8 @@ let MENU = [];
         state.cfActiveNavTab = tab;
         document.querySelectorAll('.cf-nav-tab').forEach(b => {
           const isAct = b === btn;
-          b.classList.toggle('text-[#0B4F30]', isAct);
-          b.classList.toggle('bg-emerald-50', isAct);
-          b.classList.toggle('border', isAct);
-          b.classList.toggle('border-emerald-200', isAct);
+          b.classList.toggle('cf-nav-active', isAct);
           b.classList.toggle('font-bold', isAct);
-          b.classList.toggle('text-stone-500', !isAct);
           b.classList.toggle('font-semibold', !isAct);
         });
         document.getElementById('cf-menu-controls')?.classList.toggle('hidden', tab !== 'menu');
@@ -16818,16 +16822,16 @@ let MENU = [];
       const orders = getCfLocalOrdersForCurrentUser();
       const active = orders.filter(o => !['Delivered', 'Completed', 'Rejected', 'Cancelled'].includes(o.status));
       const renderCard = (o) => `
-        <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-2">
+        <div class="rounded-2xl border border-[#2B3363] p-4 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-stone-900">${escHtml(o.id)} • ${escHtml(o.storeName || o.storeSlug || 'Store')}</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#0B4F30] font-bold text-[10px]">${escHtml(o.status || 'Placed')}</span>
+            <span class="font-extrabold text-white">${escHtml(o.id)} • ${escHtml(o.storeName || o.storeSlug || 'Store')}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-200 font-bold text-[10px]">${escHtml(o.status || 'Placed')}</span>
           </div>
-          <p class="text-[11px] text-stone-600">${escHtml(o.orderType || 'Order')} • ${(o.items || []).map(i => Number(i.qty || 1) + '× ' + escHtml(i.name)).join(', ')}</p>
-          ${(o.deliveryAddress?.line || o.address) ? `<p class="text-[11px] text-stone-500">📍 ${escHtml(o.deliveryAddress?.line || o.address)}</p>` : ''}
+          <p class="text-[11px] text-slate-300">${escHtml(o.orderType || 'Order')} • ${(o.items || []).map(i => Number(i.qty || 1) + '× ' + escHtml(i.name)).join(', ')}</p>
+          ${(o.deliveryAddress?.line || o.address) ? `<p class="text-[11px] text-slate-300">📍 ${escHtml(o.deliveryAddress?.line || o.address)}</p>` : ''}
           <div class="flex items-center justify-between pt-1">
-            <span class="font-bold text-stone-900">Total: ₹${Number(o.grandTotal ?? o.total ?? 0)} (${escHtml(o.paymentMethod || o.payMethod || 'Cash')})</span>
-            <button type="button" data-bill-ord="${escHtml(o.id)}" class="btn-cf-dl-bill px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-[#0B4F30] font-bold text-[11px]">Download Bill</button>
+            <span class="font-bold text-white">Total: ₹${Number(o.grandTotal ?? o.total ?? 0)} (${escHtml(o.paymentMethod || o.payMethod || 'Cash')})</span>
+            <button type="button" data-bill-ord="${escHtml(o.id)}" class="btn-cf-dl-bill px-3 py-1 rounded-lg bg-violet-600/25 border border-violet-400/50 hover:bg-violet-600/40 text-violet-100 font-bold text-[11px]">Download Bill</button>
           </div>
         </div>`;
       if (actBox) actBox.innerHTML = active.length ? active.map(renderCard).join('') : '<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-stone-400">No active orders right now.</div>';
