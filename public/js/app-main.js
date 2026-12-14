@@ -11020,14 +11020,28 @@ let MENU = [];
       const cityHint = (pub?.city || pub?.address || '').split(',')[0].trim();
       const sDesc = activeQrTableContext
         ? `${cityHint ? cityHint + ' • ' : ''}Dine-In Table Menu`
-        : (pub ? `${pub.description || 'Freshly prepared'} • ${pub.prepTimeMins ?? 25} mins • Min ₹${pub.minOrderAmount ?? 0}` : `${state.storeConfig.tagline} • ${state.storeConfig.prepMins} mins • Min ₹${state.storeConfig.minOrder}`);
+        : (pub ? `${pub.prepTimeMins ?? 25} mins • Min order ₹${pub.minOrderAmount ?? 0}${pub.description ? ' • ' + pub.description : ''}` : `${state.storeConfig.prepMins} mins • Min order ₹${state.storeConfig.minOrder}`);
       const isOpen = pub ? (pub.orderingAllowed !== false) : Boolean(state.storeConfig?.isOpen);
 
       document.getElementById('cf-store-name').textContent = sName;
       document.getElementById('cf-store-meta').textContent = sDesc;
+      const avTxt = document.getElementById('cf-store-avatar-txt');
+      const avImg = document.getElementById('cf-store-logo-img');
+      const logoSrc = pub?.logoUrl || state.profile?.logoDataUrl || '';
+      if (avImg && logoSrc) {
+        avImg.src = logoSrc;
+        avImg.classList.remove('hidden');
+        if (avTxt) avTxt.classList.add('hidden');
+      } else {
+        if (avImg) avImg.classList.add('hidden');
+        if (avTxt) {
+          avTxt.textContent = String(sName || 'FL').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'FL';
+          avTxt.classList.remove('hidden');
+        }
+      }
       const stPill = document.getElementById('cf-store-status');
       stPill.textContent = isOpen ? 'OPEN' : 'PAUSED';
-      stPill.className = `text-[9px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+      stPill.className = `text-[9px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${isOpen ? 'bg-emerald-100 border border-emerald-300 text-[#0B4F30]' : 'bg-rose-100 border border-rose-300 text-rose-800'}`;
 
       if (typeof applyCustomerDayNightTheme === 'function') applyCustomerDayNightTheme();
       if (typeof updateQrGuestPhoneChip === 'function') updateQrGuestPhoneChip();
@@ -11231,58 +11245,68 @@ let MENU = [];
         }
       }
       const authBtn = document.getElementById('cf-customer-auth-btn');
-      if (authBtn) authBtn.textContent = state.storeCustomer ? `${state.storeCustomer.name} (${state.storeCustomer.mobile})` : 'Login / Signup';
+      const outBtn = document.getElementById('cf-customer-logout-btn');
+      if (authBtn) {
+        authBtn.textContent = state.storeCustomer
+          ? `${String(state.storeCustomer.name || 'Account').split(' ')[0]} (${String(state.storeCustomer.mobile || '').slice(-4)})`
+          : 'Login / Signup';
+      }
+      if (outBtn) outBtn.classList.toggle('hidden', !state.storeCustomer);
+      const histCntBadge = document.getElementById('cf-nav-badge-history');
+      if (histCntBadge) {
+        const hc = typeof getCfLocalOrdersForCurrentUser === 'function' ? getCfLocalOrdersForCurrentUser().length : 0;
+        histCntBadge.textContent = String(hc);
+        histCntBadge.classList.toggle('hidden', hc <= 0);
+      }
 
-      // Rebuild category pills dynamically so custom menu categories work too
       const catsWrap = document.getElementById('cf-cat-pills');
       if (catsWrap) {
         const dynCats = ['ALL', ...Array.from(new Set(MENU.filter(m => m.inStock !== false && m.available !== false).map(m => m.cat).filter(Boolean)))];
         if (!dynCats.includes(state.cfCat)) state.cfCat = 'ALL';
         catsWrap.innerHTML = dynCats.map(c => {
           const act = state.cfCat === c;
-          return `<button data-cf-cat="${escHtml(c)}" class="cf-cat-btn cf-tap px-3.5 py-2 rounded-full shrink-0 text-xs font-bold transition ${act ? 'bg-orange-600 border border-orange-700 text-white shadow-sm' : 'bg-white border-[1.5px] border-slate-300 text-slate-700'}">${c === 'ALL' ? 'All' : escHtml(c)}</button>`;
+          return `<button data-cf-cat="${escHtml(c)}" class="cf-cat-btn cf-tap px-3.5 py-1.5 rounded-full shrink-0 text-xs font-bold transition ${act ? 'bg-[#0B4F30] text-white shadow-xs' : 'bg-white border border-stone-200 text-stone-700 hover:border-stone-300'}">${c === 'ALL' ? 'All Items' : escHtml(c)}</button>`;
         }).join('');
       }
       const vegBtn = document.getElementById('btn-cf-veg-only');
       if (vegBtn) {
         vegBtn.className = state.cfVegOnly
-          ? 'cf-tap shrink-0 px-3 py-2.5 rounded-xl border-[1.5px] border-emerald-600 bg-emerald-50 text-emerald-800 text-xs font-extrabold flex items-center gap-1.5 shadow-sm'
-          : 'cf-tap shrink-0 px-3 py-2.5 rounded-xl border-[1.5px] border-slate-300 bg-white text-slate-700 text-xs font-bold flex items-center gap-1.5 shadow-sm';
+          ? 'cf-tap shrink-0 px-3 py-2.5 rounded-xl border border-[#0B4F30] bg-emerald-50 text-[#0B4F30] text-xs font-extrabold flex items-center gap-1.5'
+          : 'cf-tap shrink-0 px-3 py-2.5 rounded-xl border border-stone-300 bg-white text-stone-700 text-xs font-bold flex items-center gap-1.5';
       }
 
       const q = (document.getElementById('cf-search')?.value || '').toLowerCase();
       const items = MENU.filter(m => m.inStock !== false && m.available !== false && (!state.cfVegOnly || m.veg !== false) && (state.cfCat === 'ALL' || m.cat === state.cfCat) && (!q || m.name.toLowerCase().includes(q)));
       const grid = document.getElementById('cf-menu-grid');
       if (!items.length) {
-        grid.innerHTML = '<div class="cf-dish-card bg-white rounded-2xl border-[1.5px] border-slate-300 p-8 text-center text-xs text-slate-500">No dishes match your filter. Try clearing search or selecting All.</div>';
+        grid.innerHTML = '<div class="cf-dish-card bg-white rounded-xl border border-stone-200 p-8 text-center text-xs text-stone-500">No dishes match your search or filter.</div>';
       } else {
         grid.innerHTML = items.map(m => {
           const qty = state.cfCart[m.id] || 0;
-          const vegAccent = m.veg !== false ? 'border-l-4 border-l-emerald-500' : 'border-l-4 border-l-rose-500';
           return `
-            <div class="cf-dish-card bg-white rounded-2xl border-[1.5px] border-slate-300 ${vegAccent} p-3.5 flex items-center justify-between gap-3 shadow-[0_2px_6px_rgba(15,23,42,0.05)]">
+            <div class="cf-dish-card bg-white rounded-xl border border-stone-200 hover:border-stone-300 p-3.5 flex items-center justify-between gap-3 transition">
               <div class="flex items-center gap-3 min-w-0 flex-1">
                 ${m.imageUrl
-                  ? `<img src="${escHtml(m.imageUrl)}" alt="${escHtml(m.name)}" class="w-16 h-16 rounded-xl object-cover border border-slate-300 shrink-0" />`
+                  ? `<img src="${escHtml(m.imageUrl)}" alt="${escHtml(m.name)}" class="w-16 h-16 rounded-xl object-cover border border-stone-200 shrink-0" />`
                   : ''}
                 <div class="space-y-1 min-w-0 flex-1">
                   <div class="flex items-center gap-1.5">
-                    <span class="w-3.5 h-3.5 rounded-[3px] border shrink-0 ${m.veg !== false ? 'border-emerald-600' : 'border-rose-600'} flex items-center justify-center bg-white"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-600' : 'bg-rose-600'}"></span></span>
-                    <span class="text-[11px] font-semibold ${m.veg !== false ? 'text-emerald-700' : 'text-rose-700'} truncate">${escHtml(m.cat || 'Dish')}</span>
+                    <span class="w-3.5 h-3.5 rounded-[3px] border shrink-0 ${m.veg !== false ? 'border-emerald-700' : 'border-rose-600'} flex items-center justify-center bg-white"><span class="w-1.5 h-1.5 rounded-full ${m.veg !== false ? 'bg-emerald-700' : 'bg-rose-600'}"></span></span>
+                    <h4 class="text-[14px] font-bold text-stone-900 leading-snug truncate">${escHtml(m.name)}</h4>
                   </div>
-                  <h4 class="text-[14px] font-bold text-slate-900 leading-snug truncate">${escHtml(m.name)}</h4>
-                  <p class="text-[13px] font-bold text-slate-900 font-mono-bill">₹${m.price}</p>
+                  ${m.desc ? `<p class="text-[11px] text-stone-500 line-clamp-1">${escHtml(m.desc)}</p>` : `<p class="text-[11px] text-stone-500 truncate">${escHtml(m.cat || 'Special')}</p>`}
+                  <p class="text-[13px] font-extrabold text-stone-900 font-mono-bill">₹${m.price}</p>
                 </div>
               </div>
               <div class="shrink-0">
                 ${qty > 0 ? `
-                  <div class="inline-flex items-center gap-2 bg-orange-600 text-white rounded-xl px-2.5 py-1.5 font-bold text-xs shadow-sm">
-                    <button data-cf-act="dec" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-lg bg-white/20 hover:bg-white/30">-</button>
+                  <div class="inline-flex items-center gap-2 bg-[#0B4F30] text-white rounded-xl px-2.5 py-1.5 font-bold text-xs shadow-xs">
+                    <button data-cf-act="dec" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-lg bg-white/15 hover:bg-white/25">-</button>
                     <span class="min-w-[14px] text-center">${qty}</span>
-                    <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-lg bg-white/20 hover:bg-white/30">+</button>
+                    <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-tap w-5 h-5 flex items-center justify-center rounded-lg bg-white/15 hover:bg-white/25">+</button>
                   </div>
                 ` : `
-                  <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-add-btn cf-tap min-w-[74px] px-3.5 py-1.5 rounded-xl bg-emerald-50 border-[1.5px] border-emerald-600 text-emerald-800 hover:bg-emerald-600 hover:text-white font-bold text-xs shadow-sm">Add</button>
+                  <button data-cf-act="inc" data-id="${m.id}" class="cf-qty-btn cf-add-btn cf-tap min-w-[74px] px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-[#0B4F30]/40 text-[#0B4F30] hover:bg-[#0B4F30] hover:text-white font-bold text-xs transition">+ Add</button>
                 `}
               </div>
             </div>
@@ -11301,7 +11325,7 @@ let MENU = [];
       bar.classList.toggle('hidden', totalItems === 0);
       document.getElementById('cf-cart-summary').textContent = `${totalItems} Item${totalItems > 1 ? 's' : ''} • ₹${totalAmt}`;
       const coBtn = document.getElementById('btn-cf-checkout');
-      if (coBtn) coBtn.textContent = activeQrTableContext ? `Send to ${activeQrTableContext.tableLabel} →` : 'Proceed to Order →';
+      if (coBtn) coBtn.textContent = activeQrTableContext ? `Send to ${activeQrTableContext.tableLabel} →` : 'Checkout →';
       updateCustomerTracker();
     }
 
@@ -11347,7 +11371,7 @@ let MENU = [];
       state.cfCat = btn.dataset.cfCat;
       document.querySelectorAll('.cf-cat-btn').forEach(b => {
         const act = b.dataset.cfCat === state.cfCat;
-        b.className = `cf-cat-btn px-3 py-2 rounded-xl shrink-0 ${act ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-700'}`;
+        b.className = `cf-cat-btn cf-tap px-3.5 py-1.5 rounded-full shrink-0 text-xs font-bold transition ${act ? 'bg-[#0B4F30] text-white shadow-xs' : 'bg-white border border-stone-200 text-stone-700'}`;
       });
       renderCustomerStorefront();
     });
@@ -11361,89 +11385,175 @@ let MENU = [];
       renderCustomerStorefront();
     });
 
+    const CF_ACCOUNTS_KEY = 'fitlite_cf_accounts_v1';
+    const CF_ACTIVE_MOB_KEY = 'fitlite_cf_active_mobile_v1';
+    function readCfAccounts() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CF_ACCOUNTS_KEY) || '{}');
+        return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+      } catch { return {}; }
+    }
+    function writeCfAccounts(map) {
+      try { localStorage.setItem(CF_ACCOUNTS_KEY, JSON.stringify(map || {})); } catch {}
+    }
+    function normCfMob10(raw) {
+      let d = String(raw || '').replace(/\D/g, '');
+      if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+      if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+      return d.length === 10 ? d : '';
+    }
+    function getCfCurrentAccount() {
+      const m = normCfMob10(state.storeCustomer?.mobile || localStorage.getItem(CF_ACTIVE_MOB_KEY) || '');
+      if (!m) return null;
+      const map = readCfAccounts();
+      return map[m] || null;
+    }
+    function restoreCfCustomerSession() {
+      const activeMob = normCfMob10(localStorage.getItem(CF_ACTIVE_MOB_KEY) || '');
+      if (!activeMob) return;
+      const map = readCfAccounts();
+      if (map[activeMob]) state.storeCustomer = map[activeMob];
+    }
+    restoreCfCustomerSession();
+
+    function getCfLocalOrdersForCurrentUser() {
+      const acc = getCfCurrentAccount();
+      const fromAcc = Array.isArray(acc?.orders) ? acc.orders : [];
+      if (fromAcc.length) return fromAcc;
+      if (state.storeCustomer?.mobile) {
+        const m10 = normCfMob10(state.storeCustomer.mobile);
+        return (state.onlineOrders || []).filter(o => normCfMob10(o.customerMobile || '') === m10);
+      }
+      return [];
+    }
+    function saveCfOrderToLocalHistory(orderObj) {
+      if (!orderObj) return;
+      const mob = normCfMob10(orderObj.customerMobile || state.storeCustomer?.mobile || '');
+      if (!mob) return;
+      const map = readCfAccounts();
+      const existing = map[mob] || {
+        name: orderObj.customerName || state.storeCustomer?.name || 'Customer',
+        mobile: mob,
+        mpin: state.storeCustomer?.mpin || '',
+        addresses: [],
+        orders: []
+      };
+      existing.orders = Array.isArray(existing.orders) ? existing.orders : [];
+      existing.orders.unshift(orderObj);
+      if (existing.orders.length > 60) existing.orders.length = 60;
+      if (orderObj.deliveryAddress?.line || orderObj.address) {
+        const line = String(orderObj.deliveryAddress?.line || orderObj.address).trim();
+        existing.addresses = Array.isArray(existing.addresses) ? existing.addresses : [];
+        if (line && !existing.addresses.some(a => a.line.toLowerCase() === line.toLowerCase())) {
+          existing.addresses.unshift({ id: 'addr_' + Date.now(), label: 'Saved', line });
+        }
+      }
+      map[mob] = existing;
+      writeCfAccounts(map);
+      if (state.storeCustomer && normCfMob10(state.storeCustomer.mobile) === mob) state.storeCustomer = existing;
+    }
+    function fillGpsLocationToInput(targetEl) {
+      if (!targetEl) return;
+      if (!navigator.geolocation) {
+        if (typeof showToast === 'function') showToast('Enter your street or landmark manually.', 'info');
+        return;
+      }
+      if (typeof showToast === 'function') showToast('Detecting GPS location...', 'info');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          const cur = String(targetEl.value || '').trim();
+          targetEl.value = cur ? `${cur} (GPS: ${lat}, ${lng})` : `GPS ${lat}, ${lng} — add flat/street`;
+          targetEl.focus();
+          if (typeof showToast === 'function') showToast('Location added! Complete flat/street name.', 'success');
+        },
+        () => {
+          if (typeof showToast === 'function') showToast('Location access blocked — type your address manually.', 'error');
+        },
+        { enableHighAccuracy: false, timeout: 7000 }
+      );
+    }
+    document.getElementById('btn-cf-use-gps-auth')?.addEventListener('click', () => fillGpsLocationToInput(document.getElementById('cf-auth-address')));
+    document.getElementById('btn-cf-use-gps-profile')?.addEventListener('click', () => fillGpsLocationToInput(document.getElementById('cf-new-addr-line')));
+    document.getElementById('btn-cf-use-gps-checkout')?.addEventListener('click', () => fillGpsLocationToInput(document.getElementById('cf-co-address')));
+    document.getElementById('btn-cf-profile-signin')?.addEventListener('click', () => openCfAuthModal('login'));
+
     let cfAuthMode = 'login';
     function openCfAuthModal(mode = 'login') {
       if (typeof setCfAuthMode === 'function') setCfAuthMode(mode);
       document.getElementById('cf-auth-err')?.classList.add('hidden');
       document.getElementById('cf-auth-modal')?.classList.remove('hidden');
     }
-    document.getElementById('cf-customer-auth-btn')?.addEventListener('click', () => openCfAuthModal('login'));
+    document.getElementById('cf-customer-auth-btn')?.addEventListener('click', () => {
+      if (state.storeCustomer) {
+        document.querySelector('.cf-nav-tab[data-cf-tab="profile"]')?.click();
+        return;
+      }
+      openCfAuthModal('login');
+    });
     document.getElementById('btn-cf-auth-close')?.addEventListener('click', () => document.getElementById('cf-auth-modal').classList.add('hidden'));
 
-    document.getElementById('btn-cf-auth-submit')?.addEventListener('click', async () => {
+    document.getElementById('btn-cf-auth-submit')?.addEventListener('click', () => {
       const err = document.getElementById('cf-auth-err');
       err.classList.add('hidden');
-      const mob = document.getElementById('cf-auth-mobile').value.trim();
-      const pin = document.getElementById('cf-auth-mpin').value.trim();
-      if (mob.length !== 10 || pin.length < 4) {
-        err.textContent = 'Enter a valid 10-digit mobile number and 4–6 digit MPIN.';
+      const mob = normCfMob10(document.getElementById('cf-auth-mobile')?.value || '');
+      const pin = String(document.getElementById('cf-auth-mpin')?.value || '').trim();
+      const confirmPin = String(document.getElementById('cf-auth-confirm-mpin')?.value || '').trim();
+      if (!mob) {
+        err.textContent = 'Enter a valid 10-digit mobile number.';
         err.classList.remove('hidden');
         return;
       }
-      if (!window.__FITLITE_PREVIEW__ && activePublicStore) {
-        try {
-          if (cfAuthMode === 'signup') {
-            const name = document.getElementById('cf-auth-name').value.trim();
-            if (!name) { err.textContent = 'Please enter your name.'; err.classList.remove('hidden'); return; }
-            const r = await fetch('/api/customer/auth/register', {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ fullName: name, mobile: mob, mpin: pin })
-            });
-            const d = await r.json().catch(() => ({}));
-            if (!r.ok) { err.textContent = d.error || 'Registration failed.'; err.classList.remove('hidden'); return; }
-            customerJwt = d.token || '';
-            if (customerJwt) localStorage.setItem('fitlite_customer_jwt', customerJwt);
-            state.storeCustomer = { name: d.customer?.fullName || name, mobile: d.customer?.mobile || mob };
-          } else if (cfAuthMode === 'reset') {
-            const otp = (document.getElementById('cf-auth-otp')?.value || '').trim();
-            const r = await fetch('/api/customer/auth/reset-mpin', {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ mobile: mob, otp, newMpin: pin })
-            });
-            const d = await r.json().catch(() => ({}));
-            if (!r.ok) { err.textContent = d.error || 'MPIN reset failed.'; err.classList.remove('hidden'); return; }
-            showToast('MPIN updated! Please login.', 'success');
-            setCfAuthMode('login');
-            return;
-          } else {
-            const r = await fetch('/api/customer/auth/login', {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ mobile: mob, mpin: pin })
-            });
-            const d = await r.json().catch(() => ({}));
-            if (!r.ok) { err.textContent = d.error || 'Invalid mobile or MPIN.'; err.classList.remove('hidden'); return; }
-            customerJwt = d.token || '';
-            if (customerJwt) localStorage.setItem('fitlite_customer_jwt', customerJwt);
-            state.storeCustomer = { name: d.customer?.fullName || 'Customer', mobile: d.customer?.mobile || mob };
-          }
-          document.getElementById('cf-auth-modal').classList.add('hidden');
-          document.getElementById('cf-customer-logout-btn')?.classList.remove('hidden');
-          renderCustomerStorefront();
-          if (Object.values(state.cfCart).some(q => q > 0)) openCfCheckoutModal();
-          return;
-        } catch (e) {}
+      if (!/^\d{4,6}$/.test(pin)) {
+        err.textContent = 'Enter a 4 to 6 digit numeric MPIN.';
+        err.classList.remove('hidden');
+        return;
       }
+      const accounts = readCfAccounts();
+
       if (cfAuthMode === 'signup') {
-        const name = document.getElementById('cf-auth-name').value.trim();
-        if (!name) { err.textContent = 'Please enter your name.'; err.classList.remove('hidden'); return; }
-        const existing = state.storeCustomers.find(c => c.mobile === mob);
-        if (existing) { existing.mpin = pin; existing.name = name; state.storeCustomer = existing; }
-        else {
-          const cust = { name, mobile: mob, mpin: pin };
-          state.storeCustomers.push(cust);
-          state.storeCustomer = cust;
+        const name = String(document.getElementById('cf-auth-name')?.value || '').trim();
+        const addrLine = String(document.getElementById('cf-auth-address')?.value || '').trim();
+        if (name.length < 2) { err.textContent = 'Please enter your name.'; err.classList.remove('hidden'); return; }
+        if (confirmPin && pin !== confirmPin) { err.textContent = 'MPIN and Confirm MPIN do not match.'; err.classList.remove('hidden'); return; }
+        const prev = accounts[mob] || {};
+        const prevAddrs = Array.isArray(prev.addresses) ? prev.addresses : [];
+        if (addrLine && !prevAddrs.some(a => a.line.toLowerCase() === addrLine.toLowerCase())) {
+          prevAddrs.unshift({ id: 'addr_' + Date.now(), label: 'Home', line: addrLine });
         }
+        const custObj = {
+          name, mobile: mob, mpin: pin, addresses: prevAddrs,
+          orders: Array.isArray(prev.orders) ? prev.orders : [], updatedAt: new Date().toISOString()
+        };
+        accounts[mob] = custObj;
+        writeCfAccounts(accounts);
+        localStorage.setItem(CF_ACTIVE_MOB_KEY, mob);
+        state.storeCustomer = custObj;
+        if (typeof showToast === 'function') showToast(`Welcome, ${name}!`, 'success');
+      } else if (cfAuthMode === 'reset') {
+        if (confirmPin !== pin) { err.textContent = 'New MPIN and Confirm MPIN must match.'; err.classList.remove('hidden'); return; }
+        const existing = accounts[mob] || { name: 'Customer ' + mob.slice(-4), mobile: mob, addresses: [], orders: [] };
+        existing.mpin = pin;
+        existing.updatedAt = new Date().toISOString();
+        accounts[mob] = existing;
+        writeCfAccounts(accounts);
+        localStorage.setItem(CF_ACTIVE_MOB_KEY, mob);
+        state.storeCustomer = existing;
+        if (typeof showToast === 'function') showToast('MPIN updated! You are signed in.', 'success');
       } else {
-        const cust = state.storeCustomers.find(c => c.mobile === mob && c.mpin === pin);
-        if (!cust) {
-          err.textContent = 'Account not found or wrong MPIN. Switch to "New Signup" to register.';
-          err.classList.remove('hidden');
-          return;
-        }
+        const cust = accounts[mob];
+        if (!cust) { err.textContent = 'Number not registered on this device yet. Tap "New Signup" above.'; err.classList.remove('hidden'); return; }
+        if (String(cust.mpin || '') !== pin) { err.textContent = 'Incorrect MPIN. Use "Reset MPIN" to create a new MPIN.'; err.classList.remove('hidden'); return; }
+        localStorage.setItem(CF_ACTIVE_MOB_KEY, mob);
         state.storeCustomer = cust;
+        if (typeof showToast === 'function') showToast(`Welcome back, ${cust.name}!`, 'success');
       }
+
       document.getElementById('cf-auth-modal').classList.add('hidden');
       renderCustomerStorefront();
+      if (state.cfActiveNavTab === 'history' || state.cfActiveNavTab === 'tracking') loadCustomerOrdersDashboard();
+      if (state.cfActiveNavTab === 'profile') loadCustomerProfileDashboard();
       if (Object.values(state.cfCart).some(q => q > 0)) openCfCheckoutModal();
     });
 
@@ -11457,9 +11567,30 @@ let MENU = [];
         if (!it) return '';
         sum += it.price * q;
         return `<div class="flex justify-between"><span>${q}x ${escHtml(it.name)}</span><span class="font-bold">₹${it.price * q}</span></div>`;
-      }).join('') + `<div class="border-t border-slate-200 pt-1.5 mt-1.5 flex justify-between font-extrabold text-slate-900"><span>Grand Total (${taxPct ? 'incl. ' + taxPct + '% GST' : 'Non-GST'})</span><span>₹${(sum * (1 + taxPct / 100)).toFixed(0)}</span></div>`;
+      }).join('') + `<div class="border-t border-stone-200 pt-1.5 mt-1.5 flex justify-between font-extrabold text-stone-900"><span>Grand Total (${taxPct ? 'incl. ' + taxPct + '% GST' : 'Non-GST'})</span><span>₹${(sum * (1 + taxPct / 100)).toFixed(0)}</span></div>`;
+      const acc = getCfCurrentAccount();
+      const savedWrap = document.getElementById('cf-co-saved-addrs');
+      const addrBox = document.getElementById('cf-co-address');
+      const addrs = Array.isArray(acc?.addresses) ? acc.addresses : [];
+      if (savedWrap) {
+        if (addrs.length > 0) {
+          savedWrap.innerHTML = addrs.map((a, idx) => `<button type="button" data-co-addr-pick="${idx}" class="cf-co-addr-chip px-2.5 py-1 rounded-full border border-emerald-300 bg-emerald-50 text-[#0B4F30] text-[11px] font-bold truncate max-w-full">${escHtml(a.label || 'Saved')}: ${escHtml(String(a.line || '').slice(0, 28))}</button>`).join('');
+          savedWrap.classList.remove('hidden');
+          if (addrBox && !addrBox.value.trim()) addrBox.value = addrs[0].line || '';
+        } else {
+          savedWrap.innerHTML = '';
+          savedWrap.classList.add('hidden');
+        }
+      }
       document.getElementById('cf-checkout-modal').classList.remove('hidden');
     }
+    document.getElementById('cf-co-saved-addrs')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cf-co-addr-chip');
+      if (!btn) return;
+      const idx = Number(btn.dataset.coAddrPick || 0);
+      const chosen = getCfCurrentAccount()?.addresses?.[idx];
+      if (chosen && document.getElementById('cf-co-address')) document.getElementById('cf-co-address').value = chosen.line || '';
+    });
 
     document.getElementById('btn-cf-checkout')?.addEventListener('click', async () => {
       if (activeQrTableContext) {
@@ -11515,7 +11646,7 @@ let MENU = [];
         state.cfOrderType = b.dataset.coType;
         document.querySelectorAll('.cf-co-type-btn').forEach(x => {
           const act = x.dataset.coType === state.cfOrderType;
-          x.className = `cf-co-type-btn py-2 rounded-xl ${act ? 'border-2 border-rose-600 bg-rose-50 text-rose-700' : 'border border-slate-200 text-slate-600'}`;
+          x.className = `cf-co-type-btn py-2 rounded-xl ${act ? 'border-2 border-[#0B4F30] bg-emerald-50 text-[#0B4F30]' : 'border border-stone-200 text-stone-600'}`;
         });
         document.getElementById('cf-co-addr-wrap').classList.toggle('hidden', state.cfOrderType !== 'Delivery');
       });
@@ -11524,55 +11655,59 @@ let MENU = [];
     document.getElementById('btn-cf-place-order')?.addEventListener('click', async () => {
       const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0);
       if (!entries.length) return;
+      if (!state.storeCustomer) { openCfAuthModal('login'); return; }
       const addr = state.cfOrderType === 'Delivery' ? document.getElementById('cf-co-address').value.trim() : '';
-      if (state.cfOrderType === 'Delivery' && !addr) { showToast('Please enter delivery address.'); return; }
+      if (state.cfOrderType === 'Delivery' && addr.length < 5) { showToast('Please enter your complete delivery address.'); return; }
       const payMethod = document.getElementById('cf-co-pay').value;
-      if (!window.__FITLITE_PREVIEW__ && activePublicStore && customerJwt) {
+      if (!window.__FITLITE_PREVIEW__ && activePublicStore) {
         try {
-          const res = await fetch('/api/customer/orders', {
+          const res = await fetch('/api/public/store/order', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + customerJwt },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               storeSlug: activePublicStore.slug,
-              orderType: state.cfOrderType === 'Pickup' ? 'Pickup' : 'Delivery',
+              customerName: state.storeCustomer.name || 'Customer',
+              customerMobile: state.storeCustomer.mobile || '',
+              orderType: state.cfOrderType === 'Pickup' ? 'Takeaway' : 'Delivery',
               paymentMethod: payMethod,
               deliveryAddress: addr,
               items: entries.map(([id, qty]) => ({ id, qty }))
             })
           });
           const data = await res.json().catch(() => ({}));
-          if (!res.ok) { showToast(data.error || 'Order could not be placed.'); return; }
+          if (!res.ok) { showToast(data.error || 'Order could not be placed.', 'error'); return; }
           state.cfCart = {};
           state.cfActiveOrderId = data.order?.id || null;
-          if (data.order) state.onlineOrders.unshift(data.order);
+          if (data.order) {
+            state.onlineOrders.unshift(data.order);
+            saveCfOrderToLocalHistory(data.order);
+          }
           document.getElementById('cf-checkout-modal').classList.add('hidden');
           renderCustomerStorefront();
-          showToast(`Order #${data.order?.id || ''} placed!`, 'success');
+          showToast(`Order #${data.order?.id || ''} sent to kitchen!`, 'success');
           return;
         } catch (e) {}
       }
-      if (!state.storeCustomer) { openCfAuthModal('login'); return; }
       const items = entries.map(([id, q]) => {
         const it = MENU.find(x => x.id === id);
-        return { name: it.name, qty: q, price: it.price };
+        return { name: it.name, qty: q, unitPrice: it.price, price: it.price, lineTotal: it.price * q };
       });
-      const sub = items.reduce((s, i) => s + i.qty * i.price, 0);
-      const total = Math.round(sub * 1.05);
+      const subTotal = items.reduce((s, i) => s + i.qty * i.price, 0);
+      const total = Math.round(subTotal * 1.05);
       const ordId = 'ONL-' + Math.floor(1000 + Math.random() * 9000);
       const t = nowTime();
       const newOrder = {
-        id: ordId,
-        time: t,
-        customerName: state.storeCustomer.name,
-        customerMobile: state.storeCustomer.mobile,
-        orderType: state.cfOrderType,
-        address: addr,
-        payMethod,
-        status: 'Pending',
-        items,
-        total
+        id: ordId, billNo: 'INV-' + ordId,
+        storeName: activePublicStore?.name || state.profile?.restaurantName || 'Restaurant Store',
+        storeSlug: activePublicStore?.slug || 'store',
+        time: t, createdAt: new Date().toISOString(),
+        customerName: state.storeCustomer.name, customerMobile: state.storeCustomer.mobile,
+        orderType: state.cfOrderType, deliveryAddress: addr ? { line: addr } : null, address: addr,
+        paymentMethod: payMethod, paymentStatus: 'Pending', payMethod, status: 'New Order',
+        items, subtotal: subTotal, grandTotal: total, total
       };
       state.onlineOrders.unshift(newOrder);
+      saveCfOrderToLocalHistory(newOrder);
       state.onlineOrderNotifs.unshift({
         id: 'notif_' + Date.now(),
         title: `New Order #${ordId} (₹${total})`,
@@ -16596,12 +16731,12 @@ let MENU = [];
         state.cfActiveNavTab = tab;
         document.querySelectorAll('.cf-nav-tab').forEach(b => {
           const isAct = b === btn;
-          b.classList.toggle('text-orange-700', isAct);
-          b.classList.toggle('bg-orange-50', isAct);
+          b.classList.toggle('text-[#0B4F30]', isAct);
+          b.classList.toggle('bg-emerald-50', isAct);
           b.classList.toggle('border', isAct);
-          b.classList.toggle('border-orange-200', isAct);
+          b.classList.toggle('border-emerald-200', isAct);
           b.classList.toggle('font-bold', isAct);
-          b.classList.toggle('text-slate-500', !isAct);
+          b.classList.toggle('text-stone-500', !isAct);
           b.classList.toggle('font-semibold', !isAct);
         });
         document.getElementById('cf-menu-controls')?.classList.toggle('hidden', tab !== 'menu');
@@ -16611,9 +16746,9 @@ let MENU = [];
         document.getElementById('cf-panel-profile')?.classList.toggle('hidden', tab !== 'profile');
         renderCustomerStorefront();
         if (tab === 'tracking' || tab === 'history') {
-          if (!activeQrTableContext || customerJwt) loadCustomerOrdersDashboard();
+          loadCustomerOrdersDashboard();
         }
-        if (tab === 'profile' && !activeQrTableContext) loadCustomerProfileDashboard();
+        if (tab === 'profile') loadCustomerProfileDashboard();
         document.getElementById('customer-storefront')?.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
@@ -16623,14 +16758,13 @@ let MENU = [];
       cfAuthMode = mode;
       ['login', 'signup', 'reset'].forEach(m => {
         const el = document.getElementById('cf-tab-' + m);
-        if (el) el.className = m === mode ? 'flex-1 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm' : 'flex-1 py-1.5 rounded-lg text-slate-500';
+        if (el) el.className = m === mode ? 'flex-1 py-1.5 rounded-lg bg-white text-stone-900 shadow-xs' : 'flex-1 py-1.5 rounded-lg text-stone-500';
       });
       document.getElementById('cf-name-wrap')?.classList.toggle('hidden', mode !== 'signup');
       document.getElementById('cf-confirm-mpin-wrap')?.classList.toggle('hidden', mode === 'login');
-      document.getElementById('cf-terms-wrap')?.classList.toggle('hidden', mode !== 'signup');
-      document.getElementById('cf-otp-wrap')?.classList.toggle('hidden', mode !== 'reset');
+      document.getElementById('cf-auth-addr-wrap')?.classList.toggle('hidden', mode !== 'signup');
       const submitBtn = document.getElementById('btn-cf-auth-submit');
-      if (submitBtn) submitBtn.textContent = mode === 'login' ? 'Login with MPIN' : mode === 'signup' ? 'Register & Verify Mobile' : 'Reset 6-Digit MPIN';
+      if (submitBtn) submitBtn.textContent = mode === 'login' ? 'Login & Continue' : mode === 'signup' ? 'Create Account & Login' : 'Reset MPIN & Login';
     }
     document.getElementById('cf-tab-login')?.addEventListener('click', () => setCfAuthMode('login'));
     document.getElementById('cf-tab-signup')?.addEventListener('click', () => setCfAuthMode('signup'));
@@ -16649,76 +16783,110 @@ let MENU = [];
       a.click();
     }
 
-    async function loadCustomerOrdersDashboard() {
+    function renderCfSavedAddrList(addrs) {
+      const listEl = document.getElementById('cf-saved-addr-list');
+      if (!listEl) return;
+      const arr = Array.isArray(addrs) ? addrs : [];
+      listEl.innerHTML = arr.length
+        ? arr.map((a, idx) => `<div class="p-2.5 rounded-xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2 text-xs"><span><strong class="text-[#0B4F30]">${escHtml(a.label || 'Saved')}:</strong> ${escHtml(a.line || '')}</span><button type="button" data-cf-del-addr="${idx}" class="text-[11px] font-bold text-rose-600 hover:underline shrink-0">Remove</button></div>`).join('')
+        : '<p class="text-stone-400 text-[11px]">No saved addresses yet — add your delivery location below.</p>';
+    }
+    document.getElementById('cf-saved-addr-list')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cf-del-addr]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.cfDelAddr || -1);
+      const acc = getCfCurrentAccount();
+      if (!acc || idx < 0 || !Array.isArray(acc.addresses)) return;
+      acc.addresses.splice(idx, 1);
+      const map = readCfAccounts();
+      map[acc.mobile] = acc;
+      writeCfAccounts(map);
+      state.storeCustomer = acc;
+      renderCfSavedAddrList(acc.addresses);
+      if (typeof showToast === 'function') showToast('Address removed.');
+    });
+
+    function loadCustomerOrdersDashboard() {
       const actBox = document.getElementById('cf-active-orders-list');
       const pastBox = document.getElementById('cf-past-orders-list');
-      if (!customerJwt) {
-        const msg = '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-slate-500">Please login with your +91 mobile and 6-digit MPIN to view orders.</div>';
+      if (!state.storeCustomer) {
+        const msg = '<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-stone-500">Sign in with Mobile &amp; MPIN to see your past orders on this device.</div>';
         if (actBox) actBox.innerHTML = msg;
         if (pastBox) pastBox.innerHTML = msg;
         return;
       }
-      try {
-        const res = await fetch('/api/customer/orders', { headers: { Authorization: 'Bearer ' + customerJwt } });
-        const data = await res.json();
-        const orders = data.orders || [];
-        const active = orders.filter(o => !['Delivered', 'Completed', 'Rejected', 'Cancelled'].includes(o.status));
-        const past = orders.filter(o => ['Delivered', 'Completed', 'Rejected', 'Cancelled'].includes(o.status));
-        const renderCard = (o) => `
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="font-extrabold text-slate-900">${escHtml(o.id)} • ${escHtml(o.storeName || o.storeSlug)}</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">${escHtml(o.status)}</span>
-            </div>
-            <p class="text-[11px] text-slate-600">${escHtml(o.orderType)} • ${(o.items || []).map(i => Number(i.qty || 1) + '× ' + escHtml(i.name)).join(', ')}</p>
-            <div class="flex items-center justify-between pt-1">
-              <span class="font-bold text-slate-900">Total: ₹${Number(o.grandTotal || 0)} (${escHtml(o.paymentMethod)})</span>
-              <button type="button" data-bill-ord="${escHtml(o.id)}" class="btn-cf-dl-bill px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[11px]">Download Bill</button>
-            </div>
-          </div>`;
-        if (actBox) actBox.innerHTML = active.length ? active.map(renderCard).join('') : '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-slate-400">No active orders right now.</div>';
-        if (pastBox) pastBox.innerHTML = past.length ? past.map(renderCard).join('') : '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-slate-400">No previous orders yet.</div>';
-        document.querySelectorAll('.btn-cf-dl-bill').forEach(b => {
-          b.addEventListener('click', async () => {
-            const r = await fetch('/api/customer/orders/' + b.dataset.billOrd + '/bill', { headers: { Authorization: 'Bearer ' + customerJwt } });
-            const d = await r.json();
-            if (d.ok && d.bill) downloadCustomerBillHtml(d.bill);
+      const orders = getCfLocalOrdersForCurrentUser();
+      const active = orders.filter(o => !['Delivered', 'Completed', 'Rejected', 'Cancelled'].includes(o.status));
+      const renderCard = (o) => `
+        <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-stone-900">${escHtml(o.id)} • ${escHtml(o.storeName || o.storeSlug || 'Store')}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#0B4F30] font-bold text-[10px]">${escHtml(o.status || 'Placed')}</span>
+          </div>
+          <p class="text-[11px] text-stone-600">${escHtml(o.orderType || 'Order')} • ${(o.items || []).map(i => Number(i.qty || 1) + '× ' + escHtml(i.name)).join(', ')}</p>
+          ${(o.deliveryAddress?.line || o.address) ? `<p class="text-[11px] text-stone-500">📍 ${escHtml(o.deliveryAddress?.line || o.address)}</p>` : ''}
+          <div class="flex items-center justify-between pt-1">
+            <span class="font-bold text-stone-900">Total: ₹${Number(o.grandTotal ?? o.total ?? 0)} (${escHtml(o.paymentMethod || o.payMethod || 'Cash')})</span>
+            <button type="button" data-bill-ord="${escHtml(o.id)}" class="btn-cf-dl-bill px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-[#0B4F30] font-bold text-[11px]">Download Bill</button>
+          </div>
+        </div>`;
+      if (actBox) actBox.innerHTML = active.length ? active.map(renderCard).join('') : '<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-stone-400">No active orders right now.</div>';
+      if (pastBox) pastBox.innerHTML = orders.length ? orders.map(renderCard).join('') : '<div class="bg-white rounded-2xl border border-stone-200 p-6 text-center text-stone-400">No orders placed from this account yet.</div>';
+      document.querySelectorAll('.btn-cf-dl-bill').forEach(b => {
+        b.addEventListener('click', () => {
+          const found = orders.find(x => x.id === b.dataset.billOrd);
+          if (!found) return;
+          downloadCustomerBillHtml({
+            billNo: found.billNo || ('INV-' + found.id),
+            orderId: found.id,
+            restaurantName: found.storeName || activePublicStore?.name || 'FitLite Store',
+            restaurantAddress: activePublicStore?.address || '',
+            gstin: '',
+            customerName: found.customerName || state.storeCustomer?.name || 'Customer',
+            customerMobile: found.customerMobile || state.storeCustomer?.mobile || '',
+            orderType: found.orderType || 'Delivery',
+            paymentMethod: found.paymentMethod || found.payMethod || 'Cash on Delivery',
+            paymentStatus: found.paymentStatus || 'Pending',
+            items: found.items || [],
+            subtotal: Number(found.subtotal ?? found.grandTotal ?? found.total ?? 0),
+            taxRate: Number(found.taxRate || 0),
+            gstAmount: Number(found.gstAmount || 0),
+            deliveryCharge: Number(found.deliveryCharge || 0),
+            grandTotal: Number(found.grandTotal ?? found.total ?? 0)
           });
         });
-      } catch (e) {}
+      });
     }
 
-    async function loadCustomerProfileDashboard() {
+    function loadCustomerProfileDashboard() {
       const guestMsg = document.getElementById('cf-profile-guest-msg');
       const loggedBox = document.getElementById('cf-profile-logged-in');
-      if (!customerJwt) {
+      const badgeEl = document.getElementById('cf-prof-badge');
+      const acc = getCfCurrentAccount();
+      if (!acc) {
         guestMsg?.classList.remove('hidden');
         loggedBox?.classList.add('hidden');
+        badgeEl?.classList.add('hidden');
         return;
       }
       guestMsg?.classList.add('hidden');
       loggedBox?.classList.remove('hidden');
-      try {
-        const res = await fetch('/api/customer/me', { headers: { Authorization: 'Bearer ' + customerJwt } });
-        const data = await res.json();
-        if (data.ok && data.customer) {
-          document.getElementById('cf-prof-name').value = data.customer.fullName || '';
-          document.getElementById('cf-prof-mobile').value = data.customer.mobile || '';
-          const addrs = data.customer.addresses || [];
-          document.getElementById('cf-saved-addr-list').innerHTML = addrs.length
-            ? addrs.map(a => `<div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>${escHtml(a.label)}:</strong> ${escHtml(a.line)}</div>`).join('')
-            : '<p class="text-slate-400">No saved addresses yet.</p>';
-        }
-      } catch (e) {}
+      badgeEl?.classList.remove('hidden');
+      if (document.getElementById('cf-prof-name')) document.getElementById('cf-prof-name').value = acc.name || '';
+      if (document.getElementById('cf-prof-mobile')) document.getElementById('cf-prof-mobile').value = '+91 ' + (acc.mobile || '');
+      renderCfSavedAddrList(acc.addresses || []);
     }
 
     document.getElementById('cf-customer-logout-btn')?.addEventListener('click', () => {
       customerJwt = '';
       localStorage.removeItem('fitlite_customer_jwt');
+      localStorage.removeItem(CF_ACTIVE_MOB_KEY);
       if (typeof state !== 'undefined') state.storeCustomer = null;
       document.getElementById('cf-customer-logout-btn')?.classList.add('hidden');
       if (typeof renderCustomerStorefront === 'function') renderCustomerStorefront();
-      if (typeof showToast === 'function') showToast('Logged out of customer account.');
+      if (state.cfActiveNavTab === 'history' || state.cfActiveNavTab === 'tracking') loadCustomerOrdersDashboard();
+      if (state.cfActiveNavTab === 'profile') loadCustomerProfileDashboard();
+      if (typeof showToast === 'function') showToast('Signed out of customer account.');
     });
 
     // Public Table QR (/qr/<slug>/<tableKey>) & Online Store (/store/<slug> or subdomain) Auto-Detection
@@ -19091,40 +19259,38 @@ let MENU = [];
     });
 
     document.getElementById('btn-cf-add-addr')?.addEventListener('click', () => {
-      const inp = document.getElementById('cf-new-addr-input') || document.getElementById('cf-addr-input') || document.querySelector('#cf-profile-panel input[placeholder*="landmark"]');
-      const txt = (inp?.value || '').trim();
-      if (!txt) { if (typeof showToast === 'function') showToast('Enter a delivery address first', 'error'); return; }
-      const saved = JSON.parse(localStorage.getItem('fitlite_cf_addresses_v1') || '[]');
-      saved.unshift({ id: 'addr_' + Date.now(), text: txt });
-      localStorage.setItem('fitlite_cf_addresses_v1', JSON.stringify(saved));
-      if (inp) inp.value = '';
-      const listEl = document.getElementById('cf-saved-addresses') || document.getElementById('cf-addr-list');
-      if (listEl) {
-        listEl.innerHTML = saved.map(a => `<div class="p-2 rounded-lg border border-slate-200 bg-slate-50 text-xs flex items-center justify-between gap-2"><span>${a.text}</span><span class="text-[10px] text-emerald-700 font-semibold">Saved</span></div>`).join('');
-      }
-      if (typeof showToast === 'function') showToast('Delivery address added', 'success');
+      const acc = getCfCurrentAccount();
+      if (!acc) { openCfAuthModal('login'); return; }
+      const labelInp = document.getElementById('cf-new-addr-label');
+      const lineInp = document.getElementById('cf-new-addr-line');
+      const line = String(lineInp?.value || '').trim();
+      const label = String(labelInp?.value || '').trim() || 'Home';
+      if (line.length < 4) { if (typeof showToast === 'function') showToast('Enter a valid delivery address first', 'error'); return; }
+      acc.addresses = Array.isArray(acc.addresses) ? acc.addresses : [];
+      acc.addresses.unshift({ id: 'addr_' + Date.now(), label, line });
+      const map = readCfAccounts();
+      map[acc.mobile] = acc;
+      writeCfAccounts(map);
+      state.storeCustomer = acc;
+      if (lineInp) lineInp.value = '';
+      if (labelInp) labelInp.value = '';
+      renderCfSavedAddrList(acc.addresses);
+      if (typeof showToast === 'function') showToast('Delivery address saved on your device!', 'success');
     });
 
-    document.getElementById('btn-cf-save-profile')?.addEventListener('click', async () => {
-      const nameInp = document.getElementById('cf-prof-name');
-      const emailInp = document.getElementById('cf-prof-email');
-      const payload = {
-        name: (nameInp?.value || '').trim(),
-        email: (emailInp?.value || '').trim(),
-        addresses: JSON.parse(localStorage.getItem('fitlite_cf_addresses_v1') || '[]')
-      };
-      localStorage.setItem('fitlite_cf_profile_v1', JSON.stringify(payload));
-      const jwt = localStorage.getItem('fitlite_customer_jwt');
-      if (jwt && !window.__FITLITE_PREVIEW__) {
-        try {
-          await fetch('/api/customer/me', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + jwt },
-            body: JSON.stringify(payload)
-          });
-        } catch (e) {}
-      }
-      if (typeof showToast === 'function') showToast('Customer profile saved!', 'success');
+    document.getElementById('btn-cf-save-profile')?.addEventListener('click', () => {
+      const acc = getCfCurrentAccount();
+      if (!acc) { openCfAuthModal('login'); return; }
+      const nextName = String(document.getElementById('cf-prof-name')?.value || '').trim();
+      if (nextName.length < 2) { if (typeof showToast === 'function') showToast('Enter a valid name.', 'error'); return; }
+      acc.name = nextName;
+      acc.updatedAt = new Date().toISOString();
+      const map = readCfAccounts();
+      map[acc.mobile] = acc;
+      writeCfAccounts(map);
+      state.storeCustomer = acc;
+      if (typeof renderCustomerStorefront === 'function') renderCustomerStorefront();
+      if (typeof showToast === 'function') showToast('Profile saved!', 'success');
     });
 
     document.getElementById('btn-cf-send-otp')?.addEventListener('click', async (e) => {

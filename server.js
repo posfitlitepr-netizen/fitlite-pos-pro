@@ -5185,8 +5185,7 @@ app.get('/api/customer/orders/:orderId/bill', customerAuthMiddleware, (req, res)
   return res.status(404).json({ error: 'Bill not found' });
 });
 
-app.post('/api/customer/orders', customerAuthMiddleware, (req, res) => {
-  const db = readDb();
+function handleVerifiedOnlineStoreOrder(db, req, res, custInfo) {
   const resolved = resolveStoreTenant(req, db);
   if (!resolved.ok) return res.status(resolved.status).json({ error: resolved.error });
   const rest = resolved.rest;
@@ -5212,11 +5211,8 @@ app.post('/api/customer/orders', customerAuthMiddleware, (req, res) => {
     return res.status(403).json({ error: 'LIMIT_EXCEEDED: Monthly visit allowance reached for this restaurant.' });
   }
 
-  const cust = (db.customers || []).find(c => c.id === req.customer.customerId);
-  if (!cust || !cust.mobileVerified) return res.status(403).json({ error: 'Verified customer account required.' });
-
   const { items, orderType, deliveryAddress, paymentMethod, notes } = req.body || {};
-  const type = orderType === 'Takeaway' ? 'Takeaway' : 'Delivery';
+  const type = (orderType === 'Takeaway' || orderType === 'Pickup') ? 'Takeaway' : 'Delivery';
   const sc = rest.storeConfig || {};
   if (type === 'Delivery' && sc.deliveryEnabled === false) return res.status(400).json({ error: 'Delivery is currently disabled for this store.' });
   if (type === 'Takeaway' && sc.takeawayEnabled === false) return res.status(400).json({ error: 'Takeaway is currently disabled for this store.' });
@@ -5231,7 +5227,7 @@ app.post('/api/customer/orders', customerAuthMiddleware, (req, res) => {
   const allowedMethods = [];
   if (pm.cod !== false) allowedMethods.push('Cash on Delivery');
   if (pm.payAtCounter !== false) allowedMethods.push('Pay at Counter');
-  if (pm.upi === true) allowedMethods.push('UPI on Delivery / Counter'); // Disabled (Coming Soon) by default
+  if (pm.upi === true) allowedMethods.push('UPI on Delivery / Counter');
   if (!allowedMethods.includes(paymentMethod)) {
     return res.status(400).json({ error: `Invalid or disabled payment method. Allowed: ${allowedMethods.join(', ')}` });
   }
@@ -5277,9 +5273,10 @@ app.post('/api/customer/orders', customerAuthMiddleware, (req, res) => {
     billNo: 'INV-' + orderId,
     restId: rest.id,
     storeSlug: rest.slug,
-    customerId: cust.id,
-    customerName: cust.fullName,
-    customerMobile: cust.mobile,
+    storeName: sc.storeName || rest.name,
+    customerId: custInfo.id || null,
+    customerName: custInfo.fullName,
+    customerMobile: custInfo.mobile,
     orderType: type,
     status: 'New Order',
     items: verifiedItems,
@@ -5312,7 +5309,32 @@ app.post('/api/customer/orders', customerAuthMiddleware, (req, res) => {
   writeDb(db);
   io.to(`rest_${rest.id}`).to('superadmin').emit('new_online_order', { restId: rest.id, order: newOrder, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
   io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
-  res.status(201).json({ ok: true, order: newOrder });
+  return res.status(201).json({ ok: true, order: newOrder });
+}
+
+// Public zero-auth storefront order route (customer login/profile stays 100% browser-side at ₹0 auth/DB cost)
+app.post('/api/public/store/order', (req, res) => {
+  const rl = checkIpRateLimit('pub_store_order', req, 25, 10 * 60 * 1000);
+  if (!rl.ok) {
+    return res.status(429).json({ error: `Too many orders submitted recently. Try again in ${rl.retryAfterSec}s.` });
+  }
+  const customerName = String(req.body?.customerName || '').trim().slice(0, 80);
+  const normMobile = normalizeCustomerMobile(req.body?.customerMobile);
+  if (!customerName || customerName.length < 2) {
+    return res.status(400).json({ error: 'Please enter your name before placing an order.' });
+  }
+  if (!normMobile) {
+    return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
+  }
+  const db = readDb();
+  return handleVerifiedOnlineStoreOrder(db, req, res, { id: null, fullName: customerName, mobile: normMobile });
+});
+
+app.post('/api/customer/orders', customerAuthMiddleware, (req, res) => {
+  const db = readDb();
+  const cust = (db.customers || []).find(c => c.id === req.customer.customerId);
+  if (!cust || !cust.mobileVerified) return res.status(403).json({ error: 'Verified customer account required.' });
+  return handleVerifiedOnlineStoreOrder(db, req, res, cust);
 });
 
 app.post('/api/customer/orders/:orderId/cancel', customerAuthMiddleware, (req, res) => {
