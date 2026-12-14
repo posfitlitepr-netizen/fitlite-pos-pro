@@ -12,6 +12,7 @@ const { readDb, writeDb, initDbFromSupabase, flushPersistence, getPersistenceSta
 const ent = require('./entitlements');
 const emailTpl = require('./email_templates');
 const waManager = require('./whatsappManager');
+const QRCode = require('qrcode');
 const { parseImportedMenuBuffer } = require('./menuImporter');
 
 const app = express();
@@ -311,10 +312,16 @@ function validateUserSessionState(decoded) {
   if (decoded.tokenScope === 'CUSTOMER') {
     return { ok: false, status: 403, error: 'Customer accounts cannot access restaurant or admin endpoints.' };
   }
-  if (decoded.restId && decoded.restId !== 'PLATFORM' && !isRestaurantActive(decoded.restId)) {
-    return { ok: false, status: 401, error: 'This restaurant account has been deleted. You can sign up again anytime.', code: 'ACCOUNT_DELETED' };
-  }
   const db = readDb();
+  if (decoded.restId && decoded.restId !== 'PLATFORM') {
+    const mappedRestId = resolveCanonicalRestId(db, decoded.restId);
+    if (mappedRestId && mappedRestId !== decoded.restId) {
+      decoded.restId = mappedRestId;
+    }
+    if (!isRestaurantActive(decoded.restId)) {
+      return { ok: false, status: 401, error: 'This restaurant account has been deleted. You can sign up again anytime.', code: 'ACCOUNT_DELETED' };
+    }
+  }
   if (decoded.deviceId) {
     const dev = (db.linkedDevices || []).find(d => d && d.id === decoded.deviceId);
     if (dev && dev.status !== 'Active') {
@@ -334,6 +341,9 @@ function validateUserSessionState(decoded) {
         }
       }
       // Keep role & restId authoritative from persisted DB record
+      if (staffRec.restId && staffRec.restId !== 'PLATFORM') {
+        decoded.restId = staffRec.restId;
+      }
       if (staffRec.role === 'PlatformTeam') {
         const tm = findPlatformTeamMember(db, staffRec);
         if (!tm || tm.status === 'Inactive') {
@@ -531,38 +541,175 @@ function pickActivePlatformEmail(...candidates) {
     const clean = String(raw || '').trim();
     if (clean && clean.includes('@') && !LEGACY_EXPIRED_EMAIL_RE.test(clean)) return clean;
   }
-  return 'posfitlite.pr@gmail.com';
+  return 'contactpos.pr@gmail.com';
 }
 const SMTP_FROM = pickActivePlatformEmail(process.env.BREVO_SENDER_EMAIL, process.env.SMTP_FROM);
 
+function resolveCanonicalRestId(db, rawId) {
+  let id = String(rawId || '').trim();
+  if (!id || id === 'PLATFORM') return id;
+  const map = db?.restIdMigrationMap;
+  if (map && typeof map === 'object') {
+    const visited = new Set();
+    while (map[id] && !visited.has(id)) {
+      visited.add(id);
+      id = map[id];
+    }
+  }
+  return id;
+}
+
 function generateUniqueRestaurantId(db) {
   const usedIds = new Set();
-  let maxNum = 100;
   const scanId = (val) => {
     const s = String(val || '').trim();
     if (!s) return;
     usedIds.add(s.toUpperCase());
-    const m = /^FL-(\d+)$/i.exec(s);
-    if (m) {
-      const n = Number(m[1]);
-      if (Number.isFinite(n) && n > maxNum) maxNum = n;
-    }
   };
   (db.restaurants || []).forEach(r => scanId(r?.id));
   (db.paymentRequests || []).forEach(p => scanId(p?.restId));
   (db.supportTickets || []).forEach(t => scanId(t?.restId));
   Object.keys(db.deletedRestaurantTombstones || {}).forEach(scanId);
+  Object.keys(db.restIdMigrationMap || {}).forEach(k => { scanId(k); scanId(db.restIdMigrationMap[k]); });
   (db.auditLogs || []).forEach(a => {
     const matches = String(a?.action || '').match(/FL-\d+/gi);
     if (matches) matches.forEach(scanId);
   });
-  let candidate = `FL-${maxNum + 1}`;
-  let offset = 1;
-  while (usedIds.has(candidate.toUpperCase())) {
-    offset += 1;
-    candidate = `FL-${maxNum + offset}`;
+  let candidate = '';
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const digits = attempt < 150 ? crypto.randomInt(100000, 999999) : crypto.randomInt(1000000, 9999999);
+    const tryId = `FL-${digits}`;
+    if (!usedIds.has(tryId.toUpperCase())) {
+      candidate = tryId;
+      break;
+    }
+  }
+  if (!candidate) {
+    candidate = `FL-${String(Date.now()).slice(-7)}`;
   }
   return candidate;
+}
+
+function migrateShortRestaurantIds(db) {
+  if (!db || !Array.isArray(db.restaurants)) return { migratedCount: 0, mappings: [] };
+  const validLongRe = /^FL-\d{6,7}$/i;
+  db.restIdMigrationMap = (db.restIdMigrationMap && typeof db.restIdMigrationMap === 'object') ? db.restIdMigrationMap : {};
+  const mappings = [];
+  const nowIso = new Date().toISOString();
+
+  for (const r of db.restaurants) {
+    if (!r || !r.id || r.id === 'PLATFORM') continue;
+    const oldId = String(r.id).trim();
+    if (validLongRe.test(oldId)) continue;
+
+    const newId = generateUniqueRestaurantId(db);
+    r.id = newId;
+    r.legacyIds = Array.from(new Set([...(Array.isArray(r.legacyIds) ? r.legacyIds : []), oldId]));
+    r.updatedAt = nowIso;
+    db.restIdMigrationMap[oldId] = newId;
+    for (const [k, v] of Object.entries(db.restIdMigrationMap)) {
+      if (v === oldId) db.restIdMigrationMap[k] = newId;
+    }
+    if (db.deletedRestaurantTombstones) {
+      delete db.deletedRestaurantTombstones[oldId];
+      delete db.deletedRestaurantTombstones[newId];
+    }
+
+    (db.staff || []).forEach(s => { if (s && s.restId === oldId) s.restId = newId; });
+    (db.linkedDevices || []).forEach(d => { if (d && d.restId === oldId) d.restId = newId; });
+    (db.leaveRequests || []).forEach(l => { if (l && l.restId === oldId) l.restId = newId; });
+    (db.paymentRequests || []).forEach(p => { if (p && p.restId === oldId) p.restId = newId; });
+    (db.receipts || []).forEach(rc => { if (rc && rc.restId === oldId) rc.restId = newId; });
+    (db.notifications || []).forEach(n => { if (n && n.restId === oldId) n.restId = newId; });
+    (db.supportTickets || []).forEach(t => { if (t && t.restId === oldId) t.restId = newId; });
+    (db.supportSubmissions || []).forEach(s => { if (s && s.restId === oldId) s.restId = newId; });
+    (db.grievances || []).forEach(g => { if (g && g.restId === oldId) g.restId = newId; });
+    if (db.cashfreeOrders && typeof db.cashfreeOrders === 'object') {
+      Object.values(db.cashfreeOrders).forEach(o => { if (o && o.restId === oldId) o.restId = newId; });
+    }
+    if (db.waSessions && typeof db.waSessions === 'object' && db.waSessions[oldId]) {
+      db.waSessions[newId] = db.waSessions[oldId];
+      delete db.waSessions[oldId];
+    }
+    if (db.kycDocumentFiles && typeof db.kycDocumentFiles === 'object') {
+      Object.keys(db.kycDocumentFiles).forEach(k => {
+        if (k.startsWith(oldId + '__')) {
+          const suffix = k.slice(oldId.length);
+          const rec = db.kycDocumentFiles[k];
+          if (rec) rec.restId = newId;
+          db.kycDocumentFiles[newId + suffix] = rec;
+          delete db.kycDocumentFiles[k];
+        }
+      });
+    }
+    if (db.planOverrides && typeof db.planOverrides === 'object' && db.planOverrides[oldId]) {
+      db.planOverrides[newId] = db.planOverrides[oldId];
+      delete db.planOverrides[oldId];
+    }
+    if (Array.isArray(db.offers)) {
+      db.offers.forEach(o => {
+        if (!o || typeof o !== 'object') return;
+        if (Array.isArray(o.redeemedByRestIds)) o.redeemedByRestIds = o.redeemedByRestIds.map(x => x === oldId ? newId : x);
+        if (Array.isArray(o.targetRestIds)) o.targetRestIds = o.targetRestIds.map(x => x === oldId ? newId : x);
+      });
+    }
+    if (Array.isArray(db.customers)) {
+      db.customers.forEach(c => {
+        if (!c) return;
+        if (c.lastRestId === oldId) c.lastRestId = newId;
+        if (Array.isArray(c.orders)) c.orders.forEach(co => { if (co && co.restId === oldId) co.restId = newId; });
+      });
+    }
+    if (Array.isArray(db.releases)) {
+      db.releases.forEach(rel => {
+        if (rel && Array.isArray(rel.allowedRestIds)) {
+          rel.allowedRestIds = rel.allowedRestIds.map(x => x === oldId ? newId : x);
+        }
+      });
+    }
+    db.auditLogs = db.auditLogs || [];
+    db.auditLogs.unshift({
+      time: nowIso,
+      actor: 'System ID Migration',
+      action: `Upgraded Restaurant ID ${oldId} -> ${newId} for ${r.name}`
+    });
+    mappings.push({ name: r.name, oldId, newId });
+  }
+  return { migratedCount: mappings.length, mappings };
+}
+
+function ensureLatestApkRelease(db) {
+  if (!db) return false;
+  db.releases = Array.isArray(db.releases) ? db.releases : [];
+  const targetVer = 'v2.4.1';
+  if (db.releases.some(r => r && r.version === targetVer)) return false;
+  const diskApk = fs.existsSync(path.join(__dirname, 'public', 'downloads', 'fitlite-pos.apk')) ? '/downloads/fitlite-pos.apk' : '';
+  db.releases.forEach(r => { if (r && r.channel === 'latest') r.channel = 'previous'; });
+  const nowIso = new Date().toISOString();
+  db.releases.unshift({
+    version: targetVer,
+    title: 'FitLite.Pro POS v2.4.1 — Action Taker KYC, Maintenance Cat Mode & Blurred Loader',
+    notes: 'Android App & Web v2.4.1: Blurred FitLite.Pos Dashboard Loader, Cat Mascot Maintenance Screen, Action Taker KYC & Critical Login Protection, AI Menu Photo/PDF/Excel Import, 6-7 Digit Outlet IDs & NEW Theme UI / WhatsApp Connect.',
+    apkUrl: diskApk,
+    forceUpdate: false,
+    publishedAt: nowIso,
+    channel: 'latest',
+    audienceMode: 'PUBLIC_ALL',
+    allowedRestIds: [],
+    deprecated: false,
+    bundlePath: `/versions/${targetVer}/index.html`
+  });
+  (db.restaurants || []).forEach(r => {
+    if (!r) return;
+    r.unseenReleaseVersion = targetVer;
+  });
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: nowIso,
+    actor: 'System Release Publisher',
+    action: `Published Android App & Platform Release ${targetVer}`
+  });
+  return true;
 }
 
 const _supportCrypto = require('crypto');
@@ -1080,10 +1227,22 @@ app.post('/api/auth/signup', async (req, res) => {
   }
 });
 
-function findStaffCandidatesByIdentifier(staffList, rawIdent) {
+function findStaffCandidatesByIdentifier(staffList, rawIdent, restaurantsList) {
   const cleanLower = String(rawIdent || '').trim().toLowerCase();
   const cleanDigits = cleanLower.replace(/\D/g, '');
   if (!cleanLower && !cleanDigits) return [];
+  let matchedRestIdByAccount = '';
+  if (Array.isArray(restaurantsList) && /^(?:fl-)?\d{6,7}$/i.test(cleanLower)) {
+    const digitsOnly = cleanLower.replace(/^fl-/i, '');
+    const rMatch = restaurantsList.find(r =>
+      r && (
+        String(r.id || '').toLowerCase() === `fl-${digitsOnly}` ||
+        String(r.id || '').toLowerCase() === cleanLower ||
+        (Array.isArray(r.legacyIds) && r.legacyIds.some(lid => String(lid || '').toLowerCase() === cleanLower))
+      )
+    );
+    if (rMatch) matchedRestIdByAccount = rMatch.id;
+  }
   return (staffList || []).filter(u => {
     const emailMatch = String(u.email || '').trim().toLowerCase() === cleanLower && cleanLower.length > 0;
     const mobDigits = String(u.mobile || '').replace(/\D/g, '');
@@ -1092,7 +1251,8 @@ function findStaffCandidatesByIdentifier(staffList, rawIdent) {
       String(u.empId || '').trim().toLowerCase() === cleanLower ||
       String(u.id || '').trim().toLowerCase() === cleanLower
     );
-    return emailMatch || mobileMatch || empIdMatch;
+    const restAccountMatch = Boolean(matchedRestIdByAccount && u.restId === matchedRestIdByAccount && u.role === 'Restaurant Owner');
+    return emailMatch || mobileMatch || empIdMatch || restAccountMatch;
   });
 }
 
@@ -1132,7 +1292,7 @@ app.post('/api/auth/login', (req, res) => {
     });
   }
   const db = readDb();
-  const candidates = findStaffCandidatesByIdentifier(db.staff, cleanMob);
+  const candidates = findStaffCandidatesByIdentifier(db.staff, cleanMob, db.restaurants);
   if (!candidates.length) {
     recordLoginFail(lockKey);
     return res.status(401).json({
@@ -4036,8 +4196,10 @@ io.on('connection', (socket) => {
   socket.on('join_restaurant', (restId) => {
     if (!allowJoinEvent()) return;
     if (!restId || typeof restId !== 'string' || restId.length > 80) return;
-    if (hasSaPortalAccess(socket.user, readDb(), Object.keys(SA_MODULE_LABELS)) || (socket.user?.restId === restId && restId !== 'PLATFORM')) {
-      socket.join(`rest_${restId}`);
+    const dbCur = readDb();
+    const canonRestId = resolveCanonicalRestId(dbCur, restId);
+    if (hasSaPortalAccess(socket.user, dbCur, Object.keys(SA_MODULE_LABELS)) || (socket.user?.restId === canonRestId && canonRestId !== 'PLATFORM')) {
+      socket.join(`rest_${canonRestId}`);
     } else {
       socket.emit('socket_error', { error: 'UNAUTHORIZED_ROOM_JOIN' });
     }
@@ -4084,9 +4246,9 @@ function isSameQrPhoneSeat(seat, deviceId, cookieDid, reqIp, reqUa) {
 app.get('/api/public/qr-table', (req, res) => {
   const db = readDb();
   const rawSlug = req.query?.slug || '';
-  const rawRestId = req.query?.restId || '';
+  const rawRestId = resolveCanonicalRestId(db, req.query?.restId || '');
   let rest = null;
-  if (rawRestId) rest = (db.restaurants || []).find(r => r.id === rawRestId);
+  if (rawRestId) rest = (db.restaurants || []).find(r => r.id === rawRestId || (Array.isArray(r.legacyIds) && r.legacyIds.includes(req.query?.restId)));
   if (!rest && rawSlug) rest = (db.restaurants || []).find(r => r.slug === normalizeSlug(rawSlug));
   if (!rest) {
     const resolved = resolveStoreTenant(req, db);
@@ -4201,7 +4363,8 @@ app.post('/api/public/qr-order', async (req, res) => {
   if (!rl.ok) return res.status(429).json({ error: `Too many requests. Please wait ${rl.retryAfterSec}s.` });
   const { restId, slug, tableKey, seatIdx, items, guestName, guestPhone, deviceId, explicitSeat } = req.body || {};
   const snapDb = readDb();
-  const snapRest = snapDb.restaurants.find(r => (restId && r.id === restId) || (slug && r.slug === normalizeSlug(slug)));
+  const resolvedQrRestId = resolveCanonicalRestId(snapDb, restId || '');
+  const snapRest = snapDb.restaurants.find(r => (resolvedQrRestId && r.id === resolvedQrRestId) || (restId && Array.isArray(r.legacyIds) && r.legacyIds.includes(restId)) || (slug && r.slug === normalizeSlug(slug)));
   if (!snapRest || snapRest.status !== 'Active') return res.status(404).json({ error: 'Restaurant not available' });
 
   const cookieDid = parseCookieVal(req.headers.cookie, 'fitlite_qr_did').slice(0, 80);
@@ -5030,6 +5193,14 @@ app.get('/api/public/android-app', (req, res) => {
   const apkUrl = sanitizeApkUrl(latestRel.apkUrl) || defaultDiskApk;
   const apkSizeLabel = apkSizeBytes > 0 ? `${(apkSizeBytes / (1024 * 1024)).toFixed(2)} MB` : '3.97 MB';
   const defaultApkHistory = [
+    {
+      version: 'v2.4.1',
+      title: 'FitLite.Pro POS v2.4.1 — Action Taker KYC, Maintenance Cat Mode & Blurred Loader',
+      notes: 'Published Android & Web v2.4.1: Blurred FitLite.Pos Reload Loader, Cat Mascot Maintenance Screen, Action Taker KYC & Critical Login Security, AI Menu Import, 6-7 Digit Outlet IDs & NEW Theme UI / WhatsApp Connect.',
+      publishedAt: '2026-12-13',
+      sizeLabel: apkSizeLabel,
+      apkUrl: defaultDiskApk
+    },
     {
       version: 'v2.3.2',
       title: 'FitLite.Pro POS v2.3.2 — Heritage Themes, WhatsApp Image Bills & UPI Checkout',
@@ -5992,7 +6163,7 @@ function formatServerDetailValHtml(val) {
 
 function buildFitLiteEmailHtml({ badge = 'FITLITE.PRO', accent = '#0b162c', icon = '', title = '', subtitle = '', greeting = '', bodyHtml = '', codeLabel = '', codeBox = '', details = [], ctaText = '', ctaUrl = '', bannerCid = '', bannerUrl = '', footerNote = '', unsubscribeUrl = '', preferencesUrl = '' }) {
   const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
-  const supportEmail = pickActivePlatformEmail(process.env.BREVO_SENDER_EMAIL, process.env.CUSTOMER_EMAIL, process.env.PARTNER_EMAIL);
+  const supportEmail = pickActivePlatformEmail(process.env.PARTNER_EMAIL, process.env.CUSTOMER_EMAIL, 'contactpos.pr@gmail.com');
   const statusVis = getServerEmailStatusVisual(badge);
   const detailsList = Array.isArray(details) ? details : [];
   const detailRows = detailsList.length
@@ -7236,15 +7407,47 @@ setInterval(() => {
   }
 }, 30000);
 
-app.post('/api/auth/qr/create', (req, res) => {
-  const crypto = require('crypto');
+app.post('/api/auth/qr/create', async (req, res) => {
   const sessionId = crypto.randomBytes(16).toString('hex');
-  const pairCode = 'FL-' + String(Math.floor(100000 + Math.random() * 900000));
+  const pairCode = 'FL-' + String(crypto.randomInt(100000, 999999));
   const expiresAt = Date.now() + 180000; // 3 minutes
   const appBase = (process.env.APP_PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
   const qrPayload = `${appBase}/?approveQr=${encodeURIComponent(sessionId)}&code=${encodeURIComponent(pairCode)}`;
-  qrSessions.set(sessionId, { sessionId, pairCode, expiresAt, status: 'pending', token: null, user: null, restaurant: null });
-  res.json({ ok: true, sessionId, pairCode, qrPayload, expiresAt, ttlSeconds: 180 });
+  const deviceHint = String(req.body?.deviceHint || 'Desktop Counter Browser').trim().slice(0, 80);
+  let qrDataUrl = '';
+  try {
+    qrDataUrl = await QRCode.toDataURL(qrPayload, {
+      width: 320,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#0F172A', light: '#FFFFFF' }
+    });
+  } catch (_) {}
+  qrSessions.set(sessionId, { sessionId, pairCode, qrPayload, deviceHint, expiresAt, status: 'pending', token: null, user: null, restaurant: null });
+  res.json({ ok: true, sessionId, pairCode, qrPayload, qrDataUrl, deviceHint, expiresAt, ttlSeconds: 180 });
+});
+
+app.get('/api/auth/qr/lookup', authMiddleware, (req, res) => {
+  const sessionId = String(req.query?.sessionId || '').trim();
+  const pairCode = String(req.query?.pairCode || '').trim().toUpperCase();
+  let target = sessionId ? qrSessions.get(sessionId) : null;
+  if (!target && pairCode) {
+    for (const s of qrSessions.values()) {
+      if (s.pairCode === pairCode) { target = s; break; }
+    }
+  }
+  if (!target) return res.status(404).json({ error: 'QR session not found. Please refresh QR on desktop.' });
+  if (Date.now() > target.expiresAt) {
+    target.status = 'expired';
+    return res.status(410).json({ error: 'QR code expired. Please refresh QR on desktop.' });
+  }
+  res.json({
+    ok: true,
+    sessionId: target.sessionId,
+    pairCode: target.pairCode,
+    deviceHint: target.deviceHint || 'Desktop Counter PC',
+    expiresInSec: Math.max(0, Math.floor((target.expiresAt - Date.now()) / 1000))
+  });
 });
 
 app.get('/api/auth/qr/status/:sessionId', (req, res) => {
@@ -7254,7 +7457,9 @@ app.get('/api/auth/qr/status/:sessionId', (req, res) => {
     s.status = 'expired';
     return res.json({ status: 'expired' });
   }
-  if (s.status === 'approved') {
+  if (s.status === 'approved' && s.token) {
+    const isSaUser = Boolean(s.user && (s.user.role === 'Superadmin' || s.user.role === 'PlatformTeam'));
+    issueSessionCookies(req, res, s.token, isSaUser);
     const resp = { status: 'approved', token: s.token, user: s.user, restaurant: s.restaurant };
     qrSessions.delete(req.params.sessionId); // one-time consumption
     return res.json(resp);
@@ -7263,8 +7468,23 @@ app.get('/api/auth/qr/status/:sessionId', (req, res) => {
 });
 
 app.post('/api/auth/qr/approve', authMiddleware, (req, res) => {
-  const sessionId = String(req.body?.sessionId || '').trim();
-  const pairCode = String(req.body?.pairCode || '').trim().toUpperCase();
+  let sessionId = String(req.body?.sessionId || '').trim();
+  let pairCode = String(req.body?.pairCode || '').trim().toUpperCase();
+  const rawQrText = String(req.body?.qrText || '').trim();
+  if (rawQrText) {
+    try {
+      if (/^https?:/i.test(rawQrText) || rawQrText.includes('approveQr=')) {
+        const u = new URL(rawQrText.startsWith('http') ? rawQrText : ('https://pos.getfood.store/' + rawQrText.replace(/^\/+/, '')));
+        if (!sessionId && u.searchParams.get('approveQr')) sessionId = u.searchParams.get('approveQr').trim();
+        if (!pairCode && u.searchParams.get('code')) pairCode = u.searchParams.get('code').trim().toUpperCase();
+      } else if (/^FL-\d{6}$/i.test(rawQrText)) {
+        pairCode = rawQrText.toUpperCase();
+      } else if (/^\d{6}$/.test(rawQrText)) {
+        pairCode = 'FL-' + rawQrText;
+      }
+    } catch (_) {}
+  }
+  if (/^\d{6}$/.test(pairCode)) pairCode = 'FL-' + pairCode;
   let target = sessionId ? qrSessions.get(sessionId) : null;
   if (!target && pairCode) {
     for (const s of qrSessions.values()) {
@@ -7280,13 +7500,14 @@ app.post('/api/auth/qr/approve', authMiddleware, (req, res) => {
   const db = readDb();
   const rest = (db.restaurants || []).find(r => r.id === req.user.restId) || null;
   const deviceId = 'dev_' + Date.now() + '_' + crypto.randomBytes(4).toString('hex');
+  const staffRec = (db.staff || []).find(s => s && s.id === req.user.id);
   const qrTokPayload = {
     id: req.user.id,
     restId: req.user.restId,
     role: req.user.role,
-    mobile: req.user.mobile || '',
-    email: req.user.email || '',
-    name: req.user.name || '',
+    mobile: req.user.mobile || staffRec?.mobile || '',
+    email: req.user.email || staffRec?.email || '',
+    name: req.user.name || staffRec?.name || '',
     deviceId
   };
   if (req.user.role === 'PlatformTeam') {
@@ -7305,7 +7526,7 @@ app.post('/api/auth/qr/approve', authMiddleware, (req, res) => {
     id: deviceId,
     restId: req.user.restId,
     userId: req.user.id,
-    name: String(req.body?.deviceName || 'Desktop Counter PC • Linked via QR'),
+    name: String(req.body?.deviceName || target.deviceHint || 'Desktop Counter PC • Linked via QR').slice(0, 90),
     ip: req.ip || '',
     linkedAt: new Date().toISOString(),
     status: 'Active'
@@ -7315,7 +7536,18 @@ app.post('/api/auth/qr/approve', authMiddleware, (req, res) => {
 
   target.status = 'approved';
   target.token = desktopToken;
-  target.user = { id: req.user.id, name: req.user.name, role: req.user.role, mobile: req.user.mobile || '', email: req.user.email || '', restId: req.user.restId };
+  target.user = {
+    id: req.user.id,
+    empId: staffRec?.empId || req.user.id,
+    name: qrTokPayload.name,
+    role: req.user.role,
+    mobile: qrTokPayload.mobile,
+    email: qrTokPayload.email,
+    restId: req.user.restId,
+    companyRole: qrTokPayload.companyRole,
+    teamMemberId: qrTokPayload.teamMemberId,
+    permissions: qrTokPayload.permissions || staffRec?.customPerms || staffRec?.permissions
+  };
   target.restaurant = rest ? { id: rest.id, name: rest.name, plan: rest.subscription?.planId || 'FREE' } : null;
   if (req.user.email && req.user.email.includes('@')) {
     sendOfficialTemplateEmail(db, 'acc_new_device', {
@@ -9261,7 +9493,21 @@ process.on('SIGINT', () => shutdownGracefully('SIGINT'));
 if (require.main === module) {
   initDbFromSupabase()
     .catch((err) => console.error('[FitLite.Pro] Persistence init warning:', err?.message || err))
-    .finally(() => {
+    .finally(async () => {
+      try {
+        const bootDb = readDb();
+        const mig = migrateShortRestaurantIds(bootDb);
+        const relUpd = ensureLatestApkRelease(bootDb);
+        if (mig.migratedCount > 0 || relUpd) {
+          if (mig.migratedCount > 0) {
+            console.log(`[FitLite.Pro] Migrated ${mig.migratedCount} restaurant ID(s) to 6-7 digit FL format:`, mig.mappings.map(m => `${m.oldId}->${m.newId}`).join(', '));
+          }
+          writeDb(bootDb);
+          await flushPersistence().catch(() => {});
+        }
+      } catch (migErr) {
+        console.error('[FitLite.Pro] Startup ID/Release migration warning:', migErr?.message || migErr);
+      }
       processScheduledEmailCampaigns().catch(() => {});
       server.listen(PORT, '0.0.0.0', () => {
         console.log(`FitLite.Pro server running on http://localhost:${PORT} (Cashfree ${getCashfreeConfig().env.toUpperCase()})`);
@@ -9269,4 +9515,4 @@ if (require.main === module) {
       });
     });
 }
-module.exports = { app, server, processScheduledEmailCampaigns, sendOfficialTemplateEmail };
+module.exports = { app, server, processScheduledEmailCampaigns, sendOfficialTemplateEmail, migrateShortRestaurantIds, generateUniqueRestaurantId, resolveCanonicalRestId, ensureLatestApkRelease };

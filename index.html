@@ -83,18 +83,26 @@
           document.documentElement.classList.add('boot-hide-website', 'boot-open-auth-gate');
         }
         window.__fitliteDashBootStart = performance.now();
-        window.__fitliteShowDashboardLoader = function(statusText) {
+        window.__fitliteShowDashboardLoader = function(statusText, customTitle) {
           var root = document.documentElement;
           root.classList.add('boot-dashboard-loading');
           root.classList.remove('boot-dashboard-leaving');
-          if (statusText) {
-            var st = document.getElementById('fdl-status-text');
-            if (st) st.textContent = statusText;
+          var titleEl = document.getElementById('fdl-title-custom');
+          var loaderEl = document.getElementById('fitlite-dashboard-loader');
+          if (titleEl && loaderEl) {
+            if (customTitle) {
+              titleEl.textContent = customTitle;
+              loaderEl.classList.add('fdl-custom-mode');
+            } else {
+              loaderEl.classList.remove('fdl-custom-mode');
+            }
           }
+          var st = document.getElementById('fdl-status-text');
+          if (st) st.textContent = statusText || 'Loading Dashboard...';
           if (window.__fitliteDashTimer) clearTimeout(window.__fitliteDashTimer);
           window.__fitliteDashTimer = setTimeout(function() {
             if (window.__fitliteDismissDashboardLoader) window.__fitliteDismissDashboardLoader(true);
-          }, 5000);
+          }, customTitle ? 9000 : 5000);
         };
         window.__fitliteDismissDashboardLoader = function(immediate) {
           var root = document.documentElement;
@@ -104,6 +112,8 @@
             root.classList.add('boot-dashboard-leaving');
             setTimeout(function() {
               root.classList.remove('boot-dashboard-loading', 'boot-dashboard-leaving');
+              var loaderEl = document.getElementById('fitlite-dashboard-loader');
+              if (loaderEl) loaderEl.classList.remove('fdl-custom-mode');
             }, immediate ? 60 : 240);
           };
           var elapsed = performance.now() - (window.__fitliteDashBootStart || 0);
@@ -111,6 +121,17 @@
             setTimeout(finish, Math.max(0, 360 - elapsed));
           } else {
             finish();
+          }
+        };
+        window.showActionLoader = function(subjectTitle, statusSubtitle) {
+          window.__fitliteDashBootStart = performance.now();
+          if (window.__fitliteShowDashboardLoader) {
+            window.__fitliteShowDashboardLoader(statusSubtitle || 'Please wait...', subjectTitle || 'Processing...');
+          }
+        };
+        window.hideActionLoader = function(immediate) {
+          if (window.__fitliteDismissDashboardLoader) {
+            window.__fitliteDismissDashboardLoader(Boolean(immediate));
           }
         };
         if (document.documentElement.classList.contains('boot-dashboard-loading')) {
@@ -251,8 +272,12 @@
     }
     html.dark-mode #fitlite-dashboard-loader .fdl-brand { color: #ffffff; }
     .fdl-brand-sa { display: none; }
+    .fdl-brand-custom { display: none; }
     html.boot-sa-brand .fdl-brand-pos { display: none; }
     html.boot-sa-brand .fdl-brand-sa { display: inline; }
+    #fitlite-dashboard-loader.fdl-custom-mode .fdl-brand-pos,
+    #fitlite-dashboard-loader.fdl-custom-mode .fdl-brand-sa { display: none !important; }
+    #fitlite-dashboard-loader.fdl-custom-mode .fdl-brand-custom { display: inline !important; }
     #fitlite-dashboard-loader .fdl-status {
       margin-top: 6px;
       font-size: 13px;
@@ -724,6 +749,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
   <script src="/socket.io/socket.io.js"></script>
+  <script src="/jsqr.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -1952,6 +1978,7 @@
       <div class="fdl-brand">
         <span class="fdl-brand-pos">FitLite.Pos</span>
         <span class="fdl-brand-sa">FitLite.Pro</span>
+        <span id="fdl-title-custom" class="fdl-brand-custom"></span>
       </div>
       <div class="fdl-status" id="fdl-status-text">Loading Dashboard...</div>
       <div class="fdl-progress-track" aria-hidden="true">
@@ -2299,8 +2326,8 @@
                 <div><p class="text-xs font-bold text-stone-900">Md Shabab Anwar — CEO</p><p class="text-[11px] text-stone-600">Our goal is to help restaurant owners focus on their customers while simplifying everyday business operations through technology.</p></div>
               </div>
               <div class="text-[11px] text-stone-600 pt-2 border-t border-stone-200 space-y-0.5">
-                <p>Customer Support: <strong>posfitlite.pr@gmail.com</strong></p>
-                <p>Restaurant Partnerships: <strong>posfitlite.pr@gmail.com</strong></p>
+                <p>Customer Support: <strong>contactpos.pr@gmail.com</strong></p>
+                <p>Restaurant Partnerships: <strong>contactpos.pr@gmail.com</strong></p>
                 <p>Contact Number: <strong>+91 7821960307</strong> · Website: <strong>https://pos.getfood.store</strong></p>
               </div>
             </div>
@@ -2341,7 +2368,7 @@
           <div id="priv-intro" class="space-y-2"><h2 class="text-base font-bold text-stone-900">1. Introduction &amp; Information We Collect</h2><p>This Privacy Policy explains how FitLite.Pro (operated by Smart Ads Tech &amp; powered by GetFood.store) collects, uses, stores and protects information when individuals and hospitality businesses use our website, mobile APK, and POS services.</p><p>Depending on the features used, we collect: Owner/Staff name, mobile number and email address; Restaurant details, address and GSTIN; Employee attendance, leave and payroll records; Menu, inventory, table QR, WhatsApp Connect session metadata (for connected paid accounts), billing records, subscription UPI/gateway references, device identifiers and support communications.</p></div>
           <div id="priv-use" class="space-y-2"><h2 class="text-base font-bold text-stone-900">2. How We Use Information, Restaurant Data &amp; Sharing</h2><p>Information is processed strictly to provide POS billing, Table QR &amp; online ordering, WhatsApp digital receipt delivery (only when connected by the restaurant), subscription activation, analytics, fraud prevention, customer support, and legal compliance.</p><p>Restaurants retain full ownership of their submitted business data. FitLite.Pro does not sell personal or restaurant data to third-party advertisers. Operational infrastructure providers (cloud database, email delivery, payment verification) process data under strict security controls.</p></div>
           <div id="priv-security" class="space-y-2"><h2 class="text-base font-bold text-stone-900">3. Payment Information, 7-Day Trial Data Retention &amp; Auto-Deletion</h2><p>Payments made via UPI or authorized gateways are subject to their respective security policies. FitLite.Pro support will never ask for bank passwords, card PINs, UPI PINs or OTPs.</p><p><strong>7-Day Free Trial Automated Erasure:</strong> New accounts on the ₹0 7-Day Free Trial receive countdown notices inside the dashboard. If a Free Trial account is not upgraded to an active Paid Subscription within 7 days of trial start (or downgrade to Free Trial), <strong>the restaurant workspace, menu, bills, staff records, orders, and linked sessions are permanently and automatically deleted from our system</strong> to protect storage hygiene and security. Once erased, data cannot be recovered; you may register a fresh account anytime.</p></div>
-          <div id="priv-rights" class="space-y-2"><h2 class="text-base font-bold text-stone-900">4. User Rights, Cookies, Children's Privacy &amp; Contact</h2><p>Subject to applicable Indian law (including the Digital Personal Data Protection Act), users may request access, correction, export, or immediate deletion of eligible information. Services are strictly for individuals aged 18 years or above.</p><p>Privacy &amp; Data Protection Contact: <strong>posfitlite.pr@gmail.com</strong> · Phone: <strong>+91 7821960307</strong></p></div>
+          <div id="priv-rights" class="space-y-2"><h2 class="text-base font-bold text-stone-900">4. User Rights, Cookies, Children's Privacy &amp; Contact</h2><p>Subject to applicable Indian law (including the Digital Personal Data Protection Act), users may request access, correction, export, or immediate deletion of eligible information. Services are strictly for individuals aged 18 years or above.</p><p>Privacy &amp; Data Protection Contact: <strong>contactpos.pr@gmail.com</strong> · Phone: <strong>+91 7821960307</strong></p></div>
           <div class="pt-3 border-t border-stone-200 flex justify-end"><button type="button" onclick="document.getElementById('public-website').scrollTo({top:0,behavior:'smooth'})" class="text-xs font-semibold text-orange-600 hover:underline">&uarr; Back to Top</button></div>
         </article>
       </section>
@@ -2358,7 +2385,7 @@
           <p><strong>Eligible Refund Cases:</strong> Duplicate payments, verified technical billing errors, unauthorized charges, or verified payment without plan activation despite UTR submission.</p>
           <p><strong>Add-ons &amp; Usage Credits:</strong> Extra visit packs, table packs, staff packs, and CA slots are digital resource allocations and non-refundable once activated.</p>
           <p><strong>Restaurant Food Orders:</strong> Payments for food orders made by diners belong directly to the respective restaurant; diner refund requests must be raised with that restaurant.</p>
-          <p><strong>Refund Request Process:</strong> Email Registered Email/Mobile, Restaurant ID, UTR/Transaction ID, Date, Amount, and Reason to <strong>posfitlite.pr@gmail.com</strong> or call <strong>+91 7821960307</strong>. Approved refunds are processed within <strong>7–10 business days</strong>.</p>
+          <p><strong>Refund Request Process:</strong> Email Registered Email/Mobile, Restaurant ID, UTR/Transaction ID, Date, Amount, and Reason to <strong>contactpos.pr@gmail.com</strong> or call <strong>+91 7821960307</strong>. Approved refunds are processed within <strong>7–10 business days</strong>.</p>
           <div class="pt-3 border-t border-stone-200 flex justify-end"><button type="button" onclick="document.getElementById('public-website').scrollTo({top:0,behavior:'smooth'})" class="text-xs font-semibold text-orange-600 hover:underline">&uarr; Back to Top</button></div>
         </article>
       </section>
@@ -2382,7 +2409,7 @@
           <div id="tc-1" class="space-y-2"><h2 class="text-base font-bold text-stone-900">1. Acceptance, Eligibility &amp; Account Responsibilities</h2><p>By creating an account or accessing FitLite.Pro, you agree to these Terms &amp; Conditions, Privacy Policy, Refund Policy, and Data Retention Policy. Account holders must be 18+ years old and authorized to bind their hospitality business. You are responsible for keeping login passwords, Staff MPINs, and connected WhatsApp sessions secure.</p></div>
           <div id="tc-2" class="space-y-2"><h2 class="text-base font-bold text-stone-900">2. Paid Plans, 7-Day Free Trial &amp; Permanent Auto-Erasure</h2><p>Current monthly subscription tiers are Starter (₹349/mo), Growth (₹649/mo), Pro Hotel (₹1,149/mo), and Enterprise (₹2,649/mo), with ~17% annual discounts. Paid plans unlock all 27 Theme UI templates, WhatsApp Connect QR/Image Billing, and expanded quotas as listed on the Pricing page.</p><p><strong>Important 7-Day Free Trial Clause:</strong> The ₹0 Free Trial is strictly limited to <strong>7 calendar days</strong> (100 visits, 3 tables, 1 Theme UI). Countdown reminders and upgrade alerts appear on login and inside your dashboard. <strong>If you do not upgrade to a Paid Plan before the 7-day timer expires, your restaurant account, menu, bills, staff data, and settings are permanently and automatically erased from the system with no recovery option.</strong></p></div>
           <div id="tc-3" class="space-y-2"><h2 class="text-base font-bold text-stone-900">3. Restaurant Responsibilities &amp; Acceptable Use</h2><p>Restaurants are solely responsible for food quality, FSSAI compliance, GST rates/filings, staff payroll laws, and lawful WhatsApp bill communication. Bulk spam or abuse via WhatsApp Connect is strictly prohibited. Attempting unauthorized access, scraping, reverse engineering, or bypassing trial/plan limits will result in immediate account termination.</p></div>
-          <div id="tc-4" class="space-y-2"><h2 class="text-base font-bold text-stone-900">4. IP, Suspension, Liability &amp; Governing Law</h2><p>All FitLite.Pro trademarks, UI templates, code, and assets belong to Smart Ads Tech / GetFood.store. FitLite.Pro's aggregate liability shall not exceed the subscription fees paid by the restaurant in the preceding 30 days. Governed by the laws of India, with exclusive jurisdiction of courts in Pune, Maharashtra. Support: <strong>posfitlite.pr@gmail.com</strong> · <strong>+91 7821960307</strong>.</p></div>
+          <div id="tc-4" class="space-y-2"><h2 class="text-base font-bold text-stone-900">4. IP, Suspension, Liability &amp; Governing Law</h2><p>All FitLite.Pro trademarks, UI templates, code, and assets belong to Smart Ads Tech / GetFood.store. FitLite.Pro's aggregate liability shall not exceed the subscription fees paid by the restaurant in the preceding 30 days. Governed by the laws of India, with exclusive jurisdiction of courts in Pune, Maharashtra. Support: <strong>contactpos.pr@gmail.com</strong> · <strong>+91 7821960307</strong>.</p></div>
           <div class="pt-3 border-t border-stone-200 flex justify-end"><button type="button" onclick="document.getElementById('public-website').scrollTo({top:0,behavior:'smooth'})" class="text-xs font-semibold text-orange-600 hover:underline">&uarr; Back to Top</button></div>
         </article>
       </section>
@@ -2400,7 +2427,7 @@
             <li><strong>Preference Storage:</strong> Saved Theme UI template, Light/Dark mode, GST mode, and per-outlet WhatsApp auto-send preferences.</li>
             <li><strong>Operational Telemetry:</strong> Real-time socket synchronization and diagnostics for uninterrupted counter billing.</li>
           </ul>
-          <p>You can manage optional preferences below anytime. Questions: <strong>posfitlite.pr@gmail.com</strong>.</p>
+          <p>You can manage optional preferences below anytime. Questions: <strong>contactpos.pr@gmail.com</strong>.</p>
           <button type="button" onclick="document.getElementById('cookie-consent-banner')?.classList.remove('hidden')" class="px-4 py-2 rounded-lg bg-stone-900 text-white text-xs font-semibold">Manage Cookie Preferences</button>
         </article>
       </section>
@@ -2413,7 +2440,7 @@
             <span class="px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">Active &amp; Verified Policy</span>
           </div>
           <p>FitLite.Pro protects business and customer data using HTTPS encryption, bcrypt credential hashing, strict outlet isolation, role-based staff permissions, distributed cloud locks, and Supabase Postgres persistence.</p>
-          <p><strong>Data Ownership &amp; Export:</strong> Active paid restaurants can export sales reports (CSV) anytime and request full erasure upon written request to <strong>posfitlite.pr@gmail.com</strong>.</p>
+          <p><strong>Data Ownership &amp; Export:</strong> Active paid restaurants can export sales reports (CSV) anytime and request full erasure upon written request to <strong>contactpos.pr@gmail.com</strong>.</p>
           <p><strong>7-Day Free Trial Auto-Erasure Schedule:</strong> Free Trial workspaces remain active for exactly <strong>7 days</strong>. Prior to expiry, the dashboard displays live countdown alerts and login upgrade prompts. Upon completion of 7 days without a Paid Plan upgrade (or 7 days after downgrading to Free Trial), <strong>all outlet records — including menu, orders, bills, inventory, staff logins, and WhatsApp links — are permanently and automatically purged from our database</strong>. Active Paid Subscriptions retain all business data continuously throughout their billing period.</p>
         </article>
       </section>
@@ -2427,7 +2454,7 @@
           </div>
           <p>FitLite.Pro delivers 100% digital cloud software subscriptions and Android APK updates — no physical courier or hardware shipment applies.</p>
           <p><strong>Activation Timeline:</strong> Trial accounts provision instantly upon sign-up. Paid subscriptions submitted via Company UPI (GPay / PhonePe / Paytm) with UTR &amp; optional screenshot are verified and unlocked immediately upon approval at <strong>https://pos.getfood.store</strong>.</p>
-          <p><strong>Support:</strong> If activation is delayed after successful UPI payment, reach us at <strong>posfitlite.pr@gmail.com</strong> or <strong>+91 7821960307</strong> with your UTR reference.</p>
+          <p><strong>Support:</strong> If activation is delayed after successful UPI payment, reach us at <strong>contactpos.pr@gmail.com</strong> or <strong>+91 7821960307</strong> with your UTR reference.</p>
         </article>
       </section>
 
@@ -2438,8 +2465,8 @@
             <h1 class="text-2xl font-extrabold text-stone-900">Contact Us</h1>
             <p class="text-stone-600">Reach out to our customer or restaurant partner support team.</p>
             <div class="space-y-3 pt-2">
-              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><p class="text-[11px] text-stone-500">Customer Support</p><a href="mailto:posfitlite.pr@gmail.com" class="font-bold text-stone-900 hover:text-orange-600">posfitlite.pr@gmail.com</a></div>
-              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><p class="text-[11px] text-stone-500">Restaurant &amp; Business Partner Support</p><a href="mailto:posfitlite.pr@gmail.com" class="font-bold text-stone-900 hover:text-orange-600">posfitlite.pr@gmail.com</a></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><p class="text-[11px] text-stone-500">Customer Support</p><a href="mailto:contactpos.pr@gmail.com" class="font-bold text-stone-900 hover:text-orange-600">contactpos.pr@gmail.com</a></div>
+              <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><p class="text-[11px] text-stone-500">Restaurant &amp; Business Partner Support</p><a href="mailto:contactpos.pr@gmail.com" class="font-bold text-stone-900 hover:text-orange-600">contactpos.pr@gmail.com</a></div>
               <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><p class="text-[11px] text-stone-500">Phone Support</p><a href="tel:+917821960307" class="font-bold font-mono-bill text-stone-900 hover:text-orange-600">+91 7821960307</a></div>
               <div class="p-3 rounded-xl bg-stone-50 border border-stone-200"><p class="text-[11px] text-stone-500">Business Address</p><p class="font-medium text-stone-800">Ground Floor 05, Sasar Market, Chande Village, Nande-Chande Road, Mulshi Taluka, District Pune, Maharashtra – 412115, India.</p></div>
             </div>
@@ -2477,7 +2504,7 @@
             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-[11px]">
               <strong>Grievance Officer:</strong> Md Shabab Anwar (CEO &amp; Grievance Officer, FitLite.Pro / Smart Ads Tech)
             </div>
-            <p class="text-stone-600">Email: <strong>posfitlite.pr@gmail.com</strong> · Phone: <strong>+91 7821960307</strong></p>
+            <p class="text-stone-600">Email: <strong>contactpos.pr@gmail.com</strong> · Phone: <strong>+91 7821960307</strong></p>
             <div class="pt-3 border-t border-stone-200 space-y-2">
               <p class="font-bold text-stone-900">Track Complaint Status</p>
               <div class="flex gap-1.5">
@@ -2511,7 +2538,7 @@
             <h1 class="text-2xl font-extrabold text-stone-900">Restaurant Partner Support</h1>
             <p class="text-stone-600">Dedicated support for restaurant owners, managers, hotels, cafés and business partners.</p>
             <div class="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-1">
-              <p>Partner Support Email: <a href="mailto:posfitlite.pr@gmail.com" class="font-bold text-orange-600">posfitlite.pr@gmail.com</a></p>
+              <p>Partner Support Email: <a href="mailto:contactpos.pr@gmail.com" class="font-bold text-orange-600">contactpos.pr@gmail.com</a></p>
               <p>Phone: <a href="tel:+917821960307" class="font-bold font-mono-bill text-stone-900">+91 7821960307</a></p>
             </div>
             <button type="button" class="site-open-login w-full py-2.5 rounded-lg bg-stone-900 text-white font-semibold">Open Restaurant POS Dashboard</button>
@@ -2546,7 +2573,7 @@
             <details class="rounded-xl bg-white p-4 border border-stone-200"><summary class="font-bold text-stone-900 cursor-pointer">Can I upgrade my subscription?</summary><p class="text-stone-600 mt-2">Yes. Restaurants may upgrade their subscription or purchase eligible add-ons.</p></details>
             <details class="rounded-xl bg-white p-4 border border-stone-200"><summary class="font-bold text-stone-900 cursor-pointer">Is my restaurant data shared with other restaurants?</summary><p class="text-stone-600 mt-2">Restaurant information must be isolated through secure access controls. Unauthorized cross-restaurant data access is prohibited.</p></details>
             <details class="rounded-xl bg-white p-4 border border-stone-200"><summary class="font-bold text-stone-900 cursor-pointer">Can I cancel my subscription?</summary><p class="text-stone-600 mt-2">Users may cancel future renewals according to the Refund &amp; Cancellation Policy.</p></details>
-            <details class="rounded-xl bg-white p-4 border border-stone-200"><summary class="font-bold text-stone-900 cursor-pointer">How can I contact support?</summary><p class="text-stone-600 mt-2">Customer Support: <strong>posfitlite.pr@gmail.com</strong> · Partner Support: <strong>posfitlite.pr@gmail.com</strong> · Phone: <strong>+91 7821960307</strong>.</p></details>
+            <details class="rounded-xl bg-white p-4 border border-stone-200"><summary class="font-bold text-stone-900 cursor-pointer">How can I contact support?</summary><p class="text-stone-600 mt-2">Customer Support: <strong>contactpos.pr@gmail.com</strong> · Partner Support: <strong>contactpos.pr@gmail.com</strong> · Phone: <strong>+91 7821960307</strong>.</p></details>
           </div>
         </div>
       </section>
@@ -2566,7 +2593,7 @@
                   <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase tracking-wide">
                     <i data-lucide="shield-check" class="w-3 h-3"></i> Verified Business App
                   </span>
-                  <span id="app-page-ver" class="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 font-mono-bill text-[11px] font-extrabold">v2.3.2</span>
+                  <span id="app-page-ver" class="px-2.5 py-0.5 rounded-full bg-slate-900 text-amber-300 font-mono-bill text-[11px] font-extrabold">v2.4.1</span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-tight">
                   FitLite.Pro &mdash; Restaurant POS &amp; Billing
@@ -2625,12 +2652,12 @@
                   <h2 class="text-base font-extrabold text-slate-900">What&apos;s New &mdash; Latest Update</h2>
                 </div>
                 <div class="flex items-center gap-2 text-xs">
-                  <span id="app-page-latest-ver" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono-bill font-bold">v2.3.2</span>
+                  <span id="app-page-latest-ver" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono-bill font-bold">v2.4.1</span>
                   <span id="app-page-latest-date" class="text-slate-500 font-medium">2026-12-13</span>
                 </div>
               </div>
               <div id="app-page-notes" class="rounded-2xl bg-emerald-50/60 border border-emerald-200 p-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                <strong class="text-slate-900">Latest (v2.3.2):</strong> Added 27 Indian Heritage &amp; State POS Themes, WhatsApp Connect image bill receipts with UPI QR, Paytm-style 4x6 Table QR Standees, and instant real-time plan sync.
+                <strong class="text-slate-900">Latest (v2.4.1):</strong> Action Taker KYC &amp; Critical Login Security, Cat Mascot Maintenance Screen, Blurred FitLite.Pos Dashboard Loader, AI Menu Import, 6-7 Digit Restaurant IDs &amp; NEW Theme UI / WhatsApp Connect.
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50">
@@ -2706,7 +2733,7 @@
             <div class="rounded-3xl bg-white border border-stone-200 shadow-sm p-6 space-y-3 text-xs">
               <h2 class="text-sm font-extrabold text-slate-900">App Info</h2>
               <div class="space-y-2.5 divide-y divide-slate-100">
-                <div class="flex justify-between pt-1"><span class="text-slate-500">Latest APK Version</span><strong id="app-page-info-ver" class="font-mono-bill text-slate-900">v2.3.2</strong></div>
+                <div class="flex justify-between pt-1"><span class="text-slate-500">Latest APK Version</span><strong id="app-page-info-ver" class="font-mono-bill text-slate-900">v2.4.1</strong></div>
                 <div class="flex justify-between pt-2"><span class="text-slate-500">File Size</span><strong id="app-page-info-size" class="font-mono-bill text-slate-900">3.97 MB</strong></div>
                 <div class="flex justify-between pt-2"><span class="text-slate-500">Total Downloads</span><strong class="font-mono-bill text-slate-900">563+</strong></div>
                 <div class="flex justify-between pt-2"><span class="text-slate-500">Updated On</span><strong id="app-page-info-date" class="text-slate-900">2026-12-13</strong></div>
@@ -2763,8 +2790,8 @@
           </div>
           <div class="lg:col-span-2 space-y-1.5">
             <p class="font-bold text-stone-900">Contact</p>
-            <p>Customer Support: <a href="mailto:posfitlite.pr@gmail.com" class="font-semibold text-stone-800 hover:text-orange-600">posfitlite.pr@gmail.com</a></p>
-            <p>Partner Support: <a href="mailto:posfitlite.pr@gmail.com" class="font-semibold text-stone-800 hover:text-orange-600">posfitlite.pr@gmail.com</a></p>
+            <p>Customer Support: <a href="mailto:contactpos.pr@gmail.com" class="font-semibold text-stone-800 hover:text-orange-600">contactpos.pr@gmail.com</a></p>
+            <p>Partner Support: <a href="mailto:contactpos.pr@gmail.com" class="font-semibold text-stone-800 hover:text-orange-600">contactpos.pr@gmail.com</a></p>
             <p>Phone: <a href="tel:+917821960307" class="font-semibold font-mono-bill text-stone-800 hover:text-orange-600">+91 7821960307</a></p>
             <p class="text-[11px] text-stone-500 pt-1">Ground Floor 05, Sasar Market, Chande Village, Nande-Chande Road, Mulshi Taluka, District Pune, Maharashtra – 412115, India.</p>
           </div>
@@ -3097,7 +3124,7 @@
         <button id="btn-back-to-website" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1">
           <span>&larr;</span><span>Back to fitlite.pro</span>
         </button>
-        <button id="btn-gate-need-help" type="button" onclick="window.open('mailto:posfitlite.pr@gmail.com','_blank')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 rounded-full px-2.5 py-0.5 flex items-center gap-1">
+        <button id="btn-gate-need-help" type="button" onclick="window.open('mailto:contactpos.pr@gmail.com','_blank')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 rounded-full px-2.5 py-0.5 flex items-center gap-1">
           <span>?</span><span>Need Help?</span>
         </button>
       </div>
@@ -3393,36 +3420,59 @@
         </p>
       </div>
 
-      <!-- Gate QR Link Box (Link a Device - Responsive 2-Col Desktop / Stacked Mobile) -->
-      <div id="gate-qr-box" class="hidden space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center bg-slate-50 border border-slate-200 rounded-2xl p-4">
-          <div class="space-y-3 text-left">
-            <div class="flex items-center gap-2">
-              <div class="w-7 h-7 rounded-full bg-slate-900 text-white flex items-center justify-center"><i data-lucide="link" class="w-3.5 h-3.5"></i></div>
-              <h3 class="text-sm font-bold text-slate-900">Link a Device</h3>
+      <!-- Gate QR Link Box (Clean New WhatsApp/UPI-Style Desktop QR Login) -->
+      <div id="gate-qr-box" class="hidden space-y-3.5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+          <div class="md:col-span-6 space-y-3 text-left">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center shrink-0 shadow-sm">
+                <i data-lucide="qr-code" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Scan QR to Login Desktop</h3>
+                <p class="text-[11px] font-medium text-slate-500">Instant passwordless link from your phone</p>
+              </div>
             </div>
-            <p class="text-[11px] text-slate-600 leading-relaxed">Use your mobile to scan this QR code and instantly login to this desktop.</p>
-            <ol class="space-y-2 text-[11px] text-slate-700">
-              <li class="flex items-start gap-2"><span class="font-bold text-slate-900">1.</span><span>Open the <strong>FitLite.pro App</strong> on your phone.</span></li>
-              <li class="flex items-start gap-2"><span class="font-bold text-slate-900">2.</span><span>Tap on <strong>&ldquo;Link a Device&rdquo;</strong> from the menu.</span></li>
-              <li class="flex items-start gap-2"><span class="font-bold text-slate-900">3.</span><span>Scan this QR code and confirm login.</span></li>
+            <ol class="space-y-2 text-xs text-slate-700 pt-1">
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                <span>Open the <strong>FitLite.Pos Mobile App</strong> (or mobile browser) logged into your outlet.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                <span>Tap <strong>&ldquo;Scan Desktop QR&rdquo;</strong> in the More menu or Settings &rarr; Linked Devices.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-slate-100 border border-slate-200 text-slate-900 text-[10px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                <span>Point your camera at this QR code and confirm login.</span>
+              </li>
             </ol>
           </div>
-          <div class="flex flex-col items-center space-y-2">
-            <div id="gate-link-qr-svg" class="w-36 h-36 bg-white p-2 rounded-xl border border-slate-200 shadow-sm"></div>
-            <p class="text-[11px] text-slate-500">This QR code will expire in <strong id="gate-qr-timer" class="text-slate-900 font-mono-bill">03:00</strong></p>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-700">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Waiting for phone to link...
-            </span>
+          <div class="md:col-span-6 flex flex-col items-center space-y-2.5">
+            <div class="relative p-3 rounded-2xl bg-white border-2 border-slate-200 shadow-md flex items-center justify-center">
+              <img id="gate-link-qr-img" src="" alt="Desktop Login QR Code" class="hidden w-40 h-40 object-contain rounded-lg" />
+              <div id="gate-link-qr-svg" class="w-40 h-40 bg-white rounded-lg flex items-center justify-center overflow-hidden"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <span id="gate-qr-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
+                <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Waiting for phone scan...
+              </span>
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-600">
+                Expires <strong id="gate-qr-timer" class="text-slate-900 font-mono-bill">03:00</strong>
+              </span>
+            </div>
           </div>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs">
-          <div>
-            <span class="text-[10px] font-semibold text-slate-500 uppercase block">Desktop Pair Code</span>
-            <span id="gate-qr-pair-code" class="font-mono-bill font-extrabold text-slate-900 tracking-wider">Generating...</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs">
+          <div class="flex items-center gap-3">
+            <div>
+              <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Desktop Pair Code</span>
+              <span id="gate-qr-pair-code" class="text-sm font-mono-bill font-extrabold text-slate-900 tracking-wider">Generating...</span>
+            </div>
+            <button id="btn-gate-qr-copy" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">Copy</button>
           </div>
-          <button id="btn-gate-qr-refresh" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
-            Refresh QR
+          <button id="btn-gate-qr-refresh" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh QR
           </button>
         </div>
       </div>
@@ -3544,10 +3594,14 @@
         </button>
         <button data-view="theme_ui" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="palette" class="w-4 h-4 shrink-0"></i> Theme UI
+          <span class="sb-hide-collapsed ml-auto px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[9px] font-bold">NEW</span>
         </button>
         <button data-view="wa_connect" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="qr-code" class="w-4 h-4 shrink-0 text-emerald-600"></i> WhatsApp Connect
-          <span id="nav-wa-status-dot" class="hidden ml-auto w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="sb-hide-collapsed ml-auto flex items-center gap-1">
+            <span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-bold">NEW</span>
+            <span id="nav-wa-status-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
+          </span>
         </button>
         <button data-view="versions" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
           <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i> Versions
@@ -4042,7 +4096,7 @@
                   </div>
                   <div>
                     <label class="block font-semibold text-slate-700 mb-1">Support Email *</label>
-                    <input id="sas-sup-email" type="email" value="posfitlite.pr@gmail.com" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
+                    <input id="sas-sup-email" type="email" value="contactpos.pr@gmail.com" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
                   </div>
                   <div>
                     <label class="block font-semibold text-slate-700 mb-1">Support Phone</label>
@@ -4590,7 +4644,7 @@
                 <h3 class="font-bold text-slate-900">Support Summary</h3>
                 <div class="flex justify-between"><span class="text-slate-500">Open Tickets</span><strong id="sah-sum-open">0</strong></div>
                 <div class="flex justify-between"><span class="text-slate-500">Resolved</span><strong id="sah-sum-res">0</strong></div>
-                <div class="flex justify-between"><span class="text-slate-500">Email</span><strong class="text-[10px]">posfitlite.pr@gmail.com</strong></div>
+                <div class="flex justify-between"><span class="text-slate-500">Email</span><strong class="text-[10px]">contactpos.pr@gmail.com</strong></div>
               </div>
             </div>
           </div>
@@ -6272,8 +6326,8 @@
               <p class="text-[11px] text-slate-500">Direct contact, ticket desk &amp; quick FAQs</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
-              <a href="mailto:posfitlite.pr@gmail.com" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 inline-flex items-center gap-1">
-                <i data-lucide="mail" class="w-3.5 h-3.5 text-slate-600"></i> posfitlite.pr@gmail.com
+              <a href="mailto:contactpos.pr@gmail.com" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 inline-flex items-center gap-1">
+                <i data-lucide="mail" class="w-3.5 h-3.5 text-slate-600"></i> contactpos.pr@gmail.com
               </a>
               <a href="tel:+91 7821960307" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 inline-flex items-center gap-1">
                 <i data-lucide="phone" class="w-3.5 h-3.5 text-emerald-700"></i> +91 7821960307
@@ -6335,7 +6389,7 @@
               </div>
               <div class="p-2.5 rounded-md border border-slate-200 bg-white">
                 <p class="font-bold text-slate-900">Urgent Support?</p>
-                <p class="text-slate-600 mt-0.5">Email posfitlite.pr@gmail.com or call +91 7821960307.</p>
+                <p class="text-slate-600 mt-0.5">Email contactpos.pr@gmail.com or call +91 7821960307.</p>
               </div>
             </div>
           </div>
@@ -6519,16 +6573,19 @@
               </button>
             </div>
 
-            <!-- Linked Desktop Devices (Remote Logout like WhatsApp Web) -->
-            <div class="android-settings-hide pt-4 border-t border-gray-200 space-y-3">
+            <!-- Linked Desktop Devices (Mobile QR Scanner + Remote Logout like WhatsApp Web) -->
+            <div class="pt-4 border-t border-gray-200 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 class="text-sm font-bold text-gray-900">Linked Desktop Devices</h4>
-                  <p class="text-[11px] text-gray-500">Scan desktop QR to link or remotely log out any counter PC</p>
+                  <h4 class="text-sm font-bold text-gray-900">Link a Device &amp; Desktop QR Login</h4>
+                  <p class="text-[11px] text-gray-500">Scan desktop QR with phone camera or enter Pair Code to sign in a counter PC</p>
                 </div>
+                <button id="btn-open-qr-scanner" type="button" onclick="window.openDesktopQrScannerModal && window.openDesktopQrScannerModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition">
+                  <i data-lucide="scan-line" class="w-4 h-4 text-emerald-400"></i> Scan Desktop QR Camera
+                </button>
               </div>
               <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs">
-                <input id="in-approve-pair-code" type="text" placeholder="Enter Desktop Pair Code (e.g., FL-482910)" class="flex-1 min-w-[180px] rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono-bill uppercase" />
+                <input id="in-approve-pair-code" type="text" placeholder="Or Enter Desktop Pair Code (e.g., FL-482910)" class="flex-1 min-w-[180px] rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono-bill uppercase" />
                 <button id="btn-approve-desktop-pair" type="button" class="px-3.5 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white font-semibold">Approve Desktop Login</button>
               </div>
               <div id="linked-devices-list" class="space-y-2"></div>
@@ -6908,8 +6965,8 @@
                 <input id="sal-powered" type="text" value="Powered by GetFood.store" placeholder="Powered-by" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
                 <input id="sal-ceo" type="text" value="Md Shabab Anwar" placeholder="CEO Name" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
                 <input id="sal-phone" type="text" value="+91 7821960307" placeholder="Contact Number" class="rounded-md border border-slate-300 px-2.5 py-1.5 font-mono-bill" />
-                <input id="sal-cust-email" type="email" value="posfitlite.pr@gmail.com" placeholder="Customer Email" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
-                <input id="sal-part-email" type="email" value="posfitlite.pr@gmail.com" placeholder="Partner Email" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
+                <input id="sal-cust-email" type="email" value="contactpos.pr@gmail.com" placeholder="Customer Email" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
+                <input id="sal-part-email" type="email" value="contactpos.pr@gmail.com" placeholder="Partner Email" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
                 <input id="sal-entity" type="text" value="FitLite.Pro (Smart Ads Tech / GetFood.store)" placeholder="Legal Registered Entity" class="rounded-md border border-slate-300 px-2.5 py-1.5" />
                 <input id="sal-gstin" type="text" value="" placeholder="Company GSTIN (Optional)" class="rounded-md border border-slate-300 px-2.5 py-1.5 font-mono-bill" />
                 <input id="sal-grievance-off" type="text" value="Md Shabab Anwar (CEO & Grievance Officer)" placeholder="Grievance Officer Name & Designation" class="sm:col-span-2 rounded-md border border-slate-300 px-2.5 py-1.5" />
@@ -7295,7 +7352,7 @@
 
                   <!-- Send Test Email Row -->
                   <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
-                    <input id="et-test-email" type="email" placeholder="Enter test email (e.g. posfitlite.pr@gmail.com)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
+                    <input id="et-test-email" type="email" placeholder="Enter test email (e.g. contactpos.pr@gmail.com)" class="flex-1 min-w-[200px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5" />
                     <button id="btn-et-send-test" type="button" class="px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">Send Test Email</button>
                   </div>
 
@@ -8351,17 +8408,23 @@
             <i data-lucide="settings" class="w-5 h-5 text-slate-600 dark:text-zinc-300"></i>
             <span>Settings</span>
           </button>
-          <button type="button" data-view="theme_ui" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+          <button type="button" data-view="theme_ui" class="mob-sheet-btn mob-nav-rest relative flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <span class="absolute top-1.5 right-1.5 px-1 py-0.5 rounded-full bg-orange-600 text-white text-[8px] font-extrabold leading-none">NEW</span>
             <i data-lucide="palette" class="w-5 h-5 text-violet-600"></i>
             <span>Theme UI</span>
           </button>
-          <button type="button" data-view="wa_connect" class="mob-sheet-btn mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+          <button type="button" data-view="wa_connect" class="mob-sheet-btn mob-nav-rest relative flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <span class="absolute top-1.5 right-1.5 px-1 py-0.5 rounded-full bg-emerald-600 text-white text-[8px] font-extrabold leading-none">NEW</span>
             <i data-lucide="qr-code" class="w-5 h-5 text-emerald-600"></i>
             <span>WhatsApp</span>
           </button>
           <button type="button" data-view="versions" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="git-branch" class="w-5 h-5 text-orange-500"></i>
             <span>Versions</span>
+          </button>
+          <button id="btn-mob-scan-qr-login" type="button" onclick="document.getElementById('android-more-sheet')?.classList.remove('is-open'); window.openDesktopQrScannerModal && window.openDesktopQrScannerModal()" class="mob-nav-rest flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-900 text-[11px] font-bold">
+            <i data-lucide="scan-line" class="w-5 h-5 text-emerald-700"></i>
+            <span>Scan QR Login</span>
           </button>
 
           <!-- Superadmin Modules (when SA is signed in inside Android App) -->
@@ -9406,9 +9469,9 @@
       <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-left">
         <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Contact Us</p>
         <div class="flex items-center justify-between gap-2">
-          <a id="susp-ov-email" href="mailto:posfitlite.pr@gmail.com" class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900 hover:text-amber-700 break-all">
+          <a id="susp-ov-email" href="mailto:contactpos.pr@gmail.com" class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-900 hover:text-amber-700 break-all">
             <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">✉</span>
-            <span id="susp-ov-email-text">posfitlite.pr@gmail.com</span>
+            <span id="susp-ov-email-text">contactpos.pr@gmail.com</span>
           </a>
           <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">Email</span>
         </div>
@@ -9621,6 +9684,95 @@
       <button id="btn-kyc-welcome-ack" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg transition">
         Continue to Dashboard &rarr;
       </button>
+    </div>
+  </div>
+
+  <!-- LIVE MOBILE CAMERA QR SCANNER & DESKTOP APPROVAL MODAL -->
+  <div id="qr-scanner-modal" class="fixed inset-0 z-[156] bg-slate-950/75 backdrop-blur-md hidden items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="qr-scan-title">
+    <div class="kyc-card bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4 my-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="scan-line" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 id="qr-scan-title" class="text-base font-extrabold text-slate-900 leading-tight">Link Desktop via QR</h3>
+            <p class="text-[11px] text-slate-500">Point mobile camera at Desktop Login QR</p>
+          </div>
+        </div>
+        <button id="btn-qr-scan-close" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">Close</button>
+      </div>
+
+      <!-- STEP 1: CAMERA VIEWFINDER + FALLBACKS -->
+      <div id="qr-scan-camera-stage" class="space-y-3">
+        <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-square max-h-[290px] w-full flex items-center justify-center border border-slate-800">
+          <video id="qr-scan-video" class="w-full h-full object-cover" playsinline muted autoplay></video>
+          <canvas id="qr-scan-canvas" class="hidden"></canvas>
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div class="w-48 h-48 relative rounded-2xl border-2 border-white/40 shadow-[0_0_0_999px_rgba(2,6,23,0.45)]">
+              <span class="absolute -top-0.5 -left-0.5 w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-xl"></span>
+              <span class="absolute -top-0.5 -right-0.5 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-xl"></span>
+              <span class="absolute -bottom-0.5 -left-0.5 w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-xl"></span>
+              <span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-xl"></span>
+            </div>
+          </div>
+          <div id="qr-scan-cam-fallback" class="hidden absolute inset-0 bg-slate-900/95 text-white p-5 flex flex-col items-center justify-center text-center space-y-2.5">
+            <i data-lucide="camera-off" class="w-8 h-8 text-amber-400"></i>
+            <p class="text-xs font-bold">Camera access unavailable or denied</p>
+            <p class="text-[11px] text-slate-300">Allow camera permission, upload a QR screenshot, or enter the Desktop Pair Code below.</p>
+          </div>
+        </div>
+
+        <p id="qr-scan-status-msg" class="text-center text-xs font-semibold text-slate-600">Align QR code inside the green frame...</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 cursor-pointer">
+            <i data-lucide="image" class="w-3.5 h-3.5"></i>
+            <span>Scan QR Photo</span>
+            <input id="qr-scan-file-input" type="file" accept="image/*" class="hidden" />
+          </label>
+          <button id="btn-qr-cam-retry" type="button" class="px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-800 inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i> Restart Camera
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 space-y-1.5">
+          <label class="block text-[11px] font-bold text-slate-600 uppercase tracking-wider">Or Enter Desktop Pair Code</label>
+          <div class="flex items-center gap-2">
+            <input id="qr-scan-manual-code" type="text" placeholder="e.g. FL-482910" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono-bill uppercase" />
+            <button id="btn-qr-scan-manual-go" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Verify</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: CONFIRM DESKTOP LOGIN -->
+      <div id="qr-scan-confirm-stage" class="hidden space-y-3.5 text-center">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center">
+          <i data-lucide="monitor-check" class="w-8 h-8"></i>
+        </div>
+        <div class="space-y-1">
+          <h4 class="text-lg font-extrabold text-slate-900">Approve Desktop Login?</h4>
+          <p id="qr-conf-account" class="text-xs font-semibold text-slate-600"></p>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3.5 text-left space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-500 font-semibold">Pair Code</span>
+            <span id="qr-conf-code" class="font-mono-bill font-extrabold text-slate-900">FL-000000</span>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Device Name</label>
+            <input id="qr-conf-device-name" type="text" value="Desktop Counter PC" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold" />
+          </div>
+        </div>
+        <div class="space-y-2">
+          <button id="btn-qr-conf-approve" type="button" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg transition">
+            Yes, Confirm &amp; Login Desktop
+          </button>
+          <button id="btn-qr-conf-retry" type="button" class="w-full py-2 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs">
+            Scan Another QR Code
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -11478,7 +11630,7 @@
       const descEl = document.getElementById('susp-ov-desc');
       const emailLink = document.getElementById('susp-ov-email');
       const emailTxt = document.getElementById('susp-ov-email-text');
-      const supportEmail = String(state.legalSettings?.partnerEmail || state.legalSettings?.customerEmail || 'posfitlite.pr@gmail.com').trim();
+      const supportEmail = String(state.legalSettings?.partnerEmail || state.legalSettings?.customerEmail || 'contactpos.pr@gmail.com').trim();
       if (badgeEl) badgeEl.textContent = isBanned ? 'Account Suspended / Blocked' : 'Account Suspended';
       if (titleEl) titleEl.textContent = isBanned ? 'Account Blocked & Suspended' : 'Account Suspended';
       if (restEl) restEl.textContent = state.profile?.restaurantName ? `${state.profile.restaurantName}${state.profile?.restId ? ' (' + state.profile.restId + ')' : ''}` : '';
@@ -13073,6 +13225,7 @@
       const nextAction = me.onDuty ? 'PUNCH_OUT' : 'PUNCH_IN';
       const btn = document.getElementById('btn-sp-punch');
       if (btn) btn.disabled = true;
+      if (typeof window.showActionLoader === 'function') window.showActionLoader(nextAction === 'PUNCH_IN' ? 'Punching In' : 'Punching Out', 'Updating staff attendance record...');
       try {
         const tok = localStorage.getItem('fitlite_token') || '';
         const tStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
@@ -13112,6 +13265,7 @@
         if (typeof showToast === 'function') showToast(me.onDuty ? `Punched In at ${me.inTime}!` : `Punched Out at ${me.outTime}!`, 'success');
       } finally {
         if (btn) btn.disabled = false;
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     };
 
@@ -13131,6 +13285,7 @@
       }
       const btn = document.getElementById('btn-sp-apply-leave');
       if (btn) btn.disabled = true;
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Submitting Leave Request', 'Sending request to restaurant manager...');
       try {
         const tok = localStorage.getItem('fitlite_token') || '';
         const me = getCurrentStaffRecord() || state.user;
@@ -13152,6 +13307,7 @@
         if (typeof showToast === 'function') showToast('Leave request sent to manager!', 'success');
       } finally {
         if (btn) btn.disabled = false;
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     };
 
@@ -14909,6 +15065,7 @@
       }
       const btn = document.getElementById('btn-prof-email-pref-toggle');
       if (btn) btn.disabled = true;
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Updating Email Preferences', 'Saving notification preference...');
       try {
         const r = await fetch('/api/restaurant/email-preferences', {
           method: 'PUT',
@@ -14924,6 +15081,7 @@
         showToast('Network error updating email preferences.', 'error');
       } finally {
         if (btn) btn.disabled = false;
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     });
 
@@ -15237,91 +15395,136 @@
 
     // Auth Gate Tabs & Login / Signup / QR Link
     function switchGateTab(tab) {
-      document.getElementById('gate-login-box')?.classList.toggle('hidden', tab !== 'login');
-      document.getElementById('gate-signup-box')?.classList.toggle('hidden', tab !== 'signup');
-      document.getElementById('gate-qr-box')?.classList.toggle('hidden', tab !== 'qr');
-      ['login', 'signup', 'qr'].forEach(t => {
-        const el = document.getElementById(`gate-tab-${t}`);
-        if (el) {
-          el.className = t === tab
-            ? 'px-2.5 py-1 rounded bg-white text-gray-900 shadow-sm'
-            : 'px-2.5 py-1 rounded text-gray-500';
-        }
-      });
-      if (tab === 'qr') {
-        const qrEl = document.getElementById('gate-link-qr-svg');
-        if (qrEl) qrEl.innerHTML = generateQrSvg('fitlite-pos-web-link-' + Date.now().toString().slice(-4));
+      if (typeof setAuthGateMode === 'function') {
+        setAuthGateMode(tab);
+      } else {
+        document.getElementById('gate-login-box')?.classList.toggle('hidden', tab !== 'login');
+        document.getElementById('gate-signup-box')?.classList.toggle('hidden', tab !== 'signup');
+        document.getElementById('gate-qr-box')?.classList.toggle('hidden', tab !== 'qr');
+        if (tab === 'qr' && typeof startRealQrLoginSession === 'function') startRealQrLoginSession();
       }
     }
-    document.getElementById('gate-tab-login')?.addEventListener('click', () => switchGateTab('login'));
-    document.getElementById('gate-tab-signup')?.addEventListener('click', () => switchGateTab('signup'));
-    document.getElementById('gate-tab-qr')?.addEventListener('click', () => switchGateTab('qr'));
     // === REAL QR DEVICE LOGIN LIFECYCLE (Create -> Countdown -> Poll -> Auto-Login) ===
     let qrPollTimer = null;
     let qrCountdownTimer = null;
     let activeQrSessionId = null;
 
-    async function startRealQrLoginSession() {
+    function stopRealQrLoginSession() {
       clearInterval(qrPollTimer);
       clearInterval(qrCountdownTimer);
+      qrPollTimer = null;
+      qrCountdownTimer = null;
+    }
+
+    async function startRealQrLoginSession() {
+      stopRealQrLoginSession();
       const codeEl = document.getElementById('gate-qr-pair-code');
       const timerEl = document.getElementById('gate-qr-timer');
+      const statusEl = document.getElementById('gate-qr-status-pill');
+      const imgEl = document.getElementById('gate-link-qr-img');
+      const svgEl = document.getElementById('gate-link-qr-svg');
       if (codeEl) codeEl.textContent = 'Generating...';
+      if (statusEl) {
+        statusEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900';
+        statusEl.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Waiting for phone scan...';
+      }
       try {
-        const r = await fetch('/api/auth/qr/create', { method: 'POST' });
+        const uaHint = navigator.userAgent?.includes('Windows') ? 'Windows Counter PC' : navigator.userAgent?.includes('Mac') ? 'Mac Counter Browser' : 'Desktop Counter PC';
+        const r = await fetch('/api/auth/qr/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceHint: uaHint })
+        });
         if (!r.ok) throw new Error('QR API unavailable');
         const data = await r.json();
         activeQrSessionId = data.sessionId;
         if (codeEl) codeEl.textContent = data.pairCode;
-        if (typeof renderGateLinkQr === 'function') renderGateLinkQr(data.qrPayload);
+        if (imgEl && data.qrDataUrl) {
+          imgEl.src = data.qrDataUrl;
+          imgEl.classList.remove('hidden');
+          if (svgEl) svgEl.classList.add('hidden');
+        } else {
+          if (imgEl) imgEl.classList.add('hidden');
+          if (svgEl) svgEl.classList.remove('hidden');
+          if (typeof renderGateLinkQr === 'function') renderGateLinkQr(data.qrPayload);
+        }
 
         let secsLeft = data.ttlSeconds || 180;
+        if (timerEl) timerEl.textContent = '03:00';
         qrCountdownTimer = setInterval(() => {
           secsLeft = Math.max(0, secsLeft - 1);
           const mm = String(Math.floor(secsLeft / 60)).padStart(2, '0');
           const ss = String(secsLeft % 60).padStart(2, '0');
           if (timerEl) timerEl.textContent = `${mm}:${ss}`;
           if (secsLeft <= 0) {
-            clearInterval(qrCountdownTimer);
-            clearInterval(qrPollTimer);
+            stopRealQrLoginSession();
             if (codeEl) codeEl.textContent = 'EXPIRED — Click Refresh';
+            if (statusEl) {
+              statusEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-800';
+              statusEl.innerHTML = 'QR Expired — Click Refresh QR';
+            }
           }
         }, 1000);
 
         qrPollTimer = setInterval(async () => {
           if (!activeQrSessionId) return;
           try {
-            const sr = await fetch('/api/auth/qr/status/' + encodeURIComponent(activeQrSessionId));
+            const sr = await fetch('/api/auth/qr/status/' + encodeURIComponent(activeQrSessionId), { cache: 'no-store' });
             const sd = await sr.json();
             if (sd.status === 'approved' && sd.token) {
-              clearInterval(qrPollTimer);
-              clearInterval(qrCountdownTimer);
-              localStorage.setItem('fitlite_token', sd.token);
+              stopRealQrLoginSession();
+              if (statusEl) {
+                statusEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800';
+                statusEl.innerHTML = '✓ Approved! Signing in...';
+              }
+              if (typeof window.showActionLoader === 'function') window.showActionLoader('Linking Desktop Device', 'Opening your restaurant dashboard...');
+              const isSaUser = sd.user && (sd.user.role === 'Superadmin' || sd.user.role === 'PlatformTeam');
+              if (isSaUser) localStorage.setItem('fitlite_sa_token', sd.token);
+              else localStorage.setItem('fitlite_token', sd.token);
               state.authenticated = true;
-              state.user = sd.user || state.user;
+              state.user = Object.assign({}, sd.user || state.user || {}, {
+                restId: sd.user?.restId || sd.restaurant?.id || '',
+                restaurantId: sd.user?.restId || sd.restaurant?.id || ''
+              });
               if (sd.restaurant?.name) state.profile.restaurantName = sd.restaurant.name;
+              if (sd.restaurant?.id) state.profile.restId = sd.restaurant.id;
               document.getElementById('auth-gate')?.classList.add('hidden');
               document.getElementById('public-website')?.classList.add('hidden');
               document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate');
               document.documentElement.classList.add('app-logged-in');
-              if (typeof hydrateFromBackend === 'function') await hydrateFromBackend('login');
-              if (typeof window.consumePendingDeepLink === 'function') {
-                await window.consumePendingDeepLink('counter');
-              } else {
-                switchView('counter');
+              try {
+                if (typeof hydrateFromBackend === 'function') await hydrateFromBackend('login');
+                if (typeof window.restoreCurrentUserTheme === 'function') window.restoreCurrentUserTheme();
+                if (typeof saveTempTestState === 'function') saveTempTestState(true);
+                if (isSaUser) {
+                  switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
+                } else {
+                  const effP = typeof getEffectiveUserPermissions === 'function' ? getEffectiveUserPermissions() : {};
+                  const defView = (typeof isStaffPortalRole === 'function' && isStaffPortalRole(state.user)) ? 'staff' : (effP.counter === false ? 'staff' : 'counter');
+                  if (typeof window.consumePendingDeepLink === 'function') await window.consumePendingDeepLink(defView);
+                  else switchView(defView);
+                }
+              } finally {
+                if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
               }
               if (typeof showToast === 'function') showToast('Desktop linked & logged in via Mobile QR!', 'success');
             } else if (sd.status === 'expired') {
-              clearInterval(qrPollTimer);
-              clearInterval(qrCountdownTimer);
+              stopRealQrLoginSession();
               if (codeEl) codeEl.textContent = 'EXPIRED — Click Refresh';
             }
           } catch (e) {}
-        }, 2500);
+        }, 1500);
       } catch (err) {
         if (codeEl) codeEl.textContent = 'Connect Server for Live QR';
       }
     }
+
+    document.getElementById('btn-gate-qr-copy')?.addEventListener('click', () => {
+      const code = (document.getElementById('gate-qr-pair-code')?.textContent || '').trim();
+      if (!code || code.includes('Generating') || code.includes('EXPIRED')) return;
+      try { navigator.clipboard?.writeText(code)?.catch?.(() => {}); } catch (_) {}
+      if (typeof showToast === 'function') showToast(`Pair Code copied: ${code}`, 'success');
+    });
 
     document.getElementById('btn-gate-qr-refresh')?.addEventListener('click', startRealQrLoginSession);
     document.getElementById('btn-link-new-device')?.addEventListener('click', () => {
@@ -16841,7 +17044,7 @@
         const rSetup = r.setupStatus || 'Setup Completed';
         if (fset !== 'ALL' && rSetup !== fset) return false;
         if (q) {
-          const hay = `${r.id} ${r.name} ${r.ownerName || ''} ${r.email || ''} ${r.city || ''} ${r.mobile || ''}`.toLowerCase();
+          const hay = `${r.id} ${(r.legacyIds || []).join(' ')} ${r.name} ${r.ownerName || ''} ${r.email || ''} ${r.city || ''} ${r.mobile || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -16987,6 +17190,7 @@
     function inspectRestaurantPos(restId) {
       const r = (state.restaurants || []).find(x => x.id === restId);
       if (!r) return;
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Opening Outlet POS', `Switching into ${r.name || r.id}...`);
       if (!state._saOriginalUser && isPlatformPortalUser(state.user)) {
         state._saOriginalUser = { ...(state.user || {}) };
       }
@@ -17053,10 +17257,12 @@
         restaurantId: r.id
       };
       switchView('counter');
+      if (typeof window.hideActionLoader === 'function') setTimeout(() => window.hideActionLoader(), 260);
       if (typeof showToast === 'function') showToast('Inspecting Live POS: ' + r.name + ' (' + nextPlan + ')', 'info');
     }
 
     function exitSaInspectMode() {
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Returning to Superadmin', 'Loading FitLite.Pro Control Center...');
       state.saInspecting = false;
       if (state._saOriginalUser) {
         state.user = { ...state._saOriginalUser };
@@ -17070,6 +17276,7 @@
       if (typeof saveTempTestState === 'function') saveTempTestState(true);
       switchView(retView);
       if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true).catch(() => {});
+      if (typeof window.hideActionLoader === 'function') setTimeout(() => window.hideActionLoader(), 280);
       if (typeof showToast === 'function') showToast('Returned to Superadmin Portal', 'info');
     }
     window.exitSaInspectMode = exitSaInspectMode;
@@ -19468,6 +19675,7 @@
       }
       const loginId = lowerIdent.includes('@') ? lowerIdent : (cleanDigits.length === 10 && cleanDigits.length === rawIdentifier.replace(/[\s+-]/g, '').length ? cleanDigits : lowerIdent);
       setAuthBtnLoading(loginBtn, true, 'Signing in...');
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Signing In', 'Verifying credentials & loading dashboard...');
       try {
         let serverUser = null;
         let serverRest = null;
@@ -19600,6 +19808,7 @@
         if (typeof showToast === 'function') showToast('Logged in to ' + (isSaLogin ? 'FitLite.Pro Control Center' : (state.profile.restaurantName || 'FitLite.Pos')), 'success');
       } finally {
         setAuthBtnLoading(loginBtn, false);
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     });
 
@@ -19906,6 +20115,7 @@
       const btn = document.getElementById('btn-gate-signup');
       _gsSubmitting = true;
       setAuthBtnLoading(btn, true, 'Creating Account...');
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Creating Your Restaurant', 'Generating 6-7 digit Restaurant ID & setting up tables...');
       try {
         await runRealAccountProvisioning({
           clientRequestId: getSignupRequestId(false),
@@ -19915,6 +20125,7 @@
       } finally {
         _gsSubmitting = false;
         setAuthBtnLoading(btn, false);
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     });
 
@@ -19932,6 +20143,7 @@
         return;
       }
       setAuthBtnLoading(saBtn, true, 'Signing in...');
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Opening Control Center', 'Signing into FitLite.Pro Superadmin...');
       try {
         let loggedUser = { name: 'Superadmin', email, mobile: '', role: 'Superadmin', isSuperAdmin: true };
         if (!window.__FITLITE_PREVIEW__) {
@@ -19999,6 +20211,7 @@
         switchView(typeof getFirstAllowedSaView === 'function' ? getFirstAllowedSaView() : 'superadmin');
       } finally {
         setAuthBtnLoading(saBtn, false);
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     });
 
@@ -21439,6 +21652,7 @@
         const scanBtn = document.getElementById('btn-menu-import-scan');
         if (scanBtn) scanBtn.disabled = true;
         setStatus(`Scanning "${file.name}" — extracting dish names, categories & rates...`, true);
+        if (typeof window.showActionLoader === 'function') window.showActionLoader('AI Scanning Menu', `Extracting dishes & prices from ${file.name}...`);
         try {
           const dataUrl = await new Promise((resolve, reject) => {
             const r = new FileReader();
@@ -21484,6 +21698,7 @@
           if (typeof showToast === 'function') showToast(err.message || 'Menu scan failed.', 'error');
         } finally {
           if (scanBtn) scanBtn.disabled = false;
+          if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
         }
       }
 
@@ -24612,6 +24827,7 @@
       if (!tok || window.__FITLITE_PREVIEW__) return;
       const btn = document.getElementById('btn-sct-retry-pending');
       if (btn) btn.disabled = true;
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Retrying Team Invites', 'Dispatching temporary password emails...');
       try {
         const res = await fetch('/api/superadmin/company-team/retry-pending-invites', {
           method: 'POST',
@@ -24631,6 +24847,7 @@
         showToast('Network error retrying team invites.', 'error');
       } finally {
         if (btn) btn.disabled = false;
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     }
     document.getElementById('btn-sct-retry-pending')?.addEventListener('click', triggerRetryPendingTeamInvites);
@@ -24828,8 +25045,9 @@
         tabQr.className = 'py-2 px-3 rounded-full flex items-center justify-center gap-1.5 transition ' + (mode === 'qr' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900');
       }
       if (mode === 'qr') {
-        if (typeof renderGateLinkQr === 'function') renderGateLinkQr();
         if (typeof startRealQrLoginSession === 'function') startRealQrLoginSession();
+      } else if (typeof stopRealQrLoginSession === 'function') {
+        stopRealQrLoginSession();
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -24855,7 +25073,7 @@
         return;
       }
       const restMatches = (state.restaurants || []).filter(r =>
-        `${r.id || ''} ${r.name || ''} ${r.ownerName || ''} ${r.email || ''} ${r.mobile || ''} ${r.city || ''} ${r.plan || ''}`.toLowerCase().includes(q)
+        `${r.id || ''} ${(r.legacyIds || []).join(' ')} ${r.name || ''} ${r.ownerName || ''} ${r.email || ''} ${r.mobile || ''} ${r.city || ''} ${r.plan || ''}`.toLowerCase().includes(q)
       ).slice(0, 6);
       const tktMatches = (state.supportTickets || []).filter(t =>
         `${t.id || ''} ${t.restId || ''} ${t.restaurant || ''} ${t.email || ''} ${t.mobile || ''} ${t.subject || ''} ${t.status || ''}`.toLowerCase().includes(q)
@@ -25132,7 +25350,7 @@
 
       if (!state.restaurants) state.restaurants = [];
       if (!state.allRestaurants) state.allRestaurants = [];
-      const newCode = serverRest?.id || ('FL-' + String(101 + state.restaurants.length));
+      const newCode = serverRest?.id || ('FL-' + String(Math.floor(100000 + Math.random() * 9000000)));
       const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
       const expIso = plan === 'FREE' ? null : new Date(Date.now() + 30 * 86400000).toISOString();
 
@@ -25518,8 +25736,8 @@
         poweredBy: document.getElementById('sal-powered')?.value.trim() || 'Powered by GetFood.store',
         ceoName: document.getElementById('sal-ceo')?.value.trim() || 'Md Shabab Anwar',
         phone: document.getElementById('sal-phone')?.value.trim() || '+91 7821960307',
-        customerEmail: document.getElementById('sal-cust-email')?.value.trim() || 'posfitlite.pr@gmail.com',
-        partnerEmail: document.getElementById('sal-part-email')?.value.trim() || 'posfitlite.pr@gmail.com',
+        customerEmail: document.getElementById('sal-cust-email')?.value.trim() || 'contactpos.pr@gmail.com',
+        partnerEmail: document.getElementById('sal-part-email')?.value.trim() || 'contactpos.pr@gmail.com',
         legalEntity: document.getElementById('sal-entity')?.value.trim() || '',
         gstin: document.getElementById('sal-gstin')?.value.trim() || '',
         grievanceOfficer: document.getElementById('sal-grievance-off')?.value.trim() || '',
@@ -26562,6 +26780,7 @@
         return;
       }
       const norm = ver.startsWith('v') ? ver : ('v' + ver);
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Publishing App Release', `Deploying ${norm} update across FitLite.Pro...`);
       try {
         const tok = getActiveAuthToken() || '';
         if (tok) {
@@ -26571,7 +26790,9 @@
             body: JSON.stringify({ version: norm, title: title || `FitLite.Pro ${norm}`, notes: notes || 'New Antigravity update published.', apkUrl, forceUpdate, audienceMode, allowedRestIds })
           });
         }
-      } catch (e) {}
+      } catch (e) {} finally {
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
+      }
       clientReleases.unshift({
         version: norm,
         title: title || `FitLite.Pro ${norm}`,
@@ -26599,7 +26820,7 @@
         const d = await res.json();
         if (d) {
           const setTxt = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null && v !== '') el.textContent = v; };
-          const verStr = d.version || 'v2.3.2';
+          const verStr = d.version || 'v2.4.1';
           const sizeStr = d.apkSizeLabel || '3.97 MB';
           const dateStr = String(d.publishedAt || '2026-12-13').slice(0, 10);
           setTxt('app-page-ver', verStr);
@@ -27502,6 +27723,7 @@
       const tok = getActiveAuthToken() || '';
       const activeItems = saMaintList.filter(x => x.status === 'Active');
       if (btn) btn.disabled = true;
+      if (typeof window.showActionLoader === 'function') window.showActionLoader(activeItems.length ? 'Ending Maintenance Mode' : 'Activating Maintenance Mode', 'Broadcasting system state to all restaurants...');
       try {
         if (activeItems.length > 0) {
           for (const item of activeItems) {
@@ -27548,6 +27770,7 @@
         if (typeof showToast === 'function') showToast(err.message || 'Maintenance toggle error', 'error');
       } finally {
         if (btn) btn.disabled = false;
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     });
 
@@ -27770,6 +27993,7 @@
         checkNeed('additional', reqDocs.additionalLabel || 'Additional Document');
 
         if (btn) { btn.disabled = true; btn.innerHTML = '<span>Uploading Documents Securely...</span>'; }
+        if (typeof window.showActionLoader === 'function') window.showActionLoader('Uploading KYC Documents', 'Validating Aadhaar, PAN & verification files...');
         const docsPayload = {};
         for (const k of ['aadhaar', 'pan', 'additional']) {
           const f = _kycSelectedFiles[k];
@@ -27798,6 +28022,7 @@
         if (errEl) { errEl.textContent = err.message || 'Upload failed'; errEl.classList.remove('hidden'); }
       } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = '<span>Submit Documents for Team Review</span>'; }
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     });
 
@@ -28034,6 +28259,7 @@
         btn.addEventListener('click', async () => {
           const restId = btn.dataset.saatVerify;
           btn.disabled = true;
+          if (typeof window.showActionLoader === 'function') window.showActionLoader('Verifying & Activating Account', 'Removing restriction & notifying restaurant...');
           try {
             const tok = getActiveAuthToken() || '';
             const res = await fetch(`/api/superadmin/action-taker/${encodeURIComponent(restId)}/verify`, {
@@ -28048,6 +28274,8 @@
           } catch (e) {
             btn.disabled = false;
             if (typeof showToast === 'function') showToast(e.message || 'Verification failed', 'error');
+          } finally {
+            if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
           }
         });
       });
@@ -28123,6 +28351,7 @@
         return;
       }
       if (btn) btn.disabled = true;
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Applying Restriction', 'Requesting KYC verification from restaurant...');
       try {
         const tok = getActiveAuthToken() || '';
         const res = await fetch('/api/superadmin/action-taker/restrict', {
@@ -28149,6 +28378,7 @@
         if (typeof showToast === 'function') showToast(e.message || 'Restriction failed', 'error');
       } finally {
         if (btn) btn.disabled = false;
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     });
 
@@ -29280,10 +29510,23 @@
 
         const sp = new URLSearchParams(window.location.search || '');
         const code = (sp.get('claimOffer') || '').trim().toUpperCase();
+        const approveQrSid = (sp.get('approveQr') || '').trim();
+        const approveQrCode = (sp.get('code') || '').trim().toUpperCase();
         const goRaw = (sp.get('go') || '').trim().toLowerCase();
         const plan = (sp.get('plan') || '').trim().toUpperCase();
         const cycle = (sp.get('cycle') || '').trim().toLowerCase();
         const ticket = (sp.get('ticket') || '').trim();
+        if (approveQrSid || /^FL-\d{6}$/.test(approveQrCode)) {
+          try {
+            localStorage.setItem('fitlite_pending_qr_approve_v1', JSON.stringify({ sessionId: approveQrSid, pairCode: approveQrCode, ts: Date.now() }));
+          } catch (_) {}
+          try { window.history.replaceState({}, '', window.location.pathname || '/'); } catch (_) {}
+          if (state.authenticated && typeof window.openDesktopQrScannerModal === 'function') {
+            setTimeout(() => window.openDesktopQrScannerModal({ sessionId: approveQrSid, pairCode: approveQrCode }), 250);
+          } else if (typeof openAuthGateFromSite === 'function') {
+            openAuthGateFromSite('login');
+          }
+        }
         const targetView = VALID_DEEPLINK_VIEWS[goRaw] || (code ? 'plans' : '');
         const hasSavedAuth = (() => {
           try {
@@ -29350,12 +29593,249 @@
     })();
 
   
+    // === MOBILE CAMERA QR SCANNER & DESKTOP APPROVAL FLOW ===
+    let _qrCamStream = null;
+    let _qrScanRafId = null;
+    let _qrPendingConfirm = null;
+
+    function _parseScannedQrText(rawText) {
+      const t = String(rawText || '').trim();
+      if (!t) return null;
+      let sessionId = '';
+      let pairCode = '';
+      if (/^https?:/i.test(t) || t.includes('approveQr=')) {
+        try {
+          const u = new URL(t.startsWith('http') ? t : ('https://pos.getfood.store/' + t.replace(/^\/+/, '')));
+          sessionId = (u.searchParams.get('approveQr') || '').trim();
+          pairCode = (u.searchParams.get('code') || '').trim().toUpperCase();
+        } catch (_) {}
+      } else if (/^FL-\d{6}$/i.test(t)) {
+        pairCode = t.toUpperCase();
+      } else if (/^\d{6}$/.test(t)) {
+        pairCode = 'FL-' + t;
+      }
+      if (!sessionId && !pairCode) return null;
+      return { sessionId, pairCode, qrText: t };
+    }
+
+    function _stopQrCameraStream() {
+      if (_qrScanRafId) {
+        cancelAnimationFrame(_qrScanRafId);
+        _qrScanRafId = null;
+      }
+      if (_qrCamStream) {
+        try { _qrCamStream.getTracks().forEach(tr => tr.stop()); } catch (_) {}
+        _qrCamStream = null;
+      }
+      const vid = document.getElementById('qr-scan-video');
+      if (vid) vid.srcObject = null;
+    }
+
+    async function _handleParsedQrTarget(parsed) {
+      if (!parsed) return;
+      _stopQrCameraStream();
+      const tok = getActiveAuthToken() || '';
+      const statusEl = document.getElementById('qr-scan-status-msg');
+      if (statusEl) statusEl.textContent = 'Verifying QR code with server...';
+      let lookupInfo = { sessionId: parsed.sessionId, pairCode: parsed.pairCode, deviceHint: 'Desktop Counter PC' };
+      if (tok) {
+        try {
+          const q = parsed.sessionId ? `sessionId=${encodeURIComponent(parsed.sessionId)}` : `pairCode=${encodeURIComponent(parsed.pairCode)}`;
+          const r = await fetch('/api/auth/qr/lookup?' + q, { headers: { Authorization: 'Bearer ' + tok }, cache: 'no-store' });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            if (typeof showToast === 'function') showToast(d.error || 'QR session expired or invalid.', 'error');
+            if (statusEl) statusEl.textContent = d.error || 'Invalid or expired QR. Try Refresh QR on desktop.';
+            return;
+          }
+          lookupInfo = { sessionId: d.sessionId || parsed.sessionId, pairCode: d.pairCode || parsed.pairCode, deviceHint: d.deviceHint || 'Desktop Counter PC' };
+        } catch (_) {}
+      }
+      _qrPendingConfirm = { ...parsed, ...lookupInfo };
+      document.getElementById('qr-scan-camera-stage')?.classList.add('hidden');
+      document.getElementById('qr-scan-confirm-stage')?.classList.remove('hidden');
+      const codeEl = document.getElementById('qr-conf-code');
+      const devEl = document.getElementById('qr-conf-device-name');
+      const accEl = document.getElementById('qr-conf-account');
+      if (codeEl) codeEl.textContent = _qrPendingConfirm.pairCode || 'QR Verified';
+      if (devEl) devEl.value = _qrPendingConfirm.deviceHint || 'Desktop Counter PC';
+      if (accEl) accEl.textContent = `${state.profile?.restaurantName || 'FitLite.Pos'} (${state.user?.name || state.user?.role || 'Account'})`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function _startQrCameraFeed() {
+      _stopQrCameraStream();
+      const vid = document.getElementById('qr-scan-video');
+      const canvas = document.getElementById('qr-scan-canvas');
+      const fallback = document.getElementById('qr-scan-cam-fallback');
+      const statusEl = document.getElementById('qr-scan-status-msg');
+      if (!vid || !canvas) return;
+      if (fallback) fallback.classList.add('hidden');
+      if (statusEl) statusEl.textContent = 'Starting mobile camera...';
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (fallback) fallback.classList.remove('hidden');
+        if (statusEl) statusEl.textContent = 'Camera unavailable — scan a QR photo or enter Pair Code.';
+        return;
+      }
+      try {
+        _qrCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 960 }, height: { ideal: 960 } }, audio: false });
+        vid.srcObject = _qrCamStream;
+        await vid.play().catch(() => {});
+        if (statusEl) statusEl.textContent = 'Align Desktop QR code inside the green frame...';
+
+        let detector = null;
+        if ('BarcodeDetector' in window) {
+          try { detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (_) { detector = null; }
+        }
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        let lastScanTs = 0;
+
+        const scanFrame = async (ts) => {
+          if (!_qrCamStream) return;
+          if (ts - lastScanTs >= 160 && vid.readyState >= 2 && vid.videoWidth > 0) {
+            lastScanTs = ts;
+            try {
+              if (detector) {
+                const hits = await detector.detect(vid);
+                if (hits && hits.length && hits[0].rawValue) {
+                  const parsed = _parseScannedQrText(hits[0].rawValue);
+                  if (parsed) { _handleParsedQrTarget(parsed); return; }
+                }
+              }
+              if (typeof window.jsQR === 'function' && ctx) {
+                const w = Math.min(640, vid.videoWidth);
+                const h = Math.round(vid.videoHeight * (w / vid.videoWidth));
+                if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+                ctx.drawImage(vid, 0, 0, w, h);
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const code = window.jsQR(imgData.data, w, h, { inversionAttempts: 'dontInvert' });
+                if (code && code.data) {
+                  const parsed = _parseScannedQrText(code.data);
+                  if (parsed) { _handleParsedQrTarget(parsed); return; }
+                }
+              }
+            } catch (_) {}
+          }
+          _qrScanRafId = requestAnimationFrame(scanFrame);
+        };
+        _qrScanRafId = requestAnimationFrame(scanFrame);
+      } catch (err) {
+        if (fallback) fallback.classList.remove('hidden');
+        if (statusEl) statusEl.textContent = 'Camera blocked — tap Scan QR Photo or enter Pair Code.';
+      }
+    }
+
+    window.openDesktopQrScannerModal = function(prefillTarget) {
+      const mod = document.getElementById('qr-scanner-modal');
+      if (!mod) return;
+      mod.classList.remove('hidden');
+      mod.classList.add('flex');
+      document.getElementById('qr-scan-camera-stage')?.classList.remove('hidden');
+      document.getElementById('qr-scan-confirm-stage')?.classList.add('hidden');
+      if (window.lucide) lucide.createIcons();
+      if (prefillTarget && (prefillTarget.sessionId || prefillTarget.pairCode)) {
+        _handleParsedQrTarget(prefillTarget);
+      } else {
+        _startQrCameraFeed();
+      }
+    };
+
+    window.closeDesktopQrScannerModal = function() {
+      _stopQrCameraStream();
+      const mod = document.getElementById('qr-scanner-modal');
+      mod?.classList.add('hidden');
+      mod?.classList.remove('flex');
+    };
+
+    document.getElementById('btn-qr-scan-close')?.addEventListener('click', window.closeDesktopQrScannerModal);
+    document.getElementById('btn-qr-cam-retry')?.addEventListener('click', _startQrCameraFeed);
+    document.getElementById('btn-qr-conf-retry')?.addEventListener('click', () => {
+      document.getElementById('qr-scan-confirm-stage')?.classList.add('hidden');
+      document.getElementById('qr-scan-camera-stage')?.classList.remove('hidden');
+      _startQrCameraFeed();
+    });
+    document.getElementById('btn-qr-scan-manual-go')?.addEventListener('click', () => {
+      const raw = (document.getElementById('qr-scan-manual-code')?.value || '').trim();
+      const parsed = _parseScannedQrText(raw);
+      if (!parsed) {
+        if (typeof showToast === 'function') showToast('Enter a valid 6-digit Pair Code like FL-482910', 'error');
+        return;
+      }
+      _handleParsedQrTarget(parsed);
+    });
+    document.getElementById('qr-scan-file-input')?.addEventListener('change', async (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        try {
+          const canvas = document.getElementById('qr-scan-canvas');
+          const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+          if (canvas && ctx && typeof window.jsQR === 'function') {
+            canvas.width = Math.min(1024, img.width);
+            canvas.height = Math.round(img.height * (canvas.width / img.width));
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const res = window.jsQR(imgData.data, canvas.width, canvas.height);
+            const parsed = res?.data ? _parseScannedQrText(res.data) : null;
+            if (parsed) {
+              _handleParsedQrTarget(parsed);
+              return;
+            }
+          }
+          if (typeof showToast === 'function') showToast('No FitLite Login QR found in image.', 'error');
+        } finally {
+          URL.revokeObjectURL(url);
+          ev.target.value = '';
+        }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); };
+      img.src = url;
+    });
+
+    document.getElementById('btn-qr-conf-approve')?.addEventListener('click', async () => {
+      if (!_qrPendingConfirm) return;
+      const tok = getActiveAuthToken() || '';
+      if (!tok) { if (typeof showToast === 'function') showToast('Please log in first to approve desktop devices.', 'error'); return; }
+      const btn = document.getElementById('btn-qr-conf-approve');
+      if (btn) btn.disabled = true;
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Approving Desktop Login', 'Linking desktop session securely...');
+      try {
+        const r = await fetch('/api/auth/qr/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({
+            sessionId: _qrPendingConfirm.sessionId || '',
+            pairCode: _qrPendingConfirm.pairCode || '',
+            qrText: _qrPendingConfirm.qrText || '',
+            deviceName: (document.getElementById('qr-conf-device-name')?.value || 'Desktop Counter PC').trim()
+          })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Approval failed');
+        if (d.device) {
+          state.linkedDevices = state.linkedDevices || [];
+          state.linkedDevices.unshift({ id: d.device.id, name: d.device.name, location: 'Linked', status: 'Active Now' });
+          if (typeof renderLinkedDevices === 'function') renderLinkedDevices();
+        }
+        window.closeDesktopQrScannerModal();
+        if (typeof showToast === 'function') showToast('Desktop approved & logged in!', 'success');
+      } catch (e) {
+        if (typeof showToast === 'function') showToast(e.message || 'Desktop approval failed.', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
+      }
+    });
+
     // === APPROVE DESKTOP LOGIN FROM LOGGED-IN MOBILE/DEVICE ===
     document.getElementById('btn-approve-desktop-pair')?.addEventListener('click', async () => {
       const code = (document.getElementById('in-approve-pair-code')?.value || '').trim().toUpperCase();
       if (!code) { if (typeof showToast === 'function') showToast('Enter the Desktop Pair Code first.', 'error'); return; }
       const tok = getActiveAuthToken() || '';
       if (!tok) { if (typeof showToast === 'function') showToast('Please log in on the live server first to approve desktop devices.', 'error'); return; }
+      if (typeof window.showActionLoader === 'function') window.showActionLoader('Approving Desktop Login', 'Verifying Pair Code & linking counter PC...');
       try {
         const r = await fetch('/api/auth/qr/approve', {
           method: 'POST',
@@ -29373,6 +29853,8 @@
         if (typeof showToast === 'function') showToast('Desktop approved & logged in!', 'success');
       } catch (e) {
         if (typeof showToast === 'function') showToast('Server connection error.', 'error');
+      } finally {
+        if (typeof window.hideActionLoader === 'function') window.hideActionLoader();
       }
     });
 
@@ -30166,7 +30648,7 @@
             </td></tr>
             <tr><td class="email-ftr" style="padding:16px 18px 18px;background:#ffffff;border-top:1px solid #e2e8f0;text-align:center;">
               <p style="margin:0 0 6px;font-size:12px;color:#475569;text-align:center;"><strong style="color:#0f172a;">FitLite.Pro</strong> &mdash; Restaurant &amp; Hotel Management Software</p>
-              <p style="margin:0 0 6px;font-size:11px;line-height:1.7;color:#64748b;text-align:center;"><span style="display:inline-block;white-space:nowrap;vertical-align:middle;"><span style="color:#64748b;">&#127760;</span>&nbsp;<a href="https://pos.getfood.store" style="color:#2563eb;text-decoration:none;font-weight:500;">pos.getfood.store</a></span><span style="color:#cbd5e1;padding:0 6px;">|</span><span style="display:inline-block;white-space:nowrap;vertical-align:middle;"><span style="color:#64748b;">&#9993;</span>&nbsp;<a href="mailto:posfitlite.pr@gmail.com" style="color:#2563eb;text-decoration:none;font-weight:500;">posfitlite.pr@gmail.com</a></span><span style="color:#cbd5e1;padding:0 6px;">|</span><span style="display:inline-block;white-space:nowrap;vertical-align:middle;"><span style="color:#64748b;">&#9742;</span>&nbsp;<a href="tel:+917821960307" style="color:#2563eb;text-decoration:none;font-weight:500;">+91&nbsp;7821960307</a></span></p>
+              <p style="margin:0 0 6px;font-size:11px;line-height:1.7;color:#64748b;text-align:center;"><span style="display:inline-block;white-space:nowrap;vertical-align:middle;"><span style="color:#64748b;">&#127760;</span>&nbsp;<a href="https://pos.getfood.store" style="color:#2563eb;text-decoration:none;font-weight:500;">pos.getfood.store</a></span><span style="color:#cbd5e1;padding:0 6px;">|</span><span style="display:inline-block;white-space:nowrap;vertical-align:middle;"><span style="color:#64748b;">&#9993;</span>&nbsp;<a href="mailto:contactpos.pr@gmail.com" style="color:#2563eb;text-decoration:none;font-weight:500;">contactpos.pr@gmail.com</a></span><span style="color:#cbd5e1;padding:0 6px;">|</span><span style="display:inline-block;white-space:nowrap;vertical-align:middle;"><span style="color:#64748b;">&#9742;</span>&nbsp;<a href="tel:+917821960307" style="color:#2563eb;text-decoration:none;font-weight:500;">+91&nbsp;7821960307</a></span></p>
               ${unsubRow}
             </td></tr>
           </table>
@@ -31280,7 +31762,7 @@
         <div id="ass-details" class="hidden w-full rounded-2xl bg-white/90 border border-[#E5DFCE] p-3.5 text-left text-xs text-[#2B4336] space-y-1.5 shadow-sm">
           <p class="font-bold text-[#0B4F30]">Status Reason</p>
           <p id="ass-details-msg" class="text-[#4A5D52] leading-relaxed"></p>
-          <p class="text-[11px] text-[#B7740B] font-semibold pt-1">Support: posfitlite.pr@gmail.com</p>
+          <p class="text-[11px] text-[#B7740B] font-semibold pt-1">Support: contactpos.pr@gmail.com</p>
         </div>
       </div>
 
@@ -31811,7 +32293,7 @@
         } else if (_assCurrentKind === 'suspended') {
           document.getElementById('ass-details')?.classList.toggle('hidden');
         } else {
-          window.open('mailto:posfitlite.pr@gmail.com?subject=FitLite.Pro%20Account%20Review', '_blank');
+          window.open('mailto:contactpos.pr@gmail.com?subject=FitLite.Pro%20Account%20Review', '_blank');
         }
       });
       document.getElementById('ass-btn-secondary')?.addEventListener('click', () => {

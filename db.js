@@ -112,8 +112,8 @@ function createInitialData() {
       officialUrl: 'https://pos.getfood.store',
       parentUrl: 'https://getfood.store',
       ceoName: 'Md Shabab Anwar',
-      customerEmail: 'posfitlite.pr@gmail.com',
-      partnerEmail: 'posfitlite.pr@gmail.com',
+      customerEmail: 'contactpos.pr@gmail.com',
+      partnerEmail: 'contactpos.pr@gmail.com',
       supportPhone: '+91 7821960307',
       address: 'Ground Floor 05, Sasar Market, Chande Village, Nande-Chande Road, Mulshi Taluka, District Pune, Maharashtra – 412115, India.',
       registeredEntity: 'FitLite.Pro (Smart Ads Tech / GetFood.store)',
@@ -770,7 +770,7 @@ function normalizeSchema(parsed) {
       if (!tplOv || typeof tplOv !== 'object') continue;
       for (const k of ['subject', 'heading', 'greeting', 'bodyHtml', 'ctaText', 'ctaUrl']) {
         if (typeof tplOv[k] === 'string') {
-          tplOv[k] = tplOv[k].replace(/(?:customer|patner|partner|admin|you)@getfood\.store/gi, 'posfitlite.pr@gmail.com');
+          tplOv[k] = tplOv[k].replace(/(?:customer|patner|partner|admin|you)@getfood\.store|posfitlite\.pr@gmail\.com/gi, 'contactpos.pr@gmail.com');
         }
       }
     }
@@ -779,11 +779,11 @@ function normalizeSchema(parsed) {
     parsed.legalSettings.supportPhone = '+91 7821960307';
   }
   if (parsed.legalSettings) {
-    if (!parsed.legalSettings.customerEmail || /^(customer|patner|partner)@getfood\.store$/i.test(String(parsed.legalSettings.customerEmail).trim())) {
-      parsed.legalSettings.customerEmail = 'posfitlite.pr@gmail.com';
+    if (!parsed.legalSettings.customerEmail || /^(customer|patner|partner)@getfood\.store$/i.test(String(parsed.legalSettings.customerEmail).trim()) || String(parsed.legalSettings.customerEmail).trim().toLowerCase() === 'posfitlite.pr@gmail.com') {
+      parsed.legalSettings.customerEmail = 'contactpos.pr@gmail.com';
     }
-    if (!parsed.legalSettings.partnerEmail || /^(customer|patner|partner)@getfood\.store$/i.test(String(parsed.legalSettings.partnerEmail).trim())) {
-      parsed.legalSettings.partnerEmail = 'posfitlite.pr@gmail.com';
+    if (!parsed.legalSettings.partnerEmail || /^(customer|patner|partner)@getfood\.store$/i.test(String(parsed.legalSettings.partnerEmail).trim()) || String(parsed.legalSettings.partnerEmail).trim().toLowerCase() === 'posfitlite.pr@gmail.com') {
+      parsed.legalSettings.partnerEmail = 'contactpos.pr@gmail.com';
     }
   }
   parsed.restaurants.forEach(r => {

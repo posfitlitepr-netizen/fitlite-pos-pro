@@ -10,9 +10,9 @@ const pickActiveEmail = (...vals) => {
     const clean = String(v || '').trim();
     if (clean && clean.includes('@') && !LEGACY_EXPIRED_EMAIL_RE.test(clean)) return clean;
   }
-  return 'posfitlite.pr@gmail.com';
+  return 'contactpos.pr@gmail.com';
 };
-const SUPPORT_EMAIL = pickActiveEmail(process.env.BREVO_SENDER_EMAIL, process.env.CUSTOMER_EMAIL, process.env.PARTNER_EMAIL);
+const SUPPORT_EMAIL = pickActiveEmail(process.env.PARTNER_EMAIL, process.env.CUSTOMER_EMAIL, process.env.BREVO_SENDER_EMAIL);
 const WELCOME_GUIDE_HTML = `
   <div style="margin:0 0 12px;color:#334155;font-size:13.5px;line-height:1.55;">
     Your workspace for <strong>{{restaurant_name}}</strong> (ID: <strong>{{restaurant_id}}</strong>) is ready for counter POS, kitchen KOTs, and table QR ordering.
