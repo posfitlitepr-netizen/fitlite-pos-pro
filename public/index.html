@@ -9697,7 +9697,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-8 h-8"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
           <h2 class="text-2xl font-extrabold text-slate-900">You Are Ready to Start Billing!</h2>
-          <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">Your workspace is live on the 7-Day Free Trial. Explore Counter POS or upgrade to unlock WhatsApp Connect, all 32 Themes &amp; keep your data permanently.</p>
+          <p class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">Your workspace is live on the 7-Day Free Trial. Explore Counter POS or upgrade to unlock WhatsApp Connect, all Studio Themes, 12 Bill Templates &amp; keep your data permanently.</p>
           <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
             <button id="btn-tour-go-pos" type="button" class="px-5 py-2.5 rounded-xl bg-[#0B4F30] hover:bg-emerald-900 text-white text-xs font-extrabold">Launch Counter POS &rarr;</button>
             <button id="btn-tour-go-plans" type="button" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold">Explore Paid Plans</button>
@@ -14589,6 +14589,8 @@
       state.accountStatus = 'Active';
       _suspendedViewingSupport = false;
       window._trialWarningShownOnBoot = false;
+      window.__fitliteTourDismissed = false;
+      window.__fitliteTourShownForRest = '';
       if (typeof window.closeTrialWarningModal === 'function') window.closeTrialWarningModal();
       if (typeof window.syncTrialCountdownUI === 'function') window.syncTrialCountdownUI();
       syncSuspendedAccountOverlay();
@@ -16531,6 +16533,8 @@
     window.openTrialWarningModal = function openTrialWarningModal() {
       if (!state.authenticated || (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user))) return;
       if (state.subscription?.planId !== 'FREE') return;
+      const remMs = getTrialExpiresMs() - Date.now();
+      if (remMs > 3 * 86400000) return; // Show account deletion warning ONLY in final 3 days before trial ends
       const m = document.getElementById('trial-warning-modal');
       if (!m) return;
       window.syncTrialCountdownUI();
@@ -16555,14 +16559,26 @@
         if (typeof window.closeTrialWarningModal === 'function') window.closeTrialWarningModal();
         return;
       }
-      banner?.classList.remove('hidden');
       const effMs = getTrialExpiresMs();
+      const remNow = effMs - Date.now();
+      const inFinalThreeDays = remNow <= (3 * 86400000);
+      if (!inFinalThreeDays) {
+        banner?.classList.add('hidden');
+        if (typeof window.closeTrialWarningModal === 'function') window.closeTrialWarningModal();
+      } else {
+        banner?.classList.remove('hidden');
+      }
       const expEl = document.getElementById('trial-modal-expdate');
       if (expEl) {
         expEl.textContent = `Auto-deletes on: ${new Date(effMs).toLocaleString('en-IN')}`;
       }
       const tick = () => {
         const diff = Math.max(0, effMs - Date.now());
+        if (diff <= (3 * 86400000)) {
+          banner?.classList.remove('hidden');
+        } else {
+          banner?.classList.add('hidden');
+        }
         const d = Math.floor(diff / 86400000);
         const h = Math.floor((diff % 86400000) / 3600000);
         const m = Math.floor((diff % 3600000) / 60000);
@@ -16830,31 +16846,41 @@
     }
 
     window.openSignupSetupTour = function openSignupSetupTour() {
+      const rid = state.profile?.restId || state.user?.restId || 'FL-101';
+      if (window.__fitliteTourDismissed) return;
+      const wrap = document.getElementById('signup-setup-tour-fullscreen');
+      if (wrap && !wrap.classList.contains('hidden')) return; // Never reset current tour step on background polls
+      window.__fitliteTourShownForRest = rid;
       _tourStep = 0;
       const ridEl = document.getElementById('tour-rest-id');
       const nEl = document.getElementById('tour-inp-name');
       const cEl = document.getElementById('tour-inp-city');
       const uEl = document.getElementById('tour-inp-upi');
       const tEl = document.getElementById('tour-inp-tax');
-      if (ridEl) ridEl.textContent = state.profile?.restId || state.user?.restId || 'FL-101';
+      if (ridEl) ridEl.textContent = rid;
       if (nEl) nEl.value = state.profile?.restaurantName || '';
       if (cEl) cEl.value = state.profile?.city || 'Pune';
       if (uEl) uEl.value = state.profile?.upiId || '';
       if (tEl) tEl.value = state.taxMode || 'GST_5';
       renderSignupTourStep();
-      const wrap = document.getElementById('signup-setup-tour-fullscreen');
       wrap?.classList.remove('hidden');
       wrap?.classList.add('flex');
     };
 
     async function finishSignupSetupTour(targetView = 'counter') {
+      const rid = state.profile?.restId || state.user?.restId || '';
       window.__fitliteTourDismissed = true;
+      window.__fitliteTourShownForRest = rid || 'done';
+      try { if (rid) localStorage.setItem('fitlite_tour_done_' + rid, '1'); } catch (_) {}
       const wrap = document.getElementById('signup-setup-tour-fullscreen');
       wrap?.classList.add('hidden');
       wrap?.classList.remove('flex');
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
       if (tok && !window.__FITLITE_PREVIEW__) {
-        fetch('/api/restaurant/onboarding-ack', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } }).catch(() => {});
+        await fetch('/api/restaurant/onboarding-ack', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + tok }
+        }).catch(() => {});
       }
       if (typeof window.syncTrialCountdownUI === 'function') window.syncTrialCountdownUI();
       if (typeof renderAll === 'function') renderAll();
@@ -16863,20 +16889,27 @@
 
     document.getElementById('btn-tour-prev')?.addEventListener('click', () => { if (_tourStep > 0) { _tourStep--; renderSignupTourStep(); } });
     document.getElementById('btn-tour-next')?.addEventListener('click', async () => {
-      if (_tourStep === 0) {
-        const n = (document.getElementById('tour-inp-name')?.value || '').trim();
-        const c = (document.getElementById('tour-inp-city')?.value || '').trim();
-        const u = (document.getElementById('tour-inp-upi')?.value || '').trim();
-        const t = document.getElementById('tour-inp-tax')?.value || 'GST_5';
-        if (n.length >= 2) state.profile.restaurantName = n;
-        if (c) state.profile.city = c;
-        state.profile.upiId = u;
-        state.taxMode = t;
-        if (typeof saveTempTestState === 'function') saveTempTestState();
-        if (typeof syncRestaurantStateToBackend === 'function') await syncRestaurantStateToBackend(true).catch(() => {});
+      const nBtn = document.getElementById('btn-tour-next');
+      if (nBtn?.disabled) return;
+      if (nBtn) nBtn.disabled = true;
+      try {
+        if (_tourStep === 0) {
+          const n = (document.getElementById('tour-inp-name')?.value || '').trim();
+          const c = (document.getElementById('tour-inp-city')?.value || '').trim();
+          const u = (document.getElementById('tour-inp-upi')?.value || '').trim();
+          const t = document.getElementById('tour-inp-tax')?.value || 'GST_5';
+          if (n.length >= 2) state.profile.restaurantName = n;
+          if (c) state.profile.city = c;
+          state.profile.upiId = u;
+          state.taxMode = t;
+          if (typeof saveTempTestState === 'function') saveTempTestState();
+          if (typeof syncRestaurantStateToBackend === 'function') await syncRestaurantStateToBackend(true).catch(() => {});
+        }
+        if (_tourStep < 3) { _tourStep++; renderSignupTourStep(); }
+        else await finishSignupSetupTour('counter');
+      } finally {
+        if (nBtn) nBtn.disabled = false;
       }
-      if (_tourStep < 3) { _tourStep++; renderSignupTourStep(); }
-      else finishSignupSetupTour('counter');
     });
     document.getElementById('btn-tour-skip')?.addEventListener('click', () => finishSignupSetupTour('counter'));
     document.getElementById('btn-tour-go-pos')?.addEventListener('click', () => finishSignupSetupTour('counter'));
@@ -19955,7 +19988,8 @@
             monthlyVisits: rest.usage?.completedVisits ?? state.subscription?.monthlyVisits ?? 0
           });
           if (typeof window.syncTrialCountdownUI === 'function') window.syncTrialCountdownUI();
-          if (nextPlanId === 'FREE' && rest.onboardingCompleted !== false && (rest.status || 'Active') === 'Active' && !(typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user))) {
+          const trialRemMs = getTrialExpiresMs() - Date.now();
+          if (nextPlanId === 'FREE' && rest.onboardingCompleted !== false && trialRemMs <= (3 * 86400000) && (rest.status || 'Active') === 'Active' && !(typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user))) {
             if (!window._trialWarningShownOnBoot) {
               window._trialWarningShownOnBoot = true;
               setTimeout(() => { if (typeof window.openTrialWarningModal === 'function') window.openTrialWarningModal(); }, 350);
@@ -19968,7 +20002,9 @@
               setTimeout(() => window.openPlanWelcomeScreen(rest.pendingPlanWelcome.planId, rest.pendingPlanWelcome.source, rest.pendingPlanWelcome), 150);
             }
           }
-          if (rest.onboardingCompleted === false && state.user?.role === 'Restaurant Owner' && !window.__fitliteTourDismissed && typeof window.openSignupSetupTour === 'function') {
+          let localTourDone = false;
+          try { localTourDone = localStorage.getItem('fitlite_tour_done_' + rest.id) === '1'; } catch (_) {}
+          if (rest.onboardingCompleted === false && state.user?.role === 'Restaurant Owner' && !window.__fitliteTourDismissed && !localTourDone && window.__fitliteTourShownForRest !== rest.id && typeof window.openSignupSetupTour === 'function') {
             setTimeout(() => window.openSignupSetupTour(), 250);
           }
           const rStat = String(rest.status || 'Active').trim();
