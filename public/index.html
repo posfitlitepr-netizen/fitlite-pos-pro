@@ -6580,9 +6580,14 @@
                   <h4 class="text-sm font-bold text-gray-900">Link a Device &amp; Desktop QR Login</h4>
                   <p class="text-[11px] text-gray-500">Scan desktop QR with phone camera or enter Pair Code to sign in a counter PC</p>
                 </div>
-                <button id="btn-open-qr-scanner" type="button" onclick="window.openDesktopQrScannerModal && window.openDesktopQrScannerModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition">
-                  <i data-lucide="scan-line" class="w-4 h-4 text-emerald-400"></i> Scan Desktop QR Camera
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="btn-unlink-all-devices" type="button" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Log Out All Desktops
+                  </button>
+                  <button id="btn-open-qr-scanner" type="button" onclick="window.openDesktopQrScannerModal && window.openDesktopQrScannerModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition">
+                    <i data-lucide="scan-line" class="w-4 h-4 text-emerald-400"></i> Scan Desktop QR Camera
+                  </button>
+                </div>
               </div>
               <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs">
                 <input id="in-approve-pair-code" type="text" placeholder="Or Enter Desktop Pair Code (e.g., FL-482910)" class="flex-1 min-w-[180px] rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-mono-bill uppercase" />
@@ -10240,6 +10245,15 @@
                 const sg = document.getElementById('superadmin-gate');
                 if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
                 if (typeof window.syncSaPreloginGate === 'function') window.syncSaPreloginGate(true);
+              }
+            } else if (resp.status === 401 && urlStr2.includes('/api/') && !urlStr2.includes('/api/auth/login') && !urlStr2.includes('/api/auth/logout') && !urlStr2.includes('/api/auth/qr/') && !window.__fitliteForcedLogoutInFlight) {
+              const cloned = await resp.clone().json().catch(() => ({}));
+              if (cloned && (cloned.code === 'DEVICE_REVOKED' || cloned.code === 'SESSION_LOGGED_OUT' || cloned.code === 'PASSWORD_CHANGED')) {
+                window.__fitliteForcedLogoutInFlight = true;
+                setTimeout(() => { window.__fitliteForcedLogoutInFlight = false; }, 1500);
+                if (typeof logoutUser === 'function') {
+                  logoutUser({ skipApi: true, toastMessage: cloned.error || 'This desktop session was signed out remotely.' });
+                }
               }
             }
           }
@@ -14230,15 +14244,24 @@
     document.querySelectorAll('.nav-btn, .mob-nav-btn').forEach(btn => {
       if (btn.dataset.view) btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
-    function logoutUser() {
+    function logoutUser(opts) {
+      const safeOpts = (opts && typeof opts === 'object' && !opts.target && !opts.currentTarget) ? opts : {};
       const activeTok = (typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '') || '';
+      if (!safeOpts.skipApi) {
+        try {
+          fetch('/api/auth/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: activeTok ? { Authorization: 'Bearer ' + activeTok } : {}
+          }).catch(() => {});
+        } catch (e) {}
+      }
       try {
-        fetch('/api/auth/logout', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: activeTok ? { Authorization: 'Bearer ' + activeTok } : {}
-        }).catch(() => {});
-      } catch (e) {}
+        if (typeof _fitliteSocket !== 'undefined' && _fitliteSocket) {
+          _fitliteSocket.disconnect();
+          _fitliteSocket = null;
+        }
+      } catch (_) {}
       const wasSa = (typeof isSuperadminRoute === 'function' && isSuperadminRoute()) || (typeof isPlatformPortalUser === 'function' && isPlatformPortalUser(state.user));
       const isAndroidShell = !!(window.__FITLITE_ANDROID_APP__ || window.FitLiteNative);
       try {
@@ -14265,6 +14288,8 @@
         if (pw) { pw.classList.add('hidden'); pw.style.display = 'none'; }
       }
       state.authenticated = false;
+      state.user = null;
+      state.linkedDevices = [];
       state.accountStatus = 'Active';
       _suspendedViewingSupport = false;
       window._trialWarningShownOnBoot = false;
@@ -14292,10 +14317,10 @@
         if (g) { g.style.display = ''; g.classList.remove('hidden'); g.classList.add('flex'); }
         if (typeof setAuthGateMode === 'function') setAuthGateMode('login');
       }
-      showToast('Logged out successfully.');
+      showToast(safeOpts.toastMessage || 'Logged out successfully.');
     }
-    document.getElementById('btn-sidebar-switch-user')?.addEventListener('click', logoutUser);
-    document.getElementById('btn-topbar-logout')?.addEventListener('click', logoutUser);
+    document.getElementById('btn-sidebar-switch-user')?.addEventListener('click', () => logoutUser());
+    document.getElementById('btn-topbar-logout')?.addEventListener('click', () => logoutUser());
 
     document.getElementById('btn-open-waitlist')?.addEventListener('click', () => {
       if (!hasPlanFeature('waitlist') && state.user.role !== 'Superadmin') { showUpgradePopup('waitlist'); return; }
@@ -15481,10 +15506,12 @@
               const isSaUser = sd.user && (sd.user.role === 'Superadmin' || sd.user.role === 'PlatformTeam');
               if (isSaUser) localStorage.setItem('fitlite_sa_token', sd.token);
               else localStorage.setItem('fitlite_token', sd.token);
+              const qrDec = typeof _decodeJwtPayloadSafe === 'function' ? _decodeJwtPayloadSafe(sd.token) : null;
               state.authenticated = true;
               state.user = Object.assign({}, sd.user || state.user || {}, {
                 restId: sd.user?.restId || sd.restaurant?.id || '',
-                restaurantId: sd.user?.restId || sd.restaurant?.id || ''
+                restaurantId: sd.user?.restId || sd.restaurant?.id || '',
+                deviceId: sd.user?.deviceId || qrDec?.deviceId || ''
               });
               if (sd.restaurant?.name) state.profile.restaurantName = sd.restaurant.name;
               if (sd.restaurant?.id) state.profile.restId = sd.restaurant.id;
@@ -15532,13 +15559,26 @@
       renderLinkedDevices();
       showToast('Scanned & approved new Desktop session!', 'success');
     });
+    document.getElementById('btn-unlink-all-devices')?.addEventListener('click', async () => {
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        await fetch('/api/auth/devices', {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + tok }
+        }).catch(() => {});
+      }
+      state.linkedDevices = [];
+      renderLinkedDevices();
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
+      showToast('All linked desktop devices logged out remotely!', 'success');
+    });
     document.getElementById('linked-devices-list')?.addEventListener('click', async (e) => {
       const btn = e.target.closest('.unlink-device-btn');
       if (!btn) return;
       const idx = Number(btn.dataset.idx);
       const dev = (state.linkedDevices || [])[idx];
       if (!dev) return;
-      const tok = localStorage.getItem('fitlite_token') || '';
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
       if (tok && dev.id && !window.__FITLITE_PREVIEW__) {
         await fetch('/api/auth/devices/' + encodeURIComponent(dev.id), {
           method: 'DELETE',
@@ -19220,8 +19260,37 @@
           if (!state.authenticated || state.user?.role === 'Superadmin' || state.user?.role === 'PlatformTeam') return;
           if (payload?.restId && payload.restId === myId) {
             if (typeof showToast === 'function') showToast('This restaurant account was deleted by Platform Admin.', 'error');
-            setTimeout(() => { if (typeof logoutUser === 'function') logoutUser(); else { localStorage.removeItem('fitlite_token'); localStorage.removeItem('fitlite_session_v1'); location.reload(); } }, 900);
+            setTimeout(() => { if (typeof logoutUser === 'function') logoutUser({ skipApi: true }); else { localStorage.removeItem('fitlite_token'); localStorage.removeItem('fitlite_session_v1'); location.reload(); } }, 900);
           }
+        });
+        _fitliteSocket.on('device_revoked', (payload) => {
+          if (!state.authenticated) return;
+          const activeTok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
+          const tokDec = typeof _decodeJwtPayloadSafe === 'function' ? _decodeJwtPayloadSafe(activeTok) : null;
+          const myDeviceId = state.user?.deviceId || tokDec?.deviceId || '';
+          const myUserId = state.user?.id || tokDec?.id || '';
+          const myRestId = state.user?.restId || state.user?.restaurantId || tokDec?.restId || '';
+          if (!myDeviceId) return; // Primary mobile/web login stays signed in unless this is a linked QR device
+          if (payload?.restId && myRestId && payload.restId !== myRestId) return;
+          const matchesDevice = Boolean(payload?.deviceId && myDeviceId === payload.deviceId)
+            || Boolean(Array.isArray(payload?.revokedIds) && payload.revokedIds.includes(myDeviceId))
+            || Boolean(payload?.revokeUserId && myUserId && payload.revokeUserId === myUserId);
+          if (matchesDevice) {
+            const msg = payload?.reason ? `Session ended: ${payload.reason}` : 'This desktop session was logged out remotely.';
+            if (typeof showToast === 'function') showToast(msg, 'error');
+            if (typeof logoutUser === 'function') {
+              logoutUser({ skipApi: true, toastMessage: msg });
+            } else {
+              try { localStorage.removeItem('fitlite_token'); localStorage.removeItem('fitlite_session_v1'); } catch (_) {}
+              location.reload();
+            }
+          }
+        });
+        _fitliteSocket.on('linked_devices_updated', (payload) => {
+          const myId = state.user?.restId || state.user?.restaurantId;
+          if (!state.authenticated || !myId) return;
+          if (payload?.restId && payload.restId !== myId) return;
+          if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
         });
         _fitliteSocket.on('state:updated', (p) => {
           const myId = state.user?.restId || state.user?.restaurantId;
@@ -19376,6 +19445,10 @@
                 if (typeof window.syncTrialCountdownUI === 'function') window.syncTrialCountdownUI();
                 if (typeof showToast === 'function') showToast(errData.error || '7-Day Free Trial expired and account was deleted.', 'error');
                 if (typeof renderAll === 'function') renderAll();
+              } else if (errData && (errData.code === 'DEVICE_REVOKED' || errData.code === 'SESSION_LOGGED_OUT' || errData.code === 'PASSWORD_CHANGED')) {
+                if (typeof logoutUser === 'function') {
+                  logoutUser({ skipApi: true, toastMessage: errData.error || 'This desktop session was signed out remotely.' });
+                }
               }
             }
             return false;
@@ -19634,9 +19707,14 @@
               state.counterSeatIdx = 0;
             }
           }
+          if (Array.isArray(data.linkedDevices)) {
+            state.linkedDevices = data.linkedDevices;
+          }
           if (state.user) {
             state.user.restaurantId = rest.id;
             state.user.restId = rest.id;
+            const curDec = typeof _decodeJwtPayloadSafe === 'function' ? _decodeJwtPayloadSafe(tok) : null;
+            if (curDec?.deviceId) state.user.deviceId = curDec.deviceId;
           }
           joinRestaurantSocketRoom();
           const curLock = VIEW_FEATURE_LOCKS[state.activeView];

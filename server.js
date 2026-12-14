@@ -1466,7 +1466,23 @@ app.post('/api/auth/login', (req, res) => {
   });
 });
 
-app.post('/api/auth/logout', (req, res) => {
+function disconnectRevokedSockets(restId, predicate, payload) {
+  try {
+    if (!io?.sockets?.sockets) return;
+    for (const [, s] of io.sockets.sockets) {
+      try {
+        if (!s || !s.user) continue;
+        if (restId && s.user.restId !== restId) continue;
+        if (predicate(s.user)) {
+          try { s.emit('device_revoked', payload || { restId, reason: 'Session revoked' }); } catch (_) {}
+          setTimeout(() => { try { s.disconnect(true); } catch (_) {} }, 120);
+        }
+      } catch (_) {}
+    }
+  } catch (_) {}
+}
+
+app.post('/api/auth/logout', async (req, res) => {
   try {
     const { token } = extractAuthCredential(req);
     if (token) {
@@ -1481,6 +1497,41 @@ app.post('/api/auth/logout', (req, res) => {
           dev.status = 'Revoked';
           dev.revokedAt = new Date().toISOString();
           writeDb(db);
+          await flushPersistence().catch(() => {});
+        }
+        const revPayload = { deviceId: dec.deviceId, restId: dec.restId, reason: 'Device signed out' };
+        io.to(`rest_${dec.restId}`).emit('device_revoked', revPayload);
+        io.to(`rest_${dec.restId}`).emit('linked_devices_updated', { restId: dec.restId });
+        disconnectRevokedSockets(dec.restId, (u) => u?.deviceId === dec.deviceId, revPayload);
+      } else if (dec?.id && dec?.restId) {
+        // Primary mobile/web session logged out -> immediately revoke all QR-linked desktop sessions
+        const db = readDb();
+        const nowIso = new Date().toISOString();
+        const revokedIds = [];
+        for (const d of (db.linkedDevices || [])) {
+          if (d && d.restId === dec.restId && d.status === 'Active' && (!d.userId || d.userId === dec.id)) {
+            d.status = 'Revoked';
+            d.revokedAt = nowIso;
+            d.revokedBy = 'primary_logout';
+            revokedIds.push(d.id);
+          }
+        }
+        if (revokedIds.length) {
+          writeDb(db);
+          await flushPersistence().catch(() => {});
+          const revPayload = {
+            revokeUserId: dec.id,
+            revokedIds,
+            restId: dec.restId,
+            reason: 'Primary mobile/web account logged out'
+          };
+          io.to(`rest_${dec.restId}`).emit('device_revoked', revPayload);
+          io.to(`rest_${dec.restId}`).emit('linked_devices_updated', { restId: dec.restId });
+          disconnectRevokedSockets(
+            dec.restId,
+            (u) => Boolean(u?.deviceId && (revokedIds.includes(u.deviceId) || u.id === dec.id)),
+            revPayload
+          );
         }
       }
     }
@@ -1595,6 +1646,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
     pendingOfferCode: rest.pendingOfferCode || null,
     leaveRequests: (db.leaveRequests || []).filter(l => l.restId === rest.id),
     supportTickets: (db.supportTickets || []).filter(t => t.restId === rest.id),
+    linkedDevices: (db.linkedDevices || []).filter(d => d.restId === rest.id && d.status === 'Active'),
     waStatus: waManager.getStatus(rest.id),
     maintenanceAlerts: (db.maintenanceSchedules || []).filter(m => m.status === 'Active' || (m.dashboardBanner && m.status === 'Upcoming'))
   });
@@ -7473,7 +7525,7 @@ app.get('/api/auth/qr/status/:sessionId', (req, res) => {
   res.json({ status: 'pending', expiresAt: s.expiresAt });
 });
 
-app.post('/api/auth/qr/approve', authMiddleware, (req, res) => {
+app.post('/api/auth/qr/approve', authMiddleware, async (req, res) => {
   let sessionId = String(req.body?.sessionId || '').trim();
   let pairCode = String(req.body?.pairCode || '').trim().toUpperCase();
   const rawQrText = String(req.body?.qrText || '').trim();
@@ -7539,6 +7591,7 @@ app.post('/api/auth/qr/approve', authMiddleware, (req, res) => {
   };
   db.linkedDevices.unshift(deviceObj);
   writeDb(db);
+  await flushPersistence().catch(() => {});
 
   target.status = 'approved';
   target.token = desktopToken;
@@ -7550,11 +7603,13 @@ app.post('/api/auth/qr/approve', authMiddleware, (req, res) => {
     mobile: qrTokPayload.mobile,
     email: qrTokPayload.email,
     restId: req.user.restId,
+    deviceId,
     companyRole: qrTokPayload.companyRole,
     teamMemberId: qrTokPayload.teamMemberId,
     permissions: qrTokPayload.permissions || staffRec?.customPerms || staffRec?.permissions
   };
   target.restaurant = rest ? { id: rest.id, name: rest.name, plan: rest.subscription?.planId || 'FREE' } : null;
+  io.to(`rest_${req.user.restId}`).emit('linked_devices_updated', { restId: req.user.restId, device: deviceObj });
   if (req.user.email && req.user.email.includes('@')) {
     sendOfficialTemplateEmail(db, 'acc_new_device', {
       to: req.user.email,
@@ -7577,14 +7632,41 @@ app.get('/api/auth/devices', authMiddleware, (req, res) => {
   res.json({ ok: true, devices: list });
 });
 
-app.delete('/api/auth/devices/:deviceId', authMiddleware, (req, res) => {
+app.delete('/api/auth/devices', authMiddleware, async (req, res) => {
+  const db = readDb();
+  const nowIso = new Date().toISOString();
+  const revokedIds = [];
+  for (const d of (db.linkedDevices || [])) {
+    if (d && d.restId === req.user.restId && d.status === 'Active') {
+      d.status = 'Revoked';
+      d.revokedAt = nowIso;
+      d.revokedBy = 'bulk_unlink';
+      revokedIds.push(d.id);
+    }
+  }
+  if (revokedIds.length) {
+    writeDb(db);
+    await flushPersistence().catch(() => {});
+  }
+  const revPayload = { revokedIds, restId: req.user.restId, reason: 'All linked desktop sessions logged out' };
+  io.to(`rest_${req.user.restId}`).emit('device_revoked', revPayload);
+  io.to(`rest_${req.user.restId}`).emit('linked_devices_updated', { restId: req.user.restId });
+  disconnectRevokedSockets(req.user.restId, (u) => Boolean(u?.deviceId && revokedIds.includes(u.deviceId)), revPayload);
+  res.json({ ok: true, revokedCount: revokedIds.length });
+});
+
+app.delete('/api/auth/devices/:deviceId', authMiddleware, async (req, res) => {
   const db = readDb();
   const dev = (db.linkedDevices || []).find(d => d.id === req.params.deviceId && d.restId === req.user.restId);
   if (!dev) return res.status(404).json({ error: 'Device not found' });
   dev.status = 'Revoked';
   dev.revokedAt = new Date().toISOString();
   writeDb(db);
-  io.to(`rest_${req.user.restId}`).emit('device_revoked', { deviceId: dev.id, restId: req.user.restId });
+  await flushPersistence().catch(() => {});
+  const revPayload = { deviceId: dev.id, restId: req.user.restId, reason: 'Device logged out remotely' };
+  io.to(`rest_${req.user.restId}`).emit('device_revoked', revPayload);
+  io.to(`rest_${req.user.restId}`).emit('linked_devices_updated', { restId: req.user.restId });
+  disconnectRevokedSockets(req.user.restId, (u) => u?.deviceId === dev.id, revPayload);
   res.json({ ok: true });
 });
 
