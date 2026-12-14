@@ -9539,7 +9539,9 @@ let MENU = [];
           if (!state.authenticated || !ev) return;
           if (isSuper) { scheduleRealtimeHydrate(true, 250); return; }
           if (myId && ev.restId !== myId) return;
-          if (typeof showToast === 'function') showToast(`New Online Order #${ev.order?.id || ''}!`, 'success');
+          if (ev.order && typeof mergeIncomingOnlineOrder === 'function') {
+            mergeIncomingOnlineOrder(ev.order, true);
+          }
           if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
         });
         _fitliteSocket.on('online_order_updated', (ev) => {
@@ -9548,6 +9550,9 @@ let MENU = [];
           if (!state.authenticated || !ev) return;
           if (isSuper) { scheduleRealtimeHydrate(true, 250); return; }
           if (myId && ev.restId !== myId) return;
+          if (ev.orderId && ev.status && typeof applyPosOnlineOrderPatch === 'function') {
+            applyPosOnlineOrderPatch(ev.orderId, ev.status, ev.paymentStatus, ev.updatedAt);
+          }
           if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
         });
         _fitliteSocket.on('offer_published', (off) => {
@@ -9930,6 +9935,9 @@ let MENU = [];
             state.maintenanceAlerts = data.maintenanceAlerts;
           }
           if (Array.isArray(rest.billHistory)) state.billHistory = rest.billHistory;
+          if (Array.isArray(rest.onlineOrders) && typeof syncOnlineOrdersFromRest === 'function') {
+            syncOnlineOrdersFromRest(rest.onlineOrders);
+          }
           if (rest.tables && Object.keys(rest.tables).length) {
             state.tables = rest.tables;
             if (!state.tables[state.counterTable]) {
@@ -10622,43 +10630,97 @@ let MENU = [];
       switchView('online_orders');
     });
 
-    function renderOnlineOrdersView() {
+    let _ooLastAutoFetchAt = 0;
+    function renderOnlineOrdersView(opts = {}) {
       applyViewFeatureLock("view-online_orders", "onlineOrdering", true);
-      document.getElementById('oo-stat-pending').textContent = state.onlineOrders.filter(o => o.status === 'Pending').length;
-      document.getElementById('oo-stat-preparing').textContent = state.onlineOrders.filter(o => o.status === 'Preparing').length;
-      document.getElementById('oo-stat-ready').textContent = state.onlineOrders.filter(o => o.status === 'Ready').length;
-      document.getElementById('oo-stat-completed').textContent = state.onlineOrders.filter(o => o.status === 'Completed').length;
+      if (!opts.skipRemoteFetch && !window.__FITLITE_PREVIEW__ && typeof loadLiveOnlineOrders === 'function' && (Date.now() - _ooLastAutoFetchAt > 1500)) {
+        _ooLastAutoFetchAt = Date.now();
+        loadLiveOnlineOrders(true);
+      }
+      const ordersArr = (Array.isArray(_liveOnlineOrdersCache) && _liveOnlineOrdersCache.length) ? _liveOnlineOrdersCache : (state.onlineOrders || []);
+      document.getElementById('oo-stat-pending').textContent = ordersArr.filter(o => o.status === 'Pending' || o.status === 'New Order').length;
+      document.getElementById('oo-stat-preparing').textContent = ordersArr.filter(o => o.status === 'Preparing' || o.status === 'Accepted').length;
+      document.getElementById('oo-stat-ready').textContent = ordersArr.filter(o => o.status === 'Ready' || o.status === 'Out for Delivery').length;
+      document.getElementById('oo-stat-completed').textContent = ordersArr.filter(o => o.status === 'Completed' || o.status === 'Delivered').length;
 
-      const filtered = state.ooFilter === 'ALL' ? state.onlineOrders : state.onlineOrders.filter(o => o.status === state.ooFilter);
+      const filtered = state.ooFilter === 'ALL' ? ordersArr : ordersArr.filter(o => {
+        if (state.ooFilter === 'Pending') return o.status === 'Pending' || o.status === 'New Order';
+        if (state.ooFilter === 'Preparing') return o.status === 'Preparing' || o.status === 'Accepted';
+        if (state.ooFilter === 'Ready') return o.status === 'Ready' || o.status === 'Out for Delivery';
+        if (state.ooFilter === 'Completed') return o.status === 'Completed' || o.status === 'Delivered';
+        return o.status === state.ooFilter;
+      });
       const list = document.getElementById('online-orders-list');
+      if (!list) return;
       if (!filtered.length) {
         list.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No online orders in this status yet. Share your Online Store link to receive orders.</p>';
         return;
       }
-      list.innerHTML = filtered.map(o => `
+      const NEXT_STATUS_BTNS = {
+        'New Order': [
+          { st: 'Accepted', label: 'Accept Order', cls: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
+          { st: 'Preparing', label: 'Preparing', cls: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
+          { st: 'Rejected', label: 'Reject', cls: 'bg-rose-50 text-rose-700 border border-rose-200' }
+        ],
+        'Pending': [
+          { st: 'Accepted', label: 'Accept Order', cls: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
+          { st: 'Preparing', label: 'Preparing', cls: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
+          { st: 'Rejected', label: 'Reject', cls: 'bg-rose-50 text-rose-700 border border-rose-200' }
+        ],
+        'Accepted': [
+          { st: 'Preparing', label: 'Preparing', cls: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
+          { st: 'Ready', label: 'Mark Ready', cls: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
+          { st: 'Cancelled', label: 'Cancel', cls: 'bg-rose-50 text-rose-700 border border-rose-200' }
+        ],
+        'Preparing': [
+          { st: 'Ready', label: 'Mark Ready', cls: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
+          { st: 'Completed', label: 'Complete', cls: 'bg-slate-900 hover:bg-slate-800 text-white' }
+        ],
+        'Ready': [
+          { st: 'Out for Delivery', label: 'Out for Delivery', cls: 'bg-indigo-600 hover:bg-indigo-700 text-white' },
+          { st: 'Completed', label: 'Complete & Settle', cls: 'bg-slate-900 hover:bg-slate-800 text-white' }
+        ],
+        'Out for Delivery': [
+          { st: 'Delivered', label: 'Delivered', cls: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
+          { st: 'Completed', label: 'Complete & Settle', cls: 'bg-slate-900 hover:bg-slate-800 text-white' }
+        ],
+        'Delivered': [
+          { st: 'Completed', label: 'Complete & Settle', cls: 'bg-slate-900 hover:bg-slate-800 text-white' }
+        ]
+      };
+      list.innerHTML = filtered.map(o => {
+        const payM = o.paymentMethod || o.payMethod || 'Cash';
+        const addrLine = o.deliveryAddress?.line || o.address || '';
+        const totAmt = Number(o.grandTotal ?? o.total ?? 0).toFixed(0);
+        const itemsText = (o.items || []).map(i => `${Number(i.qty || 1)}x ${escHtml(i.name)}`).join(', ');
+        const isBusy = typeof _liveOrderBusyIds !== 'undefined' && _liveOrderBusyIds.has(o.id);
+        const actBtns = (NEXT_STATUS_BTNS[o.status] || []).map(b =>
+          `<button type="button" data-ord-id="${escHtml(o.id)}" data-ord-st="${escHtml(b.st)}" ${isBusy ? 'disabled' : ''} class="oo-act-btn px-3 py-1.5 rounded-lg ${b.cls} text-xs font-semibold disabled:opacity-60 transition">${b.label}</button>`
+        ).join('');
+        const stCls = (o.status === 'Pending' || o.status === 'New Order')
+          ? 'bg-amber-100 text-amber-800'
+          : (o.status === 'Preparing' || o.status === 'Accepted' || o.status === 'Out for Delivery')
+            ? 'bg-indigo-100 text-indigo-800'
+            : (o.status === 'Ready' || o.status === 'Delivered')
+              ? 'bg-emerald-100 text-emerald-800'
+              : o.status === 'Completed'
+                ? 'bg-slate-100 text-slate-700'
+                : 'bg-rose-100 text-rose-700';
+        return `
         <div class="p-4 rounded-xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-extrabold text-slate-900">#${o.id}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${o.status === 'Pending' ? 'bg-amber-100 text-amber-800' : o.status === 'Preparing' ? 'bg-indigo-100 text-indigo-800' : o.status === 'Ready' ? 'bg-emerald-100 text-emerald-800' : o.status === 'Completed' ? 'bg-slate-100 text-slate-700' : 'bg-rose-100 text-rose-700'}">${o.status}</span>
-              <span class="text-[11px] font-semibold text-slate-600">${o.orderType} • ${o.payMethod}</span>
+              <span class="text-xs font-extrabold text-slate-900">#${escHtml(o.id)}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${stCls}">${escHtml(o.status)}</span>
+              <span class="text-[11px] font-semibold text-slate-600">${escHtml(o.orderType || 'Order')} • ${escHtml(payM)}</span>
             </div>
-            <p class="text-xs font-bold text-slate-800">${o.customerName} (+91 ${o.customerMobile})</p>
-            ${o.address ? `<p class="text-[11px] text-slate-500">${o.address}</p>` : ''}
-            <p class="text-[11px] text-slate-600">${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')} • <strong class="text-slate-900">₹${o.total.toFixed(0)}</strong></p>
+            <p class="text-xs font-bold text-slate-800">${escHtml(o.customerName || 'Customer')} (${escHtml(o.customerMobile || '')})</p>
+            ${addrLine ? `<p class="text-[11px] text-slate-500">${escHtml(addrLine)}</p>` : ''}
+            <p class="text-[11px] text-slate-600">${itemsText} • <strong class="text-slate-900">₹${totAmt}</strong></p>
           </div>
-          <div class="flex flex-wrap gap-1.5 shrink-0">
-            ${o.status === 'Pending' ? `
-              <button data-oo-act="accept" data-id="${o.id}" class="oo-act-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Accept &amp; Send to POS</button>
-              <button data-oo-act="reject" data-id="${o.id}" class="oo-act-btn px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">Reject</button>
-            ` : o.status === 'Preparing' ? `
-              <button data-oo-act="ready" data-id="${o.id}" class="oo-act-btn px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">Mark Ready</button>
-            ` : o.status === 'Ready' ? `
-              <button data-oo-act="complete" data-id="${o.id}" class="oo-act-btn px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Complete &amp; Settle</button>
-            ` : ''}
-          </div>
-        </div>
-      `).join('');
+          <div class="flex flex-wrap gap-1.5 shrink-0">${actBtns}</div>
+        </div>`;
+      }).join('');
     }
 
     document.querySelectorAll('.oo-filter-btn').forEach(b => {
@@ -10668,35 +10730,19 @@ let MENU = [];
           const act = x.dataset.ooFilter === state.ooFilter;
           x.className = `oo-filter-btn px-3 py-1.5 rounded-lg ${act ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`;
         });
-        renderOnlineOrdersView();
+        renderOnlineOrdersView({ skipRemoteFetch: true });
       });
     });
 
     document.getElementById('online-orders-list')?.addEventListener('click', (e) => {
       const btn = e.target.closest('.oo-act-btn');
-      if (!btn) return;
-      const ord = state.onlineOrders.find(o => o.id === btn.dataset.id);
-      if (!ord) return;
-      const act = btn.dataset.ooAct;
-      if (act === 'accept') {
-        if (!canAcceptNewVisit()) { showUpgradePopup('onlineOrdering'); return; }
-        ord.status = 'Preparing';
-        state.subscription.monthlyVisits += 1;
-        showToast(`Order #${ord.id} accepted & sent to kitchen!`, 'success');
-      } else if (act === 'reject') {
-        ord.status = 'Cancelled';
-        showToast(`Order #${ord.id} rejected.`);
-      } else if (act === 'ready') {
-        ord.status = 'Ready';
-        showToast(`Order #${ord.id} marked Ready!`, 'success');
-      } else if (act === 'complete') {
-        ord.status = 'Completed';
-        state.billHistory.unshift({ id: ord.id, date: getIstDateStr(), time: ord.time, table: `Online (${ord.orderType})`, duration: 'Online', method: ord.payMethod, taxLabel: '5% GST', total: ord.total, items: ord.items });
-        showToast(`Order #${ord.id} settled & added to Bill History!`, 'success');
+      if (!btn || btn.disabled) return;
+      const ordId = btn.dataset.ordId;
+      const nextSt = btn.dataset.ordSt;
+      if (!ordId || !nextSt) return;
+      if (typeof updateOnlineOrderStatusFast === 'function') {
+        updateOnlineOrderStatusFast(ordId, nextSt, btn);
       }
-      renderOnlineOrdersView();
-      renderTopbarNotifs();
-      updateCustomerTracker();
     });
 
     let _sbLastFetchAt = 0;
@@ -10995,6 +11041,7 @@ let MENU = [];
             activePublicStore = data.store;
             activeStoreSlug = data.store.slug || slug;
             activeQrTableContext = null;
+            if (typeof connectPublicStoreSocket === 'function') connectPublicStoreSocket(activeStoreSlug);
             if (Array.isArray(data.store.menu)) {
               MENU = data.store.menu.map(m => ({ ...m, inStock: m.available !== false }));
             }
@@ -11359,16 +11406,37 @@ let MENU = [];
 
     function updateCustomerTracker() {
       const box = document.getElementById('cf-order-tracker');
-      if (!box || !state.cfActiveOrderId) return;
-      const ord = state.onlineOrders.find(o => o.id === state.cfActiveOrderId);
+      if (!box) return;
+      const localList = typeof getCfLocalOrdersForCurrentUser === 'function' ? getCfLocalOrdersForCurrentUser() : [];
+      const merged = [...localList, ...(state.onlineOrders || [])];
+      let ord = state.cfActiveOrderId ? merged.find(o => o && o.id === state.cfActiveOrderId) : null;
+      if (!ord) {
+        ord = merged.find(o => o && !['Delivered', 'Completed', 'Rejected', 'Cancelled'].includes(o.status));
+        if (ord) state.cfActiveOrderId = ord.id;
+      }
       if (!ord) { box.classList.add('hidden'); return; }
       box.classList.remove('hidden');
-      document.getElementById('cf-track-id').textContent = `Live Order #${ord.id}`;
-      document.getElementById('cf-track-status').textContent = ord.status;
-      const lvl = ord.status === 'Pending' ? 1 : ord.status === 'Preparing' ? 3 : (ord.status === 'Ready' || ord.status === 'Completed') ? 4 : 1;
+      const idEl = document.getElementById('cf-track-id');
+      const stEl = document.getElementById('cf-track-status');
+      if (idEl) idEl.textContent = `Live Order #${ord.id}`;
+      const st = String(ord.status || 'New Order');
+      if (stEl) {
+        stEl.textContent = st;
+        stEl.className = (st === 'Rejected' || st === 'Cancelled')
+          ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/50 text-rose-200'
+          : (st === 'Ready' || st === 'Completed' || st === 'Delivered')
+            ? 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200'
+            : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-violet-500/25 border border-violet-400/50 text-violet-100';
+      }
+      const lvl = (st === 'Rejected' || st === 'Cancelled')
+        ? 0
+        : (st === 'New Order' || st === 'Pending') ? 1
+        : st === 'Accepted' ? 2
+        : st === 'Preparing' ? 3
+        : 4;
       [1, 2, 3, 4].forEach(n => {
         const el = document.getElementById(`cf-step-${n}`);
-        if (el) el.className = `p-1.5 rounded-lg ${n <= lvl ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}`;
+        if (el) el.className = `p-1.5 rounded-lg font-bold ${n <= lvl ? 'bg-violet-600 text-white border border-violet-300/40' : 'bg-[#171E45] text-slate-400 border border-[#2D3566]'}`;
       });
     }
 
@@ -11435,7 +11503,7 @@ let MENU = [];
       return [];
     }
     function saveCfOrderToLocalHistory(orderObj) {
-      if (!orderObj) return;
+      if (!orderObj || !orderObj.id) return;
       const mob = normCfMob10(orderObj.customerMobile || state.storeCustomer?.mobile || '');
       if (!mob) return;
       const map = readCfAccounts();
@@ -11447,7 +11515,12 @@ let MENU = [];
         orders: []
       };
       existing.orders = Array.isArray(existing.orders) ? existing.orders : [];
-      existing.orders.unshift(orderObj);
+      const dupIdx = existing.orders.findIndex(o => o && o.id === orderObj.id);
+      if (dupIdx >= 0) {
+        existing.orders[dupIdx] = Object.assign({}, existing.orders[dupIdx], orderObj);
+      } else {
+        existing.orders.unshift(orderObj);
+      }
       if (existing.orders.length > 60) existing.orders.length = 60;
       if (orderObj.deliveryAddress?.line || orderObj.address) {
         const line = String(orderObj.deliveryAddress?.line || orderObj.address).trim();
@@ -11565,7 +11638,117 @@ let MENU = [];
       if (Object.values(state.cfCart).some(q => q > 0)) openCfCheckoutModal();
     });
 
+    let _cfCheckoutKey = '';
+    let _cfPlacingOrder = false;
+    let _cfQrSending = false;
+    let _pubStoreSocket = null;
+    let _pubStoreSocketSlug = '';
+    let _cfStatusPollTimer = null;
+
+    function applyRemoteStatusUpdateToCfOrder(orderId, nextStatus, paymentStatus, updatedAt, billNo) {
+      if (!orderId || !nextStatus) return false;
+      let changed = false;
+      let prevStatus = '';
+      if (Array.isArray(state.onlineOrders)) {
+        const hit = state.onlineOrders.find(o => o && o.id === orderId);
+        if (hit && hit.status !== nextStatus) {
+          prevStatus = hit.status;
+          hit.status = nextStatus;
+          if (paymentStatus) hit.paymentStatus = paymentStatus;
+          if (updatedAt) hit.updatedAt = updatedAt;
+          if (billNo) hit.billNo = billNo;
+          changed = true;
+        }
+      }
+      const accounts = readCfAccounts();
+      let accModified = false;
+      Object.keys(accounts).forEach(m => {
+        const acc = accounts[m];
+        if (!acc || !Array.isArray(acc.orders)) return;
+        const ord = acc.orders.find(o => o && o.id === orderId);
+        if (ord && (ord.status !== nextStatus || (paymentStatus && ord.paymentStatus !== paymentStatus))) {
+          if (!prevStatus) prevStatus = ord.status;
+          ord.status = nextStatus;
+          if (paymentStatus) ord.paymentStatus = paymentStatus;
+          if (updatedAt) ord.updatedAt = updatedAt;
+          if (billNo) ord.billNo = billNo;
+          accModified = true;
+          changed = true;
+        }
+      });
+      if (accModified) {
+        writeCfAccounts(accounts);
+        const curMob = normCfMob10(state.storeCustomer?.mobile || '');
+        if (curMob && accounts[curMob]) state.storeCustomer = accounts[curMob];
+      }
+      if (changed) {
+        updateCustomerTracker();
+        if (typeof loadCustomerOrdersDashboard === 'function') loadCustomerOrdersDashboard();
+        if (typeof renderCustomerStorefront === 'function') renderCustomerStorefront();
+        if (prevStatus && prevStatus !== nextStatus && typeof showToast === 'function') {
+          showToast(`Order #${orderId} updated: ${nextStatus}`, nextStatus === 'Rejected' || nextStatus === 'Cancelled' ? 'error' : 'success');
+        }
+      }
+      return changed;
+    }
+
+    async function syncCustomerOrderStatusesFromServer() {
+      const slug = activePublicStore?.slug || activeStoreSlug || '';
+      if (!slug || window.__FITLITE_PREVIEW__ || !activePublicStore) return;
+      const localList = typeof getCfLocalOrdersForCurrentUser === 'function' ? getCfLocalOrdersForCurrentUser() : [];
+      const candidates = [...localList, ...(state.onlineOrders || [])];
+      const activeIds = Array.from(new Set(
+        candidates
+          .filter(o => o && o.id && (!o.storeSlug || o.storeSlug === slug) && !['Completed', 'Cancelled', 'Rejected'].includes(o.status))
+          .map(o => o.id)
+      )).slice(0, 20);
+      if (!activeIds.length) return;
+      try {
+        const res = await fetch('/api/public/store/order-status?slug=' + encodeURIComponent(slug) + '&ids=' + encodeURIComponent(activeIds.join(',')), { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        if (data.ok && Array.isArray(data.statuses)) {
+          data.statuses.forEach(s => {
+            if (s && s.id && s.status) {
+              applyRemoteStatusUpdateToCfOrder(s.id, s.status, s.paymentStatus, s.updatedAt, s.billNo);
+            }
+          });
+        }
+      } catch (e) {}
+    }
+
+    function connectPublicStoreSocket(slugArg) {
+      const slug = String(slugArg || activePublicStore?.slug || activeStoreSlug || '').trim().toLowerCase();
+      if (!slug || window.__FITLITE_PREVIEW__) return;
+      if (!_cfStatusPollTimer) {
+        _cfStatusPollTimer = setInterval(() => {
+          const sf = document.getElementById('customer-storefront');
+          if (document.visibilityState === 'visible' && sf && !sf.classList.contains('hidden')) {
+            syncCustomerOrderStatusesFromServer();
+          }
+        }, 4000);
+      }
+      if (typeof window.io !== 'function') return;
+      if (_pubStoreSocket && _pubStoreSocketSlug === slug && _pubStoreSocket.connected) return;
+      try {
+        if (_pubStoreSocket) { _pubStoreSocket.disconnect(); _pubStoreSocket = null; }
+      } catch (e) {}
+      _pubStoreSocketSlug = slug;
+      try {
+        _pubStoreSocket = window.io('/public-store', { transports: ['polling', 'websocket'], reconnection: true });
+        _pubStoreSocket.on('connect', () => {
+          _pubStoreSocket.emit('join_store_feed', { slug });
+          syncCustomerOrderStatusesFromServer();
+        });
+        _pubStoreSocket.on('store_order_status', (ev) => {
+          if (!ev || (ev.storeSlug && ev.storeSlug !== slug)) return;
+          applyRemoteStatusUpdateToCfOrder(ev.orderId, ev.status, ev.paymentStatus, ev.updatedAt, ev.billNo);
+        });
+      } catch (e) {}
+    }
+
     function openCfCheckoutModal() {
+      _cfCheckoutKey = 'ck_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
       const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0);
       const list = document.getElementById('cf-co-items');
       let sum = 0;
@@ -11602,12 +11785,17 @@ let MENU = [];
 
     document.getElementById('btn-cf-checkout')?.addEventListener('click', async () => {
       if (activeQrTableContext) {
+        if (_cfQrSending) return;
         const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0).map(([id, qty]) => ({ id, qty }));
         if (!entries.length) return;
         const guestName = (document.getElementById('cf-dinein-guest')?.value || '').trim();
         let guestPhone = '';
         try { guestPhone = (localStorage.getItem('fitlite_qr_guest_phone') || '').trim(); } catch (e) {}
         if (guestName) { try { localStorage.setItem('fitlite_qr_guest_name', guestName); } catch (e) {} }
+        const coBtn = document.getElementById('btn-cf-checkout');
+        const prevTxt = coBtn?.textContent || '';
+        _cfQrSending = true;
+        if (coBtn) { coBtn.disabled = true; coBtn.textContent = 'Sending...'; }
         try {
           const res = await fetch('/api/public/qr-order', {
             method: 'POST',
@@ -11642,6 +11830,9 @@ let MENU = [];
           showToast(msg, 'success');
         } catch (e) {
           showToast('Network error sending Table QR order.');
+        } finally {
+          _cfQrSending = false;
+          if (coBtn) { coBtn.disabled = false; if (prevTxt) coBtn.textContent = prevTxt; }
         }
         return;
       }
@@ -11661,19 +11852,37 @@ let MENU = [];
     });
 
     document.getElementById('btn-cf-place-order')?.addEventListener('click', async () => {
+      if (_cfPlacingOrder) return;
       const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0);
-      if (!entries.length) return;
+      if (!entries.length) {
+        showToast('Your cart is empty.');
+        document.getElementById('cf-checkout-modal')?.classList.add('hidden');
+        return;
+      }
       if (!state.storeCustomer) { openCfAuthModal('login'); return; }
       const addr = state.cfOrderType === 'Delivery' ? document.getElementById('cf-co-address').value.trim() : '';
-      if (state.cfOrderType === 'Delivery' && addr.length < 5) { showToast('Please enter your complete delivery address.'); return; }
+      if (state.cfOrderType === 'Delivery' && addr.length < 5) {
+        showToast('Please enter your complete delivery address.', 'error');
+        document.getElementById('cf-co-address')?.focus();
+        return;
+      }
       const payMethod = document.getElementById('cf-co-pay').value;
-      if (!window.__FITLITE_PREVIEW__ && activePublicStore) {
-        try {
+      if (!_cfCheckoutKey) _cfCheckoutKey = 'ck_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      const placeBtn = document.getElementById('btn-cf-place-order');
+      _cfPlacingOrder = true;
+      if (placeBtn) {
+        placeBtn.disabled = true;
+        placeBtn.textContent = 'Placing Order...';
+        placeBtn.classList.add('opacity-70', 'cursor-not-allowed');
+      }
+      try {
+        if (!window.__FITLITE_PREVIEW__ && activePublicStore) {
           const res = await fetch('/api/public/store/order', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               storeSlug: activePublicStore.slug,
+              clientOrderKey: _cfCheckoutKey,
               customerName: state.storeCustomer.name || 'Customer',
               customerMobile: state.storeCustomer.mobile || '',
               orderType: state.cfOrderType === 'Pickup' ? 'Takeaway' : 'Delivery',
@@ -11685,51 +11894,64 @@ let MENU = [];
           const data = await res.json().catch(() => ({}));
           if (!res.ok) { showToast(data.error || 'Order could not be placed.', 'error'); return; }
           state.cfCart = {};
+          _cfCheckoutKey = '';
           state.cfActiveOrderId = data.order?.id || null;
           if (data.order) {
-            state.onlineOrders.unshift(data.order);
+            const idx = state.onlineOrders.findIndex(x => x && x.id === data.order.id);
+            if (idx >= 0) state.onlineOrders[idx] = data.order;
+            else state.onlineOrders.unshift(data.order);
             saveCfOrderToLocalHistory(data.order);
           }
           document.getElementById('cf-checkout-modal').classList.add('hidden');
-          renderCustomerStorefront();
-          showToast(`Order #${data.order?.id || ''} sent to kitchen!`, 'success');
+          document.querySelector('.cf-nav-tab[data-cf-tab="tracking"]')?.click();
+          showToast(`Order #${data.order?.id || ''} confirmed & sent to kitchen!`, 'success');
           return;
-        } catch (e) {}
+        }
+        const items = entries.map(([id, q]) => {
+          const it = MENU.find(x => x.id === id);
+          return { name: it.name, qty: q, unitPrice: it.price, price: it.price, lineTotal: it.price * q };
+        });
+        const subTotal = items.reduce((s, i) => s + i.qty * i.price, 0);
+        const total = Math.round(subTotal * 1.05);
+        const ordId = 'ONL-' + Math.floor(1000 + Math.random() * 9000);
+        const t = nowTime();
+        const newOrder = {
+          id: ordId, billNo: 'INV-' + ordId,
+          storeName: activePublicStore?.name || state.profile?.restaurantName || 'Restaurant Store',
+          storeSlug: activePublicStore?.slug || 'store',
+          time: t, createdAt: new Date().toISOString(),
+          customerName: state.storeCustomer.name, customerMobile: state.storeCustomer.mobile,
+          orderType: state.cfOrderType, deliveryAddress: addr ? { line: addr } : null, address: addr,
+          paymentMethod: payMethod, paymentStatus: 'Pending', payMethod, status: 'New Order',
+          items, subtotal: subTotal, grandTotal: total, total
+        };
+        state.onlineOrders.unshift(newOrder);
+        saveCfOrderToLocalHistory(newOrder);
+        state.onlineOrderNotifs.unshift({
+          id: 'notif_' + Date.now(),
+          title: `New Order #${ordId} (₹${total})`,
+          desc: `${state.storeCustomer.name} • ${items.map(i => `${i.qty}x ${i.name}`).join(', ')}`,
+          time: t,
+          unread: true
+        });
+        state.cfCart = {};
+        _cfCheckoutKey = '';
+        state.cfActiveOrderId = ordId;
+        document.getElementById('cf-checkout-modal').classList.add('hidden');
+        document.querySelector('.cf-nav-tab[data-cf-tab="tracking"]')?.click();
+        renderTopbarNotifs();
+        if (state.activeView === 'online_orders') renderOnlineOrdersView({ skipRemoteFetch: true });
+        showToast(`New Online Order #${ordId} received from ${state.storeCustomer.name}!`, 'success');
+      } catch (e) {
+        showToast('Network error placing order. Please try once more.', 'error');
+      } finally {
+        _cfPlacingOrder = false;
+        if (placeBtn) {
+          placeBtn.disabled = false;
+          placeBtn.textContent = 'Place Order Now';
+          placeBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+        }
       }
-      const items = entries.map(([id, q]) => {
-        const it = MENU.find(x => x.id === id);
-        return { name: it.name, qty: q, unitPrice: it.price, price: it.price, lineTotal: it.price * q };
-      });
-      const subTotal = items.reduce((s, i) => s + i.qty * i.price, 0);
-      const total = Math.round(subTotal * 1.05);
-      const ordId = 'ONL-' + Math.floor(1000 + Math.random() * 9000);
-      const t = nowTime();
-      const newOrder = {
-        id: ordId, billNo: 'INV-' + ordId,
-        storeName: activePublicStore?.name || state.profile?.restaurantName || 'Restaurant Store',
-        storeSlug: activePublicStore?.slug || 'store',
-        time: t, createdAt: new Date().toISOString(),
-        customerName: state.storeCustomer.name, customerMobile: state.storeCustomer.mobile,
-        orderType: state.cfOrderType, deliveryAddress: addr ? { line: addr } : null, address: addr,
-        paymentMethod: payMethod, paymentStatus: 'Pending', payMethod, status: 'New Order',
-        items, subtotal: subTotal, grandTotal: total, total
-      };
-      state.onlineOrders.unshift(newOrder);
-      saveCfOrderToLocalHistory(newOrder);
-      state.onlineOrderNotifs.unshift({
-        id: 'notif_' + Date.now(),
-        title: `New Order #${ordId} (₹${total})`,
-        desc: `${state.storeCustomer.name} • ${items.map(i => `${i.qty}x ${i.name}`).join(', ')}`,
-        time: t,
-        unread: true
-      });
-      state.cfCart = {};
-      state.cfActiveOrderId = ordId;
-      document.getElementById('cf-checkout-modal').classList.add('hidden');
-      renderCustomerStorefront();
-      renderTopbarNotifs();
-      if (state.activeView === 'online_orders') renderOnlineOrdersView();
-      showToast(`New Online Order #${ordId} received from ${state.storeCustomer.name}!`, 'success');
     });
 
   
@@ -16648,84 +16870,194 @@ let MENU = [];
       if (typeof openCustomerStorefront === 'function') openCustomerStorefront(slug);
     });
 
+    let _liveOnlineOrdersCache = [];
+    const _liveOrderBusyIds = new Set();
+    const _chimeSeenOnlineOrderIds = new Set();
+
+    function syncOnlineOrdersFromRest(restOrders) {
+      if (!Array.isArray(restOrders)) return;
+      const merged = restOrders.map(srvOrd => {
+        if (srvOrd && _liveOrderBusyIds.has(srvOrd.id)) {
+          const cur = _liveOnlineOrdersCache.find(x => x && x.id === srvOrd.id);
+          if (cur) return cur;
+        }
+        return srvOrd;
+      });
+      _liveOnlineOrdersCache = merged;
+      state.onlineOrders = merged.slice();
+      renderLiveOnlineOrdersList(merged);
+      if (state.activeView === 'online_orders') renderOnlineOrdersView({ skipRemoteFetch: true });
+    }
+
+    function mergeIncomingOnlineOrder(newOrd, playSound) {
+      if (!newOrd || !newOrd.id) return;
+      const upsert = (arr) => {
+        const list = Array.isArray(arr) ? arr.slice() : [];
+        const idx = list.findIndex(x => x && x.id === newOrd.id);
+        if (idx >= 0) list[idx] = Object.assign({}, list[idx], newOrd);
+        else list.unshift(newOrd);
+        return list;
+      };
+      _liveOnlineOrdersCache = upsert(_liveOnlineOrdersCache);
+      state.onlineOrders = upsert(state.onlineOrders);
+      if (playSound && newOrd.status === 'New Order' && !_chimeSeenOnlineOrderIds.has(newOrd.id)) {
+        _chimeSeenOnlineOrderIds.add(newOrd.id);
+        if (typeof playOrderNotificationSound === 'function') playOrderNotificationSound();
+        if (typeof showToast === 'function') showToast(`New Online Order #${newOrd.id}!`, 'success');
+      }
+      renderLiveOnlineOrdersList(_liveOnlineOrdersCache);
+      if (state.activeView === 'online_orders') renderOnlineOrdersView({ skipRemoteFetch: true });
+    }
+
+    function applyPosOnlineOrderPatch(orderId, status, paymentStatus, updatedAt) {
+      if (!orderId || _liveOrderBusyIds.has(orderId)) return;
+      const patchArr = (arr) => {
+        if (!Array.isArray(arr)) return;
+        const hit = arr.find(x => x && x.id === orderId);
+        if (hit) {
+          if (status) hit.status = status;
+          if (paymentStatus) hit.paymentStatus = paymentStatus;
+          if (updatedAt) hit.updatedAt = updatedAt;
+        }
+      };
+      patchArr(_liveOnlineOrdersCache);
+      patchArr(state.onlineOrders);
+      renderLiveOnlineOrdersList(_liveOnlineOrdersCache);
+      if (state.activeView === 'online_orders') renderOnlineOrdersView({ skipRemoteFetch: true });
+    }
+
+    function renderLiveOnlineOrdersList(orders) {
+      const box = document.getElementById('live-online-orders-list');
+      if (!box) return;
+      const list = Array.isArray(orders) ? orders : [];
+      if (!list.length) {
+        box.innerHTML = '<p class="text-slate-400 py-4 text-center">No live online orders yet.</p>';
+        return;
+      }
+      const NEXT_MAP = {
+        'New Order': ['Accepted', 'Preparing', 'Rejected'],
+        'Pending': ['Accepted', 'Preparing', 'Rejected'],
+        'Accepted': ['Preparing', 'Ready', 'Cancelled'],
+        'Preparing': ['Ready', 'Completed'],
+        'Ready': ['Out for Delivery', 'Completed'],
+        'Out for Delivery': ['Delivered', 'Completed'],
+        'Delivered': ['Completed']
+      };
+      box.innerHTML = list.map(o => {
+        const isBusy = _liveOrderBusyIds.has(o.id);
+        const btns = (NEXT_MAP[o.status] || []).map(st =>
+          `<button type="button" data-ord-id="${escHtml(o.id)}" data-ord-st="${escHtml(st)}" ${isBusy ? 'disabled' : ''} class="btn-ord-status cf-tap px-2.5 py-1 rounded-lg ${st === 'Rejected' || st === 'Cancelled' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-900 hover:bg-slate-800 text-white'} text-[11px] font-bold disabled:opacity-60 transition">${escHtml(st)}</button>`
+        ).join('');
+        return `
+          <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-slate-900">${escHtml(o.id)} • ${escHtml(o.customerName)} (${escHtml(o.customerMobile)})</p>
+              <p class="text-[11px] text-slate-500">${escHtml(o.orderType)} • ₹${Number(o.grandTotal ?? o.total ?? 0)} • ${escHtml(o.paymentMethod || o.payMethod || 'Cash')} (${escHtml(o.paymentStatus || 'Pending')})</p>
+              <p class="text-[11px] text-slate-600">${(o.items || []).map(i => Number(i.qty || 1) + '× ' + escHtml(i.name)).join(', ')}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">${escHtml(o.status)}</span>
+              <button type="button" data-ord-wa-id="${escHtml(o.id)}" class="btn-ord-wa px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">WA Bill</button>
+              ${btns}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function updateOnlineOrderStatusFast(orderId, nextStatus, triggerBtn) {
+      if (!orderId || !nextStatus) return;
+      if (_liveOrderBusyIds.has(orderId)) return;
+      _liveOrderBusyIds.add(orderId);
+      const findOrd = (arr) => Array.isArray(arr) ? arr.find(x => x && x.id === orderId) : null;
+      const curLive = findOrd(_liveOnlineOrdersCache);
+      const curState = findOrd(state.onlineOrders);
+      const prevStatus = curLive?.status || curState?.status || '';
+      const prevPayStatus = curLive?.paymentStatus || curState?.paymentStatus || '';
+      if (triggerBtn) {
+        triggerBtn.disabled = true;
+        triggerBtn.textContent = 'Updating...';
+      }
+      if (curLive) curLive.status = nextStatus;
+      if (curState) curState.status = nextStatus;
+      renderLiveOnlineOrdersList(_liveOnlineOrdersCache);
+      if (state.activeView === 'online_orders') renderOnlineOrdersView({ skipRemoteFetch: true });
+
+      try {
+        const res = await fetch('/api/store/orders/' + encodeURIComponent(orderId) + '/status', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (getActiveAuthToken() || '') },
+          body: JSON.stringify({ status: nextStatus })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (curLive && prevStatus) { curLive.status = prevStatus; curLive.paymentStatus = prevPayStatus; }
+          if (curState && prevStatus) { curState.status = prevStatus; curState.paymentStatus = prevPayStatus; }
+          if (typeof showToast === 'function') showToast(data.error || 'Could not update order status.', 'error');
+        } else if (data.order) {
+          if (curLive) Object.assign(curLive, data.order);
+          else _liveOnlineOrdersCache.unshift(data.order);
+          if (curState) Object.assign(curState, data.order);
+          else state.onlineOrders.unshift(data.order);
+          if (typeof showToast === 'function') showToast(`Order #${orderId} updated → ${data.order.status}`, 'success');
+        }
+      } catch (e) {
+        if (curLive && prevStatus) { curLive.status = prevStatus; curLive.paymentStatus = prevPayStatus; }
+        if (curState && prevStatus) { curState.status = prevStatus; curState.paymentStatus = prevPayStatus; }
+        if (typeof showToast === 'function') showToast('Network error updating order status.', 'error');
+      } finally {
+        _liveOrderBusyIds.delete(orderId);
+        renderLiveOnlineOrdersList(_liveOnlineOrdersCache);
+        if (state.activeView === 'online_orders') renderOnlineOrdersView({ skipRemoteFetch: true });
+        if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
+      }
+    }
+
+    document.getElementById('live-online-orders-list')?.addEventListener('click', (e) => {
+      const waBtn = e.target.closest('.btn-ord-wa');
+      if (waBtn) {
+        const o = _liveOnlineOrdersCache.find(x => x && x.id === waBtn.dataset.ordWaId) || (state.onlineOrders || []).find(x => x && x.id === waBtn.dataset.ordWaId);
+        if (!o) return;
+        shareBillOnWhatsApp({
+          id: o.billNo || ('INV-' + o.id),
+          date: String(o.createdAt || '').slice(0, 10) || getIstDateStr(),
+          time: nowTime(),
+          table: `Online (${o.orderType || 'Delivery'})`,
+          method: o.paymentMethod || 'Online',
+          paymentStatus: o.paymentStatus || 'Pending',
+          customerName: o.customerName || '',
+          customerPhone: o.customerMobile || '',
+          taxLabel: o.taxMode === 'NON_GST' ? 'Non-GST' : `${Number(o.taxRate || 5)}% GST`,
+          subtotal: Number(o.subtotal || 0),
+          discount: Number(o.discount || 0),
+          deliveryCharge: Number(o.deliveryCharge || 0),
+          tax: Number(o.gstAmount || 0),
+          total: Number(o.grandTotal ?? o.total ?? 0),
+          items: (o.items || []).map(it => ({ name: it.name, qty: it.qty, price: it.unitPrice ?? it.price ?? 0 }))
+        }, o.customerMobile || '');
+        return;
+      }
+      const stBtn = e.target.closest('.btn-ord-status');
+      if (!stBtn || stBtn.disabled) return;
+      updateOnlineOrderStatusFast(stBtn.dataset.ordId, stBtn.dataset.ordSt, stBtn);
+    });
+
     async function loadLiveOnlineOrders(silent) {
       const box = document.getElementById('live-online-orders-list');
       if (!box) return;
       try {
-        const res = await fetch('/api/store/orders', { headers: { Authorization: 'Bearer ' + (getActiveAuthToken() || '') } });
+        const res = await fetch('/api/store/orders', { headers: { Authorization: 'Bearer ' + (getActiveAuthToken() || '') }, cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         const orders = data.orders || [];
-        if (!silent && orders.filter(o => o.status === 'New Order').length > lastOnlineOrderCount) {
+        const newPendingCount = orders.filter(o => o.status === 'New Order').length;
+        if (!silent && newPendingCount > lastOnlineOrderCount) {
           playOrderNotificationSound();
         }
-        lastOnlineOrderCount = orders.filter(o => o.status === 'New Order').length;
-        if (!orders.length) {
-          box.innerHTML = '<p class="text-slate-400 py-4 text-center">No live online orders yet.</p>';
-          return;
-        }
-        const NEXT_MAP = {
-          'New Order': ['Accepted', 'Rejected'],
-          'Accepted': ['Preparing', 'Cancelled'],
-          'Preparing': ['Ready'],
-          'Ready': ['Out for Delivery', 'Completed'],
-          'Out for Delivery': ['Delivered'],
-          'Delivered': ['Completed']
-        };
-        box.innerHTML = orders.map(o => {
-          const btns = (NEXT_MAP[o.status] || []).map(st =>
-            `<button type="button" data-ord-id="${o.id}" data-ord-st="${st}" class="btn-ord-status px-2.5 py-1 rounded-lg ${st === 'Rejected' || st === 'Cancelled' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-slate-900 text-white'} text-[11px] font-bold">${st}</button>`
-          ).join('');
-          return `
-            <div class="p-3 rounded-xl bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p class="font-bold text-slate-900">${escHtml(o.id)} • ${escHtml(o.customerName)} (${escHtml(o.customerMobile)})</p>
-                <p class="text-[11px] text-slate-500">${escHtml(o.orderType)} • ₹${Number(o.grandTotal || 0)} • ${escHtml(o.paymentMethod)} (${escHtml(o.paymentStatus)})</p>
-                <p class="text-[11px] text-slate-600">${(o.items || []).map(i => Number(i.qty || 1) + '× ' + escHtml(i.name)).join(', ')}</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px]">${escHtml(o.status)}</span>
-                <button type="button" data-ord-wa-id="${escHtml(o.id)}" class="btn-ord-wa px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">WA Bill</button>
-                ${btns}
-              </div>
-            </div>`;
-        }).join('');
-        box.querySelectorAll('.btn-ord-wa').forEach(b => {
-          b.addEventListener('click', () => {
-            const o = orders.find(x => x.id === b.dataset.ordWaId);
-            if (!o) return;
-            shareBillOnWhatsApp({
-              id: o.billNo || ('INV-' + o.id),
-              date: String(o.createdAt || '').slice(0, 10) || getIstDateStr(),
-              time: nowTime(),
-              table: `Online (${o.orderType || 'Delivery'})`,
-              method: o.paymentMethod || 'Online',
-              paymentStatus: o.paymentStatus || 'Pending',
-              customerName: o.customerName || '',
-              customerPhone: o.customerMobile || '',
-              taxLabel: o.taxMode === 'NON_GST' ? 'Non-GST' : `${Number(o.taxRate || 5)}% GST`,
-              subtotal: Number(o.subtotal || 0),
-              discount: Number(o.discount || 0),
-              deliveryCharge: Number(o.deliveryCharge || 0),
-              tax: Number(o.gstAmount || 0),
-              total: Number(o.grandTotal || 0),
-              items: (o.items || []).map(it => ({ name: it.name, qty: it.qty, price: it.unitPrice ?? it.price ?? 0 }))
-            }, o.customerMobile || '');
-          });
-        });
-        box.querySelectorAll('.btn-ord-status').forEach(b => {
-          b.addEventListener('click', async () => {
-            await fetch('/api/store/orders/' + b.dataset.ordId + '/status', {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (getActiveAuthToken() || '') },
-              body: JSON.stringify({ status: b.dataset.ordSt })
-            });
-            loadLiveOnlineOrders(true);
-          });
-        });
+        lastOnlineOrderCount = newPendingCount;
+        syncOnlineOrdersFromRest(orders);
       } catch (e) {}
     }
-    document.getElementById('btn-refresh-online-orders')?.addEventListener('click', () => loadLiveOnlineOrders(true));
+    document.getElementById('btn-refresh-online-orders')?.addEventListener('click', () => loadLiveOnlineOrders(false));
 
     document.getElementById('btn-cf-veg-only')?.addEventListener('click', () => {
       state.cfVegOnly = !state.cfVegOnly;
@@ -17003,6 +17335,7 @@ let MENU = [];
           document.getElementById('cf-store-notice')?.classList.add('hidden');
           document.getElementById('customer-storefront')?.classList.remove('hidden');
           if (typeof renderCustomerStorefront === 'function') renderCustomerStorefront();
+          if (typeof connectPublicStoreSocket === 'function') connectPublicStoreSocket(activeStoreSlug);
         } else {
           const notice = document.getElementById('cf-store-notice');
           if (notice) { notice.textContent = data.error || 'This online store is currently unavailable or unpublished.'; notice.classList.remove('hidden'); }

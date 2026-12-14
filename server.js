@@ -4378,6 +4378,40 @@ io.on('connection', (socket) => {
   });
 });
 
+// Read-only public storefront status namespace (zero PII, strictly slug-scoped order status pushes)
+const pubStoreNsp = typeof io?.of === 'function' ? io.of('/public-store') : null;
+if (pubStoreNsp) {
+  pubStoreNsp.on('connection', (socket) => {
+    let pubJoinHits = 0;
+    let pubResetAt = Date.now() + 10000;
+    socket.on('join_store_feed', (payload) => {
+      const now = Date.now();
+      if (now >= pubResetAt) { pubJoinHits = 0; pubResetAt = now + 10000; }
+      pubJoinHits += 1;
+      if (pubJoinHits > 20) return;
+      const slug = String(payload?.slug || payload || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+      if (!slug || slug.length > 80) return;
+      const dbCur = readDb();
+      const rest = (dbCur.restaurants || []).find(r => String(r.slug || '').toLowerCase() === slug);
+      if (rest && rest.status === 'Active' && rest.storeConfig?.published) {
+        socket.join(`pub_${rest.slug}`);
+      }
+    });
+  });
+}
+
+function emitPublicStoreOrderEvent(rest, order) {
+  if (!pubStoreNsp || !rest?.slug || !order?.id) return;
+  pubStoreNsp.to(`pub_${rest.slug}`).emit('store_order_status', {
+    storeSlug: rest.slug,
+    orderId: order.id,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    updatedAt: order.updatedAt,
+    billNo: order.billNo || ('INV-' + order.id)
+  });
+}
+
 // Public Storefront Endpoint (Hostname or ?slug= tenant isolated)
 app.get('/api/public/store', (req, res) => {
   const db = readDb();
@@ -4391,6 +4425,29 @@ app.get('/api/public/store', (req, res) => {
     return res.status(404).json({ error: 'This restaurant store is not published yet.' });
   }
   return res.json({ ok: true, store: sanitizePublicStore(db, rest) });
+});
+
+// Lightweight public order status lookup for customer tracker fallback (zero PII returned)
+app.get('/api/public/store/order-status', (req, res) => {
+  const rl = checkIpRateLimit('pub_store_status', req, 120, 60 * 1000);
+  if (!rl.ok) return res.status(429).json({ error: 'Too many status requests.' });
+  const db = readDb();
+  const resolved = resolveStoreTenant(req, db);
+  if (!resolved.ok) return res.status(resolved.status).json({ error: resolved.error });
+  const rest = resolved.rest;
+  const rawIds = String(req.query?.ids || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 25);
+  if (!rawIds.length) return res.json({ ok: true, statuses: [] });
+  const idSet = new Set(rawIds);
+  const statuses = (rest.onlineOrders || [])
+    .filter(o => o && idSet.has(o.id))
+    .map(o => ({
+      id: o.id,
+      status: o.status,
+      paymentStatus: o.paymentStatus,
+      updatedAt: o.updatedAt,
+      billNo: o.billNo || ('INV-' + o.id)
+    }));
+  return res.json({ ok: true, statuses });
 });
 
 function getQrClientIp(req) {
@@ -4912,8 +4969,9 @@ app.patch('/api/store/orders/:orderId/status', authMiddleware, (req, res) => {
   rest.syncVersion = Number(rest.syncVersion || 1) + 1;
   rest.updatedAt = new Date().toISOString();
   writeDb(db);
-  io.to(`rest_${rest.id}`).to('superadmin').emit('online_order_updated', { restId: rest.id, orderId: order.id, status: order.status, syncVersion: rest.syncVersion });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('online_order_updated', { restId: rest.id, orderId: order.id, status: order.status, paymentStatus: order.paymentStatus, updatedAt: order.updatedAt, syncVersion: rest.syncVersion });
   io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  emitPublicStoreOrderEvent(rest, order);
   res.json({ ok: true, order, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
 });
 
@@ -5263,6 +5321,17 @@ function handleVerifiedOnlineStoreOrder(db, req, res, custInfo) {
   }
   const grandTotal = Number((subtotal + gstAmount + deliveryCharge).toFixed(2));
 
+  // Idempotency check to prevent duplicate orders from repeated clicks / slow network retries
+  const rawCok = String(req.body?.clientOrderKey || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  if (rawCok.length >= 8) {
+    const dup = (rest.onlineOrders || []).find(o =>
+      o && o.clientOrderKey === rawCok && (Date.now() - Date.parse(o.createdAt || 0)) < 10 * 60 * 1000
+    );
+    if (dup) {
+      return res.status(200).json({ ok: true, order: dup, deduplicated: true });
+    }
+  }
+
   const seq = db.onlineOrderSeq || 1001;
   db.onlineOrderSeq = seq + 1;
   const orderId = 'ORD-' + seq;
@@ -5271,6 +5340,7 @@ function handleVerifiedOnlineStoreOrder(db, req, res, custInfo) {
   const newOrder = {
     id: orderId,
     billNo: 'INV-' + orderId,
+    ...(rawCok.length >= 8 ? { clientOrderKey: rawCok } : {}),
     restId: rest.id,
     storeSlug: rest.slug,
     storeName: sc.storeName || rest.name,
@@ -5309,6 +5379,7 @@ function handleVerifiedOnlineStoreOrder(db, req, res, custInfo) {
   writeDb(db);
   io.to(`rest_${rest.id}`).to('superadmin').emit('new_online_order', { restId: rest.id, order: newOrder, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
   io.to(`rest_${rest.id}`).to('superadmin').emit('state:updated', { restId: rest.id, syncVersion: rest.syncVersion, updatedAt: rest.updatedAt });
+  emitPublicStoreOrderEvent(rest, newOrder);
   return res.status(201).json({ ok: true, order: newOrder });
 }
 
@@ -5353,6 +5424,7 @@ app.post('/api/customer/orders/:orderId/cancel', customerAuthMiddleware, (req, r
       ord.statusHistory.push({ status: 'Cancelled', at: ord.updatedAt, by: 'Customer' });
       writeDb(db);
       io.to(`rest_${r.id}`).to('superadmin').emit('online_order_updated', { restId: r.id, orderId: ord.id, status: 'Cancelled' });
+      emitPublicStoreOrderEvent(r, ord);
       return res.json({ ok: true, order: ord });
     }
   }

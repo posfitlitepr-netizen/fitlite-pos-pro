@@ -380,10 +380,45 @@ function reqJson(port, method, urlPath, body, headers = {}) {
     const crossBill = await reqJson(port, 'GET', '/api/customer/orders/' + ordRes.body.order.id + '/bill', null, { Authorization: 'Bearer ' + cust2Token });
     assert.strictEqual(crossBill.status, 403);
 
-    // 8. Restaurant Owner order lifecycle & expired subscription rule
+    // 8. Restaurant Owner order lifecycle & public idempotency / zero-PII status tracker
     const ownerToken = jwt.sign({ id: 'u_royal1', restId: 'FL-102', role: 'Co-Founder', name: 'Royal Owner' }, process.env.JWT_SECRET);
     const acc = await reqJson(port, 'PATCH', `/api/store/orders/${ordRes.body.order.id}/status`, { status: 'Accepted' }, { Authorization: 'Bearer ' + ownerToken });
     assert.strictEqual(acc.status, 200);
+
+    // Public order idempotency: repeated clientOrderKey must NOT create duplicate orders
+    const pub1 = await reqJson(port, 'POST', '/api/public/store/order', {
+      storeSlug: 'royalhotel',
+      clientOrderKey: 'ck_test_idemp_001',
+      customerName: 'Idemp Tester',
+      customerMobile: '9876543219',
+      orderType: 'Takeaway',
+      paymentMethod: 'Pay at Counter',
+      items: [{ id: 'rm1', qty: 1 }]
+    }, { Host: 'royalhotel.pos.getfood.store' });
+    assert.strictEqual(pub1.status, 201);
+    const visitsAfterPub1 = readDb().restaurants.find(r => r.id === 'FL-102').usage.completedVisits;
+    const pub2 = await reqJson(port, 'POST', '/api/public/store/order', {
+      storeSlug: 'royalhotel',
+      clientOrderKey: 'ck_test_idemp_001',
+      customerName: 'Idemp Tester',
+      customerMobile: '9876543219',
+      orderType: 'Takeaway',
+      paymentMethod: 'Pay at Counter',
+      items: [{ id: 'rm1', qty: 1 }]
+    }, { Host: 'royalhotel.pos.getfood.store' });
+    assert.strictEqual(pub2.status, 200);
+    assert.strictEqual(pub2.body.deduplicated, true);
+    assert.strictEqual(pub2.body.order.id, pub1.body.order.id);
+    assert.strictEqual(readDb().restaurants.find(r => r.id === 'FL-102').usage.completedVisits, visitsAfterPub1);
+
+    // Zero-PII public order status polling check
+    const stPoll = await reqJson(port, 'GET', `/api/public/store/order-status?slug=royalhotel&ids=${encodeURIComponent(ordRes.body.order.id)},${encodeURIComponent(pub1.body.order.id)}`);
+    assert.strictEqual(stPoll.status, 200);
+    const polledOrd = stPoll.body.statuses.find(s => s.id === ordRes.body.order.id);
+    assert.strictEqual(polledOrd.status, 'Accepted');
+    assert.strictEqual(polledOrd.customerMobile, undefined);
+    assert.strictEqual(polledOrd.customerName, undefined);
+    assert.strictEqual(polledOrd.deliveryAddress, undefined);
 
     // Simulate subscription expiry: new orders MUST be blocked, existing accepted order CAN be completed
     const dbExp = readDb();
