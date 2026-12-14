@@ -3207,7 +3207,7 @@
         <button id="btn-back-to-website" type="button" class="text-xs font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1">
           <span>&larr;</span><span>Back to fitlite.pro</span>
         </button>
-        <button id="btn-gate-need-help" type="button" onclick="window.open('mailto:contactpos.pr@gmail.com','_blank')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 rounded-full px-2.5 py-0.5 flex items-center gap-1">
+        <button id="btn-gate-need-help" type="button" onclick="window.openGateGrievanceModal && window.openGateGrievanceModal()" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 hover:border-orange-300 hover:bg-orange-50/60 rounded-full px-2.5 py-0.5 flex items-center gap-1 transition">
           <span>?</span><span>Need Help?</span>
         </button>
       </div>
@@ -3568,6 +3568,87 @@
         <path d="M0,26 C110,4 250,48 390,14 L390,66 L0,66 Z" fill="#E5AF3A" />
         <path d="M0,36 C125,10 265,56 390,22 L390,66 L0,66 Z" fill="#0B4F30" />
       </svg>
+    </div>
+  </div>
+
+  <!-- Standalone Login/Signup Grievance Ticket & Help Screen Modal -->
+  <div id="gate-grievance-modal" class="fixed inset-0 z-[96] hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-stone-50/70">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-orange-100 text-orange-800 text-[10px] font-extrabold uppercase tracking-wider">48h SLA Desk</span>
+            <span class="text-[11px] text-slate-500 font-semibold">FitLite.Pro Help &amp; Grievance</span>
+          </div>
+          <h3 class="text-base font-extrabold text-slate-900 mt-1">Raise or Track Grievance Ticket</h3>
+        </div>
+        <button id="btn-close-gate-grievance" type="button" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 font-bold flex items-center justify-center">&times;</button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Tabs -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold">
+          <button id="btn-ggrv-tab-raise" type="button" class="py-2 px-3 rounded-lg bg-white text-slate-900 shadow-sm transition">Raise Grievance Ticket</button>
+          <button id="btn-ggrv-tab-track" type="button" class="py-2 px-3 rounded-lg text-slate-600 hover:text-slate-900 transition">Track Ticket (GRV-...)</button>
+        </div>
+
+        <!-- Tab 1: Raise Grievance Form -->
+        <form id="gate-grievance-form" class="space-y-3 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Full Name *</label>
+              <input id="ggrv-name" type="text" required placeholder="e.g., Rahul Sharma" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Email Address *</label>
+              <input id="ggrv-email" type="email" required placeholder="you@restaurant.com" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Mobile Number *</label>
+              <input id="ggrv-mobile" type="tel" required placeholder="10-digit WhatsApp / Call No." class="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono-bill text-slate-900 bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Restaurant Name / ID</label>
+              <input id="ggrv-rest" type="text" placeholder="Optional (e.g., FL-912444)" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Issue Category *</label>
+            <select id="ggrv-cat" class="w-full rounded-lg border border-slate-300 px-3 py-2 bg-white font-semibold text-slate-900">
+              <option>Login / OTP / Password Issue</option>
+              <option>QR Desktop Login Issue</option>
+              <option>Subscription &amp; Payment Issue</option>
+              <option>Account Suspension / KYC Review</option>
+              <option>Privacy or Data Concern</option>
+              <option>Service Delivery Issue</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Describe Your Issue / Grievance *</label>
+            <textarea id="ggrv-msg" rows="3" required placeholder="Please share exact details, UTR or registered email/mobile so our team resolves it quickly..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 bg-white"></textarea>
+          </div>
+          <p id="ggrv-status" class="hidden text-xs font-semibold rounded-lg px-3 py-2"></p>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button id="btn-ggrv-submit" type="submit" class="px-4 py-2.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-bold transition shadow-sm">Submit Grievance Ticket &amp; Get ID</button>
+            <button type="button" onclick="window.switchGateGrievanceTab && window.switchGateGrievanceTab('track')" class="text-[11px] font-semibold text-slate-600 hover:text-slate-900 underline">Already have a GRV ID?</button>
+          </div>
+        </form>
+
+        <!-- Tab 2: Track Existing Grievance Ticket -->
+        <div id="gate-grievance-track-pane" class="hidden space-y-3 text-xs">
+          <p class="text-slate-600">Enter your Reference ID (received via email or confirmation screen) to view real-time Grievance Desk status:</p>
+          <div class="flex gap-2">
+            <input id="ggrv-track-input" type="text" placeholder="GRV-YYYYMMDD-XXXX" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 font-mono-bill uppercase text-slate-900 bg-white" />
+            <button id="btn-ggrv-track" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Track</button>
+          </div>
+          <div id="ggrv-track-result" class="hidden text-xs rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-800"></div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>Grievance Officer: <strong class="text-slate-700">Md Shabab Anwar</strong></span>
+          <span>Email: <a href="mailto:contactpos.pr@gmail.com" class="font-semibold text-orange-600 hover:underline">contactpos.pr@gmail.com</a> · <strong class="font-mono-bill text-slate-700">+91 7821960307</strong></span>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -25889,6 +25970,80 @@
 
     document.getElementById('btn-grv-track')?.addEventListener('click', () => {
       lookupComplaintByRef(document.getElementById('grv-track-input')?.value, document.getElementById('grv-track-result'));
+    });
+
+    // === LOGIN / SIGNUP GATE STANDALONE GRIEVANCE MODAL ===
+    window.switchGateGrievanceTab = function(tab) {
+      const formEl = document.getElementById('gate-grievance-form');
+      const trackEl = document.getElementById('gate-grievance-track-pane');
+      const bRaise = document.getElementById('btn-ggrv-tab-raise');
+      const bTrack = document.getElementById('btn-ggrv-tab-track');
+      if (tab === 'track') {
+        formEl?.classList.add('hidden');
+        trackEl?.classList.remove('hidden');
+        if (bRaise) bRaise.className = 'py-2 px-3 rounded-lg text-slate-600 hover:text-slate-900 transition';
+        if (bTrack) bTrack.className = 'py-2 px-3 rounded-lg bg-white text-slate-900 shadow-sm transition';
+      } else {
+        trackEl?.classList.add('hidden');
+        formEl?.classList.remove('hidden');
+        if (bRaise) bRaise.className = 'py-2 px-3 rounded-lg bg-white text-slate-900 shadow-sm transition';
+        if (bTrack) bTrack.className = 'py-2 px-3 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      }
+    };
+    window.openGateGrievanceModal = function() {
+      const m = document.getElementById('gate-grievance-modal');
+      if (!m) return;
+      // Pre-fill email/mobile/restaurant if user already entered them on login/signup card
+      const typedLogin = (document.getElementById('gate-login-id')?.value || '').trim();
+      const typedEmail = (document.getElementById('gate-su-email')?.value || (typedLogin.includes('@') ? typedLogin : '')).trim();
+      const typedMob = (document.getElementById('gate-su-mobile')?.value || (/^\d{10}$/.test(typedLogin.replace(/\D/g, '')) ? typedLogin.replace(/\D/g, '') : '')).trim();
+      const typedRest = (document.getElementById('gate-su-rest')?.value || (/^FL-\d+$/i.test(typedLogin) ? typedLogin.toUpperCase() : '')).trim();
+      if (typedEmail && document.getElementById('ggrv-email') && !document.getElementById('ggrv-email').value) document.getElementById('ggrv-email').value = typedEmail;
+      if (typedMob && document.getElementById('ggrv-mobile') && !document.getElementById('ggrv-mobile').value) document.getElementById('ggrv-mobile').value = typedMob;
+      if (typedRest && document.getElementById('ggrv-rest') && !document.getElementById('ggrv-rest').value) document.getElementById('ggrv-rest').value = typedRest;
+      window.switchGateGrievanceTab('raise');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+    window.closeGateGrievanceModal = function() {
+      const m = document.getElementById('gate-grievance-modal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+    document.getElementById('btn-close-gate-grievance')?.addEventListener('click', window.closeGateGrievanceModal);
+    document.getElementById('gate-grievance-modal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'gate-grievance-modal') window.closeGateGrievanceModal();
+    });
+    document.getElementById('btn-ggrv-tab-raise')?.addEventListener('click', () => window.switchGateGrievanceTab('raise'));
+    document.getElementById('btn-ggrv-tab-track')?.addEventListener('click', () => window.switchGateGrievanceTab('track'));
+    document.getElementById('btn-ggrv-track')?.addEventListener('click', () => {
+      lookupComplaintByRef(document.getElementById('ggrv-track-input')?.value, document.getElementById('ggrv-track-result'));
+    });
+    document.getElementById('gate-grievance-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-ggrv-submit');
+      const statusEl = document.getElementById('ggrv-status');
+      const oldText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Submitting Ticket...'; }
+      try {
+        await submitPublicForm({
+          kind: 'grievance',
+          name: document.getElementById('ggrv-name')?.value,
+          email: document.getElementById('ggrv-email')?.value,
+          mobile: document.getElementById('ggrv-mobile')?.value,
+          restaurantName: document.getElementById('ggrv-rest')?.value,
+          category: document.getElementById('ggrv-cat')?.value,
+          message: document.getElementById('ggrv-msg')?.value,
+          privacyAccepted: true
+        }, statusEl);
+        const refMatch = (statusEl?.textContent || '').match(/GRV-[0-9-]+/i);
+        if (refMatch && document.getElementById('ggrv-track-input')) {
+          document.getElementById('ggrv-track-input').value = refMatch[0];
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldText || 'Submit Grievance Ticket & Get ID'; }
+      }
     });
 
     document.getElementById('btn-sal-save')?.addEventListener('click', async () => {
