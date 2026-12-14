@@ -670,7 +670,8 @@
     }
     #customer-storefront.cf-night #cf-store-name { color: #F8FAFC !important; }
     #customer-storefront.cf-night #cf-store-meta { color: #94A3B8 !important; }
-    #customer-storefront.cf-night #btn-close-storefront {
+    #customer-storefront.cf-night #btn-close-storefront,
+    html body #customer-storefront.cf-night #cf-customer-logout-btn {
       background-color: #1E293B !important;
       border-color: #475569 !important;
       color: #F8FAFC !important;
@@ -743,28 +744,36 @@
       border-color: #334155 !important;
       color: #F1F5F9 !important;
     }
-    #customer-storefront.cf-night :is(.text-stone-900, .text-stone-800, .text-slate-900, .text-slate-800, .text-gray-900) {
+    html body #customer-storefront.cf-night :is(.text-stone-900, .text-stone-800, .text-slate-900, .text-slate-800, .text-gray-900) {
       color: #F8FAFC !important;
     }
-    #customer-storefront.cf-night :is(.text-stone-700, .text-slate-700, .text-gray-700) {
+    html body #customer-storefront.cf-night :is(.text-stone-700, .text-slate-700, .text-gray-700) {
       color: #E2E8F0 !important;
     }
-    #customer-storefront.cf-night :is(.text-stone-600, .text-stone-500, .text-stone-400, .text-slate-600, .text-slate-500, .text-slate-400) {
-      color: #94A3B8 !important;
+    html body #customer-storefront.cf-night :is(.text-stone-600, .text-stone-500, .text-stone-400, .text-slate-600, .text-slate-500, .text-slate-400) {
+      color: #CBD5E1 !important;
     }
-    #customer-storefront.cf-night .text-\[\#0B4F30\] {
+    html body #customer-storefront.cf-night .text-\[\#0B4F30\] {
       color: #6EE7B7 !important;
     }
-    #customer-storefront.cf-night .bg-emerald-50 {
+    html body #customer-storefront.cf-night .bg-emerald-50 {
       background-color: rgba(16, 185, 129, 0.16) !important;
       border-color: rgba(52, 211, 153, 0.45) !important;
       color: #6EE7B7 !important;
     }
-    #customer-storefront.cf-night .cf-auth-tab.bg-white,
-    #customer-storefront.cf-night .cf-co-type-btn.bg-emerald-50 {
-      background-color: rgba(16, 185, 129, 0.2) !important;
-      border-color: rgba(52, 211, 153, 0.55) !important;
+    html body #customer-storefront.cf-night #cf-auth-modal :is(#cf-tab-login, #cf-tab-signup, #cf-tab-reset).bg-white,
+    html body #customer-storefront.cf-night .cf-co-type-btn.bg-emerald-50 {
+      background-color: rgba(16, 185, 129, 0.22) !important;
+      border: 1px solid rgba(52, 211, 153, 0.55) !important;
       color: #6EE7B7 !important;
+    }
+    html body #customer-storefront.cf-night #cf-auth-modal :is(#cf-tab-login, #cf-tab-signup, #cf-tab-reset):not(.bg-white) {
+      color: #CBD5E1 !important;
+    }
+    html body #customer-storefront.cf-night .cf-co-type-btn:not(.bg-emerald-50) {
+      background-color: #1E293B !important;
+      border-color: #475569 !important;
+      color: #E2E8F0 !important;
     }
     #customer-storefront.cf-night .bg-\[\#0B4F30\],
     #customer-storefront.cf-night .bg-emerald-600,
