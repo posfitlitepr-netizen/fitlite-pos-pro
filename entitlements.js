@@ -320,11 +320,12 @@ function getUsageWarning(used, cap) {
 }
 
 // Manual Payment & Verification Workflow
-function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount, utr, screenshotName, screenshotDataUrl }) {
+function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount, utr, customerUpiId, gateway, screenshotName, screenshotDataUrl }) {
   const effectiveUpi = (db.companyPayment && db.companyPayment.upiId)
     ? String(db.companyPayment.upiId).trim()
     : 'sn.tyres@ptaxis';
   const cleanUtr = String(utr || '').trim().toUpperCase();
+  const cleanCustUpi = String(customerUpiId || '').trim().toLowerCase().slice(0, 80);
   if (!cleanUtr || cleanUtr.length < 6) {
     return { ok: false, error: 'Valid UTR / Transaction Reference is required.' };
   }
@@ -342,8 +343,9 @@ function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount
     billingCycle: billingCycle || 'monthly',
     amount: Number(amount),
     utr: cleanUtr,
+    customerUpiId: cleanCustUpi,
     upiId: effectiveUpi,
-    gateway: 'Company UPI',
+    gateway: String(gateway || (cleanCustUpi ? 'UPI Collect + UTR' : 'Company UPI')).slice(0, 40),
     screenshotName: String(screenshotName || '').slice(0, 120),
     screenshotDataUrl: safeScreenshot,
     status: 'Pending Verification',

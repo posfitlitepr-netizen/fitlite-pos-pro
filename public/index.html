@@ -4592,6 +4592,13 @@
                 <div class="flex justify-between"><span class="text-slate-600">Refunded</span><strong id="sat-sum-refunded" class="text-slate-700">0</strong></div>
                 <div class="flex justify-between"><span class="text-slate-600">Cashfree PG</span><strong id="sat-sum-cf" class="text-emerald-700">Active</strong></div>
                 <div class="flex justify-between gap-2"><span class="text-slate-600">Company UPI</span><strong id="sat-sum-upi" class="font-mono-bill text-[11px] truncate max-w-[140px]">Not Set</strong></div>
+                <div class="pt-2.5 mt-1 border-t border-slate-200 space-y-1.5">
+                  <label for="sat-cfg-comp-upi" class="block text-[11px] font-bold text-slate-800">Change Receiving UPI ID</label>
+                  <div class="flex gap-1.5">
+                    <input id="sat-cfg-comp-upi" type="text" placeholder="e.g. sn.tyres@ptaxis" class="flex-1 min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-mono-bill text-slate-900" />
+                    <button id="btn-sat-save-upi" type="button" class="px-2.5 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold shrink-0">Save</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -9282,99 +9289,183 @@
     </div>
   </div>
 
-  <!-- PAYMENT GATEWAY-STYLE UPI CHECKOUT MODAL (Direct QR + UPI Apps + Optional Screenshot + Processing State) -->
+  <!-- PAYMENT GATEWAY-STYLE SPLIT UPI CHECKOUT MODAL (Direct QR + Customer UPI Request + UTR Verification) -->
   <div id="manual-pay-modal" class="fixed inset-0 z-[96] bg-slate-950/65 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="bg-white border border-slate-200 rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden my-auto">
-      <!-- Gateway Top Header -->
-      <div style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 55%,#064e3b 100%);color:#ffffff;" class="px-5 py-4 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-300"></i>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">FitLite.Pro UPI Gateway</span>
-            </div>
-            <h3 id="mp-title" class="text-sm sm:text-base font-extrabold text-white truncate mt-0.5">Upgrade Plan</h3>
-            <p id="mp-subtitle" class="text-[11px] text-slate-300 truncate">Instant UPI QR &amp; App Payment</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-3 shrink-0">
-          <div class="text-right">
-            <p class="text-[10px] uppercase tracking-wider text-slate-300">Payable</p>
-            <p id="mp-amount" class="text-lg sm:text-xl font-extrabold text-amber-300 tabular-nums">&#8377;499</p>
-          </div>
-          <button id="btn-mp-close" type="button" aria-label="Close payment checkout" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
-            <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-          </button>
-        </div>
-      </div>
-
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden my-auto">
       <div id="mp-upi-not-configured" class="hidden"></div>
 
-      <!-- Checkout Gateway Body -->
-      <div id="mp-upi-body" class="p-4 sm:p-6">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-          <!-- Left: Dynamic QR Code + Direct UPI App Buttons -->
-          <div class="md:col-span-5 rounded-2xl border border-slate-200 bg-slate-50/90 p-4 space-y-3.5 text-center">
-            <div class="space-y-0.5">
-              <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">1. Scan &amp; Pay via UPI</p>
-              <p class="text-[10px] text-slate-500">Valid on all UPI apps across India</p>
+      <!-- Checkout Gateway Body (2-Column Emerald Split Design) -->
+      <div id="mp-upi-body" class="grid grid-cols-1 md:grid-cols-12">
+        <!-- Left Emerald Sidebar -->
+        <div style="background:linear-gradient(165deg,#0B4F30 0%,#06351F 65%,#042516 100%);color:#ffffff;" class="md:col-span-4 p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
+          <div class="space-y-6 relative z-10">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                <i data-lucide="building-2" class="w-4.5 h-4.5 text-emerald-200"></i>
+              </div>
+              <span class="text-xs font-extrabold tracking-widest uppercase text-white/95">FitLite.Pro</span>
             </div>
-            <div class="mx-auto w-40 h-40 rounded-2xl bg-white p-2.5 border-2 border-emerald-500/30 shadow-sm flex items-center justify-center">
-              <div id="mp-qr-svg" class="w-full h-full"></div>
+
+            <div class="space-y-1.5">
+              <h3 id="mp-title" class="text-xl sm:text-2xl font-extrabold text-white leading-tight">Upgrade Plan</h3>
+              <p id="mp-subtitle" class="text-xs text-emerald-100/85 font-medium">Billing Cycle: Monthly</p>
             </div>
-            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs">
-              <span id="mp-company-upi" class="font-mono-bill font-extrabold text-slate-900 truncate">sn.tyres@ptaxis</span>
-              <button id="btn-mp-copy-upi" type="button" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold shrink-0">Copy UPI</button>
+
+            <ul class="space-y-3 text-xs font-semibold text-emerald-50 pt-1">
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/30 text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">&#10003;</span>
+                <span>Digital SaaS Subscription</span>
+              </li>
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/30 text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">&#10003;</span>
+                <span>Auto-downgrade to Free (after expiry)</span>
+              </li>
+              <li class="flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/30 text-emerald-300 flex items-center justify-center shrink-0 text-[11px] font-bold">&#10003;</span>
+                <span>Cancel Anytime</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Subtle Building Architecture Watermark -->
+          <svg viewBox="0 0 180 120" class="hidden md:block absolute -bottom-2 -right-3 w-44 h-28 text-white/[0.06] pointer-events-none" fill="currentColor" aria-hidden="true">
+            <rect x="20" y="34" width="52" height="86" rx="4" />
+            <rect x="82" y="14" width="66" height="106" rx="4" />
+            <rect x="34" y="48" width="10" height="10" fill="#06351F" />
+            <rect x="50" y="48" width="10" height="10" fill="#06351F" />
+            <rect x="34" y="66" width="10" height="10" fill="#06351F" />
+            <rect x="50" y="66" width="10" height="10" fill="#06351F" />
+            <rect x="96" y="30" width="14" height="12" fill="#06351F" />
+            <rect x="118" y="30" width="14" height="12" fill="#06351F" />
+            <rect x="96" y="52" width="14" height="12" fill="#06351F" />
+            <rect x="118" y="52" width="14" height="12" fill="#06351F" />
+            <rect x="96" y="74" width="14" height="12" fill="#06351F" />
+            <rect x="118" y="74" width="14" height="12" fill="#06351F" />
+          </svg>
+        </div>
+
+        <!-- Right Clean White Panel -->
+        <div class="md:col-span-8 bg-white p-5 sm:p-6 space-y-4">
+          <!-- Top Amount Row -->
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-slate-500">Amount Payable</p>
+              <p id="mp-amount" class="text-2xl sm:text-3xl font-extrabold text-[#0B6B3A] tabular-nums leading-tight mt-0.5">&#8377;499</p>
             </div>
-            <div class="space-y-1.5 text-left">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 text-center">Or Tap Direct App to Pay</p>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button type="button" data-upi-app="gpay" class="mp-upi-app-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-400 text-[11px] font-bold text-slate-800 flex items-center justify-center gap-1.5 transition">
-                  <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-tr from-blue-500 via-emerald-500 to-amber-500 shrink-0"></span>
-                  <span>Google Pay</span>
-                </button>
-                <button type="button" data-upi-app="phonepe" class="mp-upi-app-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-purple-50 hover:border-purple-400 text-[11px] font-bold text-slate-800 flex items-center justify-center gap-1.5 transition">
-                  <span class="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0"></span>
-                  <span>PhonePe</span>
-                </button>
-                <button type="button" data-upi-app="paytm" class="mp-upi-app-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-500 text-[11px] font-bold text-slate-800 flex items-center justify-center gap-1.5 transition">
-                  <span class="w-2.5 h-2.5 rounded-full bg-sky-500 shrink-0"></span>
-                  <span>Paytm</span>
-                </button>
-                <button type="button" data-upi-app="all" class="mp-upi-app-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-500 text-[11px] font-bold text-slate-800 flex items-center justify-center gap-1.5 transition">
-                  <i data-lucide="smartphone" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
-                  <span>All UPI Apps</span>
-                </button>
+            <button id="btn-mp-close" type="button" aria-label="Close payment checkout" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-900 flex items-center justify-center transition">
+              <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Gateway Payment Mode Tabs -->
+          <div class="grid grid-cols-2 border-b border-slate-200 text-xs font-bold">
+            <button id="btn-mp-tab-upi" type="button" class="pb-2.5 flex items-center justify-center gap-2 border-b-2 border-[#0B6B3A] text-[#0B6B3A] transition">
+              <i data-lucide="qr-code" class="w-4 h-4"></i>
+              <span>Pay via UPI</span>
+            </button>
+            <button id="btn-mp-tab-direct" type="button" class="pb-2.5 flex items-center justify-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              <span>Direct App / UPI ID</span>
+            </button>
+          </div>
+
+          <!-- Pane 1: Scan & Pay via UPI -->
+          <div id="mp-pane-upi" class="rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+              <div class="w-36 h-36 rounded-2xl bg-white p-2 border border-slate-200 shadow-sm flex items-center justify-center shrink-0">
+                <div id="mp-qr-svg" class="w-full h-full"></div>
+              </div>
+              <div class="flex-1 min-w-0 w-full space-y-2.5 text-center sm:text-left">
+                <div>
+                  <p class="text-sm font-extrabold text-slate-900">Scan &amp; Pay via UPI</p>
+                  <p class="text-[11px] text-slate-500">Valid on all UPI apps across India</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs">
+                  <span id="mp-company-upi" class="font-mono-bill font-extrabold text-slate-900 truncate">sn.tyres@ptaxis</span>
+                  <button id="btn-mp-copy-upi" type="button" title="Copy UPI ID" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10px] font-bold inline-flex items-center gap-1 shrink-0">
+                    <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  <button type="button" data-upi-app="gpay" class="mp-upi-app-btn px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-400 text-[10px] font-bold text-slate-800 flex items-center justify-center gap-1 transition">
+                    <span class="w-2 h-2 rounded-full bg-gradient-to-tr from-blue-500 via-emerald-500 to-amber-500 shrink-0"></span>
+                    <span>GPay</span>
+                  </button>
+                  <button type="button" data-upi-app="phonepe" class="mp-upi-app-btn px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-purple-50 hover:border-purple-400 text-[10px] font-bold text-slate-800 flex items-center justify-center gap-1 transition">
+                    <span class="w-2 h-2 rounded-full bg-purple-600 shrink-0"></span>
+                    <span>PhonePe</span>
+                  </button>
+                  <button type="button" data-upi-app="paytm" class="mp-upi-app-btn px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-500 text-[10px] font-bold text-slate-800 flex items-center justify-center gap-1 transition">
+                    <span class="w-2 h-2 rounded-full bg-sky-500 shrink-0"></span>
+                    <span>Paytm</span>
+                  </button>
+                  <button type="button" data-upi-app="all" class="mp-upi-app-btn px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50 hover:border-emerald-500 text-[10px] font-bold text-slate-800 flex items-center justify-center gap-1 transition">
+                    <i data-lucide="smartphone" class="w-3 h-3 text-emerald-700 shrink-0"></i>
+                    <span>All UPI</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Right: UTR Submission + Optional Payment Screenshot -->
-          <div class="md:col-span-7 space-y-3.5 text-xs">
+          <!-- Pane 2: Enter Customer UPI ID -> Send Payment Request -->
+          <div id="mp-pane-direct" class="hidden rounded-2xl border border-slate-200 bg-slate-50/40 p-4 space-y-3 text-xs">
             <div>
-              <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">2. Submit UTR &amp; Payment Proof</p>
-              <p class="text-[11px] text-slate-500">Enter your 12-digit UPI UTR after completing payment. Attaching a screenshot speeds up verification.</p>
+              <p class="text-sm font-extrabold text-slate-900">Enter Your UPI ID for Payment Request</p>
+              <p class="text-[11px] text-slate-500">Enter your Google Pay / PhonePe / Paytm UPI ID below to log your payment request &amp; open UPI approval directly.</p>
             </div>
-            <div id="mp-manual-upi-fields" class="space-y-3">
-              <div>
-                <label for="mp-utr-input" class="block font-bold text-slate-800 mb-1">UTR / UPI Transaction ID *</label>
-                <input id="mp-utr-input" type="text" placeholder="e.g., 433612894512" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono-bill text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="mp-customer-upi-input" type="text" placeholder="Enter your UPI ID (e.g. 9876543210@ybl or name@okaxis)" class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-mono-bill font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              <button id="btn-mp-send-collect" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shrink-0 transition">
+                Send Request &rarr;
+              </button>
+            </div>
+            <div id="mp-collect-sent-box" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-emerald-900 font-extrabold text-xs">&#10003; Payment Request Initiated (<span id="mp-collect-ref" class="font-mono-bill">UPIREQ</span>)</span>
+                <span id="mp-collect-vpa-label" class="text-[11px] font-mono-bill font-bold text-emerald-800"></span>
+              </div>
+              <p class="text-[11px] text-emerald-800 leading-relaxed">
+                Approve payment on your UPI app to <strong id="mp-collect-target-upi" class="font-mono-bill"></strong> and enter the 12-digit UTR below once completed.
+              </p>
+              <div class="flex flex-wrap gap-1.5 pt-0.5">
+                <a id="mp-collect-intent-link" href="#" class="px-3 py-1.5 rounded-lg bg-[#0B6B3A] hover:bg-[#08522C] text-white font-bold text-[11px] inline-flex items-center gap-1.5">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Open UPI App Now
+                </a>
+                <button type="button" data-upi-app="gpay" class="mp-upi-app-btn px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-slate-800 font-bold text-[11px]">GPay</button>
+                <button type="button" data-upi-app="phonepe" class="mp-upi-app-btn px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-slate-800 font-bold text-[11px]">PhonePe</button>
+                <button type="button" data-upi-app="paytm" class="mp-upi-app-btn px-2.5 py-1.5 rounded-lg bg-white border border-emerald-200 text-slate-800 font-bold text-[11px]">Paytm</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- UTR Submission + Optional Screenshot Proof -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center shrink-0 text-slate-600">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
               </div>
               <div>
-                <label class="block font-bold text-slate-800 mb-1">Payment Screenshot <span class="font-normal text-slate-500">(Optional)</span></label>
-                <label for="mp-ss-input" class="flex items-center justify-between gap-2 w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 px-3.5 py-2.5 cursor-pointer transition">
+                <p class="text-xs sm:text-sm font-extrabold text-slate-900">Submit UTR &amp; Payment Proof</p>
+                <p class="text-[11px] text-slate-500">Enter your 12-digit UPI UTR after completing payment. Attaching a screenshot speeds up verification.</p>
+              </div>
+            </div>
+            <div id="mp-manual-upi-fields" class="space-y-2.5">
+              <div>
+                <input id="mp-utr-input" type="text" placeholder="e.g., 433612894512" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono-bill text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div>
+                <label for="mp-ss-input" class="flex items-center justify-between gap-2 w-full rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100 px-3.5 py-2 cursor-pointer transition">
                   <span class="flex items-center gap-2 text-slate-600 font-medium truncate">
-                    <i data-lucide="image-plus" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                    <span id="mp-ss-filename" class="truncate">Choose screenshot image (PNG / JPG)...</span>
+                    <i data-lucide="image-plus" class="w-4 h-4 text-emerald-700 shrink-0"></i>
+                    <span id="mp-ss-filename" class="truncate">Upload payment screenshot (Optional)</span>
                   </span>
                   <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-800 shrink-0">Browse</span>
                   <input id="mp-ss-input" type="file" accept="image/*" class="sr-only" />
                 </label>
                 <div id="mp-ss-preview-wrap" class="hidden mt-2 p-2 rounded-xl border border-emerald-200 bg-emerald-50/60 flex items-center justify-between gap-2.5">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <img id="mp-ss-thumb" src="" alt="Screenshot preview" class="w-11 h-11 rounded-lg object-cover border border-slate-300 bg-white shrink-0" />
+                    <img id="mp-ss-thumb" src="" alt="Screenshot preview" class="w-10 h-10 rounded-lg object-cover border border-slate-300 bg-white shrink-0" />
                     <div class="min-w-0">
                       <p class="text-[11px] font-bold text-emerald-900">Screenshot Ready</p>
                       <p class="text-[10px] text-emerald-700 truncate">Will be attached for verification</p>
@@ -9384,15 +9475,12 @@
                 </div>
               </div>
             </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1.5">
-              <p><strong>Pre-Payment Summary:</strong> Digital SaaS subscription · INR (&#8377;) · Auto-downgrades to 7-Day Free Trial on expiry; cancel future renewals anytime.</p>
-              <label class="flex items-start gap-2 cursor-pointer pt-0.5">
-                <input id="mp-legal-agree" type="checkbox" class="mt-0.5 rounded border-slate-300" />
-                <span>I confirm the payment details above and accept the <button type="button" data-open-policy="refund-policy" class="font-semibold text-slate-900 underline">Refund &amp; Cancellation Policy</button>.</span>
-              </label>
-            </div>
+            <label class="flex items-start gap-2 cursor-pointer text-[11px] text-slate-600 pt-0.5">
+              <input id="mp-legal-agree" type="checkbox" class="mt-0.5 rounded border-slate-300" />
+              <span>I confirm the payment details above and accept the <button type="button" data-open-policy="refund-policy" class="font-semibold text-emerald-800 underline">Refund &amp; Cancellation Policy</button>.</span>
+            </label>
             <button id="btn-mp-cashfree" type="button" class="hidden"></button>
-            <button id="btn-mp-submit" type="button" class="spring-btn w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition">
+            <button id="btn-mp-submit" type="button" class="spring-btn w-full bg-[#0B6B3A] hover:bg-[#08522C] text-white font-extrabold py-3 rounded-xl text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition">
               <span>Submit Payment &amp; Confirm</span>
               <span aria-hidden="true">&rarr;</span>
             </button>
@@ -12544,12 +12632,30 @@
       if (img) img.removeAttribute('src');
     }
 
+    function switchManualPayTab(tab) {
+      const uPane = document.getElementById('mp-pane-upi');
+      const dPane = document.getElementById('mp-pane-direct');
+      const bU = document.getElementById('btn-mp-tab-upi');
+      const bD = document.getElementById('btn-mp-tab-direct');
+      if (tab === 'direct') {
+        uPane?.classList.add('hidden');
+        dPane?.classList.remove('hidden');
+        if (bU) bU.className = 'pb-2.5 flex items-center justify-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+        if (bD) bD.className = 'pb-2.5 flex items-center justify-center gap-2 border-b-2 border-[#0B6B3A] text-[#0B6B3A] transition';
+      } else {
+        dPane?.classList.add('hidden');
+        uPane?.classList.remove('hidden');
+        if (bU) bU.className = 'pb-2.5 flex items-center justify-center gap-2 border-b-2 border-[#0B6B3A] text-[#0B6B3A] transition';
+        if (bD) bD.className = 'pb-2.5 flex items-center justify-center gap-2 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+      }
+    }
+
     function openManualPayModal(type, targetId, title, amount) {
       const numAmt = Number(amount || 0);
       if (type === 'PLAN') state.selectedUpgradePlan = targetId;
       state.pendingPaymentTarget = { type, targetId, planId: type === 'PLAN' ? targetId : '', amount: numAmt, cycle: state.billingCycleView || state.billingCycle || 'monthly' };
       document.getElementById('mp-title').textContent = title;
-      document.getElementById('mp-subtitle').textContent = type === 'PLAN' ? `Billing Cycle: ${(state.billingCycleView || 'monthly').toUpperCase()}` : 'Add-on Pack Purchase';
+      document.getElementById('mp-subtitle').textContent = type === 'PLAN' ? `Billing Cycle: ${(state.billingCycleView || 'monthly')}` : 'Add-on Pack Purchase';
       const activeUpi = getCompanyUpiId();
       document.getElementById('mp-upi-not-configured')?.classList.add('hidden');
       document.getElementById('mp-processing-state')?.classList.add('hidden');
@@ -12565,6 +12671,10 @@
         qrBox.innerHTML = generateQrSvg(buildCompanyUpiUri('all'));
       }
       document.getElementById('mp-utr-input').value = '';
+      const custUpiEl = document.getElementById('mp-customer-upi-input');
+      if (custUpiEl) custUpiEl.value = state.customerUpiLast || '';
+      document.getElementById('mp-collect-sent-box')?.classList.add('hidden');
+      switchManualPayTab('upi');
       resetManualPayScreenshot();
       document.getElementById('manual-pay-modal').classList.remove('hidden');
       document.getElementById('manual-pay-modal').classList.add('flex');
@@ -16051,6 +16161,67 @@
       document.getElementById('manual-pay-modal').classList.add('hidden');
       document.getElementById('manual-pay-modal').classList.remove('flex');
     });
+    document.getElementById('btn-mp-tab-upi')?.addEventListener('click', () => switchManualPayTab('upi'));
+    document.getElementById('btn-mp-tab-direct')?.addEventListener('click', () => switchManualPayTab('direct'));
+    document.getElementById('btn-mp-send-collect')?.addEventListener('click', async () => {
+      const custUpi = (document.getElementById('mp-customer-upi-input')?.value || '').trim().toLowerCase();
+      if (!/^[a-z0-9.\-_]{2,}@[a-z0-9]{2,}$/i.test(custUpi)) {
+        showToast('Enter a valid UPI ID (e.g. name@okaxis or 9876543210@ybl).', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-mp-send-collect');
+      const oldLabel = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+      try {
+        const tgt = state.pendingPaymentTarget || {};
+        const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
+        let respData = {
+          request: { id: 'UPIREQ-' + Date.now().toString().slice(-6) },
+          companyUpi: getCompanyUpiId(),
+          upiUri: buildCompanyUpiUri('all')
+        };
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const r = await fetch('/api/subscriptions/upi-request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({
+              type: tgt.type || 'PLAN',
+              targetId: tgt.targetId || tgt.planId || state.selectedUpgradePlan || 'STARTER',
+              billingCycle: tgt.cycle || state.billingCycleView || 'monthly',
+              amount: Number(tgt.amount || 0),
+              customerUpiId: custUpi
+            })
+          });
+          const d = await r.json();
+          if (!r.ok || !d.ok) throw new Error(d.error || 'Could not initiate UPI request');
+          respData = d;
+          if (d.request) {
+            state.paymentRequests = state.paymentRequests || [];
+            state.paymentRequests.unshift(d.request);
+          }
+        }
+        state.customerUpiLast = custUpi;
+        const sentBox = document.getElementById('mp-collect-sent-box');
+        if (sentBox) {
+          document.getElementById('mp-collect-ref').textContent = respData.request?.id || 'UPIREQ';
+          document.getElementById('mp-collect-vpa-label').textContent = custUpi;
+          document.getElementById('mp-collect-target-upi').textContent = respData.companyUpi || getCompanyUpiId();
+          const lnk = document.getElementById('mp-collect-intent-link');
+          if (lnk) lnk.href = respData.upiUri || buildCompanyUpiUri('all');
+          sentBox.classList.remove('hidden');
+        }
+        try {
+          if (window.FitLiteNative && typeof window.FitLiteNative.openUrl === 'function') {
+            window.FitLiteNative.openUrl(respData.upiUri || buildCompanyUpiUri('all'));
+          }
+        } catch (_) {}
+        showToast(`UPI payment request created for ${custUpi}! Complete payment & enter UTR below.`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Could not send UPI request.', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = oldLabel || 'Send Request →'; }
+      }
+    });
 
     document.getElementById('btn-mp-copy-upi')?.addEventListener('click', () => {
       const upiId = getCompanyUpiId();
@@ -16148,6 +16319,7 @@
       const tgt = state.pendingPaymentTarget || {};
       const tok = localStorage.getItem('fitlite_token') || '';
       const targetId = tgt.targetId || tgt.planId || state.selectedUpgradePlan || 'STARTER';
+      const custUpi = (document.getElementById('mp-customer-upi-input')?.value || '').trim().toLowerCase();
       const payload = {
         type: tgt.type || 'PLAN',
         targetId,
@@ -16155,6 +16327,7 @@
         billingCycle: tgt.cycle || state.billingCycleView || 'monthly',
         amount: Number(tgt.amount || 0),
         utr,
+        customerUpiId: custUpi || state.customerUpiLast || '',
         screenshotName: _mpScreenshotName || '',
         screenshotDataUrl: _mpScreenshotDataUrl || ''
       };
@@ -18056,7 +18229,7 @@
           <div class="rounded-lg border border-slate-200 bg-white p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="min-w-0">
               <p class="font-bold text-slate-900">${p.restaurant || p.restName || 'Outlet'} · ${p.plan || p.targetId}</p>
-              <p class="text-[11px] text-slate-500 font-mono-bill">UTR: ${p.utr} · ₹${p.amount} · ${p.status}${p.screenshotDataUrl ? ' · Screenshot Attached' : ''}</p>
+              <p class="text-[11px] text-slate-500 font-mono-bill">UTR: ${p.utr} · ₹${p.amount} · ${p.status}${p.customerUpiId ? ' · Customer UPI: ' + p.customerUpiId : ''}${p.screenshotDataUrl ? ' · Screenshot Attached' : ''}</p>
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
               ${p.screenshotDataUrl ? `<button type="button" data-pay-view-ss="${p.id}" class="px-2.5 py-1 rounded bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 text-[10px] font-bold">View Screenshot</button>` : ''}
@@ -18196,6 +18369,7 @@
           offerCode: p.offerCode || '',
           gateway: gw,
           refId: p.utr || p.id,
+          customerUpiId: p.customerUpiId || '',
           amount: Number(p.amount || 0),
           purchasedAt: purchIso,
           expiresAt: expIso,
@@ -18270,6 +18444,10 @@
         cfSumEl.className = cfOn ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold';
       }
       if (document.getElementById('sat-sum-upi')) document.getElementById('sat-sum-upi').textContent = state.companyPayment?.upiId || 'Not Set';
+      if (document.getElementById('sat-cfg-comp-upi')) document.getElementById('sat-cfg-comp-upi').value = getCompanyUpiId();
+      if (document.getElementById('sa-cfg-comp-upi') && document.activeElement?.id !== 'sa-cfg-comp-upi') {
+        document.getElementById('sa-cfg-comp-upi').value = getCompanyUpiId();
+      }
 
       const tab = state.satTabFilter || 'ALL';
       const q = (document.getElementById('sat-filter-q')?.value || '').trim().toLowerCase();
@@ -18438,6 +18616,7 @@
             <td class="py-2.5 pr-2">
               <span class="inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${gwCls}">${escSat(p.gateway)}</span>
               <div class="text-[10px] text-slate-500 font-mono-bill mt-0.5">${escSat(p.refId || p.id)}</div>
+              ${p.customerUpiId ? `<div class="text-[10px] text-emerald-700 font-mono-bill font-semibold mt-0.5">UPI: ${escSat(p.customerUpiId)}</div>` : ''}
             </td>
             <td class="py-2.5 pr-2 font-mono-bill font-bold text-slate-900">₹${Number(p.amount || 0).toLocaleString('en-IN')}</td>
             <td class="py-2.5 pr-2">
@@ -18550,23 +18729,52 @@
     document.getElementById('sap-sub-search')?.addEventListener('input', () => renderSaSubsTable());
     document.getElementById('sap-sub-plan-filter')?.addEventListener('change', () => renderSaSubsTable());
 
-    document.getElementById('btn-sa-save-comp-upi')?.addEventListener('click', async () => {
-      const cname = document.getElementById('sa-cfg-comp-name')?.value.trim() || 'fitlite.pro';
-      const cupi = document.getElementById('sa-cfg-comp-upi')?.value.trim() || '';
-      state.companyPayment = { name: cname, upiId: cupi };
-      const tok = getActiveAuthToken() || '';
+    async function saveSuperadminCompanyPayment(cname, cupi) {
+      const cleanName = String(cname || state.companyPayment?.name || 'FitLite.Pro').trim();
+      const cleanUpi = String(cupi || '').trim();
+      if (!cleanUpi || !/^[a-z0-9.\-_]{2,}@[a-z0-9.\-_]{2,}$/i.test(cleanUpi)) {
+        if (typeof showToast === 'function') showToast('Enter a valid Company UPI ID (e.g., sn.tyres@ptaxis).', 'error');
+        return false;
+      }
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : '';
       if (tok && !window.__FITLITE_PREVIEW__) {
         try {
-          await fetch('/api/superadmin/company-payment', {
+          const r = await fetch('/api/superadmin/company-payment', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify(state.companyPayment)
+            body: JSON.stringify({ name: cleanName, upiId: cleanUpi })
           });
-        } catch (e) {}
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || 'Could not update Company UPI');
+          state.companyPayment = d.companyPayment || { name: cleanName, upiId: cleanUpi };
+        } catch (e) {
+          if (typeof showToast === 'function') showToast(e.message || 'Could not save Company UPI', 'error');
+          return false;
+        }
+      } else {
+        state.companyPayment = { name: cleanName, upiId: cleanUpi };
       }
+      if (document.getElementById('sa-cfg-comp-upi')) document.getElementById('sa-cfg-comp-upi').value = state.companyPayment.upiId;
+      if (document.getElementById('sat-cfg-comp-upi')) document.getElementById('sat-cfg-comp-upi').value = state.companyPayment.upiId;
+      if (document.getElementById('sat-sum-upi')) document.getElementById('sat-sum-upi').textContent = state.companyPayment.upiId;
+      if (document.getElementById('mp-company-upi')) document.getElementById('mp-company-upi').textContent = state.companyPayment.upiId;
       saveTempTestState();
       renderSaTransactionsWireframe();
-      if (typeof showToast === 'function') showToast('Company UPI & name saved!', 'success');
+      if (typeof showToast === 'function') showToast(`Company UPI updated to ${state.companyPayment.upiId}!`, 'success');
+      return true;
+    }
+
+    document.getElementById('btn-sa-save-comp-upi')?.addEventListener('click', () => {
+      saveSuperadminCompanyPayment(
+        document.getElementById('sa-cfg-comp-name')?.value,
+        document.getElementById('sa-cfg-comp-upi')?.value
+      );
+    });
+    document.getElementById('btn-sat-save-upi')?.addEventListener('click', () => {
+      saveSuperadminCompanyPayment(
+        document.getElementById('sa-cfg-comp-name')?.value || state.companyPayment?.name,
+        document.getElementById('sat-cfg-comp-upi')?.value
+      );
     });
 
 
@@ -19455,6 +19663,20 @@
           if (!state.authenticated || !myId) return;
           if (payload?.restId && payload.restId !== myId) return;
           if (typeof hydrateFromBackend === 'function') hydrateFromBackend(false);
+        });
+        _fitliteSocket.on('company_payment_updated', (payload) => {
+          if (payload?.companyPayment && payload.companyPayment.upiId) {
+            state.companyPayment = payload.companyPayment;
+            const mpUpiEl = document.getElementById('mp-company-upi');
+            const mpQrEl = document.getElementById('mp-qr-svg');
+            if (mpUpiEl) mpUpiEl.textContent = getCompanyUpiId();
+            if (mpQrEl && !document.getElementById('manual-pay-modal')?.classList.contains('hidden')) {
+              mpQrEl.innerHTML = generateQrSvg(buildCompanyUpiUri('all'));
+            }
+            if (document.getElementById('sat-sum-upi')) document.getElementById('sat-sum-upi').textContent = getCompanyUpiId();
+            if (document.getElementById('sat-cfg-comp-upi')) document.getElementById('sat-cfg-comp-upi').value = getCompanyUpiId();
+            if (document.getElementById('sa-cfg-comp-upi')) document.getElementById('sa-cfg-comp-upi').value = getCompanyUpiId();
+          }
         });
         _fitliteSocket.on('state:updated', (p) => {
           const myId = state.user?.restId || state.user?.restaurantId;

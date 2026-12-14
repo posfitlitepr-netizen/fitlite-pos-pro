@@ -2566,6 +2566,63 @@ app.post('/api/subscriptions/pay', authMiddleware, (req, res) => {
   res.json(result);
 });
 
+// 6B. Customer UPI ID Collect Request Initiation (Logs request + opens UPI app intent)
+app.post('/api/subscriptions/upi-request', authMiddleware, async (req, res) => {
+  const db = readDb();
+  const b = req.body || {};
+  const customerUpiId = String(b.customerUpiId || '').trim().toLowerCase();
+  if (!/^[a-z0-9.\-_]{2,}@[a-z0-9]{2,}$/i.test(customerUpiId)) {
+    return res.status(400).json({ ok: false, error: 'Enter a valid UPI ID (e.g., name@okaxis or 9876543210@ybl).' });
+  }
+  const type = String(b.type || 'PLAN').toUpperCase();
+  const targetId = String(b.targetId || 'STARTER').toUpperCase();
+  const billingCycle = String(b.billingCycle || b.cycle || 'monthly').toLowerCase();
+  const amount = Math.max(0, Number(b.amount || 0));
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return res.status(400).json({ ok: false, error: 'Invalid payable amount.' });
+  }
+  const companyUpi = (db.companyPayment?.upiId || '').trim() || 'sn.tyres@ptaxis';
+  const companyName = (db.companyPayment?.name || 'FitLite.Pro').trim();
+  const reqId = 'UPIREQ-' + (1001 + (db.paymentRequests || []).length) + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
+  const refUtr = 'REQ-' + Date.now().toString().slice(-8);
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+
+  db.paymentRequests = db.paymentRequests || [];
+  const reqObj = {
+    id: reqId,
+    restId: req.user.restId,
+    restName: rest?.name || req.user.restId,
+    type,
+    targetId,
+    billingCycle,
+    amount,
+    utr: refUtr,
+    customerUpiId,
+    upiId: companyUpi,
+    gateway: 'UPI Payment Request',
+    status: 'Pending Verification',
+    adminNote: `Customer initiated UPI payment request from ${customerUpiId}`,
+    createdAt: new Date().toISOString()
+  };
+  db.paymentRequests.unshift(reqObj);
+  writeDb(db);
+  await flushPersistence().catch(() => {});
+
+  io.to('superadmin').emit('restaurant_updated', {
+    restId: req.user.restId,
+    action: 'payment_requested',
+    requestId: reqObj.id,
+    amount,
+    targetId,
+    customerUpiId,
+    name: rest?.name || req.user.restId,
+    source: 'upi_collect_request'
+  });
+
+  const upiUri = `upi://pay?pa=${encodeURIComponent(companyUpi)}&pn=${encodeURIComponent(companyName)}&am=${amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`${targetId} ${billingCycle} (${customerUpiId})`)}`;
+  res.json({ ok: true, request: reqObj, companyUpi, companyName, upiUri });
+});
+
 // 7. Super Admin Controls (Verify Payments, Global Features, Overrides, Limits)
 app.post('/api/superadmin/payments/:id/approve', authMiddleware, requireSuperadmin, (req, res) => {
   const db = readDb();
@@ -3097,14 +3154,20 @@ app.put('/api/superadmin/pricing', authMiddleware, requireSuperadmin, async (req
 app.put('/api/superadmin/company-payment', authMiddleware, requireSuperadmin, async (req, res) => {
   const db = readDb();
   const b = req.body || {};
+  const nextUpi = String(b.upiId ?? db.companyPayment?.upiId ?? '').trim();
+  if (!nextUpi || !/^[a-z0-9.\-_]{2,}@[a-z0-9.\-_]{2,}$/i.test(nextUpi)) {
+    return res.status(400).json({ ok: false, error: 'Enter a valid Company UPI ID (e.g., sn.tyres@ptaxis).' });
+  }
   db.companyPayment = {
     name: String(b.name || db.companyPayment?.name || 'FitLite.Pro').trim(),
-    upiId: String(b.upiId ?? db.companyPayment?.upiId ?? '').trim()
+    upiId: nextUpi
   };
   db.auditLogs = db.auditLogs || [];
-  db.auditLogs.unshift({ time: new Date().toISOString(), actor: req.user?.email || 'Superadmin', action: `Updated Company UPI (${db.companyPayment.upiId || 'Cleared'})` });
+  db.auditLogs.unshift({ time: new Date().toISOString(), actor: req.user?.email || 'Superadmin', action: `Updated Company UPI (${db.companyPayment.upiId})` });
   writeDb(db);
-  await flushPersistence();
+  await flushPersistence().catch(() => {});
+  io.emit('company_payment_updated', { companyPayment: db.companyPayment });
+  io.emit('restaurant_updated', { restId: 'ALL', action: 'company_payment_updated' });
   res.json({ ok: true, companyPayment: db.companyPayment });
 });
 
