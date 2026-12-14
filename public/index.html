@@ -28057,16 +28057,20 @@
       _saMaintSyncPromise = (async () => {
         try {
           const tok = getActiveAuthToken() || '';
-          const isJwtSuper = (() => {
-            try { return tok && JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).role === 'Superadmin'; } catch { return false; }
+          const tokDec = (() => {
+            try { return tok ? JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) : null; } catch { return null; }
           })();
-          const isSuper = (state.user?.role === 'Superadmin' && !state.saInspecting && isJwtSuper);
+          const isJwtSuper = Boolean(tokDec && tokDec.role === 'Superadmin' && (!tokDec.exp || (tokDec.exp * 1000) > Date.now()));
+          const onSaPortal = typeof isSaPathNow === 'function' ? isSaPathNow() : false;
+          const isSuper = Boolean(state.authenticated && state.user?.role === 'Superadmin' && !state.saInspecting && isJwtSuper && onSaPortal && window._saMaintBlockedTok !== tok);
           let nextList = null;
           if (isSuper && tok) {
             const r = await fetch('/api/superadmin/maintenance', { headers: { Authorization: 'Bearer ' + tok } });
             if (r.ok) {
               const d = await r.json();
               if (Array.isArray(d.schedules)) nextList = d.schedules;
+            } else if (r.status === 401 || r.status === 403) {
+              window._saMaintBlockedTok = tok;
             }
           }
           if (!nextList) {
