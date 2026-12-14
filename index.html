@@ -3896,9 +3896,6 @@
       </div>
     </header>
 
-    <!-- Toast Container (Top-Right Desktop / Top Mobile below header, never overlapping footer) -->
-    <div id="toast-container" class="fixed top-[104px] md:top-[68px] right-3 left-3 sm:left-auto sm:right-5 z-[120] flex flex-col items-stretch sm:items-end gap-2 sm:max-w-sm pointer-events-none"></div>
-
     <!-- Workspace Viewport -->
     <main class="flex-1 p-2.5 sm:p-4 pb-4 overflow-y-auto overflow-x-hidden bg-slate-50 relative z-[1]"><div class="w-full max-w-[1440px] mx-auto min-w-0">
       <div id="rest-maintenance-banner" class="hidden mb-3 px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 flex items-center justify-between gap-2.5 text-xs shadow-xs">
@@ -10466,6 +10463,7 @@
             </select>
           </div>
           <div id="cf-co-items" class="text-xs bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-1 max-h-40 overflow-y-auto"></div>
+          <p id="cf-co-err" class="hidden text-xs font-semibold text-rose-200 bg-rose-500/20 border border-rose-400/50 rounded-lg px-3 py-2"></p>
           <button id="btn-cf-place-order" type="button" class="w-full py-3 rounded-xl bg-[#0B4F30] hover:bg-[#083B23] text-white text-xs font-extrabold shadow-md transition">
             Place Order Now
           </button>
@@ -10888,6 +10886,8 @@
       </svg>
     </div>
   </div>
+  <!-- Global Toast Container (outside gated/hidden wrappers so POS, Website & Customer Storefronts all show toasts cleanly) -->
+  <div id="toast-container" class="fixed top-[72px] md:top-[68px] right-3 left-3 sm:left-auto sm:right-5 z-[260] flex flex-col items-stretch sm:items-end gap-2 sm:max-w-sm pointer-events-none"></div>
   <script src="/js/app-ext3.js"></script>
   <script src="/js/csp-actions.js"></script>
 </body>

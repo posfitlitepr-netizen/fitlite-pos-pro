@@ -11749,6 +11749,7 @@ let MENU = [];
 
     function openCfCheckoutModal() {
       _cfCheckoutKey = 'ck_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+      document.getElementById('cf-co-err')?.classList.add('hidden');
       const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0);
       const list = document.getElementById('cf-co-items');
       let sum = 0;
@@ -11853,6 +11854,8 @@ let MENU = [];
 
     document.getElementById('btn-cf-place-order')?.addEventListener('click', async () => {
       if (_cfPlacingOrder) return;
+      const coErr = document.getElementById('cf-co-err');
+      if (coErr) { coErr.classList.add('hidden'); coErr.textContent = ''; }
       const entries = Object.entries(state.cfCart).filter(([, q]) => q > 0);
       if (!entries.length) {
         showToast('Your cart is empty.');
@@ -11862,6 +11865,7 @@ let MENU = [];
       if (!state.storeCustomer) { openCfAuthModal('login'); return; }
       const addr = state.cfOrderType === 'Delivery' ? document.getElementById('cf-co-address').value.trim() : '';
       if (state.cfOrderType === 'Delivery' && addr.length < 5) {
+        if (coErr) { coErr.textContent = 'Please enter your complete delivery address (at least 5 characters).'; coErr.classList.remove('hidden'); }
         showToast('Please enter your complete delivery address.', 'error');
         document.getElementById('cf-co-address')?.focus();
         return;
@@ -11892,7 +11896,11 @@ let MENU = [];
             })
           });
           const data = await res.json().catch(() => ({}));
-          if (!res.ok) { showToast(data.error || 'Order could not be placed.', 'error'); return; }
+          if (!res.ok) {
+            if (coErr) { coErr.textContent = data.error || 'Order could not be placed.'; coErr.classList.remove('hidden'); }
+            showToast(data.error || 'Order could not be placed.', 'error');
+            return;
+          }
           state.cfCart = {};
           _cfCheckoutKey = '';
           state.cfActiveOrderId = data.order?.id || null;
