@@ -1608,6 +1608,9 @@ let MENU = [];
         window._tuiOnReturnToGallery();
       }
       state.activeView = view;
+      if (view === 'online_orders' && typeof markOnlineOrderAlertsRead === 'function') {
+        markOnlineOrderAlertsRead();
+      }
       const isSaThemeSkip = (view === 'superadmin' || String(view || '').startsWith('sa_'));
       document.body.classList.toggle('pos-counter-theme-active', !isSaThemeSkip);
       clearTimeout(window._fitliteViewSaveTimer);
@@ -10572,28 +10575,119 @@ let MENU = [];
 
   
     // === HEADER NOTIFICATION BELL + ONLINE ORDERS + ZOMATO-STYLE STOREFRONT ===
+    function getAckOnlineOrdersKey() {
+      const rid = state.user?.restId || state.user?.restaurantId || state.profile?.restId || 'default';
+      return 'fitlite_ack_oo_' + rid;
+    }
+    function readAckOnlineOrderIds() {
+      try {
+        const raw = localStorage.getItem(getAckOnlineOrdersKey());
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (e) { return new Set(); }
+    }
+    function writeAckOnlineOrderIds(idSet) {
+      try {
+        const arr = Array.from(idSet).slice(-120);
+        localStorage.setItem(getAckOnlineOrdersKey(), JSON.stringify(arr));
+      } catch (e) {}
+    }
+    function markOnlineOrderAlertsRead() {
+      const ackSet = readAckOnlineOrderIds();
+      const ordersArr = (Array.isArray(_liveOnlineOrdersCache) && _liveOnlineOrdersCache.length) ? _liveOnlineOrdersCache : (state.onlineOrders || []);
+      ordersArr.forEach(o => { if (o && o.id) ackSet.add(o.id); });
+      writeAckOnlineOrderIds(ackSet);
+      (state.onlineOrderNotifs || []).forEach(n => { n.unread = false; });
+      if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
+    }
+    function syncOnlineOrderNotifFeed(ordersList) {
+      if (!Array.isArray(ordersList)) return;
+      const ackSet = readAckOnlineOrderIds();
+      const isViewingOrders = state.activeView === 'online_orders';
+      if (!Array.isArray(state.onlineOrderNotifs)) state.onlineOrderNotifs = [];
+      let changed = false;
+      ordersList.forEach(o => {
+        if (!o || !o.id) return;
+        const isFreshPending = o.status === 'New Order' || o.status === 'Pending';
+        if (isViewingOrders) {
+          if (isFreshPending && !ackSet.has(o.id)) ackSet.add(o.id);
+          return;
+        }
+        if (isFreshPending && !ackSet.has(o.id)) {
+          const nid = 'ord_' + o.id;
+          const exists = state.onlineOrderNotifs.some(n => n && n.id === nid);
+          if (!exists) {
+            const itemsTxt = (o.items || []).map(i => `${Number(i.qty || 1)}× ${i.name}`).join(', ');
+            state.onlineOrderNotifs.unshift({
+              id: nid,
+              orderId: o.id,
+              title: `New Order #${o.id} (₹${Number(o.grandTotal ?? o.total ?? 0)})`,
+              desc: `${o.customerName || 'Customer'} • ${itemsTxt}`,
+              time: o.time || new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }),
+              unread: true
+            });
+            changed = true;
+          }
+        } else {
+          // If already accepted/completed on POS or another session, mark alert read automatically
+          const nid = 'ord_' + o.id;
+          state.onlineOrderNotifs.forEach(n => {
+            if (n && (n.id === nid || n.orderId === o.id) && n.unread) {
+              n.unread = false;
+              changed = true;
+            }
+          });
+        }
+      });
+      if (isViewingOrders) {
+        writeAckOnlineOrderIds(ackSet);
+        state.onlineOrderNotifs.forEach(n => { n.unread = false; });
+      }
+      if (state.onlineOrderNotifs.length > 30) state.onlineOrderNotifs.length = 30;
+      if (changed || isViewingOrders) renderTopbarNotifs();
+    }
+
     function renderTopbarNotifs() {
       const wrap = document.getElementById('topbar-notif-wrap');
       if (!wrap) return;
       const isSa = isPlatformPortalUser(state.user) && !state.saInspecting;
       wrap.classList.toggle('hidden', isSa);
-      const unread = state.onlineOrderNotifs.filter(n => n.unread).length;
+      const isViewingOrders = state.activeView === 'online_orders';
+      const ackSet = readAckOnlineOrderIds();
+      const ordersArr = (Array.isArray(_liveOnlineOrdersCache) && _liveOnlineOrdersCache.length) ? _liveOnlineOrdersCache : (state.onlineOrders || []);
+      const unackPendingCnt = isViewingOrders
+        ? 0
+        : ordersArr.filter(o => o && (o.status === 'Pending' || o.status === 'New Order') && !ackSet.has(o.id)).length;
+      const unreadNotifsCnt = state.onlineOrderNotifs.filter(n => n && n.unread).length;
+      const totalUnread = Math.max(unreadNotifsCnt, unackPendingCnt);
+
       const badge = document.getElementById('topbar-notif-badge');
+      const bellBtn = document.getElementById('topbar-notif-btn');
+      const bellSvg = bellBtn?.querySelector('svg');
+      const navAlertWrap = document.getElementById('nav-oo-alert-wrap');
       const navBadge = document.getElementById('nav-online-badge');
+      const navAlarm = document.getElementById('nav-oo-alarm');
+
       if (badge) {
-        badge.textContent = unread;
-        badge.classList.toggle('hidden', unread === 0);
+        badge.textContent = totalUnread;
+        badge.classList.toggle('hidden', totalUnread === 0);
       }
-      if (navBadge) {
-        const pendingCnt = state.onlineOrders.filter(o => o.status === 'Pending').length;
-        navBadge.textContent = pendingCnt;
-        navBadge.classList.toggle('hidden', pendingCnt === 0);
-        const mobBadge = document.getElementById('mob-nav-orders-badge');
-        if (mobBadge) {
-          mobBadge.textContent = pendingCnt;
-          mobBadge.classList.toggle('hidden', pendingCnt === 0);
-        }
+      if (bellSvg) {
+        bellSvg.classList.toggle('fitlite-bell-shake', totalUnread > 0);
+        bellSvg.classList.toggle('text-rose-600', totalUnread > 0);
       }
+      if (navAlertWrap && navBadge) {
+        const showSideAlarm = !isSa && !isViewingOrders && unackPendingCnt > 0;
+        navBadge.textContent = unackPendingCnt;
+        navAlertWrap.classList.toggle('hidden', !showSideAlarm);
+        if (navAlarm) navAlarm.classList.toggle('fitlite-bell-shake', showSideAlarm);
+      }
+      const mobBadge = document.getElementById('mob-nav-orders-badge');
+      if (mobBadge) {
+        mobBadge.textContent = unackPendingCnt;
+        mobBadge.classList.toggle('hidden', isViewingOrders || unackPendingCnt === 0);
+      }
+
       const list = document.getElementById('topbar-notif-list');
       if (list) {
         if (state.onlineOrderNotifs.length === 0) {
@@ -10622,8 +10716,7 @@ let MENU = [];
       if (wrap && !wrap.contains(e.target)) document.getElementById('topbar-notif-popover')?.classList.add('hidden');
     });
     document.getElementById('btn-notif-mark-read')?.addEventListener('click', () => {
-      state.onlineOrderNotifs.forEach(n => { n.unread = false; });
-      renderTopbarNotifs();
+      markOnlineOrderAlertsRead();
     });
     document.getElementById('btn-notif-open-orders')?.addEventListener('click', () => {
       document.getElementById('topbar-notif-popover')?.classList.add('hidden');
@@ -10652,8 +10745,24 @@ let MENU = [];
       });
       const list = document.getElementById('online-orders-list');
       if (!list) return;
+      document.querySelectorAll('.oo-filter-btn').forEach(x => {
+        const act = x.dataset.ooFilter === state.ooFilter;
+        x.className = `oo-filter-btn px-3 py-1.5 rounded-lg ${act ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`;
+      });
+      document.querySelectorAll('.oo-filter-card').forEach(c => {
+        const act = c.dataset.ooFilter === state.ooFilter;
+        c.classList.toggle('ring-2', act);
+        c.classList.toggle('ring-slate-900', act);
+      });
       if (!filtered.length) {
-        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No online orders in this status yet. Share your Online Store link to receive orders.</p>';
+        const hintHtml = (state.ooFilter !== 'ALL' && ordersArr.length > 0)
+          ? `<div class="rounded-xl border border-slate-200 bg-slate-50/80 p-6 text-center space-y-2.5">
+               <p class="text-xs font-bold text-slate-700">No orders currently in "${escHtml(state.ooFilter)}".</p>
+               <p class="text-[11px] text-slate-500">You have ${ordersArr.length} total order(s) across All stages.</p>
+               <button type="button" data-oo-reset-all="1" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">Show All Orders (${ordersArr.length})</button>
+             </div>`
+          : '<p class="text-xs text-slate-400 text-center py-8">No online orders yet. Share your Online Store link to receive orders.</p>';
+        list.innerHTML = hintHtml;
         return;
       }
       const NEXT_STATUS_BTNS = {
@@ -10734,7 +10843,20 @@ let MENU = [];
       });
     });
 
+    document.querySelectorAll('.oo-filter-card').forEach(c => {
+      c.addEventListener('click', () => {
+        const f = c.dataset.ooFilter;
+        state.ooFilter = (state.ooFilter === f) ? 'ALL' : f;
+        renderOnlineOrdersView({ skipRemoteFetch: true });
+      });
+    });
+
     document.getElementById('online-orders-list')?.addEventListener('click', (e) => {
+      if (e.target.closest('[data-oo-reset-all]')) {
+        state.ooFilter = 'ALL';
+        renderOnlineOrdersView({ skipRemoteFetch: true });
+        return;
+      }
       const btn = e.target.closest('.oo-act-btn');
       if (!btn || btn.disabled) return;
       const ordId = btn.dataset.ordId;
@@ -16895,6 +17017,8 @@ let MENU = [];
       state.onlineOrders = merged.slice();
       renderLiveOnlineOrdersList(merged);
       if (state.activeView === 'online_orders') renderOnlineOrdersView({ skipRemoteFetch: true });
+      if (typeof syncOnlineOrderNotifFeed === 'function') syncOnlineOrderNotifFeed(merged);
+      if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
     }
 
     function mergeIncomingOnlineOrder(newOrd, playSound) {
@@ -16908,13 +17032,15 @@ let MENU = [];
       };
       _liveOnlineOrdersCache = upsert(_liveOnlineOrdersCache);
       state.onlineOrders = upsert(state.onlineOrders);
-      if (playSound && newOrd.status === 'New Order' && !_chimeSeenOnlineOrderIds.has(newOrd.id)) {
+      if (playSound && (newOrd.status === 'New Order' || newOrd.status === 'Pending') && !_chimeSeenOnlineOrderIds.has(newOrd.id)) {
         _chimeSeenOnlineOrderIds.add(newOrd.id);
         if (typeof playOrderNotificationSound === 'function') playOrderNotificationSound();
         if (typeof showToast === 'function') showToast(`New Online Order #${newOrd.id}!`, 'success');
       }
       renderLiveOnlineOrdersList(_liveOnlineOrdersCache);
       if (state.activeView === 'online_orders') renderOnlineOrdersView({ skipRemoteFetch: true });
+      if (typeof syncOnlineOrderNotifFeed === 'function') syncOnlineOrderNotifFeed([newOrd]);
+      if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
     }
 
     function applyPosOnlineOrderPatch(orderId, status, paymentStatus, updatedAt) {
@@ -16932,6 +17058,8 @@ let MENU = [];
       patchArr(state.onlineOrders);
       renderLiveOnlineOrdersList(_liveOnlineOrdersCache);
       if (state.activeView === 'online_orders') renderOnlineOrdersView({ skipRemoteFetch: true });
+      if (typeof syncOnlineOrderNotifFeed === 'function') syncOnlineOrderNotifFeed(_liveOnlineOrdersCache);
+      if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
     }
 
     function renderLiveOnlineOrdersList(orders) {

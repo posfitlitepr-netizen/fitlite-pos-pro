@@ -1821,7 +1821,35 @@
       justify-content: center !important;
     }
     #app-sidebar.sidebar-collapsed .nav-btn { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; font-size: 0 !important; gap: 0 !important; }
-    #app-sidebar.sidebar-collapsed .nav-btn span#nav-online-badge { display: none !important; }
+    #app-sidebar.sidebar-collapsed .nav-btn span#nav-online-badge,
+    #app-sidebar.sidebar-collapsed #nav-oo-alert-wrap { display: none !important; }
+    @keyframes fitliteBellShake {
+      0%, 56%, 100% { transform: rotate(0deg) scale(1); }
+      62% { transform: rotate(16deg) scale(1.1); }
+      68% { transform: rotate(-16deg) scale(1.12); }
+      74% { transform: rotate(13deg) scale(1.08); }
+      80% { transform: rotate(-12deg) scale(1.06); }
+      86% { transform: rotate(8deg) scale(1.03); }
+      92% { transform: rotate(-5deg) scale(1.01); }
+    }
+    .fitlite-bell-shake {
+      transform-origin: 50% 15%;
+      animation: fitliteBellShake 1.3s ease-in-out infinite;
+      display: inline-flex;
+    }
+    #app-sidebar .nav-btn.bg-slate-900 #nav-oo-alarm { color: #FCA5A5 !important; }
+    #app-sidebar {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    body.dark-mode .oo-filter-card[data-oo-filter="Pending"] { background: rgba(245, 158, 11, 0.12) !important; border-color: rgba(251, 191, 36, 0.4) !important; }
+    body.dark-mode .oo-filter-card[data-oo-filter="Preparing"] { background: rgba(99, 102, 241, 0.14) !important; border-color: rgba(129, 140, 248, 0.4) !important; }
+    body.dark-mode .oo-filter-card[data-oo-filter="Ready"] { background: rgba(16, 185, 129, 0.14) !important; border-color: rgba(52, 211, 153, 0.4) !important; }
+    body.dark-mode .oo-filter-card[data-oo-filter="Completed"] { background: rgba(148, 163, 184, 0.12) !important; border-color: rgba(148, 163, 184, 0.35) !important; }
+    body.dark-mode #oo-stat-pending { color: #FCD34D !important; }
+    body.dark-mode #oo-stat-preparing { color: #A5B4FC !important; }
+    body.dark-mode #oo-stat-ready { color: #6EE7B7 !important; }
+    body.dark-mode #oo-stat-completed { color: #F8FAFC !important; }
     #app-sidebar.sidebar-collapsed #sidebar-plan-card { justify-content: center; padding: 0.6rem; }
     #app-sidebar.sidebar-collapsed .sidebar-user-card { justify-content: center; padding: 0.4rem; }
     #btn-sidebar-collapse #sb-collapse-svg {
@@ -3641,19 +3669,19 @@
   <div id="mobile-sidebar-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-[2px] lg:hidden"></div>
 
   <!-- Left Software Sidebar (Desktop Locked + Mobile/Tablet Slide-Over Drawer) -->
-  <aside id="app-sidebar" class="bg-white border-r border-slate-200 text-slate-700 fixed inset-y-0 left-0 w-72 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out flex lg:static lg:translate-x-0 lg:w-60 h-full shrink-0 flex-col justify-between z-50 lg:z-20 overflow-hidden shadow-2xl lg:shadow-none">
+  <aside id="app-sidebar" class="bg-white border-r border-slate-200 text-slate-700 fixed inset-y-0 left-0 w-64 max-w-[82vw] -translate-x-full transition-transform duration-200 ease-out flex lg:static lg:translate-x-0 lg:w-[214px] h-full shrink-0 flex-col justify-between z-50 lg:z-20 overflow-hidden shadow-2xl lg:shadow-none">
     <div class="flex flex-col flex-1 min-h-0">
       <!-- App Brand Header -->
-      <div class="h-14 px-5 flex items-center justify-between border-b border-slate-200 sidebar-header-border">
-        <div class="flex items-center gap-2.5 min-w-0">
+      <div class="h-12 px-3.5 flex items-center justify-between border-b border-slate-200 sidebar-header-border">
+        <div class="flex items-center gap-2 min-w-0">
           <div id="sidebar-brand-logo" class="w-7 h-7 rounded-md bg-slate-900 text-amber-400 flex items-center justify-center font-bold text-sm overflow-hidden shrink-0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-4 h-4"><path d="m16 2-2.3 2.3a3 3 0 0 0 0 4.2l1.8 1.8a3 3 0 0 0 4.2 0L22 8"/><path d="M15 15 3.3 3.3a4.2 4.2 0 0 0 0 6l7.3 7.3c.7.7 2 .7 2.8 0L15 15Zm0 0 7 7"/><path d="m2.1 21.8 6.4-6.3"/><path d="m19 5-7 7"/></svg></div>
           <div class="sb-hide-collapsed min-w-0">
-            <p id="sidebar-brand-name" class="text-sm font-bold text-slate-900 leading-none truncate">FitLite.<span class="text-amber-500">Pos</span></p>
-            <p id="sidebar-brand-sub" class="text-[11px] text-slate-500 mt-0.5">Restaurant OS</p>
+            <p id="sidebar-brand-name" class="text-[13px] font-bold text-slate-900 leading-none truncate">FitLite.<span class="text-amber-500">Pos</span></p>
+            <p id="sidebar-brand-sub" class="text-[10px] text-slate-500 mt-0.5">Restaurant OS</p>
           </div>
         </div>
-        <button id="btn-sidebar-collapse" type="button" title="Collapse / Expand Menu" aria-label="Collapse or Expand Sidebar" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 shrink-0">
-          <svg id="sb-collapse-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-4 h-4"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
+        <button id="btn-sidebar-collapse" type="button" title="Collapse / Expand Menu" aria-label="Collapse or Expand Sidebar" class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 shrink-0">
+          <svg id="sb-collapse-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" class="hdr-inline-svg w-3.5 h-3.5"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/></svg>
         </button>
         <button id="btn-mobile-sidebar-close" type="button" title="Close Menu" class="lg:hidden p-1.5 rounded-md hover:bg-slate-100 text-slate-600 hover:text-slate-900 shrink-0 transition">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" class="hdr-inline-svg w-4 h-4"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -3661,127 +3689,134 @@
       </div>
 
       <!-- Sidebar Navigation -->
-      <nav class="p-3 flex-1 flex flex-col gap-1 overflow-y-auto overflow-x-hidden no-scrollbar" aria-label="Software Modules">
-        <button data-view="counter" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="monitor" class="w-4 h-4 shrink-0"></i> Counter POS
+      <nav class="p-2 flex-1 flex flex-col gap-0.5 overflow-y-auto overflow-x-hidden no-scrollbar" aria-label="Software Modules">
+        <button data-view="counter" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="monitor" class="w-[15px] h-[15px] shrink-0"></i> Counter POS
         </button>
-        <button data-view="menu" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="utensils-crossed" class="w-4 h-4 shrink-0"></i> Menu &amp; Pricing
+        <button data-view="menu" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="utensils-crossed" class="w-[15px] h-[15px] shrink-0"></i> Menu &amp; Pricing
         </button>
-        <button data-view="customer" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="qr-code" class="w-4 h-4 shrink-0"></i> Table QRs &amp; Online
+        <button data-view="customer" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="qr-code" class="w-[15px] h-[15px] shrink-0"></i> Table QRs &amp; Online
         </button>
-        <button data-view="online_orders" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="shopping-bag" class="w-4 h-4 shrink-0"></i> Online Orders <span id="nav-online-badge" class="hidden ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500 text-white">0</span>
+        <button data-view="online_orders" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="shopping-bag" class="w-[15px] h-[15px] shrink-0"></i>
+          <span class="sb-hide-collapsed truncate">Online Orders</span>
+          <span id="nav-oo-alert-wrap" class="sb-hide-collapsed hidden ml-auto inline-flex items-center gap-1 shrink-0">
+            <span id="nav-oo-alarm" class="fitlite-bell-shake text-rose-500" title="New Online Order Alert">
+              <svg viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5"><path d="M12 2a2 2 0 0 0-2 2v.34A7.002 7.002 0 0 0 5 11v4.29l-1.71 1.7A1 1 0 0 0 4 19h16a1 1 0 0 0 .71-1.71L19 15.29V11a7.002 7.002 0 0 0-5-6.66V4a2 2 0 0 0-2-2Zm-2.5 18a2.5 2.5 0 0 0 5 0h-5Z"/></svg>
+            </span>
+            <span id="nav-online-badge" class="min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center shadow-xs">0</span>
+          </span>
         </button>
-        <button data-view="online_store" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="store" class="w-4 h-4 shrink-0"></i> Online Store
+        <button data-view="online_store" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="store" class="w-[15px] h-[15px] shrink-0"></i> Online Store
         </button>
-        <button data-view="whatsapp" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i> WhatsApp Automation
+        <button data-view="whatsapp" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="message-circle" class="w-[15px] h-[15px] shrink-0"></i> WhatsApp Automation
         </button>
-        <button data-view="history" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i> Bill History
+        <button data-view="history" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="receipt" class="w-[15px] h-[15px] shrink-0"></i> Bill History
         </button>
-        <button data-view="staff" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="users" class="w-4 h-4 shrink-0"></i> Staff &amp; Payroll
+        <button data-view="staff" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="users" class="w-[15px] h-[15px] shrink-0"></i> Staff &amp; Payroll
         </button>
-        <button data-view="superadmin" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="home" class="w-4 h-4 shrink-0"></i> Dashboard
+        <button data-view="superadmin" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="home" class="w-[15px] h-[15px] shrink-0"></i> Dashboard
         </button>
-        <button data-view="sa_restaurants" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="store" class="w-4 h-4 shrink-0"></i> Outlets / Businesses
+        <button data-view="sa_restaurants" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="store" class="w-[15px] h-[15px] shrink-0"></i> Outlets / Businesses
         </button>
-        <button data-view="sa_action_taker" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i> Action Taker
+        <button data-view="sa_action_taker" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="shield-alert" class="w-[15px] h-[15px] shrink-0"></i> Action Taker
           <span id="nav-sa-action-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-bold">0</span>
         </button>
-        <button data-view="sa_plans" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="layers" class="w-4 h-4 shrink-0"></i> Plans &amp; Subscriptions
+        <button data-view="sa_plans" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="layers" class="w-[15px] h-[15px] shrink-0"></i> Plans &amp; Subscriptions
         </button>
-        <button data-view="sa_support" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="users" class="w-4 h-4 shrink-0"></i> <span id="nav-lbl-sa-support">Users &amp; Roles</span>
+        <button data-view="sa_support" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="users" class="w-[15px] h-[15px] shrink-0"></i> <span id="nav-lbl-sa-support">Users &amp; Roles</span>
         </button>
-        <button data-view="sa_transactions" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i> Transactions &amp; Payments
+        <button data-view="sa_transactions" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="credit-card" class="w-[15px] h-[15px] shrink-0"></i> Transactions &amp; Payments
         </button>
-        <button data-view="sa_logs" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i> Reports &amp; Analytics
+        <button data-view="sa_logs" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="bar-chart-3" class="w-[15px] h-[15px] shrink-0"></i> Reports &amp; Analytics
         </button>
-        <button data-view="sa_help" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="headphones" class="w-4 h-4 shrink-0"></i> Support &amp; Help
+        <button data-view="sa_help" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="headphones" class="w-[15px] h-[15px] shrink-0"></i> Support &amp; Help
         </button>
-        <button data-view="sa_legal" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="scale" class="w-4 h-4 shrink-0"></i> Legal &amp; Policies
+        <button data-view="sa_legal" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="scale" class="w-[15px] h-[15px] shrink-0"></i> Legal &amp; Policies
         </button>
-        <button data-view="sa_features" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i> Settings
+        <button data-view="sa_features" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="settings" class="w-[15px] h-[15px] shrink-0"></i> Settings
         </button>
-        <button data-view="sa_company_team" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i> Company Team
+        <button data-view="sa_company_team" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="building-2" class="w-[15px] h-[15px] shrink-0"></i> Company Team
         </button>
-        <button data-view="sa_storage" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="hard-drive" class="w-4 h-4 shrink-0"></i> Storage &amp; Usage
+        <button data-view="sa_storage" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="hard-drive" class="w-[15px] h-[15px] shrink-0"></i> Storage &amp; Usage
         </button>
-        <button data-view="sa_maintenance" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="wrench" class="w-4 h-4 shrink-0"></i> Maintenance Mode
+        <button data-view="sa_maintenance" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="wrench" class="w-[15px] h-[15px] shrink-0"></i> Maintenance Mode
         </button>
-        <button data-view="sa_email_marketing" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="mail-plus" class="w-4 h-4 shrink-0"></i> Email Marketing
+        <button data-view="sa_email_marketing" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="mail-plus" class="w-[15px] h-[15px] shrink-0"></i> Email Marketing
         </button>
-        <button data-view="sa_versions" class="nav-btn hidden flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i> Versions &amp; Releases
+        <button data-view="sa_versions" class="nav-btn hidden flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="git-branch" class="w-[15px] h-[15px] shrink-0"></i> Versions &amp; Releases
         </button>
-        <button data-view="plans" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="credit-card" class="w-4 h-4 shrink-0"></i> Plans &amp; Billing
+        <button data-view="plans" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="credit-card" class="w-[15px] h-[15px] shrink-0"></i> Plans &amp; Billing
         </button>
-        <button data-view="support" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="life-buoy" class="w-4 h-4 shrink-0"></i> Support
+        <button data-view="support" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="life-buoy" class="w-[15px] h-[15px] shrink-0"></i> Support
         </button>
-        <button data-view="auth" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="key-round" class="w-4 h-4 shrink-0"></i> Settings &amp; Email Auth
+        <button data-view="auth" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="key-round" class="w-[15px] h-[15px] shrink-0"></i> Settings &amp; Email Auth
         </button>
-        <button data-view="theme_ui" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="palette" class="w-4 h-4 shrink-0"></i> Theme UI
+        <button data-view="theme_ui" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="palette" class="w-[15px] h-[15px] shrink-0"></i> Theme UI
           <span class="sb-hide-collapsed ml-auto px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[9px] font-bold">NEW</span>
         </button>
-        <button data-view="wa_connect" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="qr-code" class="w-4 h-4 shrink-0 text-emerald-600"></i> WhatsApp Connect
+        <button data-view="wa_connect" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="qr-code" class="w-[15px] h-[15px] shrink-0 text-emerald-600"></i> WhatsApp Connect
           <span class="sb-hide-collapsed ml-auto flex items-center gap-1">
             <span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-bold">NEW</span>
             <span id="nav-wa-status-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
           </span>
         </button>
-        <button data-view="versions" class="nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap">
-          <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i> Versions
+        <button data-view="versions" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="git-branch" class="w-[15px] h-[15px] shrink-0"></i> Versions
           <span id="nav-version-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[9px] font-bold">NEW</span>
         </button>
       </nav>
     </div>
 
     <!-- Customized Interactive Staff Session Footer (Visible in Desktop Sidebar & Mobile Drawer) -->
-    <div class="p-2.5 border-t border-slate-200 sidebar-footer-border relative z-10 space-y-2 shrink-0">
-      <button id="sidebar-plan-card" type="button" title="Manage Plan" class="w-full rounded-xl p-2.5 bg-slate-900 text-white border border-slate-800 hover:bg-slate-800 flex items-center justify-between gap-2 text-left transition">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <i data-lucide="crown" class="w-4 h-4 text-amber-400 shrink-0"></i>
+    <div class="p-2 border-t border-slate-200 sidebar-footer-border relative z-10 space-y-1.5 shrink-0">
+      <button id="sidebar-plan-card" type="button" title="Manage Plan" class="w-full rounded-xl p-2 bg-slate-900 text-white border border-slate-800 hover:bg-slate-800 flex items-center justify-between gap-2 text-left transition">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="crown" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
           <div class="min-w-0 sb-hide-collapsed">
-            <p id="sb-plan-name" class="text-xs font-bold leading-tight truncate">Free Plan</p>
-            <p id="sb-plan-sub" class="text-[10px] text-slate-300 truncate">Upgrade for more features</p>
+            <p id="sb-plan-name" class="text-[11px] font-bold leading-tight truncate">Free Plan</p>
+            <p id="sb-plan-sub" class="text-[9.5px] text-slate-300 truncate">Upgrade for more features</p>
           </div>
         </div>
         <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400 shrink-0 sb-hide-collapsed"></i>
       </button>
-      <div class="rounded-xl p-2 bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 transition sidebar-user-card">
+      <div class="rounded-xl p-1.5 bg-slate-50 border border-slate-200 flex items-center justify-between gap-1.5 transition sidebar-user-card">
         <div class="flex items-center gap-2 min-w-0">
-          <div id="sidebar-user-avatar" class="w-8 h-8 rounded-full bg-slate-200 text-slate-800 text-xs font-semibold flex items-center justify-center shrink-0">
+          <div id="sidebar-user-avatar" class="w-7 h-7 rounded-full bg-slate-200 text-slate-800 text-[11px] font-semibold flex items-center justify-center shrink-0">
             CM
           </div>
           <div class="min-w-0 sb-hide-collapsed">
-            <p id="sidebar-user-role" class="text-xs font-semibold text-slate-900 truncate">Counter Manager</p>
-            <p id="sidebar-user-mobile" class="text-[10px] font-mono-bill text-slate-500 truncate"></p>
+            <p id="sidebar-user-role" class="text-[11px] font-semibold text-slate-900 truncate">Counter Manager</p>
+            <p id="sidebar-user-mobile" class="text-[9.5px] font-mono-bill text-slate-500 truncate"></p>
           </div>
         </div>
-        <button id="btn-sidebar-switch-user" title="Logout" class="sb-hide-collapsed px-2 py-1 rounded-md hover:bg-slate-200/70 text-[11px] font-medium text-slate-600 hover:text-slate-900 shrink-0 transition">
+        <button id="btn-sidebar-switch-user" title="Logout" class="sb-hide-collapsed px-1.5 py-1 rounded-md hover:bg-slate-200/70 text-[10.5px] font-semibold text-slate-600 hover:text-slate-900 shrink-0 transition">
           Logout
         </button>
       </div>
@@ -6923,23 +6958,39 @@
       <!-- VIEW: ONLINE ORDERS -->
       <section id="view-online_orders" class="view-section hidden">
         <div class="space-y-4">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="liquid-glass rounded-xl p-3.5 border border-white/80">
-              <p class="text-[11px] font-semibold text-slate-500">Pending Approval</p>
-              <p id="oo-stat-pending" class="text-xl font-extrabold text-amber-700 mt-0.5">0</p>
-            </div>
-            <div class="liquid-glass rounded-xl p-3.5 border border-white/80">
-              <p class="text-[11px] font-semibold text-slate-500">Preparing</p>
-              <p id="oo-stat-preparing" class="text-xl font-extrabold text-indigo-700 mt-0.5">0</p>
-            </div>
-            <div class="liquid-glass rounded-xl p-3.5 border border-white/80">
-              <p class="text-[11px] font-semibold text-slate-500">Ready / Dispatch</p>
-              <p id="oo-stat-ready" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</p>
-            </div>
-            <div class="liquid-glass rounded-xl p-3.5 border border-white/80">
-              <p class="text-[11px] font-semibold text-slate-500">Completed</p>
-              <p id="oo-stat-completed" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
-            </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 items-stretch">
+            <button type="button" data-oo-filter="Pending" class="oo-filter-card w-full h-full flex flex-col justify-between text-left rounded-xl p-3.5 border-2 border-amber-300 bg-amber-50/75 hover:bg-amber-50 transition shadow-xs">
+              <div class="flex items-center justify-between gap-1 w-full">
+                <p class="text-[11px] font-bold text-amber-900">Pending Approval</p>
+                <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+              </div>
+              <p id="oo-stat-pending" class="text-2xl font-extrabold text-amber-800 mt-1">0</p>
+              <p class="text-[10px] font-semibold text-amber-700/80 mt-0.5">Tap to filter pending</p>
+            </button>
+            <button type="button" data-oo-filter="Preparing" class="oo-filter-card w-full h-full flex flex-col justify-between text-left rounded-xl p-3.5 border-2 border-indigo-300 bg-indigo-50/75 hover:bg-indigo-50 transition shadow-xs">
+              <div class="flex items-center justify-between gap-1 w-full">
+                <p class="text-[11px] font-bold text-indigo-900">Preparing</p>
+                <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+              </div>
+              <p id="oo-stat-preparing" class="text-2xl font-extrabold text-indigo-800 mt-1">0</p>
+              <p class="text-[10px] font-semibold text-indigo-700/80 mt-0.5">Accepted / In Kitchen</p>
+            </button>
+            <button type="button" data-oo-filter="Ready" class="oo-filter-card w-full h-full flex flex-col justify-between text-left rounded-xl p-3.5 border-2 border-emerald-300 bg-emerald-50/75 hover:bg-emerald-50 transition shadow-xs">
+              <div class="flex items-center justify-between gap-1 w-full">
+                <p class="text-[11px] font-bold text-emerald-900">Ready / Dispatch</p>
+                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              </div>
+              <p id="oo-stat-ready" class="text-2xl font-extrabold text-emerald-800 mt-1">0</p>
+              <p class="text-[10px] font-semibold text-emerald-700/80 mt-0.5">Ready / Out for Delivery</p>
+            </button>
+            <button type="button" data-oo-filter="Completed" class="oo-filter-card w-full h-full flex flex-col justify-between text-left rounded-xl p-3.5 border-2 border-slate-300 bg-slate-100/85 hover:bg-slate-100 transition shadow-xs">
+              <div class="flex items-center justify-between gap-1 w-full">
+                <p class="text-[11px] font-bold text-slate-800">Completed</p>
+                <span class="w-2 h-2 rounded-full bg-slate-600 shrink-0"></span>
+              </div>
+              <p id="oo-stat-completed" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+              <p class="text-[10px] font-semibold text-slate-600 mt-0.5">Delivered / Settled</p>
+            </button>
           </div>
 
           <div class="liquid-glass rounded-xl p-4 sm:p-5 space-y-4">
@@ -10241,7 +10292,7 @@
         <!-- Active Customer Order Tracker (Zomato-style) -->
         <div id="cf-order-tracker" class="hidden rounded-2xl bg-white border border-emerald-200 shadow-sm p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-extrabold text-emerald-800" id="cf-track-id">Order #...</span>
+            <span class="text-sm font-extrabold text-white" id="cf-track-id">Order #...</span>
             <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800" id="cf-track-status">Pending</span>
           </div>
           <div class="grid grid-cols-4 gap-1.5 text-center text-[10px] font-semibold">
