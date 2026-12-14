@@ -23,6 +23,9 @@
     html.boot-android-app #public-website,
     html.boot-android-app #fitlite-boot-splash,
     html.boot-public-store #public-website,
+    html.boot-public-store #app-sidebar,
+    html.boot-public-store #app-main-frame,
+    html.boot-public-store #mobile-sidebar-backdrop,
     html.boot-public-store #app-shell,
     html.boot-public-store #auth-gate,
     html.boot-public-store #superadmin-gate,
@@ -3686,7 +3689,7 @@
   </aside>
 
   <!-- Right Main Software Frame -->
-  <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
+  <div id="app-main-frame" class="flex-1 flex flex-col min-w-0 h-full overflow-hidden relative">
     <!-- Theme UI Live Backdrop Layer (Only active when a Theme UI template is applied/previewed) -->
     <div id="pos-theme-backdrop" aria-hidden="true">
       <img id="pos-theme-backdrop-img" src="" alt="" />
