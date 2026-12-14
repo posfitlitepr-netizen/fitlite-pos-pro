@@ -320,7 +320,7 @@ function getUsageWarning(used, cap) {
 }
 
 // Manual Payment & Verification Workflow
-function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount, utr, customerUpiId, gateway, screenshotName, screenshotDataUrl }) {
+function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount, expectedAmount, offerCode, utr, customerUpiId, gateway, screenshotName, screenshotDataUrl }) {
   const effectiveUpi = (db.companyPayment && db.companyPayment.upiId)
     ? String(db.companyPayment.upiId).trim()
     : 'sn.tyres@ptaxis';
@@ -333,15 +333,30 @@ function submitPaymentRequest(db, restId, { type, targetId, billingCycle, amount
   if (dup) {
     return { ok: false, error: 'Duplicate UTR / Transaction Reference already submitted.' };
   }
+  let safeScreenshot = '';
   const rawSs = String(screenshotDataUrl || '').trim();
-  const safeScreenshot = (rawSs.startsWith('data:image/') && rawSs.length <= 800000) ? rawSs : '';
+  const ssMatch = rawSs.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
+  if (ssMatch && rawSs.length <= 800000) {
+    try {
+      const ssBuf = Buffer.from(ssMatch[2], 'base64');
+      const isJpg = ssBuf.length > 4 && ssBuf[0] === 0xff && ssBuf[1] === 0xd8 && ssBuf[2] === 0xff;
+      const isPng = ssBuf.length > 4 && ssBuf[0] === 0x89 && ssBuf[1] === 0x50 && ssBuf[2] === 0x4e && ssBuf[3] === 0x47;
+      const isWebp = ssBuf.length > 12 && ssBuf.slice(0, 4).toString('ascii') === 'RIFF' && ssBuf.slice(8, 12).toString('ascii') === 'WEBP';
+      if (isJpg || isPng || isWebp) safeScreenshot = rawSs;
+    } catch {}
+  }
+  const canonicalExpected = Number.isFinite(Number(expectedAmount)) && Number(expectedAmount) > 0
+    ? Number(expectedAmount)
+    : Number(amount);
   const reqObj = {
     id: 'PAYREQ-' + (1001 + db.paymentRequests.length),
     restId,
     type, // 'PLAN' | 'ADDON'
     targetId, // planId or addonId
     billingCycle: billingCycle || 'monthly',
-    amount: Number(amount),
+    amount: canonicalExpected,
+    expectedAmount: canonicalExpected,
+    offerCode: String(offerCode || '').toUpperCase().trim(),
     utr: cleanUtr,
     customerUpiId: cleanCustUpi,
     upiId: effectiveUpi,
@@ -361,6 +376,9 @@ function approvePaymentRequest(db, requestId, adminNote) {
   if (reqObj.status !== 'Pending Verification') return { ok: false, error: 'Request already processed.' };
   const rest = db.restaurants.find(r => r.id === reqObj.restId);
   if (!rest) return { ok: false, error: 'Restaurant not found.' };
+  if (reqObj.expectedAmount && Number(reqObj.amount || 0) + 1 < Number(reqObj.expectedAmount)) {
+    return { ok: false, error: 'Submitted payment amount does not match required plan fee.' };
+  }
 
   const now = new Date();
   if (reqObj.type === 'PLAN') {
@@ -413,6 +431,19 @@ function approvePaymentRequest(db, requestId, adminNote) {
   reqObj.status = 'Approved';
   reqObj.verifiedAt = now.toISOString();
   reqObj.adminNote = adminNote || 'Verified & approved';
+  if (reqObj.offerCode && Array.isArray(db.offers)) {
+    const off = db.offers.find(o => String(o?.code || '').toUpperCase() === String(reqObj.offerCode).toUpperCase());
+    if (off) {
+      off.redeemedByRestIds = Array.isArray(off.redeemedByRestIds) ? off.redeemedByRestIds : [];
+      if (!off.redeemedByRestIds.includes(rest.id)) {
+        off.redeemedByRestIds.push(rest.id);
+        off.claimsCount = Number(off.claimsCount || 0) + 1;
+      }
+    }
+    if (rest.pendingOfferCode && String(rest.pendingOfferCode).toUpperCase() === String(reqObj.offerCode).toUpperCase()) {
+      rest.pendingOfferCode = null;
+    }
+  }
 
   const receipt = {
     id: 'RCPT-' + (5001 + db.receipts.length),

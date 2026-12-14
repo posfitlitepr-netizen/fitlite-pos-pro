@@ -1,5 +1,5 @@
 const os = require('os');
-const XLSX = require('xlsx');
+const readXlsxFile = require('read-excel-file/node');
 const { PDFParse } = require('pdf-parse');
 const { createWorker } = require('tesseract.js');
 
@@ -87,15 +87,78 @@ function parsePriceNumber(val) {
   return n;
 }
 
-function parseMenuRowsFromWorkbook(buffer) {
-  const wb = XLSX.read(buffer, { type: 'buffer' });
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+  const src = String(text || '').slice(0, 2 * 1024 * 1024);
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') { cell += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (ch === '\r') {
+      // wait for \n
+    } else if (ch === '\n') {
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+      if (rows.length >= 1500) break;
+    } else {
+      cell += ch;
+    }
+  }
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
+
+async function parseMenuRowsFromWorkbook(buffer, opts = {}) {
   const items = [];
   const seen = new Set();
+  const isZipXlsx = buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b;
+  const isLegacyXls = buffer.length >= 4 && buffer[0] === 0xd0 && buffer[1] === 0xcf && buffer[2] === 0x11 && buffer[3] === 0xe0;
+  if (isLegacyXls) {
+    throw new Error('Legacy binary .xls format is disabled for security. Please save your menu as .xlsx or .csv and upload again.');
+  }
 
-  for (const sheetName of (wb.SheetNames || []).slice(0, 5)) {
-    const ws = wb.Sheets[sheetName];
-    if (!ws) continue;
-    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+  const sheetBuckets = [];
+  const lowerName = String(opts.filename || '').toLowerCase();
+  const mime = String(opts.mimeType || '').toLowerCase();
+  if (!isZipXlsx || lowerName.endsWith('.csv') || mime.includes('csv')) {
+    const rows = parseCsvRows(buffer.toString('utf8'));
+    sheetBuckets.push({ sheetName: 'CSV', rows });
+  } else {
+    let sheetMeta = [];
+    try {
+      sheetMeta = await readXlsxFile(buffer, { getSheets: true });
+    } catch (err) {
+      throw new Error('Unable to read .xlsx spreadsheet safely. Please re-save as .xlsx or .csv.');
+    }
+    for (const s of (Array.isArray(sheetMeta) ? sheetMeta : []).slice(0, 5)) {
+      const sheetName = String(s?.name || s || '').trim();
+      if (!sheetName) continue;
+      const rows = await readXlsxFile(buffer, { sheet: sheetName }).catch(() => []);
+      if (Array.isArray(rows) && rows.length > 0) {
+        sheetBuckets.push({ sheetName, rows: rows.slice(0, 1500) });
+      }
+    }
+  }
+
+  for (const { sheetName, rows } of sheetBuckets) {
     if (!Array.isArray(rows) || rows.length === 0) continue;
 
     // Locate header row within first 6 rows
@@ -349,7 +412,7 @@ async function parseImportedMenuBuffer({ filename = '', mimeType = '', buffer })
   const mime = String(mimeType || '').toLowerCase();
 
   if (/\.(xlsx|xls|csv)$/i.test(lower) || mime.includes('spreadsheet') || mime.includes('excel') || mime.includes('csv')) {
-    const items = parseMenuRowsFromWorkbook(buffer);
+    const items = await parseMenuRowsFromWorkbook(buffer, { filename: lower, mimeType: mime });
     return { items, rawLineCount: items.length, sourceType: 'excel' };
   }
   if (/\.pdf$/i.test(lower) || mime === 'application/pdf') {

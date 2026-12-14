@@ -107,8 +107,8 @@ app.use((req, res, next) => {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
   res.setHeader(
-    'Content-Security-Policy-Report-Only',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://cdn.tailwindcss.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com wss: ws:; frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com; frame-ancestors 'none'; base-uri 'self'"
+    'Content-Security-Policy',
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com wss: ws:; frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; upgrade-insecure-requests"
   );
   next();
 });
@@ -830,6 +830,10 @@ function buildDefaultTables() {
 }
 
 app.post('/api/auth/send-code', async (req, res) => {
+  const rl = checkIpRateLimit('auth_send_code', req, 20, 15 * 60 * 1000);
+  if (!rl.ok) {
+    return res.status(429).json({ error: `Too many OTP requests. Please wait ${rl.retryAfterSec}s.` });
+  }
   const email = String(req.body?.email || '').trim().toLowerCase();
   const purpose = ['signup', 'profile_email_change', 'login'].includes(String(req.body?.purpose || '').trim())
     ? String(req.body.purpose).trim()
@@ -995,6 +999,10 @@ app.post('/api/auth/verify-code', (req, res) => {
 
 
 app.post('/api/auth/signup', async (req, res) => {
+  const signupRl = checkIpRateLimit('auth_signup', req, 10, 15 * 60 * 1000);
+  if (!signupRl.ok) {
+    return res.status(429).json({ error: `Too many signup attempts. Try again in ${signupRl.retryAfterSec}s.` });
+  }
   const b = req.body || {};
   const name = String(b.name || '').trim().slice(0, 140);
   const email = String(b.email || '').trim().toLowerCase().slice(0, 140);
@@ -2526,13 +2534,34 @@ app.post('/api/restaurant/onboarding-ack', authMiddleware, async (req, res) => {
   res.json({ ok: true });
 });
 
-// 6. Manual Subscription Payment Submission (Pending Verification)
+// 6. Manual Subscription Payment Submission (Pending Verification — Server-Priced)
 app.post('/api/subscriptions/pay', authMiddleware, (req, res) => {
   const db = readDb();
-  const result = ent.submitPaymentRequest(db, req.user.restId, req.body);
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ ok: false, error: 'Restaurant not found.' });
+  const b = req.body || {};
+  const type = String(b.type || 'PLAN').toUpperCase();
+  const targetId = String(b.targetId || b.planId || 'STARTER').toUpperCase();
+  const billingCycle = String(b.billingCycle || b.cycle || 'monthly').toLowerCase();
+  const offerCode = String(b.offerCode || '').trim().toUpperCase();
+  const priced = validateAndPriceCheckout(db, rest, { type, planId: targetId, addonId: targetId, billingCycle, offerCode });
+  if (!priced.ok) {
+    return res.status(400).json({ ok: false, error: priced.error || 'Invalid plan or pricing selection.' });
+  }
+  if (b.amount !== undefined && Number.isFinite(Number(b.amount)) && Number(b.amount) + 1 < Number(priced.finalAmount)) {
+    return res.status(400).json({ ok: false, error: `Submitted amount (₹${Number(b.amount)}) is below required ₹${priced.finalAmount}.` });
+  }
+  const result = ent.submitPaymentRequest(db, req.user.restId, {
+    ...b,
+    type: priced.type,
+    targetId: priced.targetId,
+    billingCycle: priced.billingCycle || billingCycle,
+    amount: priced.finalAmount,
+    expectedAmount: priced.finalAmount,
+    offerCode: priced.appliedOffer ? priced.appliedOffer.code : ''
+  });
   if (!result.ok) return res.status(400).json(result);
   writeDb(db);
-  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
   io.to('superadmin').emit('restaurant_updated', {
     restId: req.user.restId,
     action: 'payment_requested',
@@ -2566,7 +2595,7 @@ app.post('/api/subscriptions/pay', authMiddleware, (req, res) => {
   res.json(result);
 });
 
-// 6B. Customer UPI ID Collect Request Initiation (Logs request + opens UPI app intent)
+// 6B. Customer UPI ID Collect Request Initiation (Server-Priced + Logs request + opens UPI app intent)
 app.post('/api/subscriptions/upi-request', authMiddleware, async (req, res) => {
   const db = readDb();
   const b = req.body || {};
@@ -2574,10 +2603,20 @@ app.post('/api/subscriptions/upi-request', authMiddleware, async (req, res) => {
   if (!/^[a-z0-9.\-_]{2,}@[a-z0-9]{2,}$/i.test(customerUpiId)) {
     return res.status(400).json({ ok: false, error: 'Enter a valid UPI ID (e.g., name@okaxis or 9876543210@ybl).' });
   }
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ ok: false, error: 'Restaurant not found.' });
   const type = String(b.type || 'PLAN').toUpperCase();
-  const targetId = String(b.targetId || 'STARTER').toUpperCase();
+  const targetId = String(b.targetId || b.planId || 'STARTER').toUpperCase();
   const billingCycle = String(b.billingCycle || b.cycle || 'monthly').toLowerCase();
-  const amount = Math.max(0, Number(b.amount || 0));
+  const offerCode = String(b.offerCode || '').trim().toUpperCase();
+  const priced = validateAndPriceCheckout(db, rest, { type, planId: targetId, addonId: targetId, billingCycle, offerCode });
+  if (!priced.ok) {
+    return res.status(400).json({ ok: false, error: priced.error || 'Invalid plan or pricing selection.' });
+  }
+  if (b.amount !== undefined && Number.isFinite(Number(b.amount)) && Number(b.amount) + 1 < Number(priced.finalAmount)) {
+    return res.status(400).json({ ok: false, error: `Tampered payment amount rejected. Expected ₹${priced.finalAmount}.` });
+  }
+  const amount = Number(priced.finalAmount);
   if (!Number.isFinite(amount) || amount <= 0) {
     return res.status(400).json({ ok: false, error: 'Invalid payable amount.' });
   }
@@ -2585,17 +2624,18 @@ app.post('/api/subscriptions/upi-request', authMiddleware, async (req, res) => {
   const companyName = (db.companyPayment?.name || 'FitLite.Pro').trim();
   const reqId = 'UPIREQ-' + (1001 + (db.paymentRequests || []).length) + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
   const refUtr = 'REQ-' + Date.now().toString().slice(-8);
-  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
 
   db.paymentRequests = db.paymentRequests || [];
   const reqObj = {
     id: reqId,
     restId: req.user.restId,
     restName: rest?.name || req.user.restId,
-    type,
-    targetId,
-    billingCycle,
+    type: priced.type,
+    targetId: priced.targetId,
+    billingCycle: priced.billingCycle || billingCycle,
     amount,
+    expectedAmount: amount,
+    offerCode: priced.appliedOffer ? priced.appliedOffer.code : '',
     utr: refUtr,
     customerUpiId,
     upiId: companyUpi,
@@ -4719,6 +4759,10 @@ app.put('/api/store/config', authMiddleware, requireFeature('onlineOrdering'), a
 });
 
 app.post('/api/menu/parse-import', authMiddleware, async (req, res) => {
+  const rl = checkIpRateLimit('menu_parse_import', req, 20, 10 * 60 * 1000);
+  if (!rl.ok) {
+    return res.status(429).json({ error: `Too many menu import requests. Try again in ${rl.retryAfterSec}s.` });
+  }
   try {
     const db = readDb();
     const rest = db.restaurants.find(r => r.id === req.user.restId);
@@ -5285,9 +5329,12 @@ app.post('/api/customer/orders/:orderId/cancel', customerAuthMiddleware, (req, r
 
 // 11. ANTIGRAVITY VERSION SWITCHER & RELEASE NOTIFICATIONS
 app.get('/versions/:ver/*', (req, res) => {
-  const ver = String(req.params.ver || '').replace(/[^a-zA-Z0-9._-]/g, '');
-  const verFile = path.join(__dirname, 'public', 'versions', ver, 'index.html');
-  if (fs.existsSync(verFile)) return res.sendFile(verFile);
+  const rawVer = String(req.params.ver || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  const ver = rawVer && !rawVer.includes('..') ? rawVer : '';
+  if (ver) {
+    const verFile = path.join(__dirname, 'public', 'versions', ver, 'index.html');
+    if (fs.existsSync(verFile)) return res.sendFile(verFile);
+  }
   return res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
@@ -7845,7 +7892,7 @@ app.post('/api/staff/login', (req, res) => {
   const candidates = findStaffCandidatesByIdentifier(pool, rawIdent);
   if (!candidates.length) {
     recordLoginFail(staffLockKey);
-    return res.status(404).json({ error: 'Account not found. Ask your manager to add you.' });
+    return res.status(401).json({ error: 'Invalid credentials.' });
   }
   const member = candidates.find(c => verifyStaffCredential(c, mpin)) || candidates[0];
   if (['On Hold', 'Inactive', 'Suspended', 'Banned', 'Removed'].includes(member.status || member.accountStatus)) {
@@ -7866,6 +7913,7 @@ app.post('/api/staff/login', (req, res) => {
   const rest = (db.restaurants || []).find(r => r.id === member.restId);
   const perms = member.customPerms || member.permissions || {};
   const token = jwt.sign({ id: member.id, restId: member.restId, role: member.role, mobile: member.mobile, name: member.name, jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: '30d' });
+  issueSessionCookies(req, res, token, false);
   res.json({
     ok: true,
     token,

@@ -37,12 +37,15 @@
           } catch (e) { return ''; }
         }
         var rawSaSess = localStorage.getItem('fitlite_sa_session_v1');
-        var saTok = localStorage.getItem('fitlite_sa_token');
+        var saTok = sessionStorage.getItem('fitlite_sa_token') || localStorage.getItem('fitlite_sa_token');
+        if (localStorage.getItem('fitlite_sa_token')) {
+          try { if (saTok) sessionStorage.setItem('fitlite_sa_token', saTok); localStorage.removeItem('fitlite_sa_token'); } catch (e) {}
+        }
         var legacyTok = localStorage.getItem('fitlite_token');
         var legacyRole = _bootJwtRole(legacyTok);
         if (!saTok && (legacyRole === 'Superadmin' || legacyRole === 'PlatformTeam')) {
           saTok = legacyTok;
-          try { localStorage.setItem('fitlite_sa_token', saTok); } catch (e) {}
+          try { sessionStorage.setItem('fitlite_sa_token', saTok); } catch (e) {}
           if (!rawSaSess && localStorage.getItem('fitlite_session_v1')) {
             rawSaSess = localStorage.getItem('fitlite_session_v1');
             try { localStorage.setItem('fitlite_sa_session_v1', rawSaSess); } catch (e) {}
@@ -745,9 +748,8 @@
       flex-shrink: 0;
     }
   </style>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+  <script src="/vendor/tailwindcss.js"></script>
+  <script src="/vendor/lucide.min.js"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/jsqr.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10557,19 +10559,28 @@
     }
     function getSaAuthToken() {
       try {
-        const saTok = localStorage.getItem('fitlite_sa_token') || '';
+        const saTok = sessionStorage.getItem('fitlite_sa_token') || localStorage.getItem('fitlite_sa_token') || '';
         if (saTok) {
           const p = _decodeJwtPayloadSafe(saTok);
-          if (p && (p.role === 'Superadmin' || p.role === 'PlatformTeam')) return saTok;
+          if (p && (p.role === 'Superadmin' || p.role === 'PlatformTeam')) {
+            try { sessionStorage.setItem('fitlite_sa_token', saTok); localStorage.removeItem('fitlite_sa_token'); } catch {}
+            return saTok;
+          }
         }
         const leg = localStorage.getItem('fitlite_token') || '';
         const lp = _decodeJwtPayloadSafe(leg);
         if (lp && (lp.role === 'Superadmin' || lp.role === 'PlatformTeam')) {
-          localStorage.setItem('fitlite_sa_token', leg);
+          try { sessionStorage.setItem('fitlite_sa_token', leg); } catch {}
           return leg;
         }
       } catch {}
       return '';
+    }
+    function _readFitliteCsrfCookie() {
+      try {
+        const m = String(document.cookie || '').match(/(?:^|;\s*)fitlite_csrf=([^;]+)/);
+        return m ? decodeURIComponent(m[1]) : '';
+      } catch { return ''; }
     }
     function getActiveAuthToken(forceSa = false) {
       const onSa = forceSa || isSaPathNow() || (typeof state !== 'undefined' && state?.user && (state.user.role === 'Superadmin' || state.user.role === 'PlatformTeam'));
@@ -10588,20 +10599,27 @@
         try {
           const urlStr = typeof input === 'string' ? input : (input?.url || '');
           const isApi = urlStr.startsWith('/api/') || urlStr.includes('/api/');
-          if (isApi && !urlStr.includes('/api/auth/')) {
-            const isSaEndpoint = urlStr.includes('/api/superadmin/') || (urlStr.includes('/api/state') && isSaPathNow()) || (urlStr.includes('/api/support/tickets') && isSaPathNow());
-            const onSaPortal = isSaPathNow() || (typeof state !== 'undefined' && state?.user && (state.user.role === 'Superadmin' || state.user.role === 'PlatformTeam') && !state.saInspecting);
-            if (isSaEndpoint || (onSaPortal && !urlStr.includes('/api/public/'))) {
-              const saTok = getSaAuthToken();
-              const hdrs = new Headers((init && init.headers) || (typeof input !== 'string' && input?.headers) || {});
-              const curAuth = hdrs.get('Authorization') || '';
-              const curTok = curAuth.startsWith('Bearer ') ? curAuth.slice(7).trim() : '';
-              const curRole = _decodeJwtPayloadSafe(curTok)?.role || '';
-              if (saTok && curRole !== 'Superadmin' && curRole !== 'PlatformTeam') {
-                hdrs.set('Authorization', 'Bearer ' + saTok);
-                init = { ...(init || {}), headers: hdrs };
+          if (isApi) {
+            const method = String((init && init.method) || (typeof input !== 'string' && input?.method) || 'GET').toUpperCase();
+            const hdrs = new Headers((init && init.headers) || (typeof input !== 'string' && input?.headers) || {});
+            if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !hdrs.has('X-FitLite-CSRF')) {
+              const csrf = _readFitliteCsrfCookie();
+              if (csrf) hdrs.set('X-FitLite-CSRF', csrf);
+            }
+            if (!urlStr.includes('/api/auth/')) {
+              const isSaEndpoint = urlStr.includes('/api/superadmin/') || (urlStr.includes('/api/state') && isSaPathNow()) || (urlStr.includes('/api/support/tickets') && isSaPathNow());
+              const onSaPortal = isSaPathNow() || (typeof state !== 'undefined' && state?.user && (state.user.role === 'Superadmin' || state.user.role === 'PlatformTeam') && !state.saInspecting);
+              if (isSaEndpoint || (onSaPortal && !urlStr.includes('/api/public/'))) {
+                const saTok = getSaAuthToken();
+                const curAuth = hdrs.get('Authorization') || '';
+                const curTok = curAuth.startsWith('Bearer ') ? curAuth.slice(7).trim() : '';
+                const curRole = _decodeJwtPayloadSafe(curTok)?.role || '';
+                if (saTok && curRole !== 'Superadmin' && curRole !== 'PlatformTeam') {
+                  hdrs.set('Authorization', 'Bearer ' + saTok);
+                }
               }
             }
+            init = { credentials: 'same-origin', ...(init || {}), headers: hdrs };
           }
           const resp = await _nativeFetch(input, init);
           if (resp.status === 403 || resp.status === 401) {
@@ -10609,7 +10627,7 @@
             if (urlStr2.includes('/api/superadmin/') && isSaPathNow()) {
               const cloned = await resp.clone().json().catch(() => ({}));
               if (/Superadmin access required|Invalid or expired token|Unauthorized/i.test(String(cloned?.error || ''))) {
-                try { localStorage.removeItem('fitlite_sa_token'); } catch {}
+                try { sessionStorage.removeItem('fitlite_sa_token'); localStorage.removeItem('fitlite_sa_token'); } catch {}
                 if (typeof showToast === 'function') showToast('Superadmin session expired or replaced. Please sign in to Superadmin.', 'error');
                 const sg = document.getElementById('superadmin-gate');
                 if (sg) { sg.classList.remove('hidden'); sg.classList.add('flex'); }
@@ -13122,20 +13140,20 @@
       document.getElementById('whatsapp-log-list').innerHTML = state.whatsappLogs.map(log => `
         <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col gap-1">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-emerald-900">${log.to}</span>
-            <span class="text-emerald-700 font-medium">${log.type} • ${log.time}</span>
+            <span class="font-bold text-emerald-900">${escHtml(log.to)}</span>
+            <span class="text-emerald-700 font-medium">${escHtml(log.type)} • ${escHtml(log.time)}</span>
           </div>
-          <p class="text-xs text-slate-700">${log.msg}</p>
+          <p class="text-xs text-slate-700">${escHtml(log.msg)}</p>
         </div>
       `).join('');
 
       document.getElementById('cashfree-log-list').innerHTML = state.cashfreeLogs.map(p => `
         <div class="p-3 rounded-xl bg-white/70 border border-slate-200 flex items-center justify-between">
           <div>
-            <p class="text-xs font-bold text-slate-900">${p.table} • ${p.method}</p>
-            <p class="text-[11px] font-mono-bill text-slate-500">${p.id} • ${p.time}</p>
+            <p class="text-xs font-bold text-slate-900">${escHtml(p.table)} • ${escHtml(p.method)}</p>
+            <p class="text-[11px] font-mono-bill text-slate-500">${escHtml(p.id)} • ${escHtml(p.time)}</p>
           </div>
-          <span class="text-sm font-bold text-emerald-700">₹${p.amount.toFixed(2)}</span>
+          <span class="text-sm font-bold text-emerald-700">₹${Number(p.amount || 0).toFixed(2)}</span>
         </div>
       `).join('');
     }
@@ -14415,20 +14433,20 @@
       document.getElementById('whatsapp-log-list').innerHTML = state.whatsappLogs.map(log => `
         <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col gap-1">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-bold text-emerald-900">${log.to}</span>
-            <span class="text-emerald-700 font-medium">${log.type} • ${log.time}</span>
+            <span class="font-bold text-emerald-900">${escHtml(log.to)}</span>
+            <span class="text-emerald-700 font-medium">${escHtml(log.type)} • ${escHtml(log.time)}</span>
           </div>
-          <p class="text-xs text-slate-700">${log.msg}</p>
+          <p class="text-xs text-slate-700">${escHtml(log.msg)}</p>
         </div>
       `).join('');
 
       document.getElementById('cashfree-log-list').innerHTML = state.cashfreeLogs.map(p => `
         <div class="p-3 rounded-xl bg-white/70 border border-slate-200 flex items-center justify-between">
           <div>
-            <p class="text-xs font-bold text-slate-900">${p.table} • ${p.method}</p>
-            <p class="text-[11px] font-mono-bill text-slate-500">${p.id} • ${p.time}</p>
+            <p class="text-xs font-bold text-slate-900">${escHtml(p.table)} • ${escHtml(p.method)}</p>
+            <p class="text-[11px] font-mono-bill text-slate-500">${escHtml(p.id)} • ${escHtml(p.time)}</p>
           </div>
-          <span class="text-sm font-bold text-emerald-700">₹${p.amount.toFixed(2)}</span>
+          <span class="text-sm font-bold text-emerald-700">₹${Number(p.amount || 0).toFixed(2)}</span>
         </div>
       `).join('');
     }
@@ -14685,7 +14703,8 @@
       try {
         if (wasSa) {
           localStorage.removeItem('fitlite_sa_session_v1');
-          localStorage.removeItem('fitlite_sa_token');
+          sessionStorage.removeItem('fitlite_sa_token');
+      localStorage.removeItem('fitlite_sa_token');
           localStorage.removeItem('fitlite_sa_cache_v1');
           const legRole = _decodeJwtPayloadSafe(localStorage.getItem('fitlite_token'))?.role || '';
           if (legRole === 'Superadmin' || legRole === 'PlatformTeam') {
@@ -15927,7 +15946,7 @@
               }
               if (typeof window.showActionLoader === 'function') window.showActionLoader('Linking Desktop Device', 'Opening your restaurant dashboard...');
               const isSaUser = sd.user && (sd.user.role === 'Superadmin' || sd.user.role === 'PlatformTeam');
-              if (isSaUser) localStorage.setItem('fitlite_sa_token', sd.token);
+              if (isSaUser) { try { sessionStorage.setItem('fitlite_sa_token', sd.token); } catch {} }
               else localStorage.setItem('fitlite_token', sd.token);
               const qrDec = typeof _decodeJwtPayloadSafe === 'function' ? _decodeJwtPayloadSafe(sd.token) : null;
               state.authenticated = true;
@@ -20537,7 +20556,7 @@
               return;
             }
             if (data.token) {
-              if (data.user?.role === 'Superadmin' || data.user?.role === 'PlatformTeam') localStorage.setItem('fitlite_sa_token', data.token);
+              if (data.user?.role === 'Superadmin' || data.user?.role === 'PlatformTeam') { try { sessionStorage.setItem('fitlite_sa_token', data.token); } catch {} }
               else localStorage.setItem('fitlite_token', data.token);
             }
             serverUser = data.user || null;
@@ -20982,7 +21001,7 @@
               errEl.classList.remove('hidden');
               return;
             }
-            if (data.token) localStorage.setItem('fitlite_sa_token', data.token);
+            if (data.token) { try { sessionStorage.setItem('fitlite_sa_token', data.token); } catch {} }
             loggedUser = {
               name: data.user.name || 'Superadmin',
               email: data.user.email || email,
@@ -21036,7 +21055,7 @@
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) return showFpErr(d.error || 'Could not update password.');
-        if (d.token) localStorage.setItem('fitlite_sa_token', d.token);
+        if (d.token) { try { sessionStorage.setItem('fitlite_sa_token', d.token); } catch {} }
         state.authenticated = true;
         state.user = {
           name: d.user?.name || _pendingSaForcePass.name,
@@ -29291,6 +29310,16 @@
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Cashfree order creation failed');
 
+        if (!window.Cashfree && data.paymentSessionId && !String(data.paymentSessionId).startsWith('session_stub_')) {
+          await new Promise((resolve) => {
+            const s = document.createElement('script');
+            s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+            s.async = true;
+            s.onload = resolve;
+            s.onerror = resolve;
+            document.head.appendChild(s);
+          });
+        }
         if (window.Cashfree && data.paymentSessionId && !String(data.paymentSessionId).startsWith('session_stub_')) {
           const cashfree = Cashfree({ mode: data.env === 'sandbox' ? 'sandbox' : 'production' });
           const result = await cashfree.checkout({

@@ -261,7 +261,7 @@ function seedSecurityTestDb() {
     assert.strictEqual(hdrRes.status, 200);
     assert.strictEqual(hdrRes.headers['x-frame-options'], 'DENY');
     assert.strictEqual(hdrRes.headers['x-content-type-options'], 'nosniff');
-    assert.ok(String(hdrRes.headers['content-security-policy-report-only'] || '').includes("frame-ancestors 'none'"));
+    assert.ok(String(hdrRes.headers['content-security-policy'] || '').includes("frame-ancestors 'none'"));
     assert.ok(String(hdrRes.headers['strict-transport-security'] || '').includes('max-age=31536000'));
     assert.strictEqual(hdrRes.headers['access-control-allow-origin'], 'https://pos.getfood.store');
 
@@ -545,7 +545,37 @@ function seedSecurityTestDb() {
     assert.strictEqual((await httpReq(port, 'POST', '/api/superadmin/gate/verify', { code: '000000' }, { 'X-Forwarded-For': '198.51.100.77' })).status, 401);
     assert.strictEqual((await httpReq(port, 'POST', '/api/superadmin/gate/verify', { code: process.env.SA_GATE_PIN }, { 'X-Forwarded-For': '198.51.100.77' })).status, 429);
 
-    console.log('ALL_SECURITY_HARDENING_TESTS_PASSED (13/13 suites verified)');
+    // 14. Payment Tampering Rejection on UPI Collect & Manual Pay
+    const tamperedUpi = await httpReq(port, 'POST', '/api/subscriptions/upi-request', {
+      type: 'PLAN', targetId: 'ENTERPRISE', billingCycle: 'monthly', amount: 1, customerUpiId: 'fraud@ybl'
+    }, { Authorization: 'Bearer ' + ownerACleanToken });
+    assert.strictEqual(tamperedUpi.status, 400, 'Tampered ₹1 UPI collect request must be rejected');
+
+    const tamperedManual = await httpReq(port, 'POST', '/api/subscriptions/pay', {
+      type: 'PLAN', targetId: 'GROWTH', billingCycle: 'monthly', amount: 5, utr: 'TAMPER123456'
+    }, { Authorization: 'Bearer ' + ownerACleanToken });
+    assert.strictEqual(tamperedManual.status, 400, 'Tampered ₹5 manual UTR payment must be rejected');
+
+    const validUpi = await httpReq(port, 'POST', '/api/subscriptions/upi-request', {
+      type: 'PLAN', targetId: 'STARTER', billingCycle: 'monthly', customerUpiId: 'honest@ybl'
+    }, { Authorization: 'Bearer ' + ownerACleanToken });
+    assert.strictEqual(validUpi.status, 200);
+    assert.strictEqual(validUpi.body.request.amount, 349, 'Server must compute canonical ₹349 Starter price');
+
+    // 15. Enforced CSP Header, Self-Hosted Vendor & Safe CSV Menu Import (Zero xlsx CVE)
+    const rootRes = await httpReq(port, 'GET', '/', null);
+    assert.strictEqual(rootRes.status, 200);
+    assert.ok(rootRes.headers['content-security-policy'], 'Enforcing Content-Security-Policy header must be present');
+    assert.ok(!rootRes.headers['content-security-policy-report-only'], 'Report-Only CSP must be upgraded to enforcing');
+
+    const { parseImportedMenuBuffer } = require('./menuImporter');
+    const csvSample = Buffer.from('Dish Name,Price,Category,Veg\nPaneer Tikka,240,Starters,Veg\nChicken Biryani,320,Biryani,Non-Veg\n', 'utf8');
+    const parsedMenu = await parseImportedMenuBuffer({ filename: 'menu.csv', mimeType: 'text/csv', buffer: csvSample });
+    assert.strictEqual(parsedMenu.items.length, 2);
+    assert.strictEqual(parsedMenu.items[0].price, 240);
+    assert.strictEqual(parsedMenu.items[1].veg, false);
+
+    console.log('ALL_SECURITY_HARDENING_TESTS_PASSED (15/15 suites verified)');
   } finally {
     try { server.closeAllConnections && server.closeAllConnections(); } catch (_) {}
     server.close();

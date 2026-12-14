@@ -1,6 +1,8 @@
-const CACHE_NAME = 'fitlite-pos-pwa-v92';
+const CACHE_NAME = 'fitlite-pos-pwa-v93';
 const PRECACHE_ASSETS = [
   '/',
+  '/vendor/tailwindcss.js',
+  '/vendor/lucide.min.js',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',
