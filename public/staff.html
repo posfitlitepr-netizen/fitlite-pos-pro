@@ -243,7 +243,7 @@
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="1.8"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
         <div class="brand-word">FitLite.<span>Pro</span></div>
         <div style="font-size:13px;font-weight:700;color:var(--text-muted);">Staff Login</div>
-        <button id="btn-staff-install" type="button" onclick="installStaffApp()" class="hidden" style="margin-top:6px;border:1px solid var(--primary-border);background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer;">&#8681; Install Staff App</button>
+        <button id="btn-staff-install" type="button" class="hidden" style="margin-top:6px;border:1px solid var(--primary-border);background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer;">&#8681; Install Staff App</button>
       </div>
 
       <div class="card">
@@ -288,7 +288,7 @@
       </div>
 
       <div id="hdr-sub-left" class="hidden" style="display:flex;align-items:center;gap:8px;min-width:0;">
-        <button type="button" onclick="goBackStaff()" class="back-btn">&lsaquo;</button>
+        <button id="btn-staff-back" type="button" class="back-btn">&lsaquo;</button>
         <strong id="hdr-page-title" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Page</strong>
       </div>
 
@@ -402,9 +402,9 @@
           <input id="ma-selfie-file" type="file" accept="image/*" capture="user" class="hidden" />
 
           <div class="method-grid" style="margin-bottom:10px;">
-            <button id="mbtn-selfie" type="button" onclick="selectAttMethod('selfie')" class="method-btn active"><span>Selfie</span></button>
-            <button id="mbtn-qr" type="button" onclick="selectAttMethod('qr')" class="method-btn"><span>QR</span></button>
-            <button id="mbtn-gps" type="button" onclick="selectAttMethod('gps')" class="method-btn"><span>GPS</span></button>
+            <button id="mbtn-selfie" type="button" data-att-method="selfie" class="method-btn active"><span>Selfie</span></button>
+            <button id="mbtn-qr" type="button" data-att-method="qr" class="method-btn"><span>QR</span></button>
+            <button id="mbtn-gps" type="button" data-att-method="gps" class="method-btn"><span>GPS</span></button>
           </div>
 
           <div id="ma-qr-input-wrap" class="hidden" style="margin-bottom:10px;">
@@ -423,10 +423,10 @@
         <button id="btn-open-apply-leave" type="button" class="btn-purple">+ Apply for Leave</button>
 
         <div class="pill-tabs">
-          <button type="button" onclick="setLeaveFilter('ALL')" class="pill-tab lv-ftab active" data-lf="ALL">All</button>
-          <button type="button" onclick="setLeaveFilter('Pending')" class="pill-tab lv-ftab" data-lf="Pending">Pending</button>
-          <button type="button" onclick="setLeaveFilter('Approved')" class="pill-tab lv-ftab" data-lf="Approved">Approved</button>
-          <button type="button" onclick="setLeaveFilter('Rejected')" class="pill-tab lv-ftab" data-lf="Rejected">Rejected</button>
+          <button type="button" class="pill-tab lv-ftab active" data-lf="ALL">All</button>
+          <button type="button" class="pill-tab lv-ftab" data-lf="Pending">Pending</button>
+          <button type="button" class="pill-tab lv-ftab" data-lf="Approved">Approved</button>
+          <button type="button" class="pill-tab lv-ftab" data-lf="Rejected">Rejected</button>
         </div>
 
         <div id="lv-history-list" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -505,9 +505,9 @@
       <!-- INTERNAL: MY SHIFTS -->
       <section id="view-shifts" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
         <div class="pill-tabs">
-          <button type="button" onclick="setShiftTab('Current')" class="pill-tab sh-tab active" data-st="Current">Current</button>
-          <button type="button" onclick="setShiftTab('Upcoming')" class="pill-tab sh-tab" data-st="Upcoming">Upcoming</button>
-          <button type="button" onclick="setShiftTab('History')" class="pill-tab sh-tab" data-st="History">History</button>
+          <button type="button" class="pill-tab sh-tab active" data-st="Current">Current</button>
+          <button type="button" class="pill-tab sh-tab" data-st="Upcoming">Upcoming</button>
+          <button type="button" class="pill-tab sh-tab" data-st="History">History</button>
         </div>
         <div id="shifts-list" style="display:flex;flex-direction:column;gap:8px;"></div>
       </section>
@@ -526,10 +526,10 @@
             <div id="pf-sub" style="font-size:11px;color:var(--text-muted);">Role &bull; EMP-001</div>
           </div>
         </div>
-        <button type="button" onclick="openProfileSub('personal')" class="prof-row"><span>Personal Details</span><span>&rsaquo;</span></button>
-        <button type="button" onclick="openProfileSub('employment')" class="prof-row"><span>Employment Details</span><span>&rsaquo;</span></button>
-        <button type="button" onclick="openProfileSub('bank')" class="prof-row"><span>Bank Details</span><span>&rsaquo;</span></button>
-        <button type="button" onclick="openProfileSub('password')" class="prof-row"><span>Change Password / MPIN</span><span>&rsaquo;</span></button>
+        <button type="button" data-prof="personal" class="prof-row"><span>Personal Details</span><span>&rsaquo;</span></button>
+        <button type="button" data-prof="employment" class="prof-row"><span>Employment Details</span><span>&rsaquo;</span></button>
+        <button type="button" data-prof="bank" class="prof-row"><span>Bank Details</span><span>&rsaquo;</span></button>
+        <button type="button" data-prof="password" class="prof-row"><span>Change Password / MPIN</span><span>&rsaquo;</span></button>
         <button id="btn-staff-logout" type="button" class="prof-row" style="color:var(--red);border-color:var(--red-border);background:var(--red-soft);"><span>Logout</span><span>&rarr;</span></button>
       </section>
 
@@ -564,463 +564,7 @@
     </nav>
   </div>
 
-  <script>
-    const STORAGE_KEY = 'fitlite_staff_app_v2';
-    const PAGE_TITLES = {
-      'mark-att': 'Mark Attendance',
-      'att-history': 'Punch History',
-      'apply-leave': 'Apply Leave',
-      'payslip': 'Payslip',
-      'sal-history': 'Advance & History',
-      'shifts': 'My Shifts',
-      'notifs': 'Notifications',
-      'prof-sub': 'Profile Details'
-    };
-    const st = {
-      token: localStorage.getItem('fitlite_staff_jwt') || '',
-      view: 'home', prevView: 'home', user: null, restaurantName: '',
-      punchedIn: false, punchInTs: null, attMethod: 'selfie',
-      allowedMethods: { selfie: true, qr: true, gps: true },
-      gpsLabel: '', selfieDataUrl: '', logs: {}, leaves: [],
-      leaveFilter: 'ALL', shiftTab: 'Current', shifts: [], notifications: [],
-      payroll: { basic: 0, allowance: 0, overtime: 0, leaveDed: 0, advanceDed: 0 },
-      calYear: new Date().getFullYear(), calMonth: new Date().getMonth()
-    };
-
-    function todayKey() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-    function fmtTime(d) { return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }); }
-    function fmtDur(ms) {
-      const s = Math.max(0, Math.floor(ms / 1000));
-      return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
-    }
-    function escHtml(v) {
-      return String(v == null ? '' : v)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-    function showToast(msg) {
-      const t = document.getElementById('staff-toast');
-      if (!t) return;
-      t.textContent = msg; t.classList.remove('hidden');
-      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.add('hidden'), 2400);
-    }
-    function saveLocal() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {} }
-    function loadLocal() {
-      try {
-        const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (d && d.user) Object.assign(st, d);
-      } catch (e) {}
-    }
-
-    if (localStorage.getItem('fitlite_theme') === 'dark') document.body.classList.add('dark-mode');
-    document.getElementById('btn-theme')?.addEventListener('click', () => {
-      const dk = document.body.classList.toggle('dark-mode');
-      localStorage.setItem('fitlite_theme', dk ? 'dark' : 'light');
-    });
-    document.getElementById('btn-sl-eye')?.addEventListener('click', () => {
-      const inp = document.getElementById('sl-mpin');
-      if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
-    });
-    document.getElementById('btn-sl-forgot')?.addEventListener('click', () => {
-      document.getElementById('sl-forgot-msg')?.classList.toggle('hidden');
-    });
-
-    function navigateStaff(viewName, customTitle) {
-      const isMain = ['home', 'attendance', 'leaves', 'salary', 'profile'].includes(viewName);
-      if (isMain) st.prevView = viewName;
-      else st.prevView = ['home', 'attendance', 'leaves', 'salary', 'profile'].includes(st.view) ? st.view : 'home';
-      st.view = viewName;
-
-      document.getElementById('hdr-main-left')?.classList.toggle('hidden', !isMain);
-      document.getElementById('hdr-sub-left')?.classList.toggle('hidden', isMain);
-      if (!isMain) {
-        document.getElementById('hdr-page-title').textContent = customTitle || PAGE_TITLES[viewName] || 'Details';
-      }
-
-      document.querySelectorAll('.staff-view').forEach(s => s.classList.toggle('hidden', s.id !== 'view-' + viewName));
-      const activeMain = ['mark-att', 'att-history'].includes(viewName) ? 'attendance'
-        : (['apply-leave'].includes(viewName) ? 'leaves'
-        : (['payslip', 'sal-history'].includes(viewName) ? 'salary'
-        : (['prof-sub'].includes(viewName) ? 'profile'
-        : (['shifts', 'notifs'].includes(viewName) ? 'home' : viewName))));
-      document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.nav === activeMain));
-      renderAll();
-    }
-    window.goBackStaff = function() { navigateStaff(st.prevView || 'home'); };
-    document.querySelectorAll('.nav-item').forEach(b => b.addEventListener('click', () => navigateStaff(b.dataset.nav)));
-    document.getElementById('btn-hm-punch-card')?.addEventListener('click', () => navigateStaff('mark-att'));
-    document.getElementById('btn-open-mark-att')?.addEventListener('click', () => navigateStaff('mark-att'));
-    document.getElementById('btn-open-att-history')?.addEventListener('click', () => navigateStaff('att-history'));
-    document.getElementById('btn-open-apply-leave')?.addEventListener('click', () => navigateStaff('apply-leave'));
-    document.getElementById('btn-open-shifts')?.addEventListener('click', () => navigateStaff('shifts'));
-    document.getElementById('btn-open-notifs')?.addEventListener('click', () => navigateStaff('notifs'));
-    document.getElementById('btn-open-payslip')?.addEventListener('click', () => navigateStaff('payslip'));
-    document.getElementById('btn-open-sal-history')?.addEventListener('click', () => navigateStaff('sal-history'));
-
-    document.getElementById('btn-sl-login')?.addEventListener('click', async () => {
-      const ident = (document.getElementById('sl-ident')?.value || '').trim();
-      const mpin = (document.getElementById('sl-mpin')?.value || '').trim();
-      const err = document.getElementById('sl-err');
-      const showErr = (m) => { if (err) { err.textContent = m; err.classList.remove('hidden'); } };
-      if (err) err.classList.add('hidden');
-      if (!ident || mpin.length < 4) return showErr('Enter your Employee ID / Mobile and Password / MPIN.');
-
-      let okUser = null;
-      try {
-        const r = await fetch('/api/staff/login', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifier: ident, mobile: ident, mpin })
-        });
-        if (r.ok) {
-          const d = await r.json();
-          if (d.token) { st.token = d.token; localStorage.setItem('fitlite_staff_jwt', d.token); }
-          okUser = d.user; st.restaurantName = d.restaurantName || '';
-          if (d.logs) st.logs = d.logs;
-          if (Array.isArray(d.leaves)) st.leaves = d.leaves;
-          if (d.allowedMethods) st.allowedMethods = d.allowedMethods;
-          if (d.payroll) st.payroll = Object.assign(st.payroll, d.payroll);
-          if (Array.isArray(d.shifts)) st.shifts = d.shifts;
-          if (Array.isArray(d.notifications)) st.notifications = d.notifications;
-        } else {
-          const d = await r.json().catch(() => ({}));
-          return showErr(d.error || 'Invalid credentials.');
-        }
-      } catch (e) {
-        try {
-          const posData = JSON.parse(localStorage.getItem('fitlite_temp_test_v1') || 'null');
-          const clean = ident.replace(/\D/g, '');
-          const match = (posData?.staff || []).find(s =>
-            String(s.empId || '').toLowerCase() === ident.toLowerCase() ||
-            String(s.id || '').toLowerCase() === ident.toLowerCase() ||
-            String(s.email || '').toLowerCase() === ident.toLowerCase() ||
-            (clean.length >= 10 && String(s.mobile || '').replace(/\D/g, '') === clean)
-          );
-          if (match) {
-            if (['Suspended','Banned','Removed','On Hold'].includes(match.accountStatus || match.status)) {
-              return showErr('Account ' + (match.accountStatus || match.status) + '. Contact Restaurant Owner.');
-            }
-            if (match.mpin && String(match.mpin) !== mpin) {
-              return showErr('Invalid MPIN (or previous MPIN was invalidated).');
-            }
-            const perms = match.permissions || {};
-            okUser = {
-              id: match.id, empId: match.empId || match.id, name: match.name, mobile: match.mobile,
-              email: match.email || '', address: match.address || '', role: match.role || 'Staff',
-              salary: Number(match.salary || 0), shift: match.shift || 'Morning (09:00 AM – 05:00 PM)',
-              bankName: match.bankName || '', bankAcc: match.bankAcc || '', ifsc: match.ifsc || '', upiId: match.upiId || '',
-              permissions: perms
-            };
-            st.restaurantName = posData?.profile?.restaurantName || 'FitLite.Pro';
-            st.payroll.basic = Number(match.salary || 0);
-            st.allowedMethods = { selfie: perms.att_selfie !== false, qr: perms.att_qr !== false, gps: perms.att_gps !== false };
-            if (Array.isArray(posData?.leaveRequests)) st.leaves = posData.leaveRequests.filter(l => l.staffId === match.id || l.staffName === match.name);
-            if (posData?.staffModule) {
-              const ot = (posData.staffModule.overtime || []).filter(o => o.staffId === match.id).reduce((a, b) => a + Number(b.amount || 0), 0);
-              const adv = (posData.staffModule.advances || []).filter(a => a.staffId === match.id).reduce((a, b) => a + Number(b.balance || 0), 0);
-              st.payroll.overtime = ot; st.payroll.advanceDed = adv;
-            }
-          }
-        } catch (ex) {}
-      }
-
-      if (!okUser) okUser = { id: ident, empId: ident.toUpperCase(), name: 'Staff Member', mobile: ident, role: 'Staff', salary: 0, shift: 'Morning (09:00 AM – 05:00 PM)' };
-      st.user = okUser;
-      if (!st.payroll.basic && okUser.salary) st.payroll.basic = Number(okUser.salary);
-      saveLocal();
-      document.getElementById('staff-login-gate')?.classList.add('hidden');
-      navigateStaff('home');
-      showToast('Welcome, ' + okUser.name);
-    });
-
-    window.selectAttMethod = function(m) {
-      if (st.allowedMethods && st.allowedMethods[m] === false) { showToast(m.toUpperCase() + ' disabled by manager.'); return; }
-      st.attMethod = m;
-      ['selfie', 'qr', 'gps'].forEach(k => {
-        const b = document.getElementById('mbtn-' + k);
-        if (b) { b.classList.toggle('active', k === m); b.classList.toggle('disabled', st.allowedMethods && st.allowedMethods[k] === false); }
-      });
-      document.getElementById('ma-qr-input-wrap')?.classList.toggle('hidden', m !== 'qr');
-      const box = document.getElementById('ma-preview-box');
-      if (m === 'selfie') document.getElementById('ma-selfie-file')?.click();
-      else if (m === 'gps') {
-        if (box) box.innerHTML = '<span style="font-size:12px;color:var(--primary);font-weight:700;">Detecting GPS...</span>';
-        navigator.geolocation?.getCurrentPosition(
-          (pos) => { st.gpsLabel = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`; if (box) box.innerHTML = `<span style="font-size:12px;color:var(--green);font-weight:800;">GPS Verified ✓ (${st.gpsLabel})</span>`; },
-          () => { if (box) box.innerHTML = '<span style="font-size:12px;color:var(--red);font-weight:700;">Enable location permission</span>'; }
-        );
-      } else if (m === 'qr' && box) box.innerHTML = '<span style="font-size:12px;color:var(--primary);font-weight:700;">Enter Counter QR Code below</span>';
-    };
-
-    document.getElementById('ma-selfie-file')?.addEventListener('change', (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = (ev) => {
-        st.selfieDataUrl = ev.target.result;
-        const box = document.getElementById('ma-preview-box');
-        if (box) box.innerHTML = `<img src="${st.selfieDataUrl}" alt="Selfie" style="width:100%;height:100%;object-fit:cover;" />`;
-      };
-      r.readAsDataURL(f);
-    });
-
-    async function doPunch(action) {
-      const now = new Date(), key = todayKey();
-      if (action === 'PUNCH_IN') {
-        st.punchedIn = true; st.punchInTs = now.getTime();
-        st.logs[key] = { inTime: fmtTime(now), outTime: '--:--', status: 'Present', totalMs: 0, method: st.attMethod.toUpperCase(), gps: st.gpsLabel };
-        showToast('Punched In at ' + fmtTime(now));
-      } else {
-        const workedMs = st.punchInTs ? Math.max(0, now.getTime() - st.punchInTs) : 0;
-        st.punchedIn = false;
-        const rec = st.logs[key] || { inTime: '--:--' };
-        rec.outTime = fmtTime(now); rec.totalMs = workedMs;
-        rec.status = workedMs > 0 && workedMs < 4 * 3600000 ? 'Half Day' : 'Present';
-        st.logs[key] = rec;
-        showToast('Punched Out at ' + fmtTime(now));
-      }
-      saveLocal(); goBackStaff();
-      if (st.token) {
-        try {
-          const r = await fetch('/api/staff/punch', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token },
-            body: JSON.stringify({ action, method: st.attMethod, gps: st.gpsLabel, hasSelfie: !!st.selfieDataUrl, timestamp: now.toISOString() })
-          });
-          if (!r.ok) {
-            const d = await r.json().catch(() => ({}));
-            if (d.error) showToast(d.error);
-          }
-        } catch (e) {}
-      }
-    }
-    document.getElementById('btn-ma-punch-in')?.addEventListener('click', () => doPunch('PUNCH_IN'));
-    document.getElementById('btn-ma-punch-out')?.addEventListener('click', () => doPunch('PUNCH_OUT'));
-
-    window.setLeaveFilter = function(f) {
-      st.leaveFilter = f;
-      document.querySelectorAll('.lv-ftab').forEach(b => b.classList.toggle('active', b.dataset.lf === f));
-      renderAll();
-    };
-    document.getElementById('btn-lv-submit')?.addEventListener('click', async () => {
-      const type = document.getElementById('lv-type')?.value || 'Personal Leave';
-      const from = document.getElementById('lv-from')?.value || '';
-      const to = document.getElementById('lv-to')?.value || from;
-      const reason = (document.getElementById('lv-reason')?.value || '').trim();
-      if (!from || !reason) { showToast('Select From Date and enter Reason.'); return; }
-      const item = { id: 'lv_' + Date.now(), type, fromDate: from, toDate: to, date: from, reason, status: 'Pending' };
-      st.leaves.unshift(item);
-      document.getElementById('lv-reason').value = '';
-      saveLocal(); goBackStaff(); showToast('Leave request submitted!');
-      if (st.token) {
-        try {
-          const r = await fetch('/api/staff/leaves', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token },
-            body: JSON.stringify(item)
-          });
-          if (!r.ok) {
-            const d = await r.json().catch(() => ({}));
-            if (d.error) showToast(d.error);
-          }
-        } catch (e) {}
-      }
-    });
-
-    window.setShiftTab = function(t) {
-      st.shiftTab = t;
-      document.querySelectorAll('.sh-tab').forEach(b => b.classList.toggle('active', b.dataset.st === t));
-      renderAll();
-    };
-
-    document.getElementById('btn-ps-share')?.addEventListener('click', async () => {
-      const txt = `FitLite.Pro Payslip — ${st.user?.name || 'Staff'} (${st.user?.empId || ''}) — Net Payable: ${document.getElementById('ps-net')?.textContent}`;
-      if (navigator.share) { try { await navigator.share({ title: 'Payslip', text: txt }); return; } catch (e) {} }
-      navigator.clipboard?.writeText(txt);
-      showToast('Payslip copied!');
-    });
-    document.getElementById('btn-ps-download')?.addEventListener('click', () => {
-      const content = document.getElementById('payslip-sheet')?.innerHTML || '';
-      const blob = new Blob([`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Payslip</title></head><body style="font-family:Inter,Arial,sans-serif;max-width:460px;margin:20px auto;">${content}</body></html>`], { type: 'text/html' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Payslip-${st.user?.empId || 'Staff'}.html`; a.click();
-    });
-
-    window.openProfileSub = function(kind) {
-      const u = st.user || {};
-      const bodyEl = document.getElementById('prof-sub-body');
-      let title = 'Details';
-      if (kind === 'personal') {
-        title = 'Personal Details';
-        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Name: <strong>${escHtml(u.name||'--')}</strong></div><div>Mobile: <strong class="mono">${escHtml(u.mobile||'--')}</strong></div><div>Email: <strong>${escHtml(u.email||'--')}</strong></div><div>Address: <strong>${escHtml(u.address||'--')}</strong></div></div>`;
-      } else if (kind === 'employment') {
-        title = 'Employment Details';
-        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Emp ID: <strong class="mono">${escHtml(u.empId||u.id||'--')}</strong></div><div>Role: <strong>${escHtml(u.role||'--')}</strong></div><div>Outlet: <strong>${escHtml(st.restaurantName||'--')}</strong></div><div>Shift: <strong>${escHtml(u.shift||'Morning Shift')}</strong></div></div>`;
-      } else if (kind === 'bank') {
-        title = 'Bank Details';
-        bodyEl.innerHTML = `<div style="line-height:2.1;"><div>Bank: <strong>${escHtml(u.bankName||'Set by Owner')}</strong></div><div>A/C: <strong class="mono">${escHtml(u.bankAcc||'--')}</strong></div><div>IFSC: <strong class="mono">${escHtml(u.ifsc||'--')}</strong></div><div>UPI: <strong class="mono">${escHtml(u.upiId||'--')}</strong></div></div>`;
-      } else if (kind === 'password') {
-        title = 'Change Password';
-        bodyEl.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;"><input id="cp-old" type="password" class="std-input" placeholder="Current MPIN" /><input id="cp-new" type="password" class="std-input" placeholder="New 4–6 Digit MPIN" /><button type="button" onclick="submitChangeMpin()" class="btn-purple">Update MPIN</button></div>`;
-      }
-      navigateStaff('prof-sub', title);
-    };
-
-    window.submitChangeMpin = async function() {
-      const oldPin = document.getElementById('cp-old')?.value.trim(), newPin = document.getElementById('cp-new')?.value.trim();
-      if (!oldPin || !newPin || newPin.length < 4) { showToast('Enter valid MPIN.'); return; }
-      if (st.token) {
-        try {
-          const r = await fetch('/api/staff/change-mpin', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + st.token }, body: JSON.stringify({ oldPin, newPin }) });
-          const d = await r.json(); if (!r.ok) { showToast(d.error || 'Failed'); return; }
-        } catch (e) {}
-      }
-      showToast('MPIN updated!'); goBackStaff();
-    };
-
-    document.getElementById('btn-staff-logout')?.addEventListener('click', () => {
-      st.user = null; st.token = ''; localStorage.removeItem('fitlite_staff_jwt'); localStorage.removeItem(STORAGE_KEY);
-      document.getElementById('staff-login-gate')?.classList.remove('hidden'); showToast('Logged out');
-    });
-
-    document.getElementById('btn-cal-prev')?.addEventListener('click', () => { st.calMonth--; if (st.calMonth < 0) { st.calMonth = 11; st.calYear--; } renderAll(); });
-    document.getElementById('btn-cal-next')?.addEventListener('click', () => { st.calMonth++; if (st.calMonth > 11) { st.calMonth = 0; st.calYear++; } renderAll(); });
-
-    function renderAll() {
-      const u = st.user;
-      if (u) {
-        const init = (u.name || 'ST').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
-        document.getElementById('hm-avatar').textContent = init;
-        document.getElementById('pf-avatar').textContent = init;
-        document.getElementById('hm-hello').textContent = `Hello, ${u.name}`;
-        document.getElementById('hm-sub').textContent = `${u.role} • ${u.empId || u.id}`;
-        document.getElementById('pf-name').textContent = u.name;
-        document.getElementById('pf-sub').textContent = `${u.role} • ${u.empId || u.id}`;
-        document.getElementById('hm-shift-txt').textContent = u.shift || 'Morning Shift • 09:00 AM – 05:00 PM';
-      }
-      document.getElementById('hm-punch-title').textContent = st.punchedIn ? 'Punch Out Now' : 'Punch In Now';
-      document.getElementById('hm-punch-sub').textContent = st.punchedIn ? 'Shift active — tap to punch out' : 'Mark your attendance';
-
-      const tRec = st.logs[todayKey()];
-      document.getElementById('hm-in').textContent = tRec?.inTime || '--:--';
-      document.getElementById('hm-out').textContent = tRec?.outTime || '--:--';
-      document.getElementById('hm-hrs').textContent = fmtDur(tRec?.totalMs || 0);
-      document.getElementById('hm-today-status').textContent = st.punchedIn ? 'Active Shift' : (tRec?.status || 'Not Punched');
-
-      const ym = todayKey().slice(0, 7), mRecs = Object.entries(st.logs).filter(([k]) => k.startsWith(ym)).map(([, v]) => v);
-      const pres = mRecs.filter(r => r.status === 'Present').length, abs = mRecs.filter(r => r.status === 'Absent').length;
-      const hrs = Math.floor(mRecs.reduce((s, r) => s + (r.totalMs || 0), 0) / 3600000);
-      document.getElementById('kpi-total').textContent = new Date(st.calYear, st.calMonth + 1, 0).getDate();
-      document.getElementById('kpi-present').textContent = pres;
-      document.getElementById('kpi-absent').textContent = abs;
-      document.getElementById('kpi-hours').textContent = hrs + 'h';
-      document.getElementById('att-month-hrs').textContent = hrs + 'h';
-
-      const grid = document.getElementById('cal-grid'), lbl = document.getElementById('cal-month-lbl');
-      if (grid && lbl) {
-        lbl.textContent = new Date(st.calYear, st.calMonth, 1).toLocaleString('en-US', { month: 'short', year: 'numeric' });
-        const fd = new Date(st.calYear, st.calMonth, 1).getDay(), dim = new Date(st.calYear, st.calMonth + 1, 0).getDate();
-        let ch = '';
-        for (let i = 0; i < fd; i++) ch += '<div></div>';
-        for (let d = 1; d <= dim; d++) {
-          const k = `${st.calYear}-${String(st.calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`, r = st.logs[k];
-          const cls = k === todayKey() ? 'today' : (r?.status === 'Present' ? 'present' : r?.status === 'Absent' ? 'absent' : r?.status === 'Half Day' ? 'half' : r?.status === 'Leave' ? 'leave' : '');
-          ch += `<div class="cal-day ${cls}">${d}</div>`;
-        }
-        grid.innerHTML = ch;
-      }
-
-      const histEl = document.getElementById('att-history-list');
-      if (histEl) {
-        const entries = Object.entries(st.logs).sort((a, b) => b[0].localeCompare(a[0]));
-        histEl.innerHTML = entries.length ? entries.map(([k, v]) => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${escHtml(k)}</strong> <span style="color:var(--text-muted);">(${escHtml(v.method || 'POS')})</span></div><div class="mono">${escHtml(v.inTime)} – ${escHtml(v.outTime)}</div></div>`).join('') : '<div class="card" style="color:var(--text-muted);text-align:center;">No check-in history yet.</div>';
-      }
-
-      const filteredLv = st.leaves.filter(l => st.leaveFilter === 'ALL' || l.status === st.leaveFilter);
-      const lvEl = document.getElementById('lv-history-list');
-      if (lvEl) {
-        lvEl.innerHTML = filteredLv.length ? filteredLv.map(l => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;"><div><strong>${escHtml(l.type)}</strong><div style="font-size:11px;color:var(--text-muted);">${escHtml(l.fromDate || l.date)} to ${escHtml(l.toDate || l.date)} • ${escHtml(l.reason)}</div></div><span style="font-size:10px;font-weight:800;padding:3px 8px;border-radius:999px;background:${l.status === 'Approved' ? 'var(--green-soft)' : l.status === 'Rejected' ? 'var(--red-soft)' : 'var(--amber-soft)'};color:${l.status === 'Approved' ? 'var(--green)' : l.status === 'Rejected' ? 'var(--red)' : 'var(--amber)'};">${escHtml(l.status)}</span></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No leave records yet.</div>';
-      }
-
-      const p = st.payroll, net = Math.max(0, Number(p.basic||0) + Number(p.allowance||0) + Number(p.overtime||0) - Number(p.leaveDed||0) - Number(p.advanceDed||0));
-      document.getElementById('sal-net').textContent = '₹' + net.toLocaleString('en-IN');
-      document.getElementById('sal-basic').textContent = '₹' + Number(p.basic||0).toLocaleString('en-IN');
-      document.getElementById('sal-allow').textContent = '₹' + Number(p.allowance||0).toLocaleString('en-IN');
-      document.getElementById('sal-ot').textContent = '₹' + Number(p.overtime||0).toLocaleString('en-IN');
-      document.getElementById('sal-lded').textContent = '- ₹' + Number(p.leaveDed||0).toLocaleString('en-IN');
-      document.getElementById('sal-aded').textContent = '- ₹' + Number(p.advanceDed||0).toLocaleString('en-IN');
-      document.getElementById('ps-name').textContent = u?.name || '--';
-      document.getElementById('ps-id').textContent = u?.empId || u?.id || '--';
-      document.getElementById('ps-role').textContent = u?.role || '--';
-      document.getElementById('ps-net').textContent = '₹' + net.toLocaleString('en-IN');
-      document.getElementById('ps-rows').innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Basic Salary</span><strong class="mono">₹${Number(p.basic||0).toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;"><span>Allowances</span><strong class="mono">₹${Number(p.allowance||0).toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;"><span>Overtime</span><strong class="mono">₹${Number(p.overtime||0).toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;color:var(--red);"><span>Deductions</span><strong class="mono">- ₹${(Number(p.leaveDed||0)+Number(p.advanceDed||0)).toLocaleString('en-IN')}</strong></div>`;
-
-      const shEl = document.getElementById('shifts-list');
-      if (shEl) {
-        const list = st.shifts.length ? st.shifts : [{ tab: 'Current', title: u?.shift || 'Morning Shift (09:00 AM – 05:00 PM)', mgr: st.restaurantName || 'Manager' }];
-        const fSh = list.filter(s => !s.tab || s.tab === st.shiftTab);
-        shEl.innerHTML = fSh.length ? fSh.map(s => `<div class="card" style="font-size:12px;"><strong>${escHtml(s.title)}</strong><div style="font-size:11px;color:var(--text-muted);margin-top:3px;">Manager: ${escHtml(s.mgr||'Owner')}</div></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No shifts here.</div>';
-      }
-
-      const nEl = document.getElementById('notifs-list');
-      if (nEl) nEl.innerHTML = st.notifications.length ? st.notifications.map(n => `<div class="card" style="font-size:12px;"><strong>${escHtml(n.title)}</strong><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${escHtml(n.body)}</div></div>`).join('') : '<div class="card" style="text-align:center;color:var(--text-muted);font-size:12px;">No notifications yet.</div>';
-      document.getElementById('hm-notif-dot')?.classList.toggle('hidden', st.notifications.length === 0);
-    }
-
-    setInterval(() => {
-      const now = new Date();
-      const d = document.getElementById('hm-date'), c = document.getElementById('hm-clock');
-      if (d) d.textContent = now.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
-      if (c) c.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-    }, 1000);
-
-
-    let _staffDeferredPrompt = null;
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    }
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      _staffDeferredPrompt = e;
-      document.getElementById('btn-staff-install')?.classList.remove('hidden');
-    });
-    window.installStaffApp = async function() {
-      if (_staffDeferredPrompt) {
-        _staffDeferredPrompt.prompt();
-        await _staffDeferredPrompt.userChoice;
-        _staffDeferredPrompt = null;
-      } else {
-        showToast('Chrome Menu (⋮) -> Install App');
-      }
-    };
-
-    loadLocal();
-    if (st.user) document.getElementById('staff-login-gate')?.classList.add('hidden');
-    renderAll();
-
-    // Staff App Enter / Ctrl+Enter / Esc Keyboard Shortcuts
-    document.addEventListener('keydown', (e) => {
-      const gate = document.getElementById('staff-login-gate');
-      const gateVisible = gate && !gate.classList.contains('hidden') && getComputedStyle(gate).display !== 'none';
-      if (e.key === 'Enter' && gateVisible && e.target?.tagName !== 'BUTTON') {
-        e.preventDefault();
-        if (e.target?.id === 'sl-ident' && !(document.getElementById('sl-mpin')?.value || '').trim()) {
-          document.getElementById('sl-mpin')?.focus();
-          return;
-        }
-        document.getElementById('btn-sl-login')?.click();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-        document.getElementById('btn-submit-leave')?.click();
-        return;
-      }
-      if (e.key === 'Escape' && st.user && typeof navigateStaff === 'function') {
-        navigateStaff('home');
-      }
-    });
-  </script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/staff-app.js"></script>
 </body>
 </html>

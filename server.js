@@ -1872,6 +1872,25 @@ app.put('/api/restaurant/sync', authMiddleware, async (req, res) => {
       }
       db.staff = [...otherStaff, ...updatedRestStaff];
     }
+    if (Array.isArray(b.leaveRequests) && ['Restaurant Owner', 'Manager', 'Counter Manager'].includes(req.user.role)) {
+      const otherLeaves = (db.leaveRequests || []).filter(l => l && l.restId !== rest.id);
+      const validStatuses = new Set(['Pending', 'Approved', 'Rejected']);
+      const cleanLeaves = b.leaveRequests.slice(0, 300).map((l, idx) => ({
+        id: String(l?.id || ('lv_' + rest.id + '_' + idx)).slice(0, 80),
+        restId: rest.id,
+        staffId: String(l?.staffId || '').slice(0, 80),
+        empId: String(l?.empId || '').slice(0, 40),
+        staffName: String(l?.staffName || 'Staff').slice(0, 120),
+        type: String(l?.type || 'Casual Leave').slice(0, 60),
+        date: String(l?.date || l?.fromDate || '').slice(0, 20),
+        fromDate: String(l?.fromDate || l?.date || '').slice(0, 20),
+        toDate: String(l?.toDate || l?.fromDate || l?.date || '').slice(0, 20),
+        reason: String(l?.reason || '').slice(0, 300),
+        status: validStatuses.has(String(l?.status || 'Pending')) ? String(l.status) : 'Pending',
+        appliedAt: l?.appliedAt || new Date().toISOString()
+      }));
+      db.leaveRequests = [...otherLeaves, ...cleanLeaves];
+    }
 
     rest.syncVersion = curVer + 1;
     rest.updatedAt = new Date().toISOString();
@@ -7981,7 +8000,85 @@ app.get('/staff', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'staff.html'));
 });
 
-app.post('/api/staff/login', (req, res) => {
+function buildStaffAppStatePayload(db, rest, member) {
+  const perms = member.customPerms || member.permissions || {};
+  const sm = (rest && rest.staffModule && typeof rest.staffModule === 'object') ? rest.staffModule : {};
+  const matchesStaff = (rec) => {
+    if (!rec) return false;
+    if (rec.staffId && rec.staffId === member.id) return true;
+    if (member.empId && rec.empId && String(rec.empId).toLowerCase() === String(member.empId).toLowerCase()) return true;
+    if (rec.staffName && member.name && String(rec.staffName).toLowerCase() === String(member.name).toLowerCase()) return true;
+    return false;
+  };
+  const otList = (Array.isArray(sm.overtime) ? sm.overtime : []).filter(matchesStaff);
+  const advList = (Array.isArray(sm.advances) ? sm.advances : []).filter(matchesStaff);
+  const payList = (Array.isArray(sm.payouts) ? sm.payouts : []).filter(matchesStaff);
+  const overtimeSum = otList.reduce((s, x) => s + Math.max(0, Number(x.amount || 0)), 0);
+  const advanceSum = advList.reduce((s, x) => s + Math.max(0, Number(x.balance ?? x.amount ?? 0)), 0);
+  const payrollRecords = [
+    ...otList.map(x => ({ kind: 'Overtime / Incentive', title: x.reason || 'Overtime', amount: Number(x.amount || 0), date: x.date || '' })),
+    ...advList.map(x => ({ kind: 'Advance', title: x.reason || 'Salary Advance', amount: -Number(x.balance ?? x.amount ?? 0), date: x.date || '' })),
+    ...payList.map(x => ({ kind: 'Salary Payout', title: x.month || x.note || 'Monthly Payout', amount: Number(x.netPaid ?? x.amount ?? 0), date: x.paidAt || x.date || '' }))
+  ];
+  const leaves = (db.leaveRequests || []).filter(l => l && l.restId === member.restId && (
+    l.staffId === member.id ||
+    (member.empId && l.empId === member.empId) ||
+    (!l.staffId && member.name && l.staffName === member.name)
+  ));
+  const rawLogs = member.attendanceLogs || {};
+  const todayStr = getIstDateStr(new Date());
+  const todayLog = rawLogs[todayStr] || null;
+  const activeShiftTxt = member.shift || 'Morning Shift (09:00 AM – 05:00 PM)';
+  return {
+    ok: true,
+    restaurantName: rest?.name || 'FitLite.Pro Outlet',
+    user: {
+      id: member.id,
+      empId: member.empId || member.id,
+      name: member.name,
+      mobile: member.mobile || '',
+      email: member.email || '',
+      address: member.address || '',
+      role: member.role || 'Staff',
+      department: member.department || 'Operations',
+      joiningDate: member.joiningDate || '',
+      bankHolder: member.bankHolder || member.name || '',
+      bankName: member.bankName || '',
+      bankAcc: member.bankAcc || '',
+      ifsc: member.ifsc || '',
+      upiId: member.upiId || '',
+      salary: Number(member.salary || 0),
+      shift: activeShiftTxt,
+      onDuty: Boolean(member.onDuty),
+      inTime: member.inTime || todayLog?.inTime || '--:--',
+      outTime: member.outTime || todayLog?.outTime || '--:--',
+      daysPresent: Number(member.daysPresent || 0),
+      permissions: perms
+    },
+    allowedMethods: {
+      punch: perms.att_punch !== false,
+      selfie: perms.att_selfie !== false,
+      qr: perms.att_qr !== false,
+      gps: perms.att_gps !== false
+    },
+    logs: rawLogs,
+    leaves,
+    payroll: {
+      basic: Number(member.salary || 0),
+      allowance: 0,
+      overtime: overtimeSum,
+      leaveDed: 0,
+      advanceDed: advanceSum,
+      records: payrollRecords
+    },
+    shifts: [
+      { tab: 'Current', title: activeShiftTxt, mgr: rest?.ownerName || rest?.name || 'Manager' }
+    ],
+    notifications: (db.notifications || []).filter(n => n.restId === member.restId).slice(0, 20)
+  };
+}
+
+app.post('/api/staff/login', async (req, res) => {
   const rawIdent = String(req.body?.identifier || req.body?.mobile || req.body?.email || '').trim();
   const mpin = String(req.body?.mpin || req.body?.password || '').trim();
   if (!rawIdent || mpin.length < 4) {
@@ -8011,61 +8108,94 @@ app.post('/api/staff/login', (req, res) => {
   if (member._credentialMigrated) {
     delete member._credentialMigrated;
     writeDb(db);
+    await flushPersistence();
   }
   if (!isRestaurantActive(member.restId)) {
     return res.status(401).json({ error: 'This restaurant account is no longer active.' });
   }
   const rest = (db.restaurants || []).find(r => r.id === member.restId);
-  const perms = member.customPerms || member.permissions || {};
   const token = jwt.sign({ id: member.id, restId: member.restId, role: member.role, mobile: member.mobile, name: member.name, jti: crypto.randomUUID() }, JWT_SECRET, { expiresIn: '30d' });
   issueSessionCookies(req, res, token, false);
-  res.json({
-    ok: true,
-    token,
-    restaurantName: rest?.name || 'FitLite.Pro Outlet',
-    user: {
-      id: member.id,
-      empId: member.empId || member.id,
-      name: member.name,
-      mobile: member.mobile,
-      email: member.email || '',
-      role: member.role,
-      salary: Number(member.salary || 0),
-      shift: member.shift || 'Morning Shift (09:00 AM – 05:00 PM)',
-      permissions: perms
-    },
-    allowedMethods: { selfie: perms.att_selfie !== false, qr: perms.att_qr !== false, gps: perms.att_gps !== false },
-    logs: member.attendanceLogs || {},
-    leaves: (db.leaveRequests || []).filter(l => l.staffId === member.id),
-    notifications: (db.notifications || []).filter(n => n.restId === member.restId).slice(0, 20)
+  return res.json({
+    ...buildStaffAppStatePayload(db, rest, member),
+    token
   });
 });
 
-app.post('/api/staff/punch', authMiddleware, (req, res) => {
-  const action = String(req.body?.action || '');
+app.get('/api/staff/me', authMiddleware, (req, res) => {
   const db = readDb();
-  const member = (db.staff || []).find(s => s.id === req.user.id);
+  const member = (db.staff || []).find(s => s.id === req.user.id && s.restId === req.user.restId);
+  if (!member) return res.status(404).json({ error: 'Staff account not found.' });
+  if (['On Hold', 'Inactive', 'Suspended', 'Banned', 'Removed'].includes(member.status || member.accountStatus)) {
+    return res.status(403).json({ error: `Account is currently ${member.status || member.accountStatus}.` });
+  }
+  if (!isRestaurantActive(member.restId)) {
+    return res.status(403).json({ error: 'Restaurant account is inactive.' });
+  }
+  const rest = (db.restaurants || []).find(r => r.id === member.restId);
+  return res.json(buildStaffAppStatePayload(db, rest, member));
+});
+
+app.post('/api/staff/punch', authMiddleware, async (req, res) => {
+  const action = String(req.body?.action || '').toUpperCase();
+  if (action !== 'PUNCH_IN' && action !== 'PUNCH_OUT') {
+    return res.status(400).json({ error: 'Invalid punch action.' });
+  }
+  const db = readDb();
+  const member = (db.staff || []).find(s => s.id === req.user.id && s.restId === req.user.restId);
   if (!member) return res.status(404).json({ error: 'Staff account not found' });
   const mPerms = member.customPerms || member.permissions || {};
   if (mPerms.att_punch === false) {
     return res.status(403).json({ error: 'Self Punch In/Out permission is disabled by your manager.' });
   }
+  const method = String(req.body?.method || 'POS').toUpperCase();
+  if (method === 'SELFIE' && mPerms.att_selfie === false) return res.status(403).json({ error: 'Selfie attendance is disabled by your manager.' });
+  if (method === 'QR' && mPerms.att_qr === false) return res.status(403).json({ error: 'QR attendance is disabled by your manager.' });
+  if (method === 'GPS' && mPerms.att_gps === false) return res.status(403).json({ error: 'GPS attendance is disabled by your manager.' });
+
   const now = new Date();
   const key = getIstDateStr(now);
   const tStr = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
   member.attendanceLogs = member.attendanceLogs || {};
+  const existingToday = member.attendanceLogs[key];
+
   if (action === 'PUNCH_IN') {
+    if (member.onDuty) {
+      return res.status(400).json({ error: 'You are already punched in. Tap Punch Out to end your shift.' });
+    }
     member.onDuty = true;
     member.inTime = tStr;
     member.outTime = '—';
-    member.daysPresent = (member.daysPresent || 0) + (member.attendanceLogs[key] ? 0 : 1);
-    member.attendanceLogs[key] = { inTime: tStr, outTime: '--:--', status: 'Present', gps: req.body?.gps || '', hasSelfie: !!req.body?.hasSelfie };
-  } else if (action === 'PUNCH_OUT') {
+    member.daysPresent = Number(member.daysPresent || 0) + (existingToday ? 0 : 1);
+    member.attendanceLogs[key] = {
+      inTime: tStr,
+      inTs: now.getTime(),
+      outTime: '--:--',
+      totalMs: Number(existingToday?.totalMs || 0),
+      status: 'Present',
+      method,
+      gps: String(req.body?.gps || '').slice(0, 80),
+      qrCode: String(req.body?.qrCode || '').slice(0, 80),
+      hasSelfie: !!req.body?.hasSelfie
+    };
+  } else {
+    if (!member.onDuty && !existingToday) {
+      return res.status(400).json({ error: 'Please Punch In first before punching out.' });
+    }
     member.onDuty = false;
     member.outTime = tStr;
-    member.attendanceLogs[key] = Object.assign(member.attendanceLogs[key] || { inTime: member.inTime || '--:--' }, { outTime: tStr, status: 'Present' });
+    const prevRec = existingToday || { inTime: member.inTime || '--:--', inTs: now.getTime() };
+    const sessionMs = prevRec.inTs ? Math.max(0, now.getTime() - Number(prevRec.inTs)) : 0;
+    const totalMs = Number(prevRec.totalMs || 0) + sessionMs;
+    member.attendanceLogs[key] = Object.assign({}, prevRec, {
+      outTime: tStr,
+      outTs: now.getTime(),
+      totalMs,
+      status: totalMs > 0 && totalMs < 4 * 3600000 ? 'Half Day' : 'Present'
+    });
   }
   writeDb(db);
+  await flushPersistence();
   io.to(`rest_${member.restId}`).emit('staff_attendance_updated', { restId: member.restId, staffId: member.id, action, time: tStr });
   res.json({
     ok: true,
@@ -8078,8 +8208,7 @@ app.post('/api/staff/punch', authMiddleware, (req, res) => {
   });
 });
 
-
-app.post('/api/staff/change-mpin', authMiddleware, (req, res) => {
+app.post('/api/staff/change-mpin', authMiddleware, async (req, res) => {
   const oldPin = String(req.body?.oldPin || '').trim();
   const newPin = String(req.body?.newPin || '').trim();
   if (newPin.length < 4) return res.status(400).json({ error: 'New MPIN must be at least 4 characters.' });
@@ -8092,26 +8221,38 @@ app.post('/api/staff/change-mpin', authMiddleware, (req, res) => {
   delete member.mpin;
   member.passwordChangedAt = new Date().toISOString();
   writeDb(db);
+  await flushPersistence();
   res.json({ ok: true });
 });
 
-app.post('/api/staff/leaves', authMiddleware, (req, res) => {
+app.post('/api/staff/leaves', authMiddleware, async (req, res) => {
   const b = req.body || {};
+  const fromDate = String(b.fromDate || b.date || '').trim().slice(0, 20);
+  const toDate = String(b.toDate || fromDate).trim().slice(0, 20);
+  const reason = String(b.reason || '').trim().slice(0, 300);
+  if (!fromDate || reason.length < 2) {
+    return res.status(400).json({ error: 'Select From Date and enter a valid reason.' });
+  }
   const db = readDb();
+  const member = (db.staff || []).find(s => s.id === req.user.id);
   db.leaveRequests = db.leaveRequests || [];
   const item = {
-    id: 'lv_' + Date.now(),
+    id: 'lv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
     restId: req.user.restId,
     staffId: req.user.id,
-    staffName: req.user.name,
-    type: String(b.type || 'Casual Leave'),
-    date: String(b.date || ''),
-    reason: String(b.reason || '').slice(0, 300),
+    empId: member?.empId || '',
+    staffName: member?.name || req.user.name,
+    type: String(b.type || 'Casual Leave').slice(0, 60),
+    date: fromDate,
+    fromDate,
+    toDate,
+    reason,
     status: 'Pending',
     appliedAt: new Date().toISOString()
   };
   db.leaveRequests.unshift(item);
   writeDb(db);
+  await flushPersistence();
   io.to(`rest_${req.user.restId}`).emit('staff_leave_requested', item);
   res.status(201).json({ ok: true, item });
 });

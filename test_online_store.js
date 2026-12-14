@@ -448,6 +448,64 @@ function reqJson(port, method, urlPath, body, headers = {}) {
     });
     assert.strictEqual(qrOrd.status, 200);
 
+    // 10. Staff App API (/api/staff/login, /api/staff/me, punch In/Out, leaves, CSP external script check)
+    const staffHtml = fs.readFileSync(path.join(__dirname, 'public', 'staff.html'), 'utf8');
+    assert.ok(!/\son[a-z]+\s*=|<script(?![^>]*src=)/i.test(staffHtml), 'public/staff.html must remain strictly CSP compliant (no inline script/on* attrs)');
+    assert.ok(staffHtml.includes('/js/staff-app.js'), 'public/staff.html must load /js/staff-app.js');
+
+    const dbStaff = readDb();
+    dbStaff.staff = dbStaff.staff || [];
+    dbStaff.staff.push({
+      id: 'st_qa_1',
+      restId: 'FL-101',
+      empId: 'EMP-901',
+      name: 'QA Staff Member',
+      mobile: '9876500999',
+      email: 'qastaff@example.com',
+      role: 'Waiter',
+      salary: 18000,
+      bankName: 'SBI Bank',
+      bankAcc: 'XXXX1234',
+      mpin: '1234',
+      status: 'Active',
+      attendanceLogs: {}
+    });
+    writeDb(dbStaff);
+
+    const stLogin = await reqJson(port, 'POST', '/api/staff/login', { identifier: 'EMP-901', mpin: '1234' });
+    assert.strictEqual(stLogin.status, 200);
+    assert.ok(stLogin.body.token);
+    assert.strictEqual(stLogin.body.user.bankName, 'SBI Bank');
+    assert.strictEqual(stLogin.body.payroll.basic, 18000);
+
+    const stPunchIn = await reqJson(port, 'POST', '/api/staff/punch', { action: 'PUNCH_IN', method: 'GPS', gps: '18.5204, 73.8567' }, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(stPunchIn.status, 200);
+    assert.strictEqual(stPunchIn.body.onDuty, true);
+    assert.ok(stPunchIn.body.log.inTs > 0);
+
+    const stDupIn = await reqJson(port, 'POST', '/api/staff/punch', { action: 'PUNCH_IN', method: 'GPS' }, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(stDupIn.status, 400);
+
+    const stPunchOut = await reqJson(port, 'POST', '/api/staff/punch', { action: 'PUNCH_OUT', method: 'GPS' }, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(stPunchOut.status, 200);
+    assert.strictEqual(stPunchOut.body.onDuty, false);
+    assert.ok(Number(stPunchOut.body.log.totalMs) >= 0);
+
+    const stLeave = await reqJson(port, 'POST', '/api/staff/leaves', { type: 'Sick Leave', fromDate: '2026-12-20', toDate: '2026-12-21', reason: 'Fever recovery' }, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(stLeave.status, 201);
+    assert.strictEqual(stLeave.body.item.fromDate, '2026-12-20');
+
+    const fl101OwnerTok = jwt.sign({ id: 'u_owner_fl101', restId: 'FL-101', role: 'Restaurant Owner', name: 'Owner' }, process.env.JWT_SECRET);
+    const approveSync = await reqJson(port, 'PUT', '/api/restaurant/sync', {
+      leaveRequests: [{ ...stLeave.body.item, status: 'Approved' }]
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(approveSync.status, 200);
+
+    const stMe = await reqJson(port, 'GET', '/api/staff/me', null, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(stMe.status, 200);
+    assert.strictEqual(stMe.body.leaves[0].status, 'Approved');
+    assert.strictEqual(stMe.body.user.onDuty, false);
+
     console.log('ALL_ONLINE_STORE_AND_CUSTOMER_TESTS_PASSED');
   } finally {
     try { server.closeAllConnections && server.closeAllConnections(); } catch (e) {}
