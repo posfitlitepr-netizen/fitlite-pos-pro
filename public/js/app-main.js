@@ -11217,9 +11217,9 @@ let MENU = [];
           document.getElementById('cf-online-tracking-header')?.classList.remove('hidden');
           document.getElementById('cf-profile-account-card')?.classList.remove('hidden');
           const navTrackLbl = document.getElementById('cf-nav-lbl-tracking');
-          if (navTrackLbl) navTrackLbl.textContent = 'Orders';
+          if (navTrackLbl) navTrackLbl.textContent = 'Active';
           const navProfLbl = document.getElementById('cf-nav-lbl-profile');
-          if (navProfLbl) navProfLbl.textContent = 'Profile';
+          if (navProfLbl) navProfLbl.textContent = 'Account';
           document.getElementById('cf-my-seat-bill-summary')?.classList.add('hidden');
           document.getElementById('cf-customer-auth-btn')?.classList.remove('hidden');
         }
