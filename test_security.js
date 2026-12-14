@@ -565,8 +565,11 @@ function seedSecurityTestDb() {
     // 15. Enforced CSP Header, Self-Hosted Vendor & Safe CSV Menu Import (Zero xlsx CVE)
     const rootRes = await httpReq(port, 'GET', '/', null);
     assert.strictEqual(rootRes.status, 200);
-    assert.ok(rootRes.headers['content-security-policy'], 'Enforcing Content-Security-Policy header must be present');
+    const cspVal = String(rootRes.headers['content-security-policy'] || '');
+    assert.ok(cspVal, 'Enforcing Content-Security-Policy header must be present');
     assert.ok(!rootRes.headers['content-security-policy-report-only'], 'Report-Only CSP must be upgraded to enforcing');
+    const scriptDirective = cspVal.split(';').find(d => d.trim().startsWith('script-src')) || '';
+    assert.ok(scriptDirective && !scriptDirective.includes("'unsafe-inline'"), 'script-src must not allow unsafe-inline');
 
     const { parseImportedMenuBuffer } = require('./menuImporter');
     const csvSample = Buffer.from('Dish Name,Price,Category,Veg\nPaneer Tikka,240,Starters,Veg\nChicken Biryani,320,Biryani,Non-Veg\n', 'utf8');

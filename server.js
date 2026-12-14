@@ -108,7 +108,7 @@ app.use((req, res, next) => {
   }
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://sdk.cashfree.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com wss: ws:; frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; upgrade-insecure-requests"
+    "default-src 'self'; script-src 'self' https://sdk.cashfree.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com wss: ws:; frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; upgrade-insecure-requests"
   );
   next();
 });
@@ -161,7 +161,7 @@ app.use('/downloads', express.static(path.join(__dirname, 'public', 'downloads')
 app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, filePath) => {
     const low = String(filePath).toLowerCase();
-    if (low.endsWith('index.html') || low.endsWith('sw.js')) {
+    if (low.endsWith('index.html') || low.endsWith('sw.js') || low.includes('/js/') || low.includes('\\js\\')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     }
   }
