@@ -5333,10 +5333,15 @@
                   <span id="sad-hdr-id" class="text-xs font-mono-bill font-bold px-2 py-0.5 rounded bg-slate-900 text-white">FL-101</span>
                   <h2 id="sad-hdr-name" class="text-base font-bold text-gray-900">Smart Ads Tech</h2>
                 </div>
-                <p class="text-[11px] text-gray-500">Full Restaurant Profile, Custom Plan, Prepaid/Postpaid Billing, Limits &amp; Tool Permissions</p>
+                <p class="text-[11px] text-gray-500">Full Restaurant Profile, Custom Plan, Personal Discount &amp; Limits</p>
               </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1 bg-white border border-gray-300 rounded-md px-2 py-1 text-xs">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 shrink-0"></i>
+                <input id="sad-quick-search" list="sad-quick-rest-list" type="text" placeholder="Search restaurant..." class="w-40 sm:w-48 bg-transparent text-xs font-medium focus:outline-none" />
+                <datalist id="sad-quick-rest-list"></datalist>
+              </div>
               <button id="btn-sad-open-pos" type="button" class="px-3 py-1.5 rounded-md border border-gray-300 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-800">Open Live POS</button>
               <button id="btn-sad-regen-pass" type="button" class="px-3 py-1.5 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-900">Regenerate Temp Password &amp; Email</button>
               <div class="flex items-center gap-1 bg-white border border-gray-300 rounded-md px-2 py-1 text-xs">
@@ -5482,6 +5487,67 @@
                   <div>
                     <label class="block font-semibold text-gray-700 mb-1">Visits Used (MTD)</label>
                     <input id="sad-visits" type="number" min="0" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- 2B. Personal Plan Discount (Shows Directly on Plan Pricing + Sends Email) -->
+              <div id="sad-discount-card" class="liquid-glass rounded-lg p-3 space-y-2.5 border-l-4 border-l-emerald-600">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-gray-900">Personal Plan Discount (Dashboard &amp; Email)</h3>
+                    <p class="text-[11px] text-slate-600">Applies discounted price directly on this restaurant's Plan Pricing cards and sends an email notification.</p>
+                  </div>
+                  <button id="btn-sad-clear-discount" type="button" class="hidden px-2.5 py-1 rounded border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold">Remove Discount</button>
+                </div>
+                <div id="sad-disc-active-box" class="hidden rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] text-emerald-900 font-semibold"></div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Discount Plan</label>
+                    <select id="sad-disc-plan" class="w-full rounded-md border border-gray-300 px-2 py-1.5 font-semibold bg-white">
+                      <option value="ALL">All Paid Plans</option>
+                      <option value="STARTER">Starter (₹349/mo)</option>
+                      <option value="GROWTH" selected>Growth (₹649/mo)</option>
+                      <option value="PRO">Pro Hotel (₹1,149/mo)</option>
+                      <option value="ENTERPRISE">Enterprise (₹2,649/mo)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Billing Cycle</label>
+                    <select id="sad-disc-cycle" class="w-full rounded-md border border-gray-300 px-2 py-1.5 font-semibold bg-white">
+                      <option value="monthly">Monthly</option>
+                      <option value="yearly">Yearly (-17%)</option>
+                      <option value="any">Monthly &amp; Yearly</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Discount Type</label>
+                    <select id="sad-disc-type" class="w-full rounded-md border border-gray-300 px-2 py-1.5 font-semibold bg-white">
+                      <option value="percent">Percent (% OFF)</option>
+                      <option value="flat">Flat Amount (₹ OFF)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Discount Value</label>
+                    <input id="sad-disc-val" type="number" min="1" value="25" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5 font-mono-bill font-bold" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Valid Until</label>
+                    <input id="sad-disc-valid" type="date" class="w-full rounded-md border border-gray-300 px-2 py-1.5 font-mono-bill bg-white" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-gray-700 mb-1">Offer Title (Optional)</label>
+                    <input id="sad-disc-title" type="text" placeholder="Special Personal Offer" class="w-full rounded-md border border-gray-300 px-2.5 py-1.5" />
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                  <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                    <input id="sad-disc-send-email" type="checkbox" checked class="h-3.5 w-3.5 rounded border-gray-300 accent-emerald-700" />
+                    <span>Also send Email to owner</span>
+                  </label>
+                  <div class="flex items-center gap-2.5">
+                    <span id="sad-disc-preview" class="text-[11px] font-mono-bill font-bold text-emerald-700">₹649 → ₹487</span>
+                    <button id="btn-sad-send-discount" type="button" class="px-3.5 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs transition">Give Discount (Dashboard + Email)</button>
                   </div>
                 </div>
               </div>
@@ -6365,22 +6431,8 @@
             <div id="plan-resource-bars" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5"></div>
           </div>
 
-          <!-- TAB 2: PLANS (Offers visible ONLY when offer exists or Promo toggle clicked) -->
+          <!-- TAB 2: PLANS (Discounts display cleanly right inside each Plan Pricing card) -->
           <div id="rplan-panel-plans" class="hidden space-y-2">
-            <div id="plan-available-offers-section" class="hidden liquid-glass rounded-2xl p-2.5 space-y-2 border-2 border-amber-400">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-sm">🎁</span>
-                  <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Available Offers &amp; Promo Codes</h3>
-                </div>
-                <div class="flex items-center gap-1.5 w-full sm:w-auto">
-                  <input id="plan-coupon-code-input" type="text" placeholder="Enter promo code" class="flex-1 sm:w-44 rounded-xl border border-slate-400 bg-white px-3 py-1 text-xs font-mono-bill uppercase font-bold" />
-                  <button id="btn-apply-plan-coupon" type="button" class="px-3.5 py-1 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold shrink-0">Apply</button>
-                </div>
-              </div>
-              <div id="plan-available-offers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"></div>
-            </div>
-
             <div id="plans-pricing-section" class="liquid-glass rounded-2xl p-3 space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -6388,7 +6440,6 @@
                   <p class="text-[11px] text-slate-600">Yearly billing saves ~17%. Paid plans unlock WhatsApp Connect &amp; all Theme UI studio templates.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
-                  <button id="btn-toggle-promo-input" type="button" onclick="(function(){const sec=document.getElementById('plan-available-offers-section');if(sec){const next=!sec.classList.contains('hidden');sec.dataset.manualOpen=next?'0':'1';sec.classList.toggle('hidden',next);if(!next)document.getElementById('plan-coupon-code-input')?.focus();}})()" class="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-900">Have promo code?</button>
                   <div class="inline-flex items-center gap-1 bg-slate-100 border border-slate-300 p-1 rounded-xl text-xs font-bold">
                     <button id="btn-cycle-monthly" type="button" class="px-3 py-1 rounded-lg bg-white text-slate-900 shadow-xs">Monthly</button>
                     <button id="btn-cycle-yearly" type="button" class="px-3 py-1 rounded-lg text-slate-700 flex items-center gap-1.5">
@@ -9006,6 +9057,69 @@
         <div>
           <label class="block font-semibold text-gray-700 mb-1">Monthly Visits</label>
           <input id="sam-visits" type="number" min="0" class="w-full rounded-md border border-gray-300 px-2 py-1.5 font-mono-bill" />
+        </div>
+      </div>
+
+      <!-- Personal Plan Discount Box inside Restaurant Profile Modal -->
+      <div id="sam-discount-box" class="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-2.5 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="font-bold text-slate-900">Give Personal Plan Discount (Dashboard + Email)</p>
+            <p class="text-[10px] text-slate-600">Discount shows directly on this restaurant's Plan Pricing cards &amp; emails the owner.</p>
+          </div>
+          <button id="btn-sam-clear-discount" type="button" class="hidden px-2 py-1 rounded border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold">Remove</button>
+        </div>
+        <div id="sam-disc-active-box" class="hidden rounded border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-0.5 text-[11px]">Plan</label>
+            <select id="sam-disc-plan" class="w-full rounded-md border border-gray-300 px-2 py-1 font-semibold bg-white text-xs">
+              <option value="ALL">All Paid Plans</option>
+              <option value="STARTER">Starter</option>
+              <option value="GROWTH" selected>Growth</option>
+              <option value="PRO">Pro Hotel</option>
+              <option value="ENTERPRISE">Enterprise</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-0.5 text-[11px]">Cycle</label>
+            <select id="sam-disc-cycle" class="w-full rounded-md border border-gray-300 px-2 py-1 font-semibold bg-white text-xs">
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+              <option value="any">Monthly &amp; Yearly</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-0.5 text-[11px]">Type</label>
+            <select id="sam-disc-type" class="w-full rounded-md border border-gray-300 px-2 py-1 font-semibold bg-white text-xs">
+              <option value="percent">% OFF</option>
+              <option value="flat">Flat ₹ OFF</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-0.5 text-[11px]">Discount</label>
+            <input id="sam-disc-val" type="number" min="1" value="25" class="w-full rounded-md border border-gray-300 px-2 py-1 font-mono-bill font-bold bg-white text-xs" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block font-semibold text-gray-700 mb-0.5 text-[11px]">Valid Until</label>
+            <input id="sam-disc-valid" type="date" class="w-full rounded-md border border-gray-300 px-2 py-1 font-mono-bill bg-white text-xs" />
+          </div>
+          <div>
+            <label class="block font-semibold text-gray-700 mb-0.5 text-[11px]">Note / Title (Optional)</label>
+            <input id="sam-disc-title" type="text" placeholder="Special Personal Offer" class="w-full rounded-md border border-gray-300 px-2 py-1 bg-white text-xs" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer text-[11px]">
+            <input id="sam-disc-send-email" type="checkbox" checked class="h-3.5 w-3.5 rounded border-gray-300 accent-emerald-700" />
+            <span>Send Email to owner</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <span id="sam-disc-preview" class="text-[11px] font-mono-bill font-bold text-emerald-700">₹649 → ₹487</span>
+            <button id="btn-sam-send-discount" type="button" class="px-3 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] transition">Give Discount &amp; Email</button>
+          </div>
         </div>
       </div>
 
@@ -12836,7 +12950,7 @@
       const offerHintEl = document.getElementById('rplan-overview-offer-hint');
       if (offerPillEl) {
         if (activeOffList.length > 0) {
-          offerPillEl.textContent = `${activeOffList.length} Offer${activeOffList.length > 1 ? 's' : ''}`;
+          offerPillEl.textContent = `${activeOffList.length} Discount${activeOffList.length > 1 ? 's' : ''}`;
           offerPillEl.classList.remove('hidden');
         } else {
           offerPillEl.classList.add('hidden');
@@ -12844,8 +12958,8 @@
       }
       if (offerHintEl) {
         offerHintEl.textContent = activeOffList.length > 0
-          ? `${activeOffList.length} exclusive offer${activeOffList.length > 1 ? 's' : ''} ready (${activeOffList[0].code}) — click to apply`
-          : 'Switch tiers, save 17% yearly, or apply promo codes';
+          ? `Special discount unlocked directly on Plan Pricing cards below`
+          : 'Switch tiers or save ~17% with Yearly billing';
       }
       const findBestOffer = (planId) => activeOffList.find(o => {
         if (!o || o.active === false) return false;
@@ -12872,13 +12986,17 @@
         const pMeta = PLAN_META_UI[p.id] || { icon: 'sparkles', iconCls: 'bg-slate-100 text-slate-600', tag: '' };
         let finalPrice = displayPrice;
         let offBadge = '';
+        let offCaption = '';
         if (matchedOff && displayPrice > 0) {
           const dv = Number(matchedOff.discountValue || 0);
           finalPrice = matchedOff.discountType === 'flat' ? Math.max(1, Math.round(displayPrice - dv)) : Math.max(1, Math.round(displayPrice * (1 - Math.min(90, dv) / 100)));
-          offBadge = matchedOff.discountType === 'flat' ? `₹${dv} OFF • ${matchedOff.code}` : `${dv}% OFF • ${matchedOff.code}`;
+          const offValStr = matchedOff.discountType === 'flat' ? `₹${dv} OFF` : `${dv}% OFF`;
+          offBadge = (matchedOff.personal || matchedOff.audience === 'CUSTOM') ? `${offValStr} • Personal` : `${offValStr}`;
+          offCaption = `${matchedOff.personal ? 'Personal offer for your restaurant' : 'Offer applied'}${matchedOff.validUntil ? ' · Valid till ' + matchedOff.validUntil : ''}`;
         }
-        const cardTone = matchedOff
-          ? 'border-2 border-amber-500 bg-white shadow-sm'
+        const hasDiscount = Boolean(matchedOff && finalPrice < displayPrice);
+        const cardTone = hasDiscount
+          ? 'border-2 border-emerald-600 bg-white shadow-sm'
           : p.popular
             ? 'border-2 border-slate-900 bg-white shadow-sm'
             : isCurrent
@@ -12890,9 +13008,9 @@
             ? 'bg-amber-200 hover:bg-amber-300 text-black font-bold border border-amber-500'
             : p.id === 'FREE'
               ? 'bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border-2 border-red-600 font-bold'
-              : (matchedOff || p.popular)
-                ? 'bg-slate-900 hover:bg-black text-white font-bold shadow-xs'
-                : 'bg-slate-900 hover:bg-black text-white font-bold';
+              : hasDiscount
+                ? 'bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-xs'
+                : 'bg-slate-900 hover:bg-black text-white font-bold shadow-xs';
         return `
           <div class="rounded-2xl p-3.5 flex flex-col justify-between gap-3 relative transition-all ${cardTone}">
             <div class="space-y-2">
@@ -12903,18 +13021,18 @@
                   </span>
                   <h4 class="text-sm font-extrabold text-slate-900 truncate">${p.name}</h4>
                 </div>
-                ${matchedOff ? `<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-300 text-black shrink-0">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-300 text-black shrink-0">Popular</span>' : isCurrent ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-700 text-white shrink-0">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 shrink-0">Unlimited</span>' : ''}
+                ${hasDiscount ? `<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-600 text-white shrink-0">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-300 text-black shrink-0">Popular</span>' : isCurrent ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-700 text-white shrink-0">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 shrink-0">Unlimited</span>' : ''}
               </div>
               <p class="text-[11px] font-semibold text-slate-600 leading-snug">${pMeta.tag}</p>
-              ${matchedOff && finalPrice < displayPrice
-                ? `<div class="flex items-baseline gap-2 flex-wrap"><span class="text-sm text-slate-500 line-through tabular-nums">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-2xl font-extrabold text-slate-900 tabular-nums">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-bold text-slate-600">${unit}</span></p></div>`
+              ${hasDiscount
+                ? `<div><div class="flex items-baseline gap-2 flex-wrap"><span class="text-sm text-slate-500 line-through tabular-nums">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-2xl font-extrabold text-emerald-700 tabular-nums">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-bold text-slate-600">${unit}</span></p></div><p class="text-[10px] font-bold text-emerald-700 mt-0.5">${offCaption}</p></div>`
                 : `<p class="text-2xl font-extrabold text-slate-900 tabular-nums">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-bold text-slate-600">${unit}</span></p>`}
               <ul class="pt-2 border-t border-slate-200 space-y-1 text-[11px] font-semibold text-slate-900">
                 ${p.highlights.map(h => `<li class="flex items-start gap-1.5"><span class="text-emerald-700 font-extrabold shrink-0">✓</span><span>${h}</span></li>`).join('')}
               </ul>
             </div>
             <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 px-3 rounded-xl text-xs transition ${btnCls}">
-              ${isCurrent ? '✓ Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : matchedOff ? `Claim Offer • ₹${finalPrice.toLocaleString('en-IN')}` : `Upgrade to ${p.name}`}
+              ${isCurrent ? '✓ Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : hasDiscount ? `Upgrade • ₹${finalPrice.toLocaleString('en-IN')}` : `Upgrade to ${p.name}`}
             </button>
           </div>
         `;
@@ -14125,7 +14243,7 @@
       const offerHintEl = document.getElementById('rplan-overview-offer-hint');
       if (offerPillEl) {
         if (activeOffList.length > 0) {
-          offerPillEl.textContent = `${activeOffList.length} Offer${activeOffList.length > 1 ? 's' : ''}`;
+          offerPillEl.textContent = `${activeOffList.length} Discount${activeOffList.length > 1 ? 's' : ''}`;
           offerPillEl.classList.remove('hidden');
         } else {
           offerPillEl.classList.add('hidden');
@@ -14133,8 +14251,8 @@
       }
       if (offerHintEl) {
         offerHintEl.textContent = activeOffList.length > 0
-          ? `${activeOffList.length} exclusive offer${activeOffList.length > 1 ? 's' : ''} ready (${activeOffList[0].code}) — click to apply`
-          : 'Switch tiers, save 17% yearly, or apply promo codes';
+          ? `Special discount unlocked directly on Plan Pricing cards below`
+          : 'Switch tiers or save ~17% with Yearly billing';
       }
       const findBestOffer = (planId) => activeOffList.find(o => {
         if (!o || o.active === false) return false;
@@ -14161,13 +14279,17 @@
         const pMeta = PLAN_META_UI[p.id] || { icon: 'sparkles', iconCls: 'bg-slate-100 text-slate-600', tag: '' };
         let finalPrice = displayPrice;
         let offBadge = '';
+        let offCaption = '';
         if (matchedOff && displayPrice > 0) {
           const dv = Number(matchedOff.discountValue || 0);
           finalPrice = matchedOff.discountType === 'flat' ? Math.max(1, Math.round(displayPrice - dv)) : Math.max(1, Math.round(displayPrice * (1 - Math.min(90, dv) / 100)));
-          offBadge = matchedOff.discountType === 'flat' ? `₹${dv} OFF • ${matchedOff.code}` : `${dv}% OFF • ${matchedOff.code}`;
+          const offValStr = matchedOff.discountType === 'flat' ? `₹${dv} OFF` : `${dv}% OFF`;
+          offBadge = (matchedOff.personal || matchedOff.audience === 'CUSTOM') ? `${offValStr} • Personal` : `${offValStr}`;
+          offCaption = `${matchedOff.personal ? 'Personal offer for your restaurant' : 'Offer applied'}${matchedOff.validUntil ? ' · Valid till ' + matchedOff.validUntil : ''}`;
         }
-        const cardTone = matchedOff
-          ? 'border-2 border-amber-500 bg-white shadow-sm'
+        const hasDiscount = Boolean(matchedOff && finalPrice < displayPrice);
+        const cardTone = hasDiscount
+          ? 'border-2 border-emerald-600 bg-white shadow-sm'
           : p.popular
             ? 'border-2 border-slate-900 bg-white shadow-sm'
             : isCurrent
@@ -14179,9 +14301,9 @@
             ? 'bg-amber-200 hover:bg-amber-300 text-black font-bold border border-amber-500'
             : p.id === 'FREE'
               ? 'bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border-2 border-red-600 font-bold'
-              : (matchedOff || p.popular)
-                ? 'bg-slate-900 hover:bg-black text-white font-bold shadow-xs'
-                : 'bg-slate-900 hover:bg-black text-white font-bold';
+              : hasDiscount
+                ? 'bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-xs'
+                : 'bg-slate-900 hover:bg-black text-white font-bold shadow-xs';
         return `
           <div class="rounded-2xl p-3.5 flex flex-col justify-between gap-3 relative transition-all ${cardTone}">
             <div class="space-y-2">
@@ -14192,18 +14314,18 @@
                   </span>
                   <h4 class="text-sm font-extrabold text-slate-900 truncate">${p.name}</h4>
                 </div>
-                ${matchedOff ? `<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-300 text-black shrink-0">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-300 text-black shrink-0">Popular</span>' : isCurrent ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-700 text-white shrink-0">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 shrink-0">Unlimited</span>' : ''}
+                ${hasDiscount ? `<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-600 text-white shrink-0">${offBadge}</span>` : p.popular ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-amber-300 text-black shrink-0">Popular</span>' : isCurrent ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-700 text-white shrink-0">Current</span>' : p.id === 'ENTERPRISE' ? '<span class="text-[9px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 shrink-0">Unlimited</span>' : ''}
               </div>
               <p class="text-[11px] font-semibold text-slate-600 leading-snug">${pMeta.tag}</p>
-              ${matchedOff && finalPrice < displayPrice
-                ? `<div class="flex items-baseline gap-2 flex-wrap"><span class="text-sm text-slate-500 line-through tabular-nums">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-2xl font-extrabold text-slate-900 tabular-nums">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-bold text-slate-600">${unit}</span></p></div>`
+              ${hasDiscount
+                ? `<div><div class="flex items-baseline gap-2 flex-wrap"><span class="text-sm text-slate-500 line-through tabular-nums">₹${displayPrice.toLocaleString('en-IN')}</span><p class="text-2xl font-extrabold text-emerald-700 tabular-nums">₹${finalPrice.toLocaleString('en-IN')} <span class="text-[11px] font-bold text-slate-600">${unit}</span></p></div><p class="text-[10px] font-bold text-emerald-700 mt-0.5">${offCaption}</p></div>`
                 : `<p class="text-2xl font-extrabold text-slate-900 tabular-nums">₹${displayPrice.toLocaleString('en-IN')} <span class="text-[11px] font-bold text-slate-600">${unit}</span></p>`}
               <ul class="pt-2 border-t border-slate-200 space-y-1 text-[11px] font-semibold text-slate-900">
                 ${p.highlights.map(h => `<li class="flex items-start gap-1.5"><span class="text-emerald-700 font-extrabold shrink-0">✓</span><span>${h}</span></li>`).join('')}
               </ul>
             </div>
             <button data-plan="${p.id}" data-final-amt="${finalPrice}" data-offer-code="${matchedOff ? matchedOff.code : ''}" class="select-plan-btn spring-btn w-full py-2 px-3 rounded-xl text-xs transition ${btnCls}">
-              ${isCurrent ? '✓ Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : matchedOff ? `Claim Offer • ₹${finalPrice.toLocaleString('en-IN')}` : `Upgrade to ${p.name}`}
+              ${isCurrent ? '✓ Current Plan' : p.id === 'FREE' ? (sub.scheduledDowngrade?.status === 'PENDING' ? 'Downgrade Scheduled (Cancel)' : 'Downgrade to Free') : hasDiscount ? `Upgrade • ₹${finalPrice.toLocaleString('en-IN')}` : `Upgrade to ${p.name}`}
             </button>
           </div>
         `;
@@ -17559,6 +17681,7 @@
             <div class="flex flex-wrap gap-1.5 pt-1">
               <button type="button" data-sa-inspect="${sel.id}" class="flex-1 px-3 py-1.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Inspect POS</button>
               <button type="button" onclick="window.openRestaurantProfileScreen('${sel.id}')" class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold">Edit Profile</button>
+              <button type="button" onclick="window.openRestaurantProfileScreen('${sel.id}', { focusDiscount: true })" class="px-3 py-1.5 rounded-md border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold">Give Discount</button>
               <button type="button" data-sa-toggle="${sel.id}" class="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold">${sel.status === 'Active' ? 'Suspend' : 'Activate'}</button>
               <button type="button" data-sa-delete="${sel.id}" class="px-3 py-1.5 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold">Delete</button>
               ${selSetup !== 'Setup Completed' ? `<button type="button" data-sa-retry-setup="${sel.id}" class="w-full px-3 py-1.5 rounded-md bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold">Retry Provisioning</button>` : ''}
@@ -17569,8 +17692,56 @@
     }
 
 
+    function updatePersonalDiscountPreview(prefix) {
+      const planEl = document.getElementById(`${prefix}-disc-plan`);
+      const cycleEl = document.getElementById(`${prefix}-disc-cycle`);
+      const typeEl = document.getElementById(`${prefix}-disc-type`);
+      const valEl = document.getElementById(`${prefix}-disc-val`);
+      const prevEl = document.getElementById(`${prefix}-disc-preview`);
+      if (!prevEl || !planEl) return;
+      const pKey = String(planEl.value || 'GROWTH').toUpperCase();
+      const cyc = String(cycleEl?.value || 'monthly').toLowerCase();
+      const dType = String(typeEl?.value || 'percent').toLowerCase();
+      const dVal = Math.max(0, Number(valEl?.value || 0));
+      if (pKey === 'ALL') {
+        prevEl.textContent = dType === 'flat' ? `₹${dVal} OFF all paid plans` : `${Math.min(90, dVal)}% OFF all paid plans`;
+        return;
+      }
+      const pObj = typeof getPlanFromCatalog === 'function' ? getPlanFromCatalog(pKey) : { price: 649, yearlyPrice: 6490 };
+      const orig = cyc === 'yearly' ? Number(pObj.yearlyPrice || (pObj.price * 10)) : Number(pObj.price || 0);
+      const fin = orig <= 0 ? 0 : (dType === 'flat' ? Math.max(1, Math.round(orig - dVal)) : Math.max(1, Math.round(orig * (1 - Math.min(90, dVal) / 100))));
+      prevEl.textContent = `₹${orig.toLocaleString('en-IN')} → ₹${fin.toLocaleString('en-IN')}`;
+    }
+
+    function syncPersonalDiscountUi(prefix, r) {
+      const activeBox = document.getElementById(`${prefix}-disc-active-box`);
+      const clearBtn = document.getElementById(`btn-${prefix}-clear-discount`);
+      const validEl = document.getElementById(`${prefix}-disc-valid`);
+      if (validEl && !validEl.value) {
+        validEl.value = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      }
+      const pd = r?.personalDiscount;
+      if (activeBox) {
+        if (pd && pd.code) {
+          const dvTxt = pd.discountType === 'flat' ? `₹${pd.discountValue} OFF` : `${pd.discountValue}% OFF`;
+          activeBox.textContent = `Active Discount: ${dvTxt} on ${pd.planId || 'GROWTH'} (${pd.billingCycle || 'monthly'}) · Code: ${pd.code}${pd.validUntil ? ' · Valid till ' + pd.validUntil : ''}`;
+          activeBox.classList.remove('hidden');
+          if (document.getElementById(`${prefix}-disc-plan`)) document.getElementById(`${prefix}-disc-plan`).value = pd.planId || 'GROWTH';
+          if (document.getElementById(`${prefix}-disc-cycle`)) document.getElementById(`${prefix}-disc-cycle`).value = pd.billingCycle || 'monthly';
+          if (document.getElementById(`${prefix}-disc-type`)) document.getElementById(`${prefix}-disc-type`).value = pd.discountType || 'percent';
+          if (document.getElementById(`${prefix}-disc-val`)) document.getElementById(`${prefix}-disc-val`).value = pd.discountValue || 25;
+          if (validEl && pd.validUntil) validEl.value = pd.validUntil;
+        } else {
+          activeBox.textContent = '';
+          activeBox.classList.add('hidden');
+        }
+      }
+      if (clearBtn) clearBtn.classList.toggle('hidden', !(pd && pd.code));
+      updatePersonalDiscountPreview(prefix);
+    }
+
     let editingSaRestId = null;
-    function openRestaurantProfileScreen(restId) {
+    function openRestaurantProfileScreen(restId, opts = {}) {
       const r = (state.restaurants || []).find(x => x.id === restId);
       if (!r) return;
       editingSaRestId = r.id;
@@ -17612,11 +17783,18 @@
       if (document.getElementById('sam-status')) document.getElementById('sam-status').value = r.status || 'Active';
       if (document.getElementById('sam-kyc')) document.getElementById('sam-kyc').value = r.kyc || r.kycStatus || 'Pending';
       if (document.getElementById('sam-visits')) document.getElementById('sam-visits').value = r.visits || 0;
+      syncPersonalDiscountUi('sam', r);
       const modal = document.getElementById('sa-manage-modal');
       if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         modal.style.display = 'flex';
+        if (opts && opts.focusDiscount) {
+          setTimeout(() => {
+            document.getElementById('sam-discount-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            document.getElementById('sam-disc-val')?.focus();
+          }, 80);
+        }
       }
     }
     window.openRestaurantProfileScreen = openRestaurantProfileScreen;
@@ -18142,8 +18320,106 @@
       setVal('sad-lim-staff', (lim.staffAccounts === Infinity || lim.staffAccounts === null) ? '' : (lim.staffAccounts ?? 0));
       setVal('sad-lim-ca', (lim.caAccounts === Infinity || lim.caAccounts === null) ? '' : (lim.caAccounts ?? 0));
       setVal('sad-lim-menu', 'Unlimited');
+      syncPersonalDiscountUi('sad', r);
+      const qList = document.getElementById('sad-quick-rest-list');
+      if (qList && Array.isArray(state.restaurants)) {
+        qList.innerHTML = state.restaurants.map(x => `<option value="${escapeHtmlSafe(x.id)}">${escapeHtmlSafe(x.name)} (${escapeHtmlSafe(x.email || x.mobile || x.city || '')})</option>`).join('');
+      }
       renderSaDetailFeaturesGrid(curPlan, r);
     }
+
+    async function submitPersonalDiscountFromPrefix(prefix, targetRestId) {
+      const r = (state.restaurants || []).find(x => x.id === targetRestId);
+      if (!r) { if (typeof showToast === 'function') showToast('Select a restaurant first.', 'error'); return; }
+      const planId = String(document.getElementById(`${prefix}-disc-plan`)?.value || 'GROWTH').toUpperCase();
+      const billingCycle = String(document.getElementById(`${prefix}-disc-cycle`)?.value || 'monthly').toLowerCase();
+      const discountType = String(document.getElementById(`${prefix}-disc-type`)?.value || 'percent').toLowerCase();
+      const discountValue = Number(document.getElementById(`${prefix}-disc-val`)?.value || 0);
+      const validUntil = String(document.getElementById(`${prefix}-disc-valid`)?.value || '').trim();
+      const title = String(document.getElementById(`${prefix}-disc-title`)?.value || '').trim();
+      const sendEmail = document.getElementById(`${prefix}-disc-send-email`)?.checked !== false;
+      if (!Number.isFinite(discountValue) || discountValue <= 0) {
+        if (typeof showToast === 'function') showToast('Enter a valid discount value greater than 0.', 'error');
+        return;
+      }
+      const btn = document.getElementById(`btn-${prefix}-send-discount`);
+      const prevTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Applying & Sending...'; }
+      try {
+        const tok = getActiveAuthToken() || '';
+        const res = await fetch(`/api/superadmin/restaurants/${encodeURIComponent(r.id)}/discount`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+          body: JSON.stringify({ planId, billingCycle, discountType, discountValue, validUntil, title, sendEmail })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to apply personal discount');
+        if (data.restaurant) Object.assign(r, data.restaurant);
+        else r.personalDiscount = data.personalDiscount;
+        syncPersonalDiscountUi('sam', r);
+        syncPersonalDiscountUi('sad', r);
+        if (typeof renderSaOutletsWireframe === 'function') renderSaOutletsWireframe();
+        if (typeof showToast === 'function') showToast(`Discount live on ${r.name} Plan Pricing • ${data.emailStatus || 'Done'}`, 'success');
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Discount update failed', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      }
+    }
+
+    async function clearPersonalDiscountFromPrefix(targetRestId) {
+      const r = (state.restaurants || []).find(x => x.id === targetRestId);
+      if (!r) return;
+      try {
+        const tok = getActiveAuthToken() || '';
+        const res = await fetch(`/api/superadmin/restaurants/${encodeURIComponent(r.id)}/discount`, {
+          method: 'DELETE',
+          headers: { Authorization: 'Bearer ' + tok }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Failed to remove discount');
+        r.personalDiscount = null;
+        r.pendingOfferCode = null;
+        syncPersonalDiscountUi('sam', r);
+        syncPersonalDiscountUi('sad', r);
+        if (typeof showToast === 'function') showToast(`Removed personal discount for ${r.name}.`, 'info');
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Failed to remove discount', 'error');
+      }
+    }
+
+    ['sam', 'sad'].forEach(prefix => {
+      ['plan', 'cycle', 'type', 'val'].forEach(field => {
+        const el = document.getElementById(`${prefix}-disc-${field}`);
+        el?.addEventListener(field === 'val' ? 'input' : 'change', () => updatePersonalDiscountPreview(prefix));
+      });
+      document.getElementById(`btn-${prefix}-send-discount`)?.addEventListener('click', () => {
+        const rid = prefix === 'sam' ? (editingSaRestId || state.saSelectedRestId) : (state.saSelectedRestId || editingSaRestId);
+        submitPersonalDiscountFromPrefix(prefix, rid);
+      });
+      document.getElementById(`btn-${prefix}-clear-discount`)?.addEventListener('click', () => {
+        const rid = prefix === 'sam' ? (editingSaRestId || state.saSelectedRestId) : (state.saSelectedRestId || editingSaRestId);
+        clearPersonalDiscountFromPrefix(rid);
+      });
+    });
+
+    document.getElementById('sad-quick-search')?.addEventListener('change', (e) => {
+      const q = String(e.target.value || '').trim().toLowerCase();
+      if (!q) return;
+      const match = (state.restaurants || []).find(x =>
+        String(x.id || '').toLowerCase() === q ||
+        String(x.name || '').toLowerCase().includes(q) ||
+        String(x.email || '').toLowerCase().includes(q) ||
+        String(x.mobile || '').includes(q)
+      );
+      if (match) {
+        state.saSelectedRestId = match.id;
+        e.target.value = '';
+        renderSaDetailView();
+      } else if (typeof showToast === 'function') {
+        showToast('No matching restaurant found for "' + e.target.value + '"', 'error');
+      }
+    });
 
     document.getElementById('sad-plan')?.addEventListener('change', (e) => {
       const nextPlan = String(e.target.value || 'FREE').toUpperCase();
@@ -19783,20 +20059,34 @@
         _fitliteSocket.on('offer_published', (off) => {
           if (state.user?.role === 'Superadmin' || !off) return;
           state.activeOffers = state.activeOffers || [];
-          if (!state.activeOffers.some(x => x.code === off.code)) state.activeOffers.unshift(off);
+          const upCode = String(off.code || '').toUpperCase();
+          state.activeOffers = state.activeOffers.filter(x => String(x?.code || '').toUpperCase() !== upCode);
+          state.activeOffers.unshift(off);
           if (typeof applyClaimedOfferToPlans === 'function') applyClaimedOfferToPlans(off);
           if (!Array.isArray(state.onlineOrderNotifs)) state.onlineOrderNotifs = [];
+          const dvNotif = off.discountType === 'flat' ? `₹${off.discountValue} OFF` : `${off.discountValue}% OFF`;
           state.onlineOrderNotifs.unshift({
             id: 'off_' + Date.now(),
             type: 'OFFER',
-            title: off.title || 'New Offer Unlocked!',
-            desc: `Code ${off.code} active on ${off.planId} plan.`,
+            title: off.title || 'Personal Offer Unlocked!',
+            desc: `${dvNotif} active on ${off.planId === 'ALL' ? 'all paid plans' : off.planId + ' plan'} — see Plan Pricing.`,
             time: new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }),
             unread: true
           });
           if (typeof renderTopbarNotifs === 'function') renderTopbarNotifs();
           if (typeof renderPlansView === 'function') renderPlansView();
-          if (typeof window.showOfferClaimPopup === 'function') window.showOfferClaimPopup(off, true);
+          if (typeof showToast === 'function') showToast(`${dvNotif} discount unlocked on your Plan Pricing!`, 'success');
+        });
+        _fitliteSocket.on('offer_cleared', (ev) => {
+          if (state.user?.role === 'Superadmin') return;
+          const upCode = String(ev?.code || '').toUpperCase();
+          if (Array.isArray(state.activeOffers)) {
+            state.activeOffers = state.activeOffers.filter(o => !(o?.personal || (upCode && String(o?.code || '').toUpperCase() === upCode)));
+          }
+          if (state.activeClaimedOffer && (state.activeClaimedOffer.personal || (upCode && String(state.activeClaimedOffer.code || '').toUpperCase() === upCode))) {
+            state.activeClaimedOffer = null;
+          }
+          if (typeof renderPlansView === 'function') renderPlansView();
         });
         _fitliteSocket.on('staff_attendance_updated', (ev) => {
           const myId = state.user?.restId || state.user?.restaurantId;
@@ -29765,8 +30055,9 @@
     };
 
     function computeOfferFinalPrice(offer) {
-      if (!offer) return { orig: 649, finalAmt: 649, planObj: { id: 'GROWTH', name: 'Growth', price: 649, yearlyPrice: 6490 } };
-      const pId = String(offer.planId || 'GROWTH').toUpperCase();
+      if (!offer) return { orig: 649, finalAmt: 649, planObj: { id: 'GROWTH', name: 'Growth', price: 649, yearlyPrice: 6490 }, cycle: 'monthly' };
+      const rawPlan = String(offer.planId || 'GROWTH').toUpperCase();
+      const pId = rawPlan === 'ALL' ? 'GROWTH' : rawPlan;
       const planObj = (state.plansCatalog || []).find(p => p.id === pId) || { id: pId, name: pId, price: 649, yearlyPrice: 6490 };
       const cyc = String(offer.billingCycle || 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly';
       const orig = cyc === 'yearly' ? Number(planObj.yearlyPrice || planObj.price * 10) : Number(planObj.price || 0);
@@ -29781,7 +30072,7 @@
         ...offer,
         code: String(offer.code || '').toUpperCase().trim(),
         planId: String(offer.planId || 'GROWTH').toUpperCase().trim(),
-        billingCycle: String(offer.billingCycle || 'monthly').toLowerCase() === 'yearly' ? 'yearly' : 'monthly'
+        billingCycle: ['monthly', 'yearly', 'any'].includes(String(offer.billingCycle || 'monthly').toLowerCase()) ? String(offer.billingCycle || 'monthly').toLowerCase() : 'monthly'
       };
       state.activeClaimedOffer = normalized;
       if (Array.isArray(state.activeOffers) && normalized.code && !state.activeOffers.some(x => String(x.code || '').toUpperCase() === normalized.code)) {
@@ -29798,8 +30089,12 @@
       const descEl = document.getElementById('plan-offer-desc');
       if (banner && titleEl && descEl) {
         const dvTxt = normalized.discountType === 'flat' ? `₹${normalized.discountValue} OFF` : `${normalized.discountValue}% OFF`;
-        titleEl.textContent = `${normalized.title || 'Special Offer'} — Code ${normalized.code} Applied (${dvTxt})!`;
-        descEl.textContent = `${calc.planObj.name} (${calc.cycle}): ₹${calc.finalAmt.toLocaleString('en-IN')} instead of ₹${calc.orig.toLocaleString('en-IN')}${normalized.validUntil ? ' • Valid until ' + normalized.validUntil : ''}. Complete payment to unlock immediately.`;
+        titleEl.textContent = normalized.personal
+          ? `${normalized.title || 'Personal Offer Unlocked'} (${dvTxt})`
+          : `${normalized.title || 'Special Offer'} (${dvTxt})`;
+        descEl.textContent = normalized.planId === 'ALL'
+          ? `${dvTxt} active on all paid plans${normalized.validUntil ? ' • Valid until ' + normalized.validUntil : ''}. Choose your plan below.`
+          : `${calc.planObj.name} (${calc.cycle}): ₹${calc.finalAmt.toLocaleString('en-IN')} instead of ₹${calc.orig.toLocaleString('en-IN')}${normalized.validUntil ? ' • Valid until ' + normalized.validUntil : ''}.`;
         const onOv = (state.restaurantPlanTab || 'overview') === 'overview';
         banner.classList.toggle('hidden', !onOv);
       }
@@ -29808,39 +30103,9 @@
       }
     }
 
-    function renderPlanAvailableOffers(offersList) {
+    function renderPlanAvailableOffers() {
       const sec = document.getElementById('plan-available-offers-section');
-      const box = document.getElementById('plan-available-offers-list');
-      if (!box) return;
-      const list = Array.isArray(offersList) ? offersList.filter(o => o && o.code && o.active !== false) : [];
-      if (!list.length) {
-        box.innerHTML = '';
-        if (sec && sec.dataset.manualOpen !== '1') sec.classList.add('hidden');
-        return;
-      }
-      if (sec) sec.classList.remove('hidden');
-      const activeCode = String(state.activeClaimedOffer?.code || '').toUpperCase();
-      box.innerHTML = list.map(o => {
-        const calc = computeOfferFinalPrice(o);
-        const dvTxt = o.discountType === 'flat' ? `FLAT ₹${o.discountValue} OFF` : `${o.discountValue}% OFF`;
-        const isApplied = activeCode && activeCode === String(o.code || '').toUpperCase();
-        return `
-          <div class="rounded-xl border ${isApplied ? 'border-amber-500 bg-amber-50/70 ring-1 ring-amber-400' : 'border-slate-200 bg-white'} p-3 flex flex-col justify-between gap-2.5">
-            <div class="space-y-1">
-              <div class="flex items-center justify-between gap-1.5">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950">Offer Generated • ${dvTxt}</span>
-                <span class="font-mono-bill text-[11px] font-extrabold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-dashed border-slate-300">${String(o.code || '').toUpperCase()}</span>
-              </div>
-              <p class="text-xs font-bold text-slate-900 pt-0.5">${String(o.title || 'Special Plan Offer').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]))}</p>
-              <p class="text-[11px] text-slate-600">${calc.planObj.name} (${calc.cycle}) &bull; <span class="line-through text-slate-400">₹${calc.orig.toLocaleString('en-IN')}</span> <strong class="text-emerald-700">₹${calc.finalAmt.toLocaleString('en-IN')}</strong></p>
-              ${o.validUntil ? `<p class="text-[10px] text-slate-500">Valid until: ${o.validUntil}</p>` : ''}
-            </div>
-            <button type="button" data-apply-offer-code="${String(o.code || '').toUpperCase()}" class="btn-plan-apply-offer-card w-full py-1.5 rounded-lg text-[11px] font-bold transition ${isApplied ? 'bg-emerald-600 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white'}">
-              ${isApplied ? '✓ Applied — Upgrade ₹' + calc.finalAmt.toLocaleString('en-IN') : 'Apply Offer & Upgrade ₹' + calc.finalAmt.toLocaleString('en-IN')}
-            </button>
-          </div>
-        `;
-      }).join('');
+      if (sec) sec.classList.add('hidden');
     }
     window.renderPlanAvailableOffers = renderPlanAvailableOffers;
 
@@ -29918,11 +30183,16 @@
     document.getElementById('btn-plan-offer-checkout')?.addEventListener('click', () => {
       const off = state.activeClaimedOffer;
       if (!off) return;
+      if (String(off.planId || '').toUpperCase() === 'ALL') {
+        if (typeof window.setRestaurantPlanFlowTab === 'function') window.setRestaurantPlanFlowTab('plans');
+        document.getElementById('plans-pricing-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       state.selectedUpgradePlan = off.planId;
-      state.billingCycleView = off.billingCycle || 'monthly';
+      state.billingCycleView = off.billingCycle === 'yearly' ? 'yearly' : 'monthly';
       if (typeof openManualPayModal === 'function') {
-        openManualPayModal('PLAN', off.planId, `Upgrade to ${off.planId} (Offer ${off.code})`, off.finalAmount);
-        state.pendingPaymentTarget = { type: 'PLAN', targetId: off.planId, planId: off.planId, cycle: off.billingCycle || 'monthly', amount: off.finalAmount, offerCode: off.code };
+        openManualPayModal('PLAN', off.planId, `Upgrade to ${off.planId}`, off.finalAmount);
+        state.pendingPaymentTarget = { type: 'PLAN', targetId: off.planId, planId: off.planId, cycle: state.billingCycleView, amount: off.finalAmount, offerCode: off.code };
       } else {
         // Direct activation after payment confirmation
         if (state.subscription) {

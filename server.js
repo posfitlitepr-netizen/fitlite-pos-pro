@@ -9087,6 +9087,232 @@ app.post('/api/superadmin/restaurants/:id/retry-setup', authMiddleware, requireS
   res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db, true) });
 });
 
+// === SUPERADMIN RESTAURANT PROFILE PERSONAL DISCOUNT (DASHBOARD + EMAIL) ===
+app.post('/api/superadmin/restaurants/:id/discount', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.params.id);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+
+  const b = req.body || {};
+  const allowedPlans = new Set(['STARTER', 'GROWTH', 'PRO', 'ENTERPRISE', 'ALL']);
+  const rawPlan = String(b.planId || 'GROWTH').toUpperCase().trim();
+  const planId = allowedPlans.has(rawPlan) ? rawPlan : 'GROWTH';
+  const rawCycle = String(b.billingCycle || 'monthly').toLowerCase().trim();
+  const billingCycle = ['monthly', 'yearly', 'any'].includes(rawCycle) ? rawCycle : 'monthly';
+  const discountType = String(b.discountType || 'percent').toLowerCase() === 'flat' ? 'flat' : 'percent';
+  const rawVal = Number(b.discountValue);
+  if (!Number.isFinite(rawVal) || rawVal <= 0) {
+    return res.status(400).json({ error: 'Enter a valid discount amount or percentage greater than 0.' });
+  }
+  const discountValue = discountType === 'flat'
+    ? Math.max(1, Math.round(rawVal))
+    : Math.min(90, Math.max(1, Math.round(rawVal)));
+
+  const defaultExpiry = getIstDateStr(new Date(Date.now() + 30 * 86400000));
+  const rawValid = String(b.validUntil || '').trim();
+  const validUntil = (typeof normalizeDateIso === 'function' ? normalizeDateIso(rawValid) : '') || rawValid || defaultExpiry;
+  const discTxt = discountType === 'flat' ? `₹${discountValue} OFF` : `${discountValue}% OFF`;
+  const title = String(b.title || `Personal ${discTxt} Plan Offer for ${rest.name || rest.id}`).trim().slice(0, 140);
+  const sendEmailFlag = b.sendEmail !== false;
+
+  const restSlug = String(rest.id || 'FL').replace(/[^A-Z0-9]/gi, '').slice(-6).toUpperCase();
+  const randSuffix = Math.random().toString(36).slice(2, 6).toUpperCase();
+  const offerCode = `FITP-${restSlug}-${randSuffix}`;
+  const nowIso = new Date().toISOString();
+  const appBase = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
+  const claimPlan = planId === 'ALL' ? 'GROWTH' : planId;
+  const claimCycle = billingCycle === 'any' ? 'monthly' : billingCycle;
+  const claimUrl = `${appBase}/?go=plans&claimOffer=${encodeURIComponent(offerCode)}&plan=${encodeURIComponent(claimPlan)}&cycle=${encodeURIComponent(claimCycle)}`;
+  const targetEmail = String(rest.email || '').trim().toLowerCase();
+
+  db.offers = Array.isArray(db.offers) ? db.offers : [];
+  db.offers.forEach(o => {
+    if (o && o.personalForRestId === rest.id) {
+      o.active = false;
+      o.updatedAt = nowIso;
+    }
+  });
+
+  const offerRecord = {
+    id: 'OFF-P-' + Date.now().toString(36).toUpperCase(),
+    code: offerCode,
+    title,
+    occasion: 'personal_discount',
+    planId,
+    billingCycle,
+    discountType,
+    discountValue,
+    validUntil,
+    claimUrl,
+    audience: 'CUSTOM',
+    personal: true,
+    personalForRestId: rest.id,
+    targetRestIds: [rest.id],
+    targetEmails: targetEmail ? [targetEmail] : [],
+    active: true,
+    maxUses: 1,
+    claimsCount: 0,
+    redeemedByRestIds: [],
+    createdBy: req.user?.email || 'FitLite.Pro Team',
+    createdAt: nowIso,
+    updatedAt: nowIso
+  };
+  db.offers.unshift(offerRecord);
+
+  rest.pendingOfferCode = offerCode;
+  rest.pendingOfferClaimedAt = nowIso;
+  rest.personalDiscount = {
+    code: offerCode,
+    planId,
+    billingCycle,
+    discountType,
+    discountValue,
+    title,
+    validUntil,
+    grantedAt: nowIso,
+    grantedBy: req.user?.email || 'FitLite.Pro Team'
+  };
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = nowIso;
+
+  db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
+  const planDisplay = planId === 'ALL' ? 'All Paid Plans' : `${planId} Plan`;
+  const cycleDisplay = billingCycle === 'any' ? 'Monthly / Yearly' : (billingCycle === 'yearly' ? 'Yearly' : 'Monthly');
+  db.notifications.unshift({
+    id: 'ntf_pdisc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+    restId: rest.id,
+    type: 'OFFER',
+    title: `${discTxt} Personal Offer Unlocked!`,
+    message: `Exclusive ${discTxt} discount applied directly to ${planDisplay} (${cycleDisplay}) on your Plan Pricing page${validUntil ? ' until ' + validUntil : ''}.`,
+    offerCode,
+    time: new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }),
+    unread: true
+  });
+
+  let emailStatus = 'Skipped (Send Email unchecked)';
+  if (sendEmailFlag) {
+    if (!targetEmail) {
+      emailStatus = 'Skipped (No email registered on restaurant)';
+    } else if (!getMailTransporter('customer')) {
+      emailStatus = 'Dashboard Activated (SMTP not configured on server)';
+    } else {
+      const catalog = ent.getPlanCatalog(db);
+      const targetPlanObj = catalog.find(p => p.id === claimPlan) || { id: claimPlan, name: claimPlan, price: 649, yearlyPrice: 6490 };
+      const baseAmt = claimCycle === 'yearly' ? Number(targetPlanObj.yearlyPrice || targetPlanObj.price * 10) : Number(targetPlanObj.price || 0);
+      const calcFinalAmt = discountType === 'flat'
+        ? Math.max(1, Math.round(baseAmt - discountValue))
+        : Math.max(1, Math.round(baseAmt * (1 - Math.min(90, discountValue) / 100)));
+      const recTok = encodeURIComponent(signUnsubscribeToken(targetEmail));
+      const unsubUrl = `${appBase}/api/public/unsubscribe?token=${recTok}`;
+      const prefUrl = `${appBase}/api/public/email-preferences?token=${recTok}`;
+      const html = buildFitLiteEmailHtml({
+        badge: 'EXCLUSIVE PERSONAL DISCOUNT',
+        accent: '#059669',
+        title,
+        greeting: `Hi ${rest.ownerName || rest.name || 'Partner'},`,
+        subtitle: `FitLite.Pro Team has unlocked a personal ${discTxt} discount for ${rest.name || rest.id} on your dashboard.`,
+        bodyHtml: `Your discounted pricing is <strong>already active on your FitLite.Pro Plan Pricing screen</strong>. Open your dashboard or click below to upgrade immediately${validUntil ? ` before <strong>${escapeHtmlEmail(validUntil)}</strong>` : ''}.`,
+        codeLabel: 'PERSONAL OFFER CODE (AUTO-APPLIED)',
+        codeBox: offerCode,
+        details: [
+          ['Restaurant', `${rest.name} (${rest.id})`],
+          ['Eligible Plan', `${planDisplay} (${cycleDisplay})`],
+          ['Your Discount', discTxt],
+          ...(planId !== 'ALL' ? [['Discounted Price', `₹${calcFinalAmt.toLocaleString('en-IN')} (instead of ₹${baseAmt.toLocaleString('en-IN')})`]] : []),
+          ...(validUntil ? [['Valid Until', validUntil]] : [])
+        ],
+        ctaText: 'View Discounted Plan & Upgrade →',
+        ctaUrl: claimUrl,
+        unsubscribeUrl: unsubUrl,
+        preferencesUrl: prefUrl,
+        footerNote: 'This personal offer is linked strictly to your restaurant account and applies automatically on Plan Pricing.'
+      });
+      const mailRes = await sendPlatformEmail({
+        channel: 'customer',
+        to: targetEmail,
+        subject: `🎁 ${discTxt} Personal Offer Unlocked for ${rest.name || rest.id} — FitLite.Pro`,
+        html,
+        text: `Hi ${rest.ownerName || rest.name},\n\nA personal ${discTxt} discount has been unlocked on your FitLite.Pro dashboard for ${planDisplay} (${cycleDisplay}).\nCode: ${offerCode} (auto-applied on Plan Pricing)\nValid until: ${validUntil}\nClaim now: ${claimUrl}\n`
+      });
+      emailStatus = mailRes.sent ? `Email sent to ${targetEmail}` : `Dashboard Activated (Email error: ${mailRes.reason || 'SMTP failed'})`;
+    }
+  }
+
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: nowIso,
+    actor: req.user?.email || 'Superadmin',
+    action: `Granted personal discount ${offerCode} (${discTxt} on ${planDisplay}/${cycleDisplay}) to ${rest.name} (${rest.id}) • ${emailStatus}`
+  });
+
+  writeDb(db);
+  await flushPersistence();
+
+  const { redeemedByRestIds, targetEmails, targetRestIds, ...safeOffer } = offerRecord;
+  io.to(`rest_${rest.id}`).emit('offer_published', safeOffer);
+  io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', {
+    restId: rest.id,
+    action: 'personal_discount_granted',
+    pendingOfferCode: offerCode,
+    personalDiscount: rest.personalDiscount,
+    updatedAt: nowIso,
+    source: 'superadmin_discount'
+  });
+
+  res.status(201).json({
+    ok: true,
+    offer: safeOffer,
+    personalDiscount: rest.personalDiscount,
+    emailStatus,
+    restaurant: getSafeRestaurantPayload(rest, db, true)
+  });
+});
+
+app.delete('/api/superadmin/restaurants/:id/discount', authMiddleware, requireSuperadmin, async (req, res) => {
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.params.id);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found' });
+
+  const nowIso = new Date().toISOString();
+  const prevCode = rest.personalDiscount?.code || null;
+  if (Array.isArray(db.offers)) {
+    db.offers.forEach(o => {
+      if (o && (o.personalForRestId === rest.id || (prevCode && String(o.code || '').toUpperCase() === String(prevCode).toUpperCase()))) {
+        o.active = false;
+        o.updatedAt = nowIso;
+      }
+    });
+  }
+  if (prevCode && rest.pendingOfferCode && String(rest.pendingOfferCode).toUpperCase() === String(prevCode).toUpperCase()) {
+    rest.pendingOfferCode = null;
+  }
+  rest.personalDiscount = null;
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = nowIso;
+
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    time: nowIso,
+    actor: req.user?.email || 'Superadmin',
+    action: `Removed personal discount${prevCode ? ' (' + prevCode + ')' : ''} from ${rest.name} (${rest.id})`
+  });
+
+  writeDb(db);
+  await flushPersistence();
+
+  io.to(`rest_${rest.id}`).emit('offer_cleared', { restId: rest.id, code: prevCode });
+  io.to(`rest_${rest.id}`).to('superadmin').emit('restaurant_updated', {
+    restId: rest.id,
+    action: 'personal_discount_removed',
+    pendingOfferCode: rest.pendingOfferCode || null,
+    personalDiscount: null,
+    updatedAt: nowIso,
+    source: 'superadmin_discount_clear'
+  });
+
+  res.json({ ok: true, restaurant: getSafeRestaurantPayload(rest, db, true) });
+});
+
 // === SUPERADMIN COMPANY TEAM MANAGEMENT + TEMP PASSWORD EMAIL + GRANULAR PERMISSIONS FUNNEL ===
 async function sendCompanyTeamCredentialEmail(db, member, tempPassword, { isResend = false, actorEmail = 'Superadmin' } = {}) {
   const baseUrl = (process.env.APP_PUBLIC_URL || 'https://pos.getfood.store').replace(/\/+$/, '');
