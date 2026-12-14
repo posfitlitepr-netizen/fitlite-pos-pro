@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitlite-pos-pwa-v83';
+const CACHE_NAME = 'fitlite-pos-pwa-v84';
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',

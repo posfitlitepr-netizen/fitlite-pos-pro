@@ -1960,6 +1960,74 @@
         border-radius: 18px;
       }
     }
+    /* Gemini-style Smooth Running Rainbow Pill Badge */
+    .fitlite-gemini-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 9999px;
+      padding: 2px;
+      overflow: hidden;
+      isolation: isolate;
+      box-shadow: 0 4px 16px -4px rgba(99, 102, 241, 0.22), 0 2px 8px -2px rgba(249, 115, 22, 0.16);
+      transform: translateZ(0);
+    }
+    .fitlite-gemini-pill::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 360px;
+      height: 360px;
+      margin-left: -180px;
+      margin-top: -180px;
+      background: conic-gradient(
+        from 0deg,
+        #4285f4 0deg,
+        #6366f1 55deg,
+        #a855f7 110deg,
+        #ec4899 165deg,
+        #f97316 220deg,
+        #f59e0b 265deg,
+        #10b981 315deg,
+        #4285f4 360deg
+      );
+      animation: fitliteGeminiOrbit 4.2s linear infinite;
+      will-change: transform;
+      z-index: 0;
+    }
+    .fitlite-gemini-pill-inner {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #ffffff 0%, #fffaf5 100%);
+      padding: 6px 15px 6px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #1c1917;
+      line-height: 1.2;
+    }
+    .fitlite-gemini-sparkle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      animation: fitliteSparklePulse 2.8s ease-in-out infinite;
+    }
+    @keyframes fitliteGeminiOrbit {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes fitliteSparklePulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.12) rotate(12deg); }
+    }
   </style>
 </head>
 <body class="text-slate-900 h-screen h-[100dvh] overflow-hidden flex flex-col lg:flex-row relative">
@@ -2039,8 +2107,23 @@
 <section id="site-page-home" class="site-page space-y-16">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div class="lg:col-span-6 space-y-5 anim-hero-text">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-orange-50 border border-orange-200 text-orange-800 text-xs font-semibold">
-              <span class="w-1.5 h-1.5 rounded-full bg-orange-600"></span> Smart Technology. Smarter Restaurants.
+            <div class="fitlite-gemini-pill">
+              <span class="fitlite-gemini-pill-inner">
+                <span class="fitlite-gemini-sparkle" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none">
+                    <defs>
+                      <linearGradient id="fitliteGemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#4285F4" />
+                        <stop offset="38%" stop-color="#9B72CB" />
+                        <stop offset="72%" stop-color="#EC4899" />
+                        <stop offset="100%" stop-color="#F97316" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M12 2C12.7 7.2 16.8 11.3 22 12C16.8 12.7 12.7 16.8 12 22C11.3 16.8 7.2 12.7 2 12C7.2 11.3 11.3 7.2 12 2Z" fill="url(#fitliteGemGrad)" />
+                  </svg>
+                </span>
+                <span>Smart Technology. Smarter Restaurants.</span>
+              </span>
             </div>
             <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 leading-[1.12]">
               Simple Counter Billing &amp; Table QR Ordering.
