@@ -101,7 +101,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || '').toLowerCase();
   if (IS_PROD || proto === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -682,23 +682,29 @@ function ensureLatestApkRelease(db) {
   if (!db) return false;
   db.releases = Array.isArray(db.releases) ? db.releases : [];
   const targetVer = 'v2.4.1';
-  if (db.releases.some(r => r && r.version === targetVer)) return false;
   const diskApk = fs.existsSync(path.join(__dirname, 'public', 'downloads', 'fitlite-pos.apk')) ? '/downloads/fitlite-pos.apk' : '';
-  db.releases.forEach(r => { if (r && r.channel === 'latest') r.channel = 'previous'; });
+  const existing = db.releases.find(r => r && r.version === targetVer);
+  if (existing && existing.forceUpdate === true && existing.apkUrl === diskApk) return false;
+  db.releases.forEach(r => { if (r && r.channel === 'latest' && r.version !== targetVer) r.channel = 'previous'; });
   const nowIso = new Date().toISOString();
-  db.releases.unshift({
+  const nextEntry = {
     version: targetVer,
-    title: 'FitLite.Pro POS v2.4.1 — Action Taker KYC, Maintenance Cat Mode & Blurred Loader',
-    notes: 'Android App & Web v2.4.1: Blurred FitLite.Pos Dashboard Loader, Cat Mascot Maintenance Screen, Action Taker KYC & Critical Login Protection, AI Menu Photo/PDF/Excel Import, 6-7 Digit Outlet IDs & NEW Theme UI / WhatsApp Connect.',
+    title: 'FitLite.Pro POS v2.4.1 — QR Camera Scanner, Action Taker KYC & Maintenance Mode',
+    notes: 'Android App v2.4.1: Native Camera Permission for QR Desktop Login, Blurred Dashboard Loader, Cat Mascot Maintenance Screen, Action Taker KYC & 6-7 Digit Outlet IDs.',
     apkUrl: diskApk,
-    forceUpdate: false,
+    forceUpdate: true,
     publishedAt: nowIso,
     channel: 'latest',
     audienceMode: 'PUBLIC_ALL',
     allowedRestIds: [],
     deprecated: false,
     bundlePath: `/versions/${targetVer}/index.html`
-  });
+  };
+  if (existing) {
+    Object.assign(existing, nextEntry);
+  } else {
+    db.releases.unshift(nextEntry);
+  }
   (db.restaurants || []).forEach(r => {
     if (!r) return;
     r.unseenReleaseVersion = targetVer;
@@ -707,7 +713,7 @@ function ensureLatestApkRelease(db) {
   db.auditLogs.unshift({
     time: nowIso,
     actor: 'System Release Publisher',
-    action: `Published Android App & Platform Release ${targetVer}`
+    action: `Published Android App & Platform Release ${targetVer} (Forced APK Upgrade)`
   });
   return true;
 }

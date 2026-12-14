@@ -29663,7 +29663,18 @@
       if (window.lucide) lucide.createIcons();
     }
 
-    async function _startQrCameraFeed() {
+    window.__onFitLiteCameraPerm = function(granted) {
+      if (granted) {
+        _startQrCameraFeed(true);
+      } else {
+        const fallback = document.getElementById('qr-scan-cam-fallback');
+        const statusEl = document.getElementById('qr-scan-status-msg');
+        if (fallback) fallback.classList.remove('hidden');
+        if (statusEl) statusEl.textContent = 'Camera permission denied — tap Scan QR Photo or enter Pair Code.';
+      }
+    };
+
+    async function _startQrCameraFeed(skipNativePrompt = false) {
       _stopQrCameraStream();
       const vid = document.getElementById('qr-scan-video');
       const canvas = document.getElementById('qr-scan-canvas');
@@ -29671,14 +29682,28 @@
       const statusEl = document.getElementById('qr-scan-status-msg');
       if (!vid || !canvas) return;
       if (fallback) fallback.classList.add('hidden');
-      if (statusEl) statusEl.textContent = 'Starting mobile camera...';
+      if (statusEl) statusEl.textContent = 'Requesting camera access...';
+      if (!skipNativePrompt && window.FitLiteNative?.hasCameraPermission && !window.FitLiteNative.hasCameraPermission()) {
+        if (typeof window.FitLiteNative.requestCameraPermission === 'function') {
+          window.FitLiteNative.requestCameraPermission();
+          return;
+        }
+      }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         if (fallback) fallback.classList.remove('hidden');
         if (statusEl) statusEl.textContent = 'Camera unavailable — scan a QR photo or enter Pair Code.';
         return;
       }
       try {
-        _qrCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 960 }, height: { ideal: 960 } }, audio: false });
+        try {
+          _qrCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 960 }, height: { ideal: 960 } }, audio: false });
+        } catch (firstErr) {
+          if (firstErr && firstErr.name !== 'NotAllowedError' && firstErr.name !== 'PermissionDeniedError') {
+            _qrCamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          } else {
+            throw firstErr;
+          }
+        }
         vid.srcObject = _qrCamStream;
         await vid.play().catch(() => {});
         if (statusEl) statusEl.textContent = 'Align Desktop QR code inside the green frame...';
@@ -29748,7 +29773,7 @@
     };
 
     document.getElementById('btn-qr-scan-close')?.addEventListener('click', window.closeDesktopQrScannerModal);
-    document.getElementById('btn-qr-cam-retry')?.addEventListener('click', _startQrCameraFeed);
+    document.getElementById('btn-qr-cam-retry')?.addEventListener('click', () => _startQrCameraFeed(false));
     document.getElementById('btn-qr-conf-retry')?.addEventListener('click', () => {
       document.getElementById('qr-scan-confirm-stage')?.classList.add('hidden');
       document.getElementById('qr-scan-camera-stage')?.classList.remove('hidden');

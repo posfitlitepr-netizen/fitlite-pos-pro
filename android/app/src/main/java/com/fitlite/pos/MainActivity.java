@@ -1,5 +1,6 @@
 package com.fitlite.pos;
 
+import android.Manifest;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
@@ -8,6 +9,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
@@ -29,6 +31,7 @@ import android.util.Base64;
 import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -46,6 +49,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
 import org.json.JSONObject;
@@ -70,6 +74,8 @@ public class MainActivity extends AppCompatActivity {
     private View offlineOverlay;
     private ValueCallback<Uri[]> fileUploadCallback;
     private ActivityResultLauncher<Intent> filePickerLauncher;
+    private ActivityResultLauncher<String> cameraPermissionLauncher;
+    private PermissionRequest pendingWebPermissionRequest;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private long splashStartedAt = 0L;
@@ -139,6 +145,26 @@ public class MainActivity extends AppCompatActivity {
                     }
                     fileUploadCallback.onReceiveValue(results);
                     fileUploadCallback = null;
+                }
+        );
+
+        cameraPermissionLauncher = registerForActivityResult(
+                new ActivityResultContracts.RequestPermission(),
+                granted -> {
+                    mainHandler.post(() -> {
+                        if (pendingWebPermissionRequest != null) {
+                            try {
+                                if (Boolean.TRUE.equals(granted)) {
+                                    pendingWebPermissionRequest.grant(pendingWebPermissionRequest.getResources());
+                                } else {
+                                    pendingWebPermissionRequest.deny();
+                                }
+                            } catch (Exception ignored) {
+                            }
+                            pendingWebPermissionRequest = null;
+                        }
+                        emitJsEvent("__onFitLiteCameraPerm", Boolean.TRUE.equals(granted) ? 1 : 0, Boolean.TRUE.equals(granted) ? "granted" : "denied");
+                    });
                 }
         );
 
@@ -250,6 +276,7 @@ public class MainActivity extends AppCompatActivity {
         ws.setDisplayZoomControls(false);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         ws.setCacheMode(WebSettings.LOAD_DEFAULT);
+        ws.setMediaPlaybackRequiresUserGesture(false);
         ws.setUserAgentString(ws.getUserAgentString() + " FitLiteAndroidApp/" + BuildConfig.VERSION_NAME);
 
         CookieManager cm = CookieManager.getInstance();
@@ -259,6 +286,36 @@ public class MainActivity extends AppCompatActivity {
         webView.addJavascriptInterface(new FitLiteNativeBridge(), "FitLiteNative");
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                if (request == null) return;
+                mainHandler.post(() -> {
+                    String[] resources = request.getResources();
+                    boolean needsCamera = false;
+                    if (resources != null) {
+                        for (String r : resources) {
+                            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) {
+                                needsCamera = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!needsCamera) {
+                        request.grant(resources);
+                        return;
+                    }
+                    if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(resources);
+                    } else {
+                        if (pendingWebPermissionRequest != null) {
+                            try { pendingWebPermissionRequest.deny(); } catch (Exception ignored) {}
+                        }
+                        pendingWebPermissionRequest = request;
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+                    }
+                });
+            }
+
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (fileUploadCallback != null) {
@@ -442,6 +499,22 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public boolean canInstallPackages() {
             return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls();
+        }
+
+        @JavascriptInterface
+        public boolean hasCameraPermission() {
+            return ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void requestCameraPermission() {
+            mainHandler.post(() -> {
+                if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    emitJsEvent("__onFitLiteCameraPerm", 1, "granted");
+                } else if (cameraPermissionLauncher != null) {
+                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+                }
+            });
         }
 
         @JavascriptInterface
