@@ -16736,9 +16736,21 @@ let MENU = [];
           document.getElementById('auth-gate')?.classList.add('hidden');
           document.getElementById('superadmin-gate')?.classList.add('hidden');
           const devId = typeof getQrDeviceId === 'function' ? getQrDeviceId() : '';
-          const res = await fetch('/api/public/qr-table?slug=' + encodeURIComponent(qrSlug) + '&table=' + encodeURIComponent(qrTable) + '&deviceId=' + encodeURIComponent(devId));
-          const data = await res.json().catch(() => ({}));
-          if (res.ok && data.ok && data.store) {
+          let resOk = false;
+          let data = {};
+          const pfQr = (window.__fitlitePrefetchedQrPromise && window.__fitlitePrefetchedQrKey === (qrSlug + ':' + qrTable))
+            ? await window.__fitlitePrefetchedQrPromise.catch(() => null)
+            : null;
+          window.__fitlitePrefetchedQrPromise = null;
+          if (pfQr && pfQr.data) {
+            resOk = Boolean(pfQr.ok);
+            data = pfQr.data || {};
+          } else {
+            const res = await fetch('/api/public/qr-table?slug=' + encodeURIComponent(qrSlug) + '&table=' + encodeURIComponent(qrTable) + '&deviceId=' + encodeURIComponent(devId));
+            resOk = res.ok;
+            data = await res.json().catch(() => ({}));
+          }
+          if (resOk && data.ok && data.store) {
             activeStoreSlug = data.store.slug;
             activePublicStore = data.store;
             activeQrTableContext = {
@@ -16797,9 +16809,21 @@ let MENU = [];
         document.getElementById('public-website')?.classList.add('hidden');
         document.getElementById('auth-gate')?.classList.add('hidden');
         document.getElementById('superadmin-gate')?.classList.add('hidden');
-        const res = await fetch('/api/public/store?slug=' + encodeURIComponent(slug));
-        const data = await res.json().catch(() => ({}));
-        if (res.ok && data.ok && data.store) {
+        let resOk = false;
+        let data = {};
+        const pfStore = (window.__fitlitePrefetchedStorePromise && window.__fitlitePrefetchedStoreSlug === slug)
+          ? await window.__fitlitePrefetchedStorePromise.catch(() => null)
+          : null;
+        window.__fitlitePrefetchedStorePromise = null;
+        if (pfStore && pfStore.data) {
+          resOk = Boolean(pfStore.ok);
+          data = pfStore.data || {};
+        } else {
+          const res = await fetch('/api/public/store?slug=' + encodeURIComponent(slug));
+          resOk = res.ok;
+          data = await res.json().catch(() => ({}));
+        }
+        if (resOk && data.ok && data.store) {
           activeStoreSlug = data.store.slug;
           activePublicStore = data.store;
           activeQrTableContext = null;
@@ -20699,7 +20723,8 @@ let MENU = [];
       const isSaRoute = typeof isSuperadminRoute === 'function' ? isSuperadminRoute() : false;
       try {
         if (isPublicStoreOrQrUrl()) {
-          document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates', 'boot-open-auth-gate', 'app-logged-in');
+          document.documentElement.classList.add('boot-public-store', 'boot-hide-website', 'boot-hide-gates');
+          document.documentElement.classList.remove('boot-open-auth-gate', 'app-logged-in', 'boot-dashboard-loading');
           if (typeof window.__fitliteDismissDashboardLoader === 'function') window.__fitliteDismissDashboardLoader(true);
           return;
         }
@@ -20838,7 +20863,9 @@ let MENU = [];
           }, 15000);
         }
       } catch (e) {
-        document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+        if (!isPublicStoreOrQrUrl()) {
+          document.documentElement.classList.remove('boot-hide-website', 'boot-hide-gates');
+        }
         if (typeof window.__fitliteDismissDashboardLoader === 'function') window.__fitliteDismissDashboardLoader(true);
       }
     })();

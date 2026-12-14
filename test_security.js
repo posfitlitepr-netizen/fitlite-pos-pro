@@ -578,7 +578,15 @@ function seedSecurityTestDb() {
     assert.strictEqual(parsedMenu.items[0].price, 240);
     assert.strictEqual(parsedMenu.items[1].veg, false);
 
-    console.log('ALL_SECURITY_HARDENING_TESTS_PASSED (15/15 suites verified)');
+    // 16. Gzip Compression + Store Subdomain Admin Isolation
+    const gzRes = await httpReq(port, 'GET', '/', null, { 'Accept-Encoding': 'gzip' });
+    assert.strictEqual(gzRes.status, 200);
+    assert.strictEqual(gzRes.headers['content-encoding'], 'gzip', 'Gzip compression must be enabled for large HTML/JS responses');
+
+    const storeSaBlock = await httpReq(port, 'GET', '/superadmin', null, { Host: 'demo-resturent.getfood.store' });
+    assert.strictEqual(storeSaBlock.status, 404, 'Customer store subdomain must never serve /superadmin');
+
+    console.log('ALL_SECURITY_HARDENING_TESTS_PASSED (16/16 suites verified)');
   } finally {
     try { server.closeAllConnections && server.closeAllConnections(); } catch (_) {}
     server.close();

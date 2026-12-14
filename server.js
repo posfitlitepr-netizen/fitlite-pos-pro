@@ -14,10 +14,12 @@ const emailTpl = require('./email_templates');
 const waManager = require('./whatsappManager');
 const QRCode = require('qrcode');
 const { parseImportedMenuBuffer } = require('./menuImporter');
+const compression = require('compression');
 
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use(compression({ threshold: 512 }));
 const server = http.createServer(app);
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || false;
 const EXTRA_ALLOWED_ORIGINS = new Set(
@@ -163,9 +165,18 @@ app.use(express.static(path.join(__dirname, 'public'), {
     const low = String(filePath).toLowerCase();
     if (low.endsWith('index.html') || low.endsWith('sw.js') || low.includes('/js/') || low.includes('\\js\\')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    } else if (low.includes('/vendor/') || low.includes('\\vendor\\') || low.endsWith('jsqr.min.js')) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
     }
   }
 }));
+app.get('/superadmin', (req, res, next) => {
+  const storeSub = extractSubdomainSlug(req);
+  if (storeSub && !RESERVED_STORE_SLUGS.has(storeSub)) {
+    return res.status(404).send('Not Found');
+  }
+  return next();
+});
 app.get([
   '/superadmin', '/about', '/privacy-policy', '/refund-policy', '/terms-and-conditions',
   '/cookie-policy', '/data-policy', '/delivery-policy', '/contact', '/grievance',

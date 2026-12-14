@@ -21,10 +21,23 @@
   <style>
     html.boot-hide-website #public-website,
     html.boot-android-app #public-website,
-    html.boot-android-app #fitlite-boot-splash {
+    html.boot-android-app #fitlite-boot-splash,
+    html.boot-public-store #public-website,
+    html.boot-public-store #app-shell,
+    html.boot-public-store #auth-gate,
+    html.boot-public-store #superadmin-gate,
+    html.boot-public-store #android-role-chooser,
+    html.boot-public-store #fitlite-boot-splash,
+    html.boot-public-store #fitlite-dashboard-loader {
       display: none !important;
       visibility: hidden !important;
       pointer-events: none !important;
+    }
+    html.boot-public-store #customer-storefront {
+      display: block !important;
+    }
+    html.boot-public-store #btn-close-storefront {
+      display: none !important;
     }
     html.boot-android-app #btn-close-auth-gate,
     html.boot-android-app #btn-auth-back-site,
@@ -10036,7 +10049,7 @@
           </button>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
-              <h2 id="cf-store-name" class="text-[15px] font-extrabold text-slate-900 truncate leading-tight">Restaurant Store</h2>
+              <h2 id="cf-store-name" class="text-[15px] font-extrabold text-slate-900 truncate leading-tight">Loading Store...</h2>
               <span id="cf-store-status" class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 shrink-0">OPEN</span>
             </div>
             <p id="cf-store-meta" class="text-[11px] text-slate-500 truncate mt-0.5">Freshly prepared • 25 mins</p>
@@ -10100,7 +10113,12 @@
       </div>
 
       <!-- Menu Cards -->
-      <div id="cf-menu-grid" class="space-y-2.5"></div>
+      <div id="cf-menu-grid" class="space-y-2.5">
+        <div class="rounded-2xl bg-white border border-slate-200 p-5 text-center space-y-2">
+          <div class="w-8 h-8 rounded-full border-2 border-orange-500 border-t-transparent animate-spin mx-auto"></div>
+          <p class="text-xs font-bold text-slate-700">Loading menu &amp; fresh prices...</p>
+        </div>
+      </div>
 
       <!-- Old Bill History Card (Visible in Menu summary + History tab when customer has past IP/Phone settled bills) -->
       <div id="cf-qr-history-section" class="hidden rounded-2xl bg-white border-[1.5px] border-slate-300 p-3.5 space-y-2.5 shadow-sm">
