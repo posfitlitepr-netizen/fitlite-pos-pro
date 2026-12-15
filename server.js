@@ -103,7 +103,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self)');
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || '').toLowerCase();
   if (IS_PROD || proto === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -8032,6 +8032,8 @@ function buildStaffAppStatePayload(db, rest, member) {
   return {
     ok: true,
     restaurantName: rest?.name || 'FitLite.Pro Outlet',
+    restaurantSlug: rest?.slug || '',
+    configuredQrCode: String(rest?.staffModule?.settings?.qrCode || 'FITLITE-QR-01'),
     user: {
       id: member.id,
       empId: member.empId || member.id,
@@ -8153,6 +8155,36 @@ app.post('/api/staff/punch', authMiddleware, async (req, res) => {
   if (method === 'QR' && mPerms.att_qr === false) return res.status(403).json({ error: 'QR attendance is disabled by your manager.' });
   if (method === 'GPS' && mPerms.att_gps === false) return res.status(403).json({ error: 'GPS attendance is disabled by your manager.' });
 
+  const rest = (db.restaurants || []).find(r => r.id === member.restId);
+  const rawQr = String(req.body?.qrCode || '').trim();
+  let qrLabel = '';
+  if (method === 'QR') {
+    const restSlug = String(rest?.slug || '').trim().toLowerCase();
+    const expectedStaffQr = String(rest?.staffModule?.settings?.qrCode || 'FITLITE-QR-01').trim().toUpperCase();
+    const tblMatch = rawQr.match(/\/qr\/([a-z0-9-]+)\/([a-z0-9_-]+)/i);
+    const subStoreMatch = rawQr.match(/^https?:\/\/([a-z0-9-]+)\.(?:pos\.)?getfood\.store/i);
+    const pathStoreMatch = rawQr.match(/\/store\/([a-z0-9-]+)/i);
+    if (tblMatch) {
+      const qrSlug = tblMatch[1].toLowerCase();
+      const tblKey = tblMatch[2];
+      if (restSlug && qrSlug !== restSlug) {
+        return res.status(403).json({ error: 'This Table QR belongs to a different restaurant.' });
+      }
+      const tblObj = rest?.tables?.[tblKey] || rest?.tables?.[tblKey.toUpperCase()];
+      qrLabel = `Table ${tblObj?.label || tblKey}`;
+    } else if (subStoreMatch || pathStoreMatch) {
+      const sMatchSlug = String((subStoreMatch ? subStoreMatch[1] : pathStoreMatch[1]) || '').toLowerCase();
+      if (restSlug && sMatchSlug !== restSlug) {
+        return res.status(403).json({ error: 'This Store QR belongs to a different restaurant.' });
+      }
+      qrLabel = 'Store QR';
+    } else if (rawQr.toUpperCase() === expectedStaffQr || (rest?.tables && (rest.tables[rawQr] || rest.tables[rawQr.toUpperCase()]))) {
+      qrLabel = rawQr.toUpperCase() === expectedStaffQr ? 'Counter QR' : `Table ${rawQr.toUpperCase()}`;
+    } else {
+      return res.status(400).json({ error: 'Invalid QR code. Scan your restaurant Table QR or Counter Staff QR.' });
+    }
+  }
+
   const now = new Date();
   const key = getIstDateStr(now);
   const tStr = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
@@ -8173,9 +8205,10 @@ app.post('/api/staff/punch', authMiddleware, async (req, res) => {
       outTime: '--:--',
       totalMs: Number(existingToday?.totalMs || 0),
       status: 'Present',
-      method,
+      method: qrLabel ? `QR (${qrLabel})` : method,
       gps: String(req.body?.gps || '').slice(0, 80),
-      qrCode: String(req.body?.qrCode || '').slice(0, 80),
+      qrCode: rawQr.slice(0, 140),
+      qrLabel,
       hasSelfie: !!req.body?.hasSelfie
     };
   } else {

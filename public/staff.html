@@ -3,26 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#6d28d9" />
+  <meta name="theme-color" content="#064e3b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="/staff-manifest.json" />
   <link rel="apple-touch-icon" href="/staff-icon-192.png" />
   <title>FitLite.Pro — Staff App</title>
   <style>
     :root {
-      --bg-outer: #ede9fe;
-      --bg-app: #f8fafc;
+      --bg-outer: #e7f3ec;
+      --bg-app: #f7faf8;
       --bg-card: #ffffff;
-      --bg-subtle: #f3f4f6;
-      --border: #e5e7eb;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --primary: #6d28d9;
-      --primary-soft: #f3e8ff;
-      --primary-border: #ddd6fe;
+      --bg-subtle: #eff5f1;
+      --border: #dfe8e2;
+      --text-main: #0f1f17;
+      --text-muted: #556b5e;
+      --primary: #15803d;
+      --primary-dark: #064e3b;
+      --primary-soft: #e6f6ec;
+      --primary-border: #a7f3d0;
       --green: #16a34a;
-      --green-soft: #f0fdf4;
-      --green-border: #bbf7d0;
+      --green-soft: #e8faee;
+      --green-border: #86efac;
       --red: #dc2626;
       --red-soft: #fef2f2;
       --red-border: #fecaca;
@@ -32,18 +33,20 @@
       --blue: #2563eb;
     }
     body.dark-mode {
-      --bg-outer: #000000;
-      --bg-app: #000000;
-      --bg-card: #0a0a0a;
-      --bg-subtle: #141414;
-      --border: #1f2937;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #8b5cf6;
-      --primary-soft: #1e1038;
-      --primary-border: #4c1d95;
-      --green-soft: #052e16;
-      --green-border: #14532d;
+      --bg-outer: #040906;
+      --bg-app: #07100b;
+      --bg-card: #0d1912;
+      --bg-subtle: #13251b;
+      --border: #1e3a2b;
+      --text-main: #f1f7f3;
+      --text-muted: #93b09f;
+      --primary: #22c55e;
+      --primary-dark: #064e3b;
+      --primary-soft: #0c2c1b;
+      --primary-border: #166534;
+      --green: #22c55e;
+      --green-soft: #0b2b18;
+      --green-border: #166534;
       --red-soft: #2e0713;
       --red-border: #881337;
       --amber-soft: #291803;
@@ -55,11 +58,12 @@
       font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
       font-size: 14px; background: var(--bg-outer); color: var(--text-main);
       display: flex; align-items: center; justify-content: center;
+      -webkit-font-smoothing: antialiased;
     }
     .hidden { display: none !important; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 
-    /* Full 100% edge-to-edge on all phones; centered 390x844 frame only on desktop (>=768px) */
+    /* Edge-to-edge on mobile; framed 390x844 on desktop */
     .mobile-shell {
       width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh;
       background: var(--bg-app);
@@ -70,35 +74,44 @@
     @media (min-width: 768px) {
       .mobile-shell {
         max-width: 390px; height: min(96dvh, 844px); max-height: 844px;
-        border-radius: 26px; border: 1px solid var(--border);
-        box-shadow: 0 20px 50px rgba(76, 29, 149, 0.2);
+        border-radius: 28px; border: 1px solid var(--border);
+        box-shadow: 0 24px 60px rgba(6, 78, 59, 0.22);
       }
     }
 
     .toast {
       position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
-      z-index: 250; background: #0f172a; color: #ffffff;
+      z-index: 260; background: #052e16; color: #ffffff;
+      border: 1px solid rgba(134, 239, 172, 0.35);
       padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.28); white-space: nowrap;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.32); white-space: nowrap; max-width: 92vw;
+      overflow: hidden; text-overflow: ellipsis;
     }
 
     /* Login Gate */
     .login-gate {
-      position: absolute; inset: 0; z-index: 60; background: var(--bg-app);
-      display: flex; flex-direction: column; justify-content: center; padding: 16px; overflow-y: auto;
+      position: absolute; inset: 0; z-index: 60;
+      background: linear-gradient(180deg, #064e3b 0%, #15803d 28%, var(--bg-app) 28.5%, var(--bg-app) 100%);
+      display: flex; flex-direction: column; justify-content: center; padding: 18px; overflow-y: auto;
     }
-    .brand-logo { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 16px; text-align: center; }
-    .brand-word { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: var(--text-main); line-height: 1; }
-    .brand-word span { color: var(--primary); }
+    .brand-logo { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-bottom: 16px; text-align: center; }
+    .brand-badge {
+      width: 54px; height: 54px; border-radius: 16px; background: #ffffff; color: #064e3b;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 22px rgba(6, 78, 59, 0.25);
+    }
+    .brand-word { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: #ffffff; line-height: 1; }
+    .brand-word span { color: #bbf7d0; }
 
     .card {
       background: var(--bg-card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 14px;
+      border-radius: 16px; padding: 12px 14px;
+      box-shadow: 0 2px 10px rgba(6, 78, 59, 0.04);
     }
     .field-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
     .input-box {
       display: flex; align-items: center; gap: 8px; border: 1px solid var(--border);
-      border-radius: 10px; background: var(--bg-card); padding: 0 10px; margin-bottom: 10px;
+      border-radius: 11px; background: var(--bg-card); padding: 0 11px; margin-bottom: 10px;
     }
     .input-box:focus-within { border-color: var(--primary); }
     .input-box input, .std-input, select, textarea {
@@ -106,88 +119,162 @@
       color: var(--text-main); font-size: 13px; padding: 9px 0; font-family: inherit;
     }
     .std-input, select, textarea {
-      border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card); padding: 8px 10px;
+      border: 1px solid var(--border); border-radius: 11px; background: var(--bg-card); padding: 9px 11px;
     }
     .btn-purple {
-      width: 100%; border: none; border-radius: 999px; padding: 10px 14px;
-      background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #ffffff;
+      width: 100%; border: none; border-radius: 999px; padding: 11px 16px;
+      background: linear-gradient(135deg, #16a34a 0%, #065f46 100%); color: #ffffff;
       font-size: 13px; font-weight: 700; cursor: pointer;
       display: flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 4px 14px rgba(21, 128, 61, 0.28);
     }
+    .btn-purple:disabled, .btn-outline:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-outline {
-      width: 100%; border: 1.5px solid var(--primary); border-radius: 999px; padding: 9px 14px;
+      width: 100%; border: 1.5px solid var(--primary); border-radius: 999px; padding: 10px 14px;
       background: transparent; color: var(--primary); font-size: 13px; font-weight: 700;
       cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
     }
     .err-box {
       font-size: 12px; font-weight: 600; color: var(--red);
       background: var(--red-soft); border: 1px solid var(--red-border);
-      border-radius: 8px; padding: 7px 10px; margin-bottom: 10px;
+      border-radius: 9px; padding: 8px 10px; margin-bottom: 10px;
     }
 
-    /* Fixed 56px Top Header */
+    /* Forest Green Wavy Top Header */
     .app-header {
-      height: 56px; flex-shrink: 0; background: var(--bg-card); border-bottom: 1px solid var(--border);
-      padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      min-height: 70px; flex-shrink: 0; position: relative; overflow: hidden;
+      background: linear-gradient(135deg, #052e16 0%, #065f46 45%, #16a34a 100%);
+      color: #ffffff;
+      padding: max(10px, env(safe-area-inset-top)) 14px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom-left-radius: 22px; border-bottom-right-radius: 22px;
+      box-shadow: 0 6px 20px rgba(6, 78, 59, 0.2);
     }
+    .hdr-wave-bg {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0.25;
+    }
+    .hdr-inner { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+    .avatar-wrap { position: relative; flex-shrink: 0; }
     .avatar {
-      width: 34px; height: 34px; border-radius: 999px;
-      background: linear-gradient(135deg, #7c3aed, #4c1d95); color: #fff;
-      font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      width: 38px; height: 38px; border-radius: 999px;
+      background: #ffffff; color: #064e3b;
+      font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    }
+    .avatar-online {
+      position: absolute; right: 0; bottom: 0; width: 10px; height: 10px; border-radius: 999px;
+      background: #22c55e; border: 2px solid #065f46;
     }
     .icon-pill {
-      width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--bg-subtle); color: var(--text-main);
+      width: 33px; height: 33px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.16); color: #ffffff;
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer; position: relative;
+      backdrop-filter: blur(4px);
     }
     .notif-dot {
       position: absolute; top: 4px; right: 5px; width: 7px; height: 7px;
-      border-radius: 999px; background: var(--red); border: 1.5px solid var(--bg-card);
+      border-radius: 999px; background: #ef4444; border: 1.5px solid #065f46;
     }
     .back-btn {
-      width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--bg-subtle); color: var(--text-main); font-size: 16px; font-weight: 700;
+      width: 32px; height: 32px; border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.18); color: #ffffff; font-size: 17px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
     }
 
-    /* Middle Scrollable Content (Only this scrolls) */
+    /* Middle Scrollable Content */
     .app-main {
       flex: 1; overflow-y: auto; overflow-x: hidden;
-      padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+      padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px;
+      background: radial-gradient(circle at 50% 100%, rgba(22, 163, 74, 0.08) 0%, transparent 55%);
     }
     .app-main::-webkit-scrollbar { display: none; }
 
-    /* Home Components (Fits in 1 viewport) */
+    /* Bottom Rich Forest Green Punch Hero Card */
     .punch-hero {
-      border-radius: 14px; padding: 12px 14px;
-      background: linear-gradient(135deg, #f3e8ff, #e0e7ff);
-      border: 1px solid var(--primary-border);
+      border-radius: 16px; padding: 13px 14px; position: relative; overflow: hidden;
+      background: linear-gradient(135deg, #16a34a 0%, #065f46 65%, #064e3b 100%);
+      border: 1px solid rgba(134, 239, 172, 0.35);
+      color: #ffffff;
       display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+      box-shadow: 0 8px 22px rgba(6, 78, 59, 0.24);
+      margin-top: auto;
     }
-    body.dark-mode .punch-hero { background: linear-gradient(135deg, #1e1038, #17153b); }
+    .punch-hero.is-out {
+      background: linear-gradient(135deg, #d97706 0%, #b45309 65%, #78350f 100%);
+      border-color: rgba(253, 230, 138, 0.4);
+    }
     .punch-icon-circle {
-      width: 40px; height: 40px; border-radius: 999px; background: var(--primary); color: #fff;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      width: 42px; height: 42px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .punch-arrow-circle {
+      width: 28px; height: 28px; border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 800; color: #ffffff; flex-shrink: 0;
     }
 
-    .kpi-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    /* 4 Pastel KPI Cards with Colored Circle Icons */
+    .kpi-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
     .kpi-tile {
-      border-radius: 12px; padding: 8px 4px; text-align: center;
+      border-radius: 14px; padding: 9px 4px; text-align: center;
       border: 1px solid var(--border); background: var(--bg-card);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
-    .kpi-tile.p { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
-    .kpi-tile.g { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
-    .kpi-tile.r { background: var(--red-soft); border-color: var(--red-border); color: var(--red); }
-    .kpi-tile.a { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+    .kpi-ico {
+      width: 22px; height: 22px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .kpi-tile.p { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .kpi-tile.p .kpi-ico { background: #d1fae5; color: #047857; }
+    .kpi-tile.g { background: #e8faee; border-color: #86efac; color: #166534; }
+    .kpi-tile.g .kpi-ico { background: #16a34a; color: #ffffff; }
+    .kpi-tile.r { background: #fef2f2; border-color: #fecaca; color: #dc2626; }
+    .kpi-tile.r .kpi-ico { background: #dc2626; color: #ffffff; }
+    .kpi-tile.a { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+    .kpi-tile.a .kpi-ico { background: #f59e0b; color: #ffffff; }
+    body.dark-mode .kpi-tile.p { background: #0a291b; border-color: #14532d; color: #6ee7b7; }
+    body.dark-mode .kpi-tile.g { background: #0a2e18; border-color: #15803d; color: #86efac; }
+    body.dark-mode .kpi-tile.r { background: #2d0b12; border-color: #7f1d1d; color: #fca5a5; }
+    body.dark-mode .kpi-tile.a { background: #2b1d07; border-color: #78350f; color: #fcd34d; }
 
     .method-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .method-btn {
-      border: 1px solid var(--border); border-radius: 12px; padding: 8px 4px;
+      border: 1.5px solid var(--border); border-radius: 12px; padding: 9px 4px;
       background: var(--bg-card); color: var(--text-main); font-size: 12px; font-weight: 700;
       display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
     }
-    .method-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .method-btn.active {
+      background: linear-gradient(135deg, #16a34a, #065f46);
+      border-color: #15803d; color: #ffffff;
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.25);
+    }
     .method-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Live Camera / QR Preview Stage */
+    .cam-stage {
+      width: 100%; height: 185px; border-radius: 14px;
+      border: 1.5px dashed var(--primary-border); background: var(--bg-subtle);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden; position: relative; margin-bottom: 10px;
+    }
+    .cam-stage video {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .qr-reticle {
+      position: absolute; width: 126px; height: 126px;
+      border: 2.5px solid #22c55e; border-radius: 16px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.38); pointer-events: none;
+    }
+    .cam-status-pill {
+      position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+      background: rgba(6, 78, 59, 0.9); color: #ffffff; font-size: 10.5px; font-weight: 700;
+      padding: 3px 10px; border-radius: 999px; white-space: nowrap; max-width: 92%;
+      overflow: hidden; text-overflow: ellipsis;
+    }
 
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
     .cal-day {
@@ -218,19 +305,25 @@
       cursor: pointer; width: 100%; text-align: left;
     }
 
-    /* Fixed 64px + Safe Area Bottom Navigation (5 Menus Only) */
+    /* Bottom Navigation Bar matching Emerald Tile Style */
     .bottom-nav {
       min-height: calc(64px + env(safe-area-inset-bottom));
-      padding: 6px 6px env(safe-area-inset-bottom);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
       flex-shrink: 0; background: var(--bg-card); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; align-items: center;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; align-items: center;
+      box-shadow: 0 -6px 20px rgba(6, 78, 59, 0.06);
     }
     .nav-item {
-      border: none; background: transparent; border-radius: 10px; padding: 6px 2px;
+      border: none; background: transparent; border-radius: 12px; padding: 7px 2px;
       display: flex; flex-direction: column; align-items: center; gap: 3px;
-      font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer;
+      font-size: 10.5px; font-weight: 600; color: var(--text-muted); cursor: pointer;
+      transition: all 140ms ease;
     }
-    .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 800; }
+    .nav-item.active {
+      background: linear-gradient(180deg, #16a34a 0%, #065f46 100%);
+      color: #ffffff; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3);
+    }
   </style>
 </head>
 <body>
@@ -240,17 +333,19 @@
     <!-- SCREEN 1: STAFF LOGIN -->
     <div id="staff-login-gate" class="login-gate">
       <div class="brand-logo">
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#6d28d9" stroke-width="1.8"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
+        <div class="brand-badge">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
+        </div>
         <div class="brand-word">FitLite.<span>Pro</span></div>
-        <div style="font-size:13px;font-weight:700;color:var(--text-muted);">Staff Login</div>
-        <button id="btn-staff-install" type="button" class="hidden" style="margin-top:6px;border:1px solid var(--primary-border);background:var(--primary-soft);color:var(--primary);border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer;">&#8681; Install Staff App</button>
+        <div style="font-size:12px;font-weight:700;color:#dcfce7;">Staff Attendance &amp; Shifts</div>
+        <button id="btn-staff-install" type="button" class="hidden" style="margin-top:6px;border:1px solid #bbf7d0;background:#ffffff;color:#065f46;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer;">&#8681; Install Staff App</button>
       </div>
 
       <div class="card">
         <label class="field-lbl">Employee ID / Mobile Number *</label>
         <div class="input-box">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <input id="sl-ident" type="text" placeholder="EMP-001 or 10-digit mobile" />
+          <input id="sl-ident" type="text" placeholder="EMP-001, Email or 10-digit mobile" />
         </div>
 
         <label class="field-lbl">Password / MPIN *</label>
@@ -277,90 +372,141 @@
       </div>
     </div>
 
-    <!-- FIXED 56PX HEADER (Always Visible) -->
+    <!-- FOREST GREEN WAVY HEADER -->
     <header class="app-header">
-      <div id="hdr-main-left" style="display:flex;align-items:center;gap:9px;min-width:0;">
-        <div id="hm-avatar" class="avatar">ST</div>
-        <div style="min-width:0;">
-          <div id="hm-hello" style="font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;">Hello, Staff</div>
-          <div id="hm-sub" style="font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Role &bull; EMP-001</div>
+      <svg class="hdr-wave-bg" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,30 C95,85 215,0 400,45 L400,0 L0,0 Z" fill="#4ade80"/>
+        <path d="M0,70 C140,20 260,95 400,35 L400,90 L0,90 Z" fill="#047857"/>
+      </svg>
+      <div class="hdr-inner">
+        <div id="hdr-main-left" style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <div class="avatar-wrap">
+            <div id="hm-avatar" class="avatar">ST</div>
+            <span class="avatar-online"></span>
+          </div>
+          <div style="min-width:0;">
+            <div id="hm-hello" style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;">Hello, Staff</div>
+            <div id="hm-sub" style="font-size:11px;color:#dcfce7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Role &bull; EMP-001</div>
+          </div>
         </div>
-      </div>
 
-      <div id="hdr-sub-left" class="hidden" style="display:flex;align-items:center;gap:8px;min-width:0;">
-        <button id="btn-staff-back" type="button" class="back-btn">&lsaquo;</button>
-        <strong id="hdr-page-title" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Page</strong>
-      </div>
+        <div id="hdr-sub-left" class="hidden" style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <button id="btn-staff-back" type="button" class="back-btn">&lsaquo;</button>
+          <strong id="hdr-page-title" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Page</strong>
+        </div>
 
-      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-        <button id="btn-open-notifs" type="button" class="icon-pill" title="Notifications">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-          <span id="hm-notif-dot" class="notif-dot hidden"></span>
-        </button>
-        <button id="btn-theme" type="button" class="icon-pill" title="Dark Mode">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button id="btn-open-notifs" type="button" class="icon-pill" title="Notifications">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span id="hm-notif-dot" class="notif-dot hidden"></span>
+          </button>
+          <button id="btn-staff-refresh" type="button" class="icon-pill" title="Sync Attendance & Shifts">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          </button>
+          <button id="btn-theme" type="button" class="icon-pill" title="Dark Mode">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
     <!-- MIDDLE SCROLLABLE CONTENT AREA -->
     <main class="app-main">
 
-      <!-- 1. HOME (COMPACT SINGLE-VIEWPORT DASHBOARD) -->
-      <section id="view-home" class="staff-view" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="card" style="padding:9px 12px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;">
-          <span id="hm-date">--</span>
-          <span id="hm-clock" class="mono" style="color:var(--primary);">00:00:00</span>
-        </div>
-
-        <div id="btn-hm-punch-card" class="punch-hero">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div class="punch-icon-circle">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/></svg>
-            </div>
-            <div>
-              <div id="hm-punch-title" style="font-size:14px;font-weight:800;color:var(--primary);">Punch In Now</div>
-              <div id="hm-punch-sub" style="font-size:11px;color:var(--text-muted);">Mark your attendance</div>
-            </div>
-          </div>
-          <span style="font-size:18px;font-weight:800;color:var(--primary);">&rsaquo;</span>
+      <!-- 1. HOME (Stats + Today + Shifts at top, Punch In CTA cleanly at bottom!) -->
+      <section id="view-home" class="staff-view" style="display:flex;flex-direction:column;gap:10px;min-height:100%;">
+        <div class="card" style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;">
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span id="hm-date">--</span>
+          </span>
+          <span style="display:inline-flex;align-items:center;gap:5px;color:var(--primary);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span id="hm-clock" class="mono">00:00:00</span>
+          </span>
         </div>
 
         <div class="kpi-4">
-          <div class="kpi-tile p"><div id="kpi-total" class="mono" style="font-size:15px;font-weight:800;">0</div><div style="font-size:10px;font-weight:700;">Month</div></div>
-          <div class="kpi-tile g"><div id="kpi-present" class="mono" style="font-size:15px;font-weight:800;">0</div><div style="font-size:10px;font-weight:700;">Present</div></div>
-          <div class="kpi-tile r"><div id="kpi-absent" class="mono" style="font-size:15px;font-weight:800;">0</div><div style="font-size:10px;font-weight:700;">Absent</div></div>
-          <div class="kpi-tile a"><div id="kpi-hours" class="mono" style="font-size:15px;font-weight:800;">0h</div><div style="font-size:10px;font-weight:700;">Hours</div></div>
+          <div class="kpi-tile p">
+            <span class="kpi-ico">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+            </span>
+            <div id="kpi-total" class="mono" style="font-size:16px;font-weight:800;">0</div>
+            <div style="font-size:10px;font-weight:700;">Months</div>
+          </div>
+          <div class="kpi-tile g">
+            <span class="kpi-ico">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"/></svg>
+            </span>
+            <div id="kpi-present" class="mono" style="font-size:16px;font-weight:800;">0</div>
+            <div style="font-size:10px;font-weight:700;">Present</div>
+          </div>
+          <div class="kpi-tile r">
+            <span class="kpi-ico">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </span>
+            <div id="kpi-absent" class="mono" style="font-size:16px;font-weight:800;">0</div>
+            <div style="font-size:10px;font-weight:700;">Absent</div>
+          </div>
+          <div class="kpi-tile a">
+            <span class="kpi-ico">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+            </span>
+            <div id="kpi-hours" class="mono" style="font-size:16px;font-weight:800;">0h</div>
+            <div style="font-size:10px;font-weight:700;">Hours</div>
+          </div>
         </div>
 
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
-            <strong style="font-size:12px;">Today's Attendance</strong>
-            <span id="hm-today-status" style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--bg-subtle);color:var(--text-muted);">Not Punched</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.3"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+              Today's Attendance
+            </strong>
+            <span id="hm-today-status" style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--bg-subtle);color:var(--text-muted);">Not Punched</span>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px;">
-            <div style="background:var(--bg-subtle);padding:7px 4px;border-radius:9px;"><span style="font-size:10px;color:var(--text-muted);display:block;">In</span><strong id="hm-in" class="mono" style="color:var(--green);">--:--</strong></div>
-            <div style="background:var(--bg-subtle);padding:7px 4px;border-radius:9px;"><span style="font-size:10px;color:var(--text-muted);display:block;">Out</span><strong id="hm-out" class="mono" style="color:var(--red);">--:--</strong></div>
-            <div style="background:var(--bg-subtle);padding:7px 4px;border-radius:9px;"><span style="font-size:10px;color:var(--text-muted);display:block;">Worked</span><strong id="hm-hrs" class="mono">0h 0m</strong></div>
+            <div style="background:var(--bg-subtle);padding:8px 4px;border-radius:10px;"><span style="font-size:10px;color:var(--text-muted);display:block;">In</span><strong id="hm-in" class="mono" style="color:var(--green);">--:--</strong></div>
+            <div style="background:var(--bg-subtle);padding:8px 4px;border-radius:10px;"><span style="font-size:10px;color:var(--text-muted);display:block;">Out</span><strong id="hm-out" class="mono" style="color:var(--red);">--:--</strong></div>
+            <div style="background:var(--bg-subtle);padding:8px 4px;border-radius:10px;"><span style="font-size:10px;color:var(--text-muted);display:block;">Worked</span><strong id="hm-hrs" class="mono">0h 0m</strong></div>
           </div>
         </div>
 
         <div id="btn-open-shifts" class="card" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
-          <div>
-            <div style="font-size:12px;font-weight:800;">My Shifts</div>
-            <div id="hm-shift-txt" style="font-size:11px;color:var(--text-muted);margin-top:2px;">Morning Shift • 09:00 AM – 05:00 PM</div>
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span style="width:32px;height:32px;border-radius:10px;background:var(--primary-soft);color:var(--primary);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </span>
+            <div style="min-width:0;">
+              <div style="font-size:12.5px;font-weight:800;">My Shifts</div>
+              <div id="hm-shift-txt" style="font-size:11px;color:var(--text-muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Morning Shift (09:00 AM – 05:00 PM)</div>
+            </div>
           </div>
-          <span style="font-size:16px;font-weight:800;color:var(--primary);">&rsaquo;</span>
+          <span style="font-size:17px;font-weight:800;color:var(--primary);">&rsaquo;</span>
+        </div>
+
+        <!-- PUNCH CTA AT THE BOTTOM (Easy 1-Thumb Access) -->
+        <div id="btn-hm-punch-card" class="punch-hero">
+          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <div class="punch-icon-circle">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/></svg>
+            </div>
+            <div style="min-width:0;">
+              <div id="hm-punch-title" style="font-size:15px;font-weight:800;color:#ffffff;">Punch In Now</div>
+              <div id="hm-punch-sub" style="font-size:11px;color:#dcfce7;">Mark your attendance (Selfie / Table QR / GPS)</div>
+            </div>
+          </div>
+          <span class="punch-arrow-circle">&rsaquo;</span>
         </div>
       </section>
 
-      <!-- 2. ATTENDANCE (CALENDAR + SUMMARY + LINKS TO MARK ATTENDANCE & HISTORY) -->
+      <!-- 2. ATTENDANCE -->
       <section id="view-attendance" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
         <div class="card">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-            <button id="btn-cal-prev" type="button" class="back-btn" style="width:28px;height:28px;">&lsaquo;</button>
+            <button id="btn-cal-prev" type="button" class="back-btn" style="width:28px;height:28px;background:var(--bg-subtle);color:var(--text-main);border-color:var(--border);">&lsaquo;</button>
             <strong id="cal-month-lbl" style="font-size:13px;">Dec 2026</strong>
-            <button id="btn-cal-next" type="button" class="back-btn" style="width:28px;height:28px;">&rsaquo;</button>
+            <button id="btn-cal-next" type="button" class="back-btn" style="width:28px;height:28px;background:var(--bg-subtle);color:var(--text-main);border-color:var(--border);">&rsaquo;</button>
           </div>
           <div class="cal-grid" style="font-size:10px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">
             <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
@@ -393,22 +539,40 @@
         <div id="att-history-list" style="display:flex;flex-direction:column;gap:8px;font-size:12px;"></div>
       </section>
 
-      <!-- INTERNAL: MARK ATTENDANCE (SELFIE / QR / GPS) -->
+      <!-- INTERNAL: MARK ATTENDANCE (WORKING SELFIE / LIVE TABLE QR SCANNER / GPS) -->
       <section id="view-mark-att" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
         <div class="card" style="text-align:center;">
-          <div id="ma-preview-box" style="width:100%;height:140px;border-radius:12px;border:1.5px dashed var(--primary-border);background:var(--bg-subtle);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;margin-bottom:10px;">
-            <span style="font-size:12px;color:var(--text-muted);font-weight:600;">Select Selfie, QR, or GPS below</span>
+          <div id="ma-preview-box" class="cam-stage">
+            <span id="ma-preview-msg" style="font-size:12px;color:var(--text-muted);font-weight:600;padding:0 12px;">Select Selfie, QR, or GPS below</span>
+            <video id="ma-cam-video" class="hidden" playsinline autoplay muted></video>
+            <div id="ma-qr-reticle" class="qr-reticle hidden"></div>
+            <span id="ma-cam-status" class="cam-status-pill hidden">Initializing camera...</span>
           </div>
+          <canvas id="ma-cam-canvas" class="hidden"></canvas>
           <input id="ma-selfie-file" type="file" accept="image/*" capture="user" class="hidden" />
+          <input id="ma-qr-photo-file" type="file" accept="image/*" class="hidden" />
 
           <div class="method-grid" style="margin-bottom:10px;">
             <button id="mbtn-selfie" type="button" data-att-method="selfie" class="method-btn active"><span>Selfie</span></button>
-            <button id="mbtn-qr" type="button" data-att-method="qr" class="method-btn"><span>QR</span></button>
+            <button id="mbtn-qr" type="button" data-att-method="qr" class="method-btn"><span>Table / Staff QR</span></button>
             <button id="mbtn-gps" type="button" data-att-method="gps" class="method-btn"><span>GPS</span></button>
           </div>
 
-          <div id="ma-qr-input-wrap" class="hidden" style="margin-bottom:10px;">
-            <input id="ma-qr-code" type="text" class="std-input mono" placeholder="Enter Counter QR Code" />
+          <div id="ma-selfie-actions" style="display:flex;gap:6px;margin-bottom:10px;">
+            <button id="btn-ma-capture-selfie" type="button" class="btn-outline" style="font-size:11.5px;padding:7px;">Capture Camera Selfie</button>
+            <button id="btn-ma-pick-selfie" type="button" class="btn-outline" style="font-size:11.5px;padding:7px;">Upload Photo</button>
+          </div>
+
+          <div id="ma-qr-input-wrap" class="hidden" style="margin-bottom:10px;display:flex;flex-direction:column;gap:6px;">
+            <input id="ma-qr-code" type="text" class="std-input mono" placeholder="Scanned Table QR or Counter Code (e.g. FITLITE-QR-01)" />
+            <div style="display:flex;gap:6px;">
+              <button id="btn-ma-qr-scan-cam" type="button" class="btn-outline" style="font-size:11.5px;padding:7px;">Scan Camera QR</button>
+              <button id="btn-ma-qr-scan-photo" type="button" class="btn-outline" style="font-size:11.5px;padding:7px;">Scan QR Photo</button>
+            </div>
+          </div>
+
+          <div id="ma-gps-actions" class="hidden" style="margin-bottom:10px;">
+            <button id="btn-ma-gps-retry" type="button" class="btn-outline" style="font-size:11.5px;padding:7px;">Detect / Refresh GPS Location</button>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
@@ -418,7 +582,7 @@
         </div>
       </section>
 
-      <!-- 3. LEAVES (FILTERABLE REQUEST LIST + BUTTON TO APPLY LEAVE) -->
+      <!-- 3. LEAVES -->
       <section id="view-leaves" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
         <button id="btn-open-apply-leave" type="button" class="btn-purple">+ Apply for Leave</button>
 
@@ -451,7 +615,7 @@
         </div>
       </section>
 
-      <!-- 4. SALARY (COMPACT SUMMARY + BUTTONS TO PAYSLIP & HISTORY) -->
+      <!-- 4. SALARY -->
       <section id="view-salary" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
         <div class="card" style="background:var(--primary-soft);border-color:var(--primary-border);display:flex;justify-content:space-between;align-items:center;">
           <div>
@@ -484,7 +648,7 @@
       <section id="view-payslip" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
         <div id="payslip-sheet" class="card" style="font-size:12px;">
           <div style="text-align:center;margin-bottom:10px;">
-            <div class="brand-word" style="font-size:17px;">FitLite.<span>Pro</span></div>
+            <div style="font-size:17px;font-weight:800;color:var(--primary);">FitLite.Pro</div>
             <div style="font-size:11px;font-weight:700;color:var(--text-muted);">Salary Slip</div>
           </div>
           <div style="background:var(--bg-subtle);padding:8px 10px;border-radius:10px;margin-bottom:8px;font-size:11px;line-height:1.5;">
@@ -520,7 +684,7 @@
       <!-- 5. PROFILE -->
       <section id="view-profile" class="staff-view hidden" style="display:flex;flex-direction:column;gap:8px;">
         <div class="card" style="display:flex;align-items:center;gap:10px;">
-          <div id="pf-avatar" class="avatar" style="width:44px;height:44px;font-size:15px;">ST</div>
+          <div id="pf-avatar" class="avatar" style="width:44px;height:44px;font-size:15px;background:var(--primary-soft);color:var(--primary);">ST</div>
           <div>
             <div id="pf-name" style="font-size:14px;font-weight:800;">Staff Name</div>
             <div id="pf-sub" style="font-size:11px;color:var(--text-muted);">Role &bull; EMP-001</div>
@@ -539,7 +703,7 @@
       </section>
     </main>
 
-    <!-- FIXED 64PX + SAFE AREA BOTTOM NAVIGATION (EXACTLY 5 MENUS) -->
+    <!-- BOTTOM NAVIGATION BAR (5 TABS) -->
     <nav class="bottom-nav">
       <button type="button" data-nav="home" class="nav-item active">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -564,6 +728,7 @@
     </nav>
   </div>
 
+  <script src="/jsqr.min.js" defer></script>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/js/staff-app.js"></script>
 </body>

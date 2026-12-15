@@ -20,12 +20,15 @@
     prevView: 'home',
     user: null,
     restaurantName: '',
+    restaurantSlug: '',
+    configuredQrCode: 'FITLITE-QR-01',
     punchedIn: false,
     punchInTs: null,
     attMethod: 'selfie',
     allowedMethods: { punch: true, selfie: true, qr: true, gps: true },
     gpsLabel: '',
     selfieDataUrl: '',
+    scannedQrRaw: '',
     logs: {},
     leaves: [],
     leaveFilter: 'ALL',
@@ -37,15 +40,15 @@
     calMonth: new Date().getMonth()
   };
 
-  try {
-    st.token = localStorage.getItem(JWT_KEY) || '';
-  } catch (e) {}
+  try { st.token = localStorage.getItem(JWT_KEY) || ''; } catch (e) {}
 
   let _punchBusy = false;
   let _leaveBusy = false;
   let _mpinBusy = false;
   let _staffSocket = null;
   let _deferredInstallPrompt = null;
+  let _camStream = null;
+  let _qrRafId = 0;
 
   function todayKey() {
     const d = new Date();
@@ -97,10 +100,187 @@
     } catch (e) {}
   }
 
+  function stopCameraStream() {
+    if (_qrRafId) {
+      cancelAnimationFrame(_qrRafId);
+      _qrRafId = 0;
+    }
+    if (_camStream) {
+      try { _camStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      _camStream = null;
+    }
+    const vid = document.getElementById('ma-cam-video');
+    if (vid) {
+      try { vid.pause(); } catch (e) {}
+      vid.srcObject = null;
+      vid.classList.add('hidden');
+    }
+    document.getElementById('ma-qr-reticle')?.classList.add('hidden');
+    document.getElementById('ma-cam-status')?.classList.add('hidden');
+  }
+
+  function setPreviewIdleMessage(htmlText) {
+    stopCameraStream();
+    const box = document.getElementById('ma-preview-box');
+    const msg = document.getElementById('ma-preview-msg');
+    const oldImg = box?.querySelector('.ma-captured-img');
+    if (oldImg) oldImg.remove();
+    if (msg) {
+      msg.innerHTML = htmlText;
+      msg.classList.remove('hidden');
+    }
+  }
+
+  function parseTableOrStaffQr(rawText) {
+    const raw = String(rawText || '').trim();
+    if (!raw) return null;
+    const tblMatch = raw.match(/\/qr\/([a-z0-9-]+)\/([a-z0-9_-]+)/i);
+    if (tblMatch) {
+      return { kind: 'table', slug: tblMatch[1].toLowerCase(), tableKey: tblMatch[2], raw };
+    }
+    const subMatch = raw.match(/^https?:\/\/([a-z0-9-]+)\.(?:pos\.)?getfood\.store/i);
+    if (subMatch) {
+      return { kind: 'store', slug: subMatch[1].toLowerCase(), raw };
+    }
+    const pathStore = raw.match(/\/store\/([a-z0-9-]+)/i);
+    if (pathStore) {
+      return { kind: 'store', slug: pathStore[1].toLowerCase(), raw };
+    }
+    return { kind: 'code', code: raw, raw };
+  }
+
+  function onQrDecoded(rawText) {
+    const parsed = parseTableOrStaffQr(rawText);
+    if (!parsed) return false;
+    const inputEl = document.getElementById('ma-qr-code');
+    if (inputEl) inputEl.value = parsed.raw;
+    st.scannedQrRaw = parsed.raw;
+
+    if (parsed.kind === 'table') {
+      if (st.restaurantSlug && parsed.slug !== st.restaurantSlug.toLowerCase()) {
+        setPreviewIdleMessage(`<span style="color:var(--red);font-weight:800;">Wrong Restaurant QR (${escHtml(parsed.slug)})</span>`);
+        showToast('This Table QR belongs to a different restaurant.');
+        return true;
+      }
+      setPreviewIdleMessage(`<span style="color:var(--green);font-weight:800;">Table QR Verified ✓ (${escHtml(parsed.tableKey.toUpperCase())}) — Tap Punch!</span>`);
+      showToast(`Table QR ${parsed.tableKey.toUpperCase()} scanned! Ready to Punch.`);
+      return true;
+    }
+    if (parsed.kind === 'store') {
+      if (st.restaurantSlug && parsed.slug !== st.restaurantSlug.toLowerCase()) {
+        setPreviewIdleMessage(`<span style="color:var(--red);font-weight:800;">Wrong Store QR</span>`);
+        showToast('This Store QR belongs to a different restaurant.');
+        return true;
+      }
+      setPreviewIdleMessage(`<span style="color:var(--green);font-weight:800;">Restaurant Store QR Verified ✓ — Tap Punch!</span>`);
+      showToast('Restaurant QR scanned! Ready to Punch.');
+      return true;
+    }
+    setPreviewIdleMessage(`<span style="color:var(--green);font-weight:800;">QR Captured ✓ (${escHtml(parsed.code)})</span>`);
+    showToast('QR code captured! Tap Punch In / Out.');
+    return true;
+  }
+
+  async function startCameraFeed(mode) {
+    stopCameraStream();
+    const vid = document.getElementById('ma-cam-video');
+    const canvas = document.getElementById('ma-cam-canvas');
+    const msg = document.getElementById('ma-preview-msg');
+    const reticle = document.getElementById('ma-qr-reticle');
+    const statusPill = document.getElementById('ma-cam-status');
+    const oldImg = document.getElementById('ma-preview-box')?.querySelector('.ma-captured-img');
+    if (oldImg) oldImg.remove();
+
+    if (window.FitLiteNative && typeof window.FitLiteNative.requestCameraPermission === 'function') {
+      try {
+        const res = await window.FitLiteNative.requestCameraPermission();
+        if (res === false || (res && res.granted === false)) {
+          setPreviewIdleMessage(`<span style="color:var(--red);font-weight:700;">Allow camera permission in Android Settings</span>`);
+          return;
+        }
+      } catch (e) {}
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setPreviewIdleMessage(
+        mode === 'qr'
+          ? '<span style="color:var(--amber);font-weight:700;">Live camera unavailable — use Scan QR Photo or enter code below</span>'
+          : '<span style="color:var(--amber);font-weight:700;">Live camera unavailable — tap Upload Photo below</span>'
+      );
+      return;
+    }
+
+    try {
+      const facing = mode === 'qr' ? 'environment' : 'user';
+      try {
+        _camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facing }, width: { ideal: 640 }, height: { ideal: 640 } },
+          audio: false
+        });
+      } catch (err) {
+        if (err && err.name !== 'NotAllowedError' && err.name !== 'PermissionDeniedError') {
+          _camStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } else {
+          throw err;
+        }
+      }
+      if (!vid) return;
+      vid.srcObject = _camStream;
+      await vid.play().catch(() => {});
+      if (msg) msg.classList.add('hidden');
+      vid.classList.remove('hidden');
+      if (statusPill) {
+        statusPill.textContent = mode === 'qr' ? 'Point camera at Table QR or Counter QR...' : 'Align face & tap Capture Camera Selfie';
+        statusPill.classList.remove('hidden');
+      }
+
+      if (mode === 'qr') {
+        if (reticle) reticle.classList.remove('hidden');
+        let detector = null;
+        if ('BarcodeDetector' in window) {
+          try { detector = new window.BarcodeDetector({ formats: ['qr_code'] }); } catch (_) { detector = null; }
+        }
+        const ctx = canvas ? canvas.getContext('2d', { willReadFrequently: true }) : null;
+        let lastScan = 0;
+        const loop = async (ts) => {
+          if (!_camStream || st.attMethod !== 'qr' || st.view !== 'mark-att') return;
+          if (ts - lastScan >= 160 && vid.readyState >= 2 && vid.videoWidth > 0) {
+            lastScan = ts;
+            try {
+              if (detector) {
+                const hits = await detector.detect(vid);
+                if (hits && hits[0]?.rawValue && onQrDecoded(hits[0].rawValue)) return;
+              }
+              if (typeof window.jsQR === 'function' && ctx && canvas) {
+                const w = Math.min(640, vid.videoWidth);
+                const h = Math.round(vid.videoHeight * (w / vid.videoWidth));
+                if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+                ctx.drawImage(vid, 0, 0, w, h);
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const code = window.jsQR(imgData.data, w, h, { inversionAttempts: 'attemptBoth' });
+                if (code && code.data && onQrDecoded(code.data)) return;
+              }
+            } catch (_) {}
+          }
+          _qrRafId = requestAnimationFrame(loop);
+        };
+        _qrRafId = requestAnimationFrame(loop);
+      }
+    } catch (err) {
+      setPreviewIdleMessage(
+        mode === 'qr'
+          ? '<span style="color:var(--red);font-weight:700;">Camera permission denied — tap Scan QR Photo or enter QR code</span>'
+          : '<span style="color:var(--red);font-weight:700;">Camera blocked — tap Upload Photo below</span>'
+      );
+    }
+  }
+
   function applyServerStatePayload(d) {
     if (!d || !d.user) return;
     st.user = d.user;
     st.restaurantName = d.restaurantName || st.restaurantName || 'FitLite.Pro Outlet';
+    if (d.restaurantSlug !== undefined) st.restaurantSlug = String(d.restaurantSlug || '').toLowerCase();
+    if (d.configuredQrCode) st.configuredQrCode = String(d.configuredQrCode);
     st.punchedIn = Boolean(d.user.onDuty);
     if (d.logs && typeof d.logs === 'object') st.logs = d.logs;
     const tLog = st.logs[todayKey()];
@@ -119,6 +299,7 @@
   }
 
   function forceStaffLogout(msg) {
+    stopCameraStream();
     st.user = null;
     st.token = '';
     st.punchedIn = false;
@@ -148,10 +329,11 @@
       const d = await r.json().catch(() => ({}));
       if (d.ok && d.user) {
         applyServerStatePayload(d);
+        if (!silent) showToast('Synced with FitLite POS!');
         return true;
       }
     } catch (e) {
-      if (!silent) showToast('Offline mode — showing last synced staff data.');
+      if (!silent) showToast('Offline mode — showing last synced data.');
     }
     return false;
   }
@@ -169,7 +351,6 @@
     } catch (e) {}
   }
 
-  // Theme initialization & toggle
   try {
     if (localStorage.getItem('fitlite_theme') === 'dark') document.body.classList.add('dark-mode');
   } catch (e) {}
@@ -177,6 +358,7 @@
     const dk = document.body.classList.toggle('dark-mode');
     try { localStorage.setItem('fitlite_theme', dk ? 'dark' : 'light'); } catch (e) {}
   });
+  document.getElementById('btn-staff-refresh')?.addEventListener('click', () => refreshStaffFromBackend(false));
 
   document.getElementById('btn-sl-eye')?.addEventListener('click', () => {
     const inp = document.getElementById('sl-mpin');
@@ -187,6 +369,7 @@
   });
 
   function navigateStaff(viewName, customTitle) {
+    if (viewName !== 'mark-att') stopCameraStream();
     const isMain = ['home', 'attendance', 'leaves', 'salary', 'profile'].includes(viewName);
     if (isMain) st.prevView = viewName;
     else st.prevView = ['home', 'attendance', 'leaves', 'salary', 'profile'].includes(st.view) ? st.view : 'home';
@@ -214,7 +397,10 @@
       if (fEl && !fEl.value) fEl.value = today;
       if (tEl && !tEl.value) tEl.value = today;
     }
-    if (viewName === 'mark-att') renderMethodButtons();
+    if (viewName === 'mark-att') {
+      renderMethodButtons();
+      selectAttMethod(st.attMethod || 'selfie');
+    }
     renderAll();
   }
 
@@ -235,7 +421,6 @@
   document.getElementById('btn-open-payslip')?.addEventListener('click', () => navigateStaff('payslip'));
   document.getElementById('btn-open-sal-history')?.addEventListener('click', () => navigateStaff('sal-history'));
 
-  // Staff Login (Strict Server Authentication — NO unauthenticated fallback)
   document.getElementById('btn-sl-login')?.addEventListener('click', async () => {
     const ident = (document.getElementById('sl-ident')?.value || '').trim();
     const mpin = (document.getElementById('sl-mpin')?.value || '').trim();
@@ -271,6 +456,10 @@
   });
 
   function renderMethodButtons() {
+    if (st.allowedMethods && st.allowedMethods[st.attMethod] === false) {
+      const fallback = ['selfie', 'qr', 'gps'].find(k => st.allowedMethods[k] !== false);
+      if (fallback) st.attMethod = fallback;
+    }
     ['selfie', 'qr', 'gps'].forEach(k => {
       const b = document.getElementById('mbtn-' + k);
       if (!b) return;
@@ -278,16 +467,33 @@
       b.classList.toggle('active', !disabled && k === st.attMethod);
       b.classList.toggle('disabled', disabled);
     });
-    if (st.allowedMethods && st.allowedMethods[st.attMethod] === false) {
-      const fallback = ['selfie', 'qr', 'gps'].find(k => st.allowedMethods[k] !== false);
-      if (fallback) st.attMethod = fallback;
-    }
+    document.getElementById('ma-selfie-actions')?.classList.toggle('hidden', st.attMethod !== 'selfie');
     document.getElementById('ma-qr-input-wrap')?.classList.toggle('hidden', st.attMethod !== 'qr');
+    document.getElementById('ma-gps-actions')?.classList.toggle('hidden', st.attMethod !== 'gps');
+
     const canPunch = !(st.allowedMethods && st.allowedMethods.punch === false);
     const inBtn = document.getElementById('btn-ma-punch-in');
     const outBtn = document.getElementById('btn-ma-punch-out');
     if (inBtn) inBtn.disabled = !canPunch || st.punchedIn;
     if (outBtn) outBtn.disabled = !canPunch || !st.punchedIn;
+  }
+
+  function detectGpsLocation() {
+    setPreviewIdleMessage('<span style="font-size:12px;color:var(--primary);font-weight:700;">Detecting GPS location...</span>');
+    if (!navigator.geolocation) {
+      setPreviewIdleMessage('<span style="font-size:12px;color:var(--red);font-weight:700;">GPS not supported on this device/browser</span>');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        st.gpsLabel = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+        setPreviewIdleMessage(`<span style="font-size:12px;color:var(--green);font-weight:800;">GPS Verified ✓ (${escHtml(st.gpsLabel)})</span>`);
+      },
+      () => {
+        setPreviewIdleMessage('<span style="font-size:12px;color:var(--red);font-weight:700;">Enable location permission in browser &amp; tap Detect GPS</span>');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   }
 
   function selectAttMethod(m) {
@@ -297,33 +503,62 @@
     }
     st.attMethod = m;
     renderMethodButtons();
-    const box = document.getElementById('ma-preview-box');
     if (m === 'selfie') {
-      document.getElementById('ma-selfie-file')?.click();
-    } else if (m === 'gps') {
-      if (box) box.innerHTML = '<span style="font-size:12px;color:var(--primary);font-weight:700;">Detecting GPS...</span>';
-      if (!navigator.geolocation) {
-        if (box) box.innerHTML = '<span style="font-size:12px;color:var(--red);font-weight:700;">GPS not supported on this browser</span>';
-        return;
+      if (st.selfieDataUrl) {
+        setPreviewIdleMessage('');
+        const box = document.getElementById('ma-preview-box');
+        document.getElementById('ma-preview-msg')?.classList.add('hidden');
+        if (box) {
+          const img = document.createElement('img');
+          img.src = st.selfieDataUrl;
+          img.alt = 'Selfie';
+          img.className = 'ma-captured-img';
+          img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+          box.appendChild(img);
+        }
+      } else {
+        startCameraFeed('selfie');
       }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          st.gpsLabel = `${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`;
-          if (box) box.innerHTML = `<span style="font-size:12px;color:var(--green);font-weight:800;">GPS Verified ✓ (${escHtml(st.gpsLabel)})</span>`;
-        },
-        () => {
-          if (box) box.innerHTML = '<span style="font-size:12px;color:var(--red);font-weight:700;">Enable location permission to capture GPS</span>';
-        },
-        { enableHighAccuracy: false, timeout: 8000 }
-      );
-    } else if (m === 'qr' && box) {
-      box.innerHTML = '<span style="font-size:12px;color:var(--primary);font-weight:700;">Enter Counter QR Code below</span>';
-      document.getElementById('ma-qr-code')?.focus();
+    } else if (m === 'qr') {
+      startCameraFeed('qr');
+    } else if (m === 'gps') {
+      detectGpsLocation();
     }
   }
 
   document.querySelectorAll('.method-btn[data-att-method]').forEach(btn => {
     btn.addEventListener('click', () => selectAttMethod(btn.dataset.attMethod));
+  });
+
+  document.getElementById('btn-ma-capture-selfie')?.addEventListener('click', () => {
+    const vid = document.getElementById('ma-cam-video');
+    const canvas = document.getElementById('ma-cam-canvas');
+    if (!vid || !_camStream || vid.videoWidth === 0) {
+      startCameraFeed('selfie');
+      return;
+    }
+    const w = Math.min(480, vid.videoWidth);
+    const h = Math.round(vid.videoHeight * (w / vid.videoWidth));
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext('2d').drawImage(vid, 0, 0, w, h);
+    st.selfieDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+    setPreviewIdleMessage('');
+    document.getElementById('ma-preview-msg')?.classList.add('hidden');
+    const box = document.getElementById('ma-preview-box');
+    if (box) {
+      const img = document.createElement('img');
+      img.src = st.selfieDataUrl;
+      img.alt = 'Captured Selfie';
+      img.className = 'ma-captured-img';
+      img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+      box.appendChild(img);
+    }
+    showToast('Selfie captured! Tap Punch In / Out.');
+  });
+
+  document.getElementById('btn-ma-pick-selfie')?.addEventListener('click', () => {
+    document.getElementById('ma-selfie-file')?.click();
   });
 
   document.getElementById('ma-selfie-file')?.addEventListener('change', (e) => {
@@ -332,30 +567,82 @@
     const r = new FileReader();
     r.onload = (ev) => {
       st.selfieDataUrl = String(ev.target?.result || '');
+      setPreviewIdleMessage('');
+      document.getElementById('ma-preview-msg')?.classList.add('hidden');
       const box = document.getElementById('ma-preview-box');
       if (box && st.selfieDataUrl) {
-        box.innerHTML = `<img src="${st.selfieDataUrl}" alt="Selfie" style="width:100%;height:100%;object-fit:cover;" />`;
+        const img = document.createElement('img');
+        img.src = st.selfieDataUrl;
+        img.alt = 'Selfie';
+        img.className = 'ma-captured-img';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+        box.appendChild(img);
       }
+      showToast('Selfie photo ready!');
     };
     r.readAsDataURL(f);
   });
 
+  document.getElementById('btn-ma-qr-scan-cam')?.addEventListener('click', () => startCameraFeed('qr'));
+  document.getElementById('btn-ma-qr-scan-photo')?.addEventListener('click', () => {
+    document.getElementById('ma-qr-photo-file')?.click();
+  });
+
+  document.getElementById('ma-qr-photo-file')?.addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = async () => {
+        try {
+          if ('BarcodeDetector' in window) {
+            const det = new window.BarcodeDetector({ formats: ['qr_code'] });
+            const hits = await det.detect(img).catch(() => []);
+            if (hits && hits[0]?.rawValue && onQrDecoded(hits[0].rawValue)) return;
+          }
+          const canvas = document.getElementById('ma-cam-canvas');
+          const ctx = canvas?.getContext('2d');
+          if (canvas && ctx && typeof window.jsQR === 'function') {
+            const scale = Math.min(800 / img.width, 800 / img.height, 1);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = window.jsQR(data.data, canvas.width, canvas.height, { inversionAttempts: 'attemptBoth' });
+            if (code && code.data && onQrDecoded(code.data)) return;
+          }
+          showToast('No QR code detected in photo. Try a clearer photo.');
+        } catch (err) {
+          showToast('Could not read QR from photo.');
+        }
+      };
+      img.src = String(ev.target?.result || '');
+    };
+    reader.readAsDataURL(f);
+  });
+
+  document.getElementById('btn-ma-gps-retry')?.addEventListener('click', detectGpsLocation);
+
   async function doPunch(action) {
     if (_punchBusy) return;
-    if (!st.token) {
-      forceStaffLogout('Please log in first.');
-      return;
-    }
+    if (!st.token) { forceStaffLogout('Please log in first.'); return; }
     if (st.allowedMethods && st.allowedMethods.punch === false) {
       showToast('Self Punch In/Out is disabled by your manager.');
       return;
     }
     const qrCodeVal = st.attMethod === 'qr' ? (document.getElementById('ma-qr-code')?.value || '').trim() : '';
-    if (action === 'PUNCH_IN' && st.attMethod === 'qr' && !qrCodeVal) {
-      showToast('Enter Counter QR Code before punching in.');
+    if (st.attMethod === 'qr' && !qrCodeVal) {
+      showToast('Scan Table QR / Counter QR or enter code first.');
       document.getElementById('ma-qr-code')?.focus();
       return;
     }
+    if (st.attMethod === 'gps' && !st.gpsLabel) {
+      showToast('Detect GPS location first before punching.');
+      detectGpsLocation();
+      return;
+    }
+
     _punchBusy = true;
     const activeBtn = document.getElementById(action === 'PUNCH_IN' ? 'btn-ma-punch-in' : 'btn-ma-punch-out');
     const prevTxt = activeBtn?.textContent || '';
@@ -375,14 +662,8 @@
         })
       });
       const d = await r.json().catch(() => ({}));
-      if (r.status === 401) {
-        forceStaffLogout('Session expired. Please sign in again.');
-        return;
-      }
-      if (!r.ok) {
-        showToast(d.error || 'Could not update punch status.');
-        return;
-      }
+      if (r.status === 401) { forceStaffLogout('Session expired. Please sign in again.'); return; }
+      if (!r.ok) { showToast(d.error || 'Could not update punch status.'); return; }
       st.punchedIn = Boolean(d.onDuty);
       if (d.attendanceLogs) st.logs = d.attendanceLogs;
       const tLog = st.logs[todayKey()];
@@ -424,14 +705,8 @@
     const from = document.getElementById('lv-from')?.value || '';
     const to = document.getElementById('lv-to')?.value || from;
     const reason = (document.getElementById('lv-reason')?.value || '').trim();
-    if (!from || reason.length < 2) {
-      showToast('Select From Date and enter a valid Reason.');
-      return;
-    }
-    if (to && to < from) {
-      showToast('To Date cannot be earlier than From Date.');
-      return;
-    }
+    if (!from || reason.length < 2) { showToast('Select From Date and enter a valid Reason.'); return; }
+    if (to && to < from) { showToast('To Date cannot be earlier than From Date.'); return; }
     _leaveBusy = true;
     const btn = document.getElementById('btn-lv-submit');
     if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
@@ -443,10 +718,7 @@
       });
       const d = await r.json().catch(() => ({}));
       if (r.status === 401) { forceStaffLogout('Session expired.'); return; }
-      if (!r.ok || !d.item) {
-        showToast(d.error || 'Could not submit leave request.');
-        return;
-      }
+      if (!r.ok || !d.item) { showToast(d.error || 'Could not submit leave request.'); return; }
       st.leaves.unshift(d.item);
       if (document.getElementById('lv-reason')) document.getElementById('lv-reason').value = '';
       saveLocal();
@@ -574,14 +846,16 @@
       setTxt('hm-sub', `${u.role} • ${u.empId || u.id}`);
       setTxt('pf-name', u.name);
       setTxt('pf-sub', `${u.role} • ${u.empId || u.id}`);
-      setTxt('hm-shift-txt', u.shift || 'Morning Shift • 09:00 AM – 05:00 PM');
+      setTxt('hm-shift-txt', u.shift || 'Morning Shift (09:00 AM – 05:00 PM)');
     }
 
     const canPunch = !(st.allowedMethods && st.allowedMethods.punch === false);
+    const punchHero = document.getElementById('btn-hm-punch-card');
+    if (punchHero) punchHero.classList.toggle('is-out', st.punchedIn);
     const ptEl = document.getElementById('hm-punch-title');
     const psEl = document.getElementById('hm-punch-sub');
     if (ptEl) ptEl.textContent = !canPunch ? 'Attendance Punch Locked' : (st.punchedIn ? 'Punch Out Now' : 'Punch In Now');
-    if (psEl) psEl.textContent = !canPunch ? 'Disabled by manager' : (st.punchedIn ? 'Shift active — tap to punch out' : 'Mark your attendance');
+    if (psEl) psEl.textContent = !canPunch ? 'Disabled by manager' : (st.punchedIn ? 'Shift active — tap to punch out' : 'Mark your attendance (Selfie / Table QR / GPS)');
 
     const tRec = st.logs[todayKey()];
     const inEl = document.getElementById('hm-in');
@@ -713,7 +987,6 @@
     }
   });
 
-  // Boot & Live Re-sync
   loadLocal();
   if (st.user && st.token) {
     document.getElementById('staff-login-gate')?.classList.add('hidden');

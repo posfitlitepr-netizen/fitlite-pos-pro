@@ -491,6 +491,17 @@ function reqJson(port, method, urlPath, body, headers = {}) {
     assert.strictEqual(stPunchOut.body.onDuty, false);
     assert.ok(Number(stPunchOut.body.log.totalMs) >= 0);
 
+    // Table QR Punch Verification: same-restaurant Table QR succeeds, wrong-restaurant Table QR blocked (403)
+    const wrongQrPunch = await reqJson(port, 'POST', '/api/staff/punch', { action: 'PUNCH_IN', method: 'QR', qrCode: 'https://pos.getfood.store/qr/royalhotel/T1' }, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(wrongQrPunch.status, 403);
+    const tblQrPunchIn = await reqJson(port, 'POST', '/api/staff/punch', { action: 'PUNCH_IN', method: 'QR', qrCode: 'https://pos.getfood.store/qr/smartadstech/T2' }, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(tblQrPunchIn.status, 200);
+    assert.strictEqual(tblQrPunchIn.body.onDuty, true);
+    assert.ok(String(tblQrPunchIn.body.log.method || '').includes('QR'));
+    const tblQrPunchOut = await reqJson(port, 'POST', '/api/staff/punch', { action: 'PUNCH_OUT', method: 'QR', qrCode: 'https://pos.getfood.store/qr/smartadstech/T2' }, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(tblQrPunchOut.status, 200);
+    assert.strictEqual(tblQrPunchOut.body.onDuty, false);
+
     const stLeave = await reqJson(port, 'POST', '/api/staff/leaves', { type: 'Sick Leave', fromDate: '2026-12-20', toDate: '2026-12-21', reason: 'Fever recovery' }, { Authorization: 'Bearer ' + stLogin.body.token });
     assert.strictEqual(stLeave.status, 201);
     assert.strictEqual(stLeave.body.item.fromDate, '2026-12-20');
