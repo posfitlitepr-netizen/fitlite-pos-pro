@@ -91,17 +91,30 @@
     /* Login Gate */
     .login-gate {
       position: absolute; inset: 0; z-index: 60;
-      background: linear-gradient(180deg, #064e3b 0%, #15803d 28%, var(--bg-app) 28.5%, var(--bg-app) 100%);
-      display: flex; flex-direction: column; justify-content: center; padding: 18px; overflow-y: auto;
+      background: var(--bg-app);
+      display: flex; flex-direction: column; padding: 0; overflow-y: auto;
     }
-    .brand-logo { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-bottom: 16px; text-align: center; }
+    .login-hero-top {
+      position: relative; overflow: hidden; flex-shrink: 0;
+      background: linear-gradient(135deg, #052e16 0%, #065f46 50%, #16a34a 100%);
+      padding: max(30px, env(safe-area-inset-top)) 18px 26px;
+      border-bottom-left-radius: 28px; border-bottom-right-radius: 28px;
+      box-shadow: 0 8px 24px rgba(6, 78, 59, 0.22);
+      text-align: center;
+    }
+    .login-hero-top .hdr-wave-bg { opacity: 0.22; }
+    .login-card-wrap {
+      flex: 1; padding: 18px 16px 26px;
+      display: flex; flex-direction: column; justify-content: flex-start;
+    }
+    .brand-logo { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
     .brand-badge {
-      width: 54px; height: 54px; border-radius: 16px; background: #ffffff; color: #064e3b;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 8px 22px rgba(6, 78, 59, 0.25);
+      width: 56px; height: 56px; border-radius: 16px; background: #ffffff; color: #064e3b;
+      display: flex; align-items: center; justify-content: center; margin-bottom: 2px;
+      box-shadow: 0 8px 22px rgba(6, 78, 59, 0.28);
     }
-    .brand-word { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: #ffffff; line-height: 1; }
-    .brand-word span { color: #bbf7d0; }
+    .brand-word { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; color: #ffffff; line-height: 1.05; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18); }
+    .brand-word span { color: #86efac; }
 
     .card {
       background: var(--bg-card); border: 1px solid var(--border);
@@ -332,15 +345,22 @@
 
     <!-- SCREEN 1: STAFF LOGIN -->
     <div id="staff-login-gate" class="login-gate">
-      <div class="brand-logo">
-        <div class="brand-badge">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
+      <div class="login-hero-top">
+        <svg class="hdr-wave-bg" viewBox="0 0 400 130" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,40 C100,110 230,0 400,60 L400,0 L0,0 Z" fill="#4ade80"/>
+          <path d="M0,100 C150,35 280,125 400,55 L400,130 L0,130 Z" fill="#047857"/>
+        </svg>
+        <div class="brand-logo">
+          <div class="brand-badge">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>
+          </div>
+          <div class="brand-word">FitLite.<span>Pro</span></div>
+          <div style="font-size:12.5px;font-weight:700;color:#ecfdf5;">Staff Attendance &amp; Shifts</div>
+          <button id="btn-staff-install" type="button" class="hidden" style="margin-top:6px;border:1px solid #bbf7d0;background:#ffffff;color:#065f46;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer;">&#8681; Install Staff App</button>
         </div>
-        <div class="brand-word">FitLite.<span>Pro</span></div>
-        <div style="font-size:12px;font-weight:700;color:#dcfce7;">Staff Attendance &amp; Shifts</div>
-        <button id="btn-staff-install" type="button" class="hidden" style="margin-top:6px;border:1px solid #bbf7d0;background:#ffffff;color:#065f46;border-radius:999px;padding:4px 12px;font-size:11px;font-weight:700;cursor:pointer;">&#8681; Install Staff App</button>
       </div>
 
+      <div class="login-card-wrap">
       <div class="card">
         <label class="field-lbl">Employee ID / Mobile Number *</label>
         <div class="input-box">
@@ -369,6 +389,7 @@
         <p id="sl-forgot-msg" class="hidden" style="margin:8px 0 0;font-size:11px;color:var(--text-muted);text-align:center;background:var(--bg-subtle);padding:7px;border-radius:8px;">
           Contact your Restaurant Owner/Manager in Staff Management to reset your MPIN.
         </p>
+      </div>
       </div>
     </div>
 
