@@ -3328,6 +3328,20 @@
         <button id="btn-gate-login" type="button" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-full text-sm transition shadow-sm flex items-center justify-center gap-1.5">
           <span>Login</span><span>&rarr;</span>
         </button>
+        <!-- [ANWAR_START] Google Auth Login Button -->
+        <div class="anwar-google-auth-wrap space-y-2 pt-0.5">
+          <div class="flex items-center gap-2.5 text-[11px] text-stone-400">
+            <span class="flex-1 h-px bg-stone-200"></span>
+            <span class="font-semibold uppercase tracking-wider">or</span>
+            <span class="flex-1 h-px bg-stone-200"></span>
+          </div>
+          <button id="btn-anwar-google-login" type="button" class="w-full py-2.5 px-4 rounded-full border border-stone-300 bg-white hover:bg-stone-50 text-slate-900 font-semibold text-sm transition shadow-2xs flex items-center justify-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            <span>Continue with Google</span>
+          </button>
+          <p id="anwar-google-auth-msg" class="hidden text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"></p>
+        </div>
+        <!-- [ANWAR_END] -->
         <p class="text-center text-xs text-stone-600">
           Don't have an account? <button id="btn-go-signup" type="button" class="font-bold text-[#0B4F30] hover:text-orange-600 underline">Sign Up</button>
         </p>
@@ -3413,6 +3427,19 @@
 
         <!-- STEP 1: Account Details & Email Verification -->
         <div id="gs-step-1" class="space-y-3 view-animate">
+          <!-- [ANWAR_START] Google Auth Instant Signup Button -->
+          <div class="anwar-google-auth-wrap space-y-2">
+            <button id="btn-anwar-google-signup" type="button" class="w-full py-2.5 px-4 rounded-full border border-stone-300 bg-white hover:bg-stone-50 text-slate-900 font-semibold text-sm transition shadow-2xs flex items-center justify-center gap-2.5">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+              <span>Sign Up Instantly with Google</span>
+            </button>
+            <div class="flex items-center gap-2.5 text-[10.5px] text-stone-400">
+              <span class="flex-1 h-px bg-stone-200"></span>
+              <span class="font-semibold uppercase tracking-wider">or register with email OTP</span>
+              <span class="flex-1 h-px bg-stone-200"></span>
+            </div>
+          </div>
+          <!-- [ANWAR_END] -->
           <div>
             <div class="flex items-center justify-between mb-1">
               <label class="block text-xs font-semibold text-slate-700">Owner Email Address *</label>
@@ -3827,6 +3854,12 @@
             <span id="nav-wa-status-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span>
           </span>
         </button>
+        <!-- [ANWAR_START] Google Drive Backup Sidebar Item -->
+        <button data-view="anwar_backup" class="nav-btn mob-owner-only flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
+          <i data-lucide="cloud-upload" class="w-[15px] h-[15px] shrink-0 text-sky-600"></i> Backup &amp; Drive
+          <span class="sb-hide-collapsed nav-new-pill ml-auto rounded-full bg-sky-600 text-white">NEW</span>
+        </button>
+        <!-- [ANWAR_END] -->
         <button data-view="versions" class="nav-btn flex items-center gap-2 px-2.5 py-[7px] rounded-lg text-[12px] font-medium transition whitespace-nowrap">
           <i data-lucide="git-branch" class="w-[15px] h-[15px] shrink-0"></i> Versions
           <span id="nav-version-badge" class="hidden nav-new-pill ml-auto rounded-full bg-orange-600 text-white">NEW</span>
@@ -7599,6 +7632,42 @@
               </table>
             </div>
           </div>
+
+          <!-- [ANWAR_START] Superadmin Google Auth & Drive OAuth Config Card -->
+          <div id="anwar-sa-oauth-card" class="liquid-glass rounded-xl p-4 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-sm font-extrabold text-slate-900">Google Login &amp; Google Drive OAuth Setup</h3>
+                  <span id="anwar-sa-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Checking...</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Configure Google Cloud OAuth 2.0 credentials for restaurant Sign-In &amp; 1-click Google Drive backups (Project ANWAR).</p>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono-bill text-[10px]">Tag: ANWAR</span>
+            </div>
+            <div class="rounded-lg bg-slate-50 border border-slate-200 p-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10.5px] font-bold text-slate-600 uppercase">Authorized Redirect URI (Add in Google Cloud Console):</span>
+                <p id="anwar-sa-redirect-uri" class="font-mono-bill text-[11.5px] font-semibold text-slate-900 break-all">https://pos.getfood.store/api/anwar/google/callback</p>
+              </div>
+              <button id="btn-anwar-copy-redirect" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-semibold text-slate-800 shrink-0">Copy URI</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+              <div class="md:col-span-5">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Google Client ID</label>
+                <input id="anwar-sa-client-id" type="text" placeholder="123456789-xxxx.apps.googleusercontent.com" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono-bill text-xs" />
+              </div>
+              <div class="md:col-span-5">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Google Client Secret</label>
+                <input id="anwar-sa-client-secret" type="password" placeholder="GOCSPX-..." class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono-bill text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <button id="btn-anwar-sa-save-cfg" type="button" class="w-full py-2 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">Save Keys</button>
+              </div>
+            </div>
+            <p id="anwar-sa-cfg-hint" class="text-[11px] text-slate-500">Keys are encrypted with AES-256-GCM at rest. Railway environment variables (<code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>) override saved keys if set.</p>
+          </div>
+          <!-- [ANWAR_END] -->
         </div>
 
         <!-- Inline Safe Reset Modal -->
@@ -8689,6 +8758,105 @@
           </div>
         </div>
       </section>
+
+      <!-- [ANWAR_START] VIEW: RESTAURANT CLOUD BACKUP & GOOGLE DRIVE CONNECT -->
+      <section id="view-anwar_backup" class="view-section hidden">
+        <div class="space-y-4">
+          <div class="liquid-glass rounded-xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                <i data-lucide="cloud-upload" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Cloud Backup &amp; Google Drive</h2>
+                  <span id="anwar-drv-status-badge" class="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200">Checking...</span>
+                </div>
+                <p class="text-[11px] text-slate-500">Connect Google Drive in 1 click to back up your restaurant menu, bills, orders, customers, and POS settings safely.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs shrink-0">
+              <button id="btn-anwar-drive-connect" type="button" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center gap-2 shadow-xs">
+                <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i> <span>Connect Google Drive (1 Click)</span>
+              </button>
+              <button id="btn-anwar-drive-disconnect" type="button" class="hidden px-3 py-2 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">Disconnect</button>
+            </div>
+          </div>
+
+          <div id="anwar-drv-oauth-notice" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div class="lg:col-span-7 liquid-glass rounded-xl p-4 space-y-3 flex flex-col justify-between text-xs">
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                  <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Google Cloud Storage Status</h3>
+                  <span id="anwar-drv-folder-pill" class="text-[10.5px] font-mono-bill text-slate-500">FitLite.Pro Backups</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/80">
+                    <p class="text-[10px] font-bold uppercase text-slate-500">Connected Google Account</p>
+                    <p id="anwar-drv-email" class="font-bold text-slate-900 mt-1 truncate">Not Connected</p>
+                  </div>
+                  <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/80">
+                    <p class="text-[10px] font-bold uppercase text-slate-500">Last Backup Taken</p>
+                    <p id="anwar-drv-last-at" class="font-bold text-slate-900 mt-1">Never</p>
+                  </div>
+                  <div class="p-3 rounded-lg border border-slate-200 bg-slate-50/80">
+                    <p class="text-[10px] font-bold uppercase text-slate-500">Saved Snapshots</p>
+                    <p id="anwar-drv-count" class="font-extrabold text-slate-900 text-base mt-0.5">0</p>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-2">
+                <button id="btn-anwar-backup-now" type="button" class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-xs flex items-center gap-1.5">
+                  <i data-lucide="cloud-upload" class="w-4 h-4"></i> Backup Now
+                </button>
+                <button id="btn-anwar-backup-local" type="button" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-bold flex items-center gap-1.5">
+                  <i data-lucide="download" class="w-4 h-4"></i> Download Local JSON
+                </button>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 liquid-glass rounded-xl p-4 space-y-3 flex flex-col justify-between text-xs">
+              <div class="space-y-2">
+                <div class="border-b border-slate-200 pb-2">
+                  <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Restore from Backup File</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Safely restore your Menu, Inventory, Bill Theme &amp; Store settings from a `.json` backup file.</p>
+                </div>
+                <input id="anwar-restore-file" type="file" accept=".json,application/json" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-[11px]" />
+              </div>
+              <button id="btn-anwar-restore-btn" type="button" class="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center justify-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Restore Selected Backup
+              </button>
+            </div>
+          </div>
+
+          <div class="liquid-glass rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Backup History</h3>
+              <button id="btn-anwar-refresh-bkp" type="button" class="px-2.5 py-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">Refresh</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[10.5px] uppercase text-slate-500">
+                    <th class="py-2 pr-3">Backup ID &amp; File</th>
+                    <th class="py-2 pr-3">Storage</th>
+                    <th class="py-2 pr-3">Contents</th>
+                    <th class="py-2 pr-3">Size</th>
+                    <th class="py-2 pr-3">Date &amp; Time</th>
+                    <th class="py-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="anwar-backup-tbody" class="divide-y divide-slate-100">
+                  <tr><td colspan="6" class="py-6 text-center text-slate-400">No backups created yet. Click &ldquo;Backup Now&rdquo; above to create your first backup.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- [ANWAR_END] -->
     </div></main>
 
     <!-- ANDROID APK EXCLUSIVE BOTTOM NAVIGATION BAR (HIDDEN OUTSIDE MOBILE APP) -->
@@ -8815,6 +8983,12 @@
             <i data-lucide="qr-code" class="w-5 h-5 text-emerald-600"></i>
             <span>WhatsApp</span>
           </button>
+          <!-- [ANWAR_START] Mobile Sheet Backup & Drive Item -->
+          <button type="button" data-view="anwar_backup" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
+            <i data-lucide="cloud-upload" class="w-5 h-5 text-sky-600"></i>
+            <span>Backup</span>
+          </button>
+          <!-- [ANWAR_END] -->
           <button type="button" data-view="versions" class="mob-sheet-btn mob-nav-rest mob-owner-only flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 text-[11px] font-semibold">
             <i data-lucide="git-branch" class="w-5 h-5 text-orange-500"></i>
             <span>Versions</span>
@@ -10705,6 +10879,9 @@
   </div>
 
   <script src="/js/app-main.js?v=115"></script>
+  <!-- [ANWAR_START] -->
+  <script src="/js/anwar-google.js?v=116"></script>
+  <!-- [ANWAR_END] -->
 
   <!-- BLURRED FULLSCREEN VERSION SWITCH LOADING OVERLAY -->
   <div id="version-switch-overlay" class="hidden fixed inset-0 z-[9999] backdrop-blur-xl bg-white/75 dark:bg-black/80 flex items-center justify-center p-6 transition-opacity duration-300">

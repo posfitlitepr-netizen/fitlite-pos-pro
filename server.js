@@ -10883,6 +10883,32 @@ app.post('/api/whatsapp/mock-scan', authMiddleware, (req, res) => {
   res.status(r.ok ? 200 : 400).json(r);
 });
 
+/* [ANWAR_START] Project ANWAR — Modular Google Auth & 1-Click Google Drive Cloud Backup */
+const { registerAnwarModule } = require('./anwar_google_module');
+const anwarModule = registerAnwarModule({
+  app,
+  io,
+  readDb,
+  writeDb,
+  flushPersistence,
+  authMiddleware,
+  requireSuperadmin,
+  jwt,
+  JWT_SECRET,
+  issueSessionCookies,
+  crypto,
+  bcrypt,
+  ent,
+  defaultStoreConfig,
+  buildDefaultTables,
+  clearOwnerSupportPassword,
+  purgeRestaurantData,
+  evaluateLoginSecurityRisk,
+  sendOfficialTemplateEmail,
+  getIstDateStr
+});
+/* [ANWAR_END] */
+
 // Global Express error handler so malformed JSON or unhandled route errors never crash the server
 app.use((err, req, res, next) => {
   console.error('[FitLite.Pro Server Error]', err && err.stack ? err.stack : err);
@@ -10933,4 +10959,4 @@ if (require.main === module) {
       });
     });
 }
-module.exports = { app, server, processScheduledEmailCampaigns, sendOfficialTemplateEmail, migrateShortRestaurantIds, generateUniqueRestaurantId, resolveCanonicalRestId, ensureLatestApkRelease };
+module.exports = { app, server, processScheduledEmailCampaigns, sendOfficialTemplateEmail, migrateShortRestaurantIds, generateUniqueRestaurantId, resolveCanonicalRestId, ensureLatestApkRelease, /* [ANWAR_START] */ anwarModule /* [ANWAR_END] */ };
