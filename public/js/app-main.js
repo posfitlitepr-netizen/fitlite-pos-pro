@@ -14921,6 +14921,24 @@ let MENU = [];
       return _supportSyncPromise;
     }
 
+    let _supChipFilter = 'ALL';
+    let _supMobileChatOpen = false;
+
+    function syncSupportPaneVisibility() {
+      const lp = document.getElementById('sup-left-pane');
+      const rp = document.getElementById('sup-ticket-thread');
+      if (!lp || !rp) return;
+      if (_supMobileChatOpen) {
+        lp.classList.add('hidden', 'lg:flex');
+        rp.classList.remove('hidden');
+        rp.classList.add('flex');
+      } else {
+        lp.classList.remove('hidden');
+        rp.classList.add('hidden');
+        rp.classList.add('lg:flex');
+      }
+    }
+
     function renderSupportView(skipSync = false) {
       const canManageTeamRoles = state.user?.role === 'Superadmin' || (state.user?.role === 'PlatformTeam' && hasSaModulePermission('sa_company_team'));
       const rolesTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="roles"]');
@@ -14989,29 +15007,63 @@ let MENU = [];
       const pb = document.getElementById('sup-priority-badge');
       if (pb) {
         pb.textContent = hasPrio ? 'Priority Support Active' : 'Standard Support';
-        pb.className = `text-[11px] font-bold px-2.5 py-1 rounded-md ${hasPrio ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-slate-100 text-slate-700'}`;
+        pb.className = `text-[10.5px] font-bold px-2 py-0.5 rounded-full ${hasPrio ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-slate-100 text-slate-700'}`;
       }
-      const openCnt = (state.supportTickets || []).filter(t => t.status !== 'Closed').length;
+      const allTkts = state.supportTickets || [];
+      const openCnt = allTkts.filter(t => t.status !== 'Closed').length;
       const openBadge = document.getElementById('sup-open-count');
       if (openBadge) openBadge.textContent = `${openCnt} Open`;
 
+      document.querySelectorAll('.sup-chip-btn').forEach(btn => {
+        const active = btn.dataset.supChip === _supChipFilter;
+        btn.className = active
+          ? 'sup-chip-btn px-2 py-0.5 rounded-full bg-slate-900 text-white shrink-0'
+          : 'sup-chip-btn px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0';
+      });
+
+      const sq = (document.getElementById('sup-search')?.value || '').trim().toLowerCase();
+      const filteredTkts = allTkts.filter(t => {
+        if (_supChipFilter === 'HUMAN' && t.handlerMode !== 'HUMAN') return false;
+        if (_supChipFilter === 'Open' && t.status !== 'Open' && t.status !== 'In Progress') return false;
+        if (_supChipFilter === 'Closed' && t.status !== 'Closed') return false;
+        if (!sq) return true;
+        const msgHay = (t.messages || []).map(m => m.text || '').join(' ');
+        const hay = `${t.id || ''} ${t.subject || ''} ${t.category || ''} ${msgHay}`.toLowerCase();
+        return hay.includes(sq);
+      });
+
       const listEl = document.getElementById('sup-my-tickets');
       if (!listEl) return;
-      if (!state.supportTickets.length) {
-        listEl.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No tickets raised yet.</p>';
+      if (!filteredTkts.length) {
+        listEl.innerHTML = `<div class="p-6 text-center space-y-2">
+          <p class="text-xs font-semibold text-slate-500">${allTkts.length ? 'No matching support chats.' : 'No support chats yet.'}</p>
+          <p class="text-[11px] text-slate-400">Click "+ New Ticket" above to start chatting with FitLite Assistant or Live Support Team.</p>
+        </div>`;
       } else {
-        if (!state.selectedTicketId || !state.supportTickets.some(t => t.id === state.selectedTicketId)) {
-          state.selectedTicketId = state.supportTickets[0].id;
+        if (!state.selectedTicketId || !allTkts.some(t => t.id === state.selectedTicketId)) {
+          state.selectedTicketId = filteredTkts[0].id;
         }
-        listEl.innerHTML = state.supportTickets.map(t => {
+        listEl.innerHTML = filteredTkts.map(t => {
           const sel = t.id === state.selectedTicketId;
+          const isHuman = t.handlerMode === 'HUMAN';
+          const lastMsg = (t.messages || [])[Math.max(0, (t.messages || []).length - 1)] || {};
+          const preview = (lastMsg.text || t.category || 'Open chat').replace(/\s+/g, ' ').trim();
+          const avText = isHuman ? 'HM' : 'AI';
           return `
-            <button type="button" data-tkt-id="${escSup(t.id)}" class="sup-tkt-row w-full text-left p-2.5 rounded-lg border text-xs transition ${sel ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-900'}">
-              <div class="flex items-center justify-between gap-1">
-                <span class="font-bold truncate">${escSup(t.subject)}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded font-semibold ${t.status === 'Closed' ? 'bg-emerald-100 text-emerald-800' : (t.status === 'In Progress' ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-900')}">${escSup(t.status)}</span>
+            <button type="button" data-tkt-id="${escSup(t.id)}" class="sup-tkt-row w-full text-left px-3.5 py-3 flex items-start gap-2.5 transition hover:bg-slate-50 ${sel ? 'sup-tkt-active bg-slate-100/90 border-l-4 border-l-slate-900' : 'bg-white'}">
+              <div class="w-10 h-10 rounded-full ${isHuman ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-white'} font-extrabold text-[11px] flex items-center justify-center shrink-0 shadow-xs">${avText}</div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="text-xs font-extrabold text-slate-900 truncate">${escSup(t.subject)}</span>
+                  <span class="text-[10px] text-slate-400 shrink-0">${escSup(lastMsg.time || t.time || '')}</span>
+                </div>
+                <p class="text-[11px] text-slate-500 truncate mt-0.5">${escSup(preview)}</p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span class="text-[10px] font-mono-bill text-slate-500">${escSup(t.id)}</span>
+                  <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full ${isHuman ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-sky-50 text-sky-800 border border-sky-200'}">${isHuman ? 'Live Human' : 'Auto-AI'}</span>
+                  <span class="text-[9.5px] px-1.5 py-0.5 rounded-full font-bold ml-auto ${getTicketStatusBadgeCls(t.status)}">${escSup(t.status)}</span>
+                </div>
               </div>
-              <p class="text-[10px] ${sel ? 'text-slate-300' : 'text-slate-500'} mt-0.5">${escSup(t.id)} • ${escSup(t.category)} • ${escSup(t.priority)}</p>
             </button>
           `;
         }).join('');
@@ -15019,67 +15071,130 @@ let MENU = [];
 
       const thrEl = document.getElementById('sup-ticket-thread');
       if (!thrEl) return;
-      const cur = state.supportTickets.find(t => t.id === state.selectedTicketId);
+      const cur = allTkts.find(t => t.id === state.selectedTicketId);
       if (!cur) {
-        thrEl.innerHTML = '<p class="text-xs text-slate-400 text-center my-auto">Select or raise a ticket to view support replies.</p>';
-      } else {
-        const isClosed = cur.status === 'Closed';
-        const isHumanConnected = cur.handlerMode === 'HUMAN';
-        thrEl.innerHTML = `
-          <div class="space-y-2 max-h-48 overflow-y-auto pr-1" id="sup-msg-scroll">
-            <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-200 pb-1.5">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-xs font-bold text-slate-900 truncate">${escSup(cur.subject)}</span>
-                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isHumanConnected ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-sky-50 text-sky-800 border border-sky-200'}">${isHumanConnected ? 'Live Human Team' : 'Auto-Assistant'}</span>
+        thrEl.innerHTML = `<div id="sup-msg-scroll" class="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-2.5">
+          <div class="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-lg font-extrabold shadow-sm">FL</div>
+          <h3 class="text-sm font-extrabold text-slate-900">FitLite.Pos Live Support Desk</h3>
+          <p class="text-xs text-slate-500 max-w-sm">Select any chat on the left or click "+ New Ticket" to talk with FitLite Auto-Assistant or our Live Support Team.</p>
+          <button id="btn-sup-empty-new" type="button" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">+ Start New Support Chat</button>
+        </div>`;
+        syncSupportPaneVisibility();
+        return;
+      }
+
+      const isClosed = cur.status === 'Closed';
+      const isHumanConnected = cur.handlerMode === 'HUMAN';
+      const catSub = `${cur.category || ''} ${cur.subject || ''}`.toLowerCase();
+      const headerAvatar = isHumanConnected ? 'HM' : 'AI';
+      thrEl.innerHTML = `
+        <div id="sup-chat-header" class="bg-slate-50/90 px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button id="btn-sup-mobile-back" type="button" class="lg:hidden px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 shrink-0">&larr;</button>
+            <div class="w-9 h-9 rounded-full ${isHumanConnected ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-white'} font-extrabold text-xs flex items-center justify-center shrink-0">${headerAvatar}</div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escSup(cur.subject)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isHumanConnected ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-sky-50 text-sky-800 border border-sky-200'}">${isHumanConnected ? 'Live Human Team' : 'Auto-Assistant'}</span>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                ${!isHumanConnected && !isClosed ? '<button id="btn-sup-transfer-human" type="button" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">Talk to Live Human</button>' : ''}
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${getTicketStatusBadgeCls(cur.status)}">${escSup(cur.status)}</span>
-                <button id="btn-sup-toggle-status" type="button" data-next="${isClosed ? 'Open' : 'Closed'}" class="px-2 py-0.5 rounded text-[10px] font-semibold ${isClosed ? 'bg-emerald-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}">${isClosed ? 'Reopen' : 'Close'}</button>
-              </div>
+              <p class="text-[10.5px] text-slate-500 truncate">${escSup(cur.id)} • ${escSup(cur.category)} • Priority: ${escSup(cur.priority)}</p>
             </div>
-            ${(cur.messages || []).map(m => {
-              if (m.senderRole === 'SYSTEM' || m.sender === 'System Transfer') {
-                return `<div class="flex justify-center py-0.5"><span class="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-semibold text-center">${escSup(m.text)}</span></div>`;
-              }
-              const isAi = m.senderRole === 'AI' || m.sender === 'FitLite Smart Assistant';
-              const isOfficialTeam = !isAi && (m.sender === 'Superadmin' || m.sender === 'Support Team' || m.sender === 'FitLite.Pro Team' || m.sender === 'PlatformTeam');
-              const catSub = `${cur.category || ''} ${cur.subject || ''}`.toLowerCase();
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            ${!isHumanConnected && !isClosed ? '<button id="btn-sup-transfer-human" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs">Talk to Live Human</button>' : ''}
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${getTicketStatusBadgeCls(cur.status)}">${escSup(cur.status)}</span>
+            <button id="btn-sup-toggle-status" type="button" data-next="${isClosed ? 'Open' : 'Closed'}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isClosed ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}">${isClosed ? 'Reopen' : 'Close'}</button>
+          </div>
+        </div>
+
+        <div id="sup-msg-scroll" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+          ${(cur.messages || []).map(m => {
+            if (m.senderRole === 'SYSTEM' || m.sender === 'System Transfer') {
+              return `<div class="flex justify-center py-0.5"><span class="px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10.5px] font-semibold text-center shadow-2xs">${escSup(m.text)}</span></div>`;
+            }
+            const isAi = m.senderRole === 'AI' || m.sender === 'FitLite Smart Assistant';
+            const isOfficialTeam = !isAi && (m.sender === 'Superadmin' || m.sender === 'Support Team' || m.sender === 'FitLite.Pro Team' || m.sender === 'PlatformTeam');
+            if (isAi || isOfficialTeam) {
               const teamName = isAi
                 ? 'FitLite Auto-Assistant'
-                : (isOfficialTeam
-                    ? (/technical|pos|bug|app|crash|login|printer/.test(catSub)
-                        ? 'FitLite.Pro Technical Team'
-                        : /backend|server|api|sync|qr|store|domain/.test(catSub)
-                          ? 'FitLite.Pro Backend Team'
-                          : /billing|plan|payment|utr|refund|offer/.test(catSub)
-                            ? 'FitLite.Pro Billing Team'
-                            : 'FitLite.Pro Support Team')
-                    : m.sender);
-              return `
-              <div class="p-2 rounded-lg text-xs ${isOfficialTeam ? 'bg-slate-900 text-white ml-4' : (isAi ? 'bg-sky-50 border border-sky-200 text-slate-900 mr-4' : 'bg-white border border-slate-200 text-slate-800 mr-4')}">
-                <div class="flex justify-between text-[10px] opacity-80 mb-0.5"><span class="font-bold">${escSup(teamName)}</span><span>${escSup(m.time)}</span></div>
-                <p class="whitespace-pre-wrap break-words">${escSup(m.text)}</p>
+                : (/technical|pos|bug|app|crash|login|printer/.test(catSub)
+                    ? 'FitLite.Pro Technical Team'
+                    : /backend|server|api|sync|qr|store|domain/.test(catSub)
+                      ? 'FitLite.Pro Backend Team'
+                      : /billing|plan|payment|utr|refund|offer/.test(catSub)
+                        ? 'FitLite.Pro Billing Team'
+                        : 'FitLite.Pro Support Team');
+              return `<div class="flex justify-start">
+                <div class="sup-msg-in rounded-2xl rounded-bl-sm px-3.5 py-2.5 max-w-[85%] sm:max-w-[75%] text-xs space-y-1">
+                  <div class="flex items-center justify-between gap-3 text-[10px]">
+                    <span class="font-extrabold ${isAi ? 'text-sky-700' : 'text-emerald-700'}">${escSup(teamName)}</span>
+                    <span class="text-slate-400 shrink-0">${escSup(m.time)}</span>
+                  </div>
+                  <p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text)}</p>
+                </div>
               </div>`;
-            }).join('')}
-          </div>
+            }
+            return `<div class="flex justify-end">
+              <div class="sup-msg-out rounded-2xl rounded-br-sm px-3.5 py-2.5 max-w-[85%] sm:max-w-[75%] text-xs space-y-1">
+                <div class="flex items-center justify-between gap-3 text-[10px] opacity-80">
+                  <span class="font-bold">You</span>
+                  <span class="shrink-0">${escSup(m.time)}</span>
+                </div>
+                <p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text)}</p>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <div id="sup-chat-composer" class="bg-slate-50/90 px-3.5 py-2.5 border-t border-slate-200 shrink-0">
           ${!isClosed ? `
-            <div class="flex gap-1.5 pt-2 mt-2 border-t border-slate-200">
-              <input id="sup-reply-in" type="text" placeholder="Write a follow-up reply..." class="flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
-              <button id="btn-sup-send-reply" type="button" class="px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-semibold">Send</button>
+            <div class="flex items-center gap-2">
+              <input id="sup-reply-in" type="text" placeholder="${isHumanConnected ? 'Message Live Support Team... (Press Enter to send)' : 'Ask FitLite Assistant or type &quot;human&quot; for live team...'}" class="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs focus:outline-none focus:border-slate-900" />
+              <button id="btn-sup-send-reply" type="button" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1.5"><span>Send</span><span>&#10148;</span></button>
             </div>
           ` : `
-            <div class="flex items-center justify-between gap-2 pt-2 mt-2 border-t border-slate-200">
-              <p class="text-[11px] text-slate-500">This ticket is resolved &amp; closed.</p>
-              <button id="btn-sup-toggle-status" type="button" data-next="Open" class="px-3 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">Reopen Ticket</button>
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11px] text-slate-500">This support chat is resolved &amp; closed.</p>
+              <button id="btn-sup-toggle-status" type="button" data-next="Open" class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Reopen Chat</button>
             </div>
           `}
-        `;
-        const sc = document.getElementById('sup-msg-scroll');
-        if (sc) sc.scrollTop = sc.scrollHeight;
-        restoreSupportDrafts(drafts);
-      }
+        </div>
+      `;
+      syncSupportPaneVisibility();
+      const sc = document.getElementById('sup-msg-scroll');
+      if (sc) sc.scrollTop = sc.scrollHeight;
+      restoreSupportDrafts(drafts);
     }
+
+    document.getElementById('btn-sup-toggle-compose')?.addEventListener('click', () => {
+      document.getElementById('sup-track-drawer')?.classList.add('hidden');
+      const dr = document.getElementById('sup-compose-drawer');
+      if (dr) {
+        dr.classList.toggle('hidden');
+        if (!dr.classList.contains('hidden')) document.getElementById('sup-tkt-subject')?.focus();
+      }
+    });
+    document.getElementById('btn-sup-close-compose')?.addEventListener('click', () => {
+      document.getElementById('sup-compose-drawer')?.classList.add('hidden');
+    });
+    document.getElementById('btn-sup-toggle-track')?.addEventListener('click', () => {
+      document.getElementById('sup-compose-drawer')?.classList.add('hidden');
+      const tr = document.getElementById('sup-track-drawer');
+      if (tr) {
+        tr.classList.toggle('hidden');
+        if (!tr.classList.contains('hidden')) document.getElementById('rest-grv-track-input')?.focus();
+      }
+    });
+    document.getElementById('btn-sup-close-track')?.addEventListener('click', () => {
+      document.getElementById('sup-track-drawer')?.classList.add('hidden');
+    });
+    document.getElementById('sup-search')?.addEventListener('input', () => renderSupportView(true));
+    document.querySelectorAll('.sup-chip-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        _supChipFilter = btn.dataset.supChip || 'ALL';
+        renderSupportView(true);
+      });
+    });
 
     document.getElementById('btn-sup-submit-tkt')?.addEventListener('click', async () => {
       const subject = document.getElementById('sup-tkt-subject').value.trim();
@@ -15130,8 +15245,10 @@ let MENU = [];
       };
       upsertSupportTicketLocal(ticketObj);
       state.selectedTicketId = ticketObj.id;
+      _supMobileChatOpen = true;
       document.getElementById('sup-tkt-subject').value = '';
       document.getElementById('sup-tkt-msg').value = '';
+      document.getElementById('sup-compose-drawer')?.classList.add('hidden');
       saveTempTestState();
       renderSupportView(true);
       showToast(`Ticket #${ticketObj.id} submitted — FitLite Assistant replied!`, 'success');
@@ -15141,10 +15258,21 @@ let MENU = [];
       const row = e.target.closest('.sup-tkt-row');
       if (!row) return;
       state.selectedTicketId = row.dataset.tktId;
+      _supMobileChatOpen = true;
       renderSupportView(true);
     });
 
     document.getElementById('sup-ticket-thread')?.addEventListener('click', async (e) => {
+      if (e.target.closest('#btn-sup-empty-new')) {
+        document.getElementById('sup-compose-drawer')?.classList.remove('hidden');
+        document.getElementById('sup-tkt-subject')?.focus();
+        return;
+      }
+      if (e.target.closest('#btn-sup-mobile-back')) {
+        _supMobileChatOpen = false;
+        syncSupportPaneVisibility();
+        return;
+      }
       const trBtn = e.target.closest('#btn-sup-transfer-human');
       if (trBtn && state.selectedTicketId) {
         await transferSupportTicketMode(state.selectedTicketId, 'HUMAN');
