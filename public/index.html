@@ -4810,10 +4810,11 @@
                 <div class="flex items-center gap-1 overflow-x-auto text-[11px] font-bold">
                   <button type="button" data-sah-chip="ALL" class="sah-chip-btn px-2.5 py-1 rounded-full bg-[#00a884] text-white shrink-0">All</button>
                   <button type="button" data-sah-chip="Open" class="sah-chip-btn px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0">Open</button>
+                  <button type="button" data-sah-chip="HUMAN" class="sah-chip-btn px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0">Live Human</button>
                   <button type="button" data-sah-chip="In Progress" class="sah-chip-btn px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0">Active</button>
                   <button type="button" data-sah-chip="Closed" class="sah-chip-btn px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0">Closed</button>
                 </div>
-                <select id="sah-status" class="hidden"><option value="ALL">ALL</option><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Closed">Closed</option></select>
+                <select id="sah-status" class="hidden"><option value="ALL">ALL</option><option value="Open">Open</option><option value="HUMAN">HUMAN</option><option value="In Progress">In Progress</option><option value="Closed">Closed</option></select>
               </div>
               <div id="sah-chat-list" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
             </div>
@@ -4830,8 +4831,10 @@
                     <div id="sah-active-sub" class="text-[10.5px] text-slate-500 truncate">Click any chat on the left to view messages &amp; reply</div>
                   </div>
                 </div>
-                <div id="sah-active-actions" class="hidden flex items-center gap-1.5 shrink-0">
+                <div id="sah-active-actions" class="hidden flex flex-wrap items-center gap-1.5 shrink-0">
+                  <span id="sah-handler-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">AI Bot</span>
                   <span id="sah-active-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold">Open</span>
+                  <button id="btn-sah-chat-takeover" type="button" class="px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold">Take Over (Human)</button>
                   <button id="btn-sah-chat-inprog" type="button" class="px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold">In Progress</button>
                   <button id="btn-sah-chat-toggle" type="button" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Resolve &amp; Close</button>
                 </div>
@@ -4840,14 +4843,11 @@
               <!-- Messages Feed (WhatsApp Cream Canvas + Green Outgoing / White Incoming Bubbles) -->
               <div id="sah-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
 
-              <!-- Bottom Reply Composer -->
+              <!-- Bottom Reply Composer (With Language-Matched Dynamic Quick Reply Suggestions) -->
               <div id="sah-chat-composer" class="hidden bg-[#f0f2f5] px-3.5 py-2.5 border-t border-slate-200 space-y-2 shrink-0">
                 <div class="flex items-center gap-1.5 overflow-x-auto text-[10.5px] font-semibold">
-                  <span class="text-slate-500 shrink-0">Quick Reply:</span>
-                  <button type="button" data-sah-canned="Checking this right now for your restaurant — please allow 2 minutes." class="sah-canned-btn px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:bg-emerald-50 text-slate-700 shrink-0">Checking now</button>
-                  <button type="button" data-sah-canned="Payment verified & plan activated! Please refresh your dashboard once." class="sah-canned-btn px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:bg-emerald-50 text-slate-700 shrink-0">Payment Verified</button>
-                  <button type="button" data-sah-canned="Please share your 12-digit UTR number or screenshot here so we can verify immediately." class="sah-canned-btn px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:bg-emerald-50 text-slate-700 shrink-0">Share UTR</button>
-                  <button type="button" data-sah-canned="Issue resolved! Let us know if you need any further help." class="sah-canned-btn px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:bg-emerald-50 text-slate-700 shrink-0">Resolved ✓</button>
+                  <span id="sah-lang-pill" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-extrabold shrink-0">Suggestions</span>
+                  <div id="sah-canned-wrap" class="flex items-center gap-1.5"></div>
                 </div>
                 <div class="flex items-center gap-2">
                   <input id="sah-chat-reply-in" type="text" placeholder="Type a message to restaurant... (Press Enter to send)" class="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#00a884]" />

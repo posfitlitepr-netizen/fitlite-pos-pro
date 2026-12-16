@@ -3461,6 +3461,7 @@ function getCombinedSupportTickets(db) {
         category: p.category || 'General Enquiry',
         priority: 'Normal',
         status: normSt,
+        handlerMode: p.handlerMode || 'HUMAN',
         time: p.createdAt ? new Date(p.createdAt).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' }) : 'Just now',
         createdAt: p.createdAt || new Date().toISOString(),
         updatedAt: p.updatedAt || p.createdAt || new Date().toISOString(),
@@ -3476,6 +3477,98 @@ function getCombinedSupportTickets(db) {
     }
   });
   return base.sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')));
+}
+
+function detectSupportLanguage(rawText) {
+  const txt = String(rawText || '').trim();
+  if (/[\u0900-\u097F]/.test(txt)) return 'hi';
+  const low = ' ' + txt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ') + ' ';
+  const hinglishWords = ['kya', 'kaise', 'mera', 'meri', 'mere', 'nahi', 'nhi', 'bhai', 'chalu', 'batao', 'bataiye', 'kab', 'paisa', 'paise', 'karna', 'karu', 'kare', 'raha', 'rahi', 'hoga', 'hogi', 'chahiye', 'madad', 'baat', 'karwao', 'insaan', 'admi', 'samjha', 'thik', 'theek', 'kal', 'aaj', 'abhi', 'pehle', 'baad', 'kyu', 'kyon', 'kuch', 'sab', 'walon', 'wale', 'wala', 'kiya', 'hua', 'hui', 'hai', 'hain', 'ho', 'se', 'ko', 'me', 'mai', 'pe', 'par', 'bhi', 'jaldi', 'plz', 'yaar', 'krdo', 'kardo', 'bhejo'];
+  let hits = 0;
+  for (const w of hinglishWords) {
+    if (low.includes(' ' + w + ' ')) hits++;
+    if (hits >= 2) return 'hinglish';
+  }
+  return 'en';
+}
+
+function isHumanTransferRequestText(rawText) {
+  const low = String(rawText || '').toLowerCase();
+  return /\b(human|live agent|real person|support agent|executive|manager|customer care|call me|talk to team|transfer|connect team|insaan|admi|baat karni|baat karwao|agent se|team se|person se)\b/i.test(low);
+}
+
+function buildHumanTransferNotice(lang) {
+  if (lang === 'hi') {
+    return 'आपकी चैट लाइव सपोर्ट टीम को ट्रांसफर कर दी गई है। हमारे टीम एग्जीक्यूटिव जल्द ही यहीं चैट पर आपसे जुड़ेंगे (आपातकाल: +91 7821960307)।';
+  }
+  if (lang === 'hinglish') {
+    return 'Aapki chat Live Support Team ko transfer kar di gayi hai! Hamare team executive jaldi hi yahin live reply karenge (Urgent call: +91 7821960307).';
+  }
+  return 'Your chat has been transferred to our Live Human Support Team! A team executive will reply here shortly (Urgent support: +91 7821960307).';
+}
+
+function generateSmartSupportReply(rawText, ticket, db) {
+  const combined = `${ticket?.subject || ''} ${ticket?.category || ''} ${rawText || ''}`.toLowerCase();
+  const lang = detectSupportLanguage(rawText || ticket?.subject || '');
+  const companyUpi = String(db?.companyPayment?.upiId || 'sn.tyres@ptaxis').trim();
+
+  if (/\b(utr|payment|pay|upi|refund|billing|plan|upgrade|activate|activation|renewal|paisa|paise)\b/.test(combined)) {
+    if (lang === 'hi') {
+      return `पेमेंट और प्लान एक्टिवेशन के लिए Plans & Billing से कंपनी UPI (${companyUpi}) पर भुगतान करें और 12-अंक का UTR नंबर सबमिट करें। वेरिफिकेशन के तुरंत बाद आपका प्लान सक्रिय हो जाएगा।`;
+    }
+    if (lang === 'hinglish') {
+      return `Payment / Plan upgrade ke liye Plans & Billing me jaakar Company UPI (${companyUpi}) par pay karein aur apna 12-digit UTR number submit karein. Verification ke turant baad aapka plan activate ho jayega. Agar aapko payment check karwana hai to neeche "Talk to Live Human Team" dabayein.`;
+    }
+    return `For plan upgrades or payment checks, pay via Company UPI (${companyUpi}) in Plans & Billing and submit your 12-digit UTR (with optional screenshot). Once verified, your plan unlocks immediately.`;
+  }
+
+  if (/\b(whatsapp|wa|image bill|pair|pairing|qr link|link device)\b/.test(combined)) {
+    if (lang === 'hi') {
+      return 'WhatsApp Connect पेड प्लान में उपलब्ध है। साइड मेनू से "WhatsApp Automation" खोलें और QR कोड या 8-अंक के पेयरिंग कोड से अपना नंबर लिंक करें — इसके बाद बिल अपने-आप इमेज में जाएंगे।';
+    }
+    if (lang === 'hinglish') {
+      return 'WhatsApp Connect paid plans (Starter aur upar) me active hota hai. Left menu me "WhatsApp Automation" kholkar QR scan ya 8-digit pairing code se apna business WhatsApp connect karein — phir har bill automatic image template me jayega!';
+    }
+    return 'WhatsApp Connect is available on paid plans. Open "WhatsApp Automation" from the sidebar and scan the QR code or enter the 8-digit pairing code to send automated image bills to customers.';
+  }
+
+  if (/\b(qr|table|standee|online order|store|subdomain|menu|gst|printer|thermal)\b/.test(combined)) {
+    if (lang === 'hi') {
+      return 'टेबल QR और प्रिंटिंग के लिए Table QR / POS सेटिंग्स चेक करें। मेन्यू को आप Excel, PDF या फोटो से Smart Menu Import के ज़रिए सीधे अपलोड कर सकते हैं।';
+    }
+    if (lang === 'hinglish') {
+      return 'Table QR Standee download karne ya POS billing/printer setup ke liye "Table QR & Store" section open karein. Menu jaldi upload karne ke liye "Add Menu -> Smart AI Import (PDF/Excel/Photo)" use kar sakte hain.';
+    }
+    return 'You can generate printable 4x6 Table QR standees and manage your online store from "Table QR & Store", and bulk-import dishes via PDF, Excel, or image using Smart Menu Import.';
+  }
+
+  if (/\b(staff|mpin|attendance|punch|salary|leave|employee)\b/.test(combined)) {
+    if (lang === 'hi') {
+      return 'स्टाफ लॉगिन के लिए pos.getfood.store/staff खोलें और Emp ID व MPIN से लॉगिन करें। सैलरी ड्यूटी घंटों (Hours-Based) और लेट पंच के हिसाब से अपने-आप कैलकुलेट होती है।';
+    }
+    if (lang === 'hinglish') {
+      return 'Staff portal (/staff) par staff apni Emp ID aur MPIN se login karke Selfie, Table QR ya GPS se Punch In/Out kar sakte hain. Salary ab working hours aur duty time ke hisaab se automatic calculate hoti hai.';
+    }
+    return 'Staff members can log in at /staff using their Emp ID and MPIN to punch in/out via Selfie, Table QR, or GPS. Salaries are calculated automatically from worked duty hours.';
+  }
+
+  if (/\b(login|password|mpin|otp|suspended|ban|restrict|kyc|verification|account)\b/.test(combined)) {
+    if (lang === 'hi') {
+      return 'लॉगिन, KYC या अकाउंट से जुड़ी सहायता के लिए कृपया अपना Restaurant ID और रजिस्टर्ड ईमेल बताएं, या नीचे "Live Human Team" बटन दबाकर टीम से जुड़ें।';
+    }
+    if (lang === 'hinglish') {
+      return 'Login, OTP ya KYC restriction se judi help ke liye apna Restaurant ID / email confirm karein. Agar aapka account review me hai to neeche "Talk to Live Human Team" dabayein, team turant check karegi.';
+    }
+    return 'For login, OTP, or KYC account assistance, please share your Restaurant ID and registered email, or click "Talk to Live Human Team" below for immediate verification.';
+  }
+
+  if (lang === 'hi') {
+    return 'नमस्ते! FitLite.Pro सहायता में आपका स्वागत है। कृपया अपनी समस्या विस्तार से बताएं (जैसे पेमेंट/UTR, WhatsApp, POS बिलिंग या स्टाफ ऐप), या लाइव टीम से बात करने के लिए नीचे "Talk to Live Human Team" दबाएं।';
+  }
+  if (lang === 'hinglish') {
+    return 'Namaste! FitLite.Pro Assistant me aapka swagat hai. Kripya apni samasya detail me batayein (Plan/UTR, WhatsApp, Table QR, POS ya Staff App) — ya direct hamari team se baat karne ke liye "Talk to Live Human Team" dabayein.';
+  }
+  return 'Hello! Welcome to FitLite.Pro Support. Tell me a bit more about your question (Billing/UTR, WhatsApp Connect, Table QR, POS, or Staff App), or tap "Talk to Live Human Team" anytime to chat live with our support team.';
 }
 
 // Authenticated Restaurant <-> Superadmin Support Tickets
@@ -3503,6 +3596,14 @@ app.post('/api/support/tickets', authMiddleware, async (req, res) => {
   const nowIso = new Date().toISOString();
   const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
   const id = 'TKT-' + (1001 + db.supportTickets.length + Math.floor(Math.random() * 90));
+  const detectedLang = detectSupportLanguage(`${subject} ${message}`);
+  const wantsHuman = Boolean(b.requestHuman) || isHumanTransferRequestText(`${subject} ${message}`);
+  const initialMsgs = [{ sender: 'Restaurant', text: message, time: timeStr, lang: detectedLang }];
+  if (wantsHuman) {
+    initialMsgs.push({ sender: 'System Transfer', senderRole: 'SYSTEM', text: buildHumanTransferNotice(detectedLang), time: timeStr, lang: detectedLang });
+  } else {
+    initialMsgs.push({ sender: 'FitLite Smart Assistant', senderRole: 'AI', text: generateSmartSupportReply(`${subject} ${message}`, { subject, category: b.category }, db), time: timeStr, lang: detectedLang });
+  }
   const ticket = {
     id,
     restId: req.user.restId || rest?.id || 'PLATFORM',
@@ -3511,12 +3612,14 @@ app.post('/api/support/tickets', authMiddleware, async (req, res) => {
     email: String(rest?.email || req.user.email || '').trim(),
     subject,
     category: String(b.category || 'Technical Issue').trim(),
-    priority: String(b.priority || 'Normal').trim(),
+    priority: wantsHuman ? 'High' : String(b.priority || 'Normal').trim(),
     status: 'Open',
+    handlerMode: wantsHuman ? 'HUMAN' : 'AI',
+    lastDetectedLang: detectedLang,
     time: timeStr,
     createdAt: nowIso,
     updatedAt: nowIso,
-    messages: [{ sender: 'Restaurant', text: message, time: timeStr }]
+    messages: initialMsgs
   };
   db.supportTickets.unshift(ticket);
   db.auditLogs = db.auditLogs || [];
@@ -3612,12 +3715,28 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
     return res.status(403).json({ ok: false, error: 'Cannot reply to another restaurant ticket.' });
   }
   const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+  const msgLang = detectSupportLanguage(txt);
   ticket.messages = ticket.messages || [];
-  ticket.messages.push({ sender: isSa ? 'Superadmin' : 'Restaurant', text: txt, time: timeStr });
   if (isSa) {
+    const teamSender = req.user.role === 'PlatformTeam' ? (req.user.name || 'Support Team') : 'Superadmin';
+    ticket.messages.push({ sender: teamSender, senderRole: 'HUMAN', text: txt, time: timeStr, lang: msgLang });
+    ticket.handlerMode = 'HUMAN';
+    ticket.humanAgentName = teamSender;
     if (ticket.status === 'Closed' || ticket.status === 'Open') ticket.status = 'In Progress';
-  } else if (ticket.status === 'Closed') {
-    ticket.status = 'Open';
+  } else {
+    ticket.lastDetectedLang = msgLang;
+    ticket.messages.push({ sender: 'Restaurant', text: txt, time: timeStr, lang: msgLang });
+    if (ticket.status === 'Closed') ticket.status = 'Open';
+    if (isHumanTransferRequestText(txt)) {
+      if (ticket.handlerMode !== 'HUMAN') {
+        ticket.handlerMode = 'HUMAN';
+        ticket.priority = ticket.priority === 'Normal' ? 'High' : ticket.priority;
+        ticket.messages.push({ sender: 'System Transfer', senderRole: 'SYSTEM', text: buildHumanTransferNotice(msgLang), time: timeStr, lang: msgLang });
+      }
+    } else if (ticket.handlerMode !== 'HUMAN') {
+      ticket.handlerMode = 'AI';
+      ticket.messages.push({ sender: 'FitLite Smart Assistant', senderRole: 'AI', text: generateSmartSupportReply(txt, ticket, db), time: timeStr, lang: msgLang });
+    }
   }
   ticket.updatedAt = new Date().toISOString();
   writeDb(db);
@@ -3684,6 +3803,53 @@ async function handleTicketStatusChange(req, res) {
 
 app.patch('/api/superadmin/tickets/:id/status', authMiddleware, requireSuperadmin, handleTicketStatusChange);
 app.patch('/api/support/tickets/:id/status', authMiddleware, handleTicketStatusChange);
+
+// Live Human Chat Handover / Mode Switch (AI <-> Live Human Team)
+app.post('/api/support/tickets/:id/transfer', authMiddleware, async (req, res) => {
+  const db = readDb();
+  const tid = String(req.params.id || '').trim();
+  const isSa = hasSaPortalAccess(req.user, db, ['sa_support', 'sa_help']);
+  const requestedMode = String(req.body?.mode || 'HUMAN').toUpperCase() === 'AI' ? 'AI' : 'HUMAN';
+  if (requestedMode === 'AI' && !isSa) {
+    return res.status(403).json({ ok: false, error: 'Only support team can switch back to automated assistant.' });
+  }
+  const ticket = (db.supportTickets || []).find(t => t.id === tid);
+  if (!ticket) {
+    if (!isSa) return res.status(404).json({ ok: false, error: 'Ticket not found.' });
+    const pub = (db.grievances || []).find(g => g.refId === tid) || (db.supportSubmissions || []).find(s => s.refId === tid);
+    if (!pub) return res.status(404).json({ ok: false, error: 'Ticket not found.' });
+    pub.handlerMode = requestedMode;
+    pub.updatedAt = new Date().toISOString();
+    writeDb(db);
+    await flushPersistence();
+    const combinedTicket = getCombinedSupportTickets(db).find(x => x.id === tid) || null;
+    io.to('superadmin').emit('support_ticket_updated', { action: 'transferred', actorRole: req.user.role, ticketId: tid, ticket: combinedTicket });
+    return res.json({ ok: true, handlerMode: requestedMode, ticket: combinedTicket });
+  }
+  if (!isSa && ticket.restId !== req.user.restId) {
+    return res.status(403).json({ ok: false, error: 'Cannot transfer another restaurant ticket.' });
+  }
+  const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+  const lang = ticket.lastDetectedLang || detectSupportLanguage((ticket.messages || [])[0]?.text || ticket.subject || '');
+  ticket.handlerMode = requestedMode;
+  ticket.messages = ticket.messages || [];
+  if (requestedMode === 'HUMAN') {
+    if (ticket.status === 'Closed') ticket.status = 'Open';
+    if (ticket.priority === 'Normal') ticket.priority = 'High';
+    const note = isSa
+      ? `${req.user.role === 'PlatformTeam' ? (req.user.name || 'Support Executive') : 'Live Support Team'} joined this chat.`
+      : buildHumanTransferNotice(lang);
+    ticket.messages.push({ sender: 'System Transfer', senderRole: 'SYSTEM', text: note, time: timeStr, lang });
+    if (isSa) ticket.humanAgentName = req.user.name || 'Support Team';
+  } else {
+    ticket.messages.push({ sender: 'System Transfer', senderRole: 'SYSTEM', text: 'Automated FitLite Assistant resumed for instant FAQ replies.', time: timeStr, lang });
+  }
+  ticket.updatedAt = new Date().toISOString();
+  writeDb(db);
+  await flushPersistence();
+  io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'transferred', actorRole: req.user.role, ticket });
+  return res.json({ ok: true, handlerMode: ticket.handlerMode, ticket });
+});
 
 app.get('/api/public/grievance/:refId', (req, res) => {
   const db = readDb();

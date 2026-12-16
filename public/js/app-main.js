@@ -9339,6 +9339,130 @@ let MENU = [];
       }
     }
 
+    function detectSupportLangClient(rawText) {
+      const txt = String(rawText || '').trim();
+      if (/[\u0900-\u097F]/.test(txt)) return 'hi';
+      const low = ' ' + txt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ') + ' ';
+      const hinglishWords = ['kya', 'kaise', 'mera', 'meri', 'mere', 'nahi', 'nhi', 'bhai', 'chalu', 'batao', 'bataiye', 'kab', 'paisa', 'paise', 'karna', 'karu', 'kare', 'raha', 'rahi', 'hoga', 'hogi', 'chahiye', 'madad', 'baat', 'karwao', 'insaan', 'admi', 'samjha', 'thik', 'theek', 'kal', 'aaj', 'abhi', 'pehle', 'baad', 'kyu', 'kyon', 'kuch', 'sab', 'walon', 'wale', 'wala', 'kiya', 'hua', 'hui', 'hai', 'hain', 'ho', 'se', 'ko', 'me', 'mai', 'pe', 'par', 'bhi', 'jaldi', 'plz', 'yaar', 'krdo', 'kardo', 'bhejo'];
+      let hits = 0;
+      for (const w of hinglishWords) {
+        if (low.includes(' ' + w + ' ')) hits++;
+        if (hits >= 2) return 'hinglish';
+      }
+      return 'en';
+    }
+
+    function buildLanguageMatchedReplySuggestions(ticket) {
+      const msgs = Array.isArray(ticket?.messages) ? ticket.messages : [];
+      const custMsgs = msgs.filter(m => m && m.senderRole !== 'AI' && m.senderRole !== 'SYSTEM' && m.sender !== 'Superadmin' && m.sender !== 'PlatformTeam' && m.sender !== 'Support Team' && m.sender !== 'FitLite Smart Assistant' && m.sender !== 'System Transfer');
+      const lastCust = custMsgs.length ? custMsgs[custMsgs.length - 1] : null;
+      const sampleText = `${lastCust?.text || ''} ${ticket?.subject || ''}`.trim();
+      const lang = (lastCust?.lang && ['hi', 'hinglish', 'en'].includes(lastCust.lang))
+        ? lastCust.lang
+        : (ticket?.lastDetectedLang && ['hi', 'hinglish', 'en'].includes(ticket.lastDetectedLang) ? ticket.lastDetectedLang : detectSupportLangClient(sampleText));
+      const combined = `${ticket?.subject || ''} ${ticket?.category || ''} ${sampleText}`.toLowerCase();
+
+      const isPayment = /\b(utr|payment|pay|upi|refund|billing|plan|upgrade|activate|activation|renewal|paisa|paise)\b/.test(combined);
+      const isWa = /\b(whatsapp|wa|image bill|pair|qr link|link device)\b/.test(combined);
+      const isTech = /\b(qr|table|standee|online order|store|menu|gst|printer|thermal|staff|mpin|attendance|salary|login|password|otp|kyc)\b/.test(combined);
+
+      if (lang === 'hi') {
+        const chips = [];
+        if (isPayment) {
+          chips.push({ label: 'UTR जांच रहे हैं', text: 'नमस्ते, हम आपका UTR और पेमेंट अभी चेक कर रहे हैं — कृपया 2 मिनट प्रतीक्षा करें।' });
+          chips.push({ label: 'पेमेंट वेरिफाई ✓', text: 'आपका पेमेंट वेरिफाई हो गया है और प्लान एक्टिवेट कर दिया गया है ✓ कृपया डैशबोर्ड रिफ्रेश करें।' });
+          chips.push({ label: 'स्क्रीनशॉट भेजें', text: 'कृपया अपना 12-अंक का UTR नंबर या पेमेंट स्क्रीनशॉट यहाँ भेजें।' });
+        } else if (isWa) {
+          chips.push({ label: 'QR / Code री-लिंक', text: 'कृपया WhatsApp Automation में जाकर नया 8-अंक कोड या QR स्कैन करके दोबारा लिंक करें।' });
+          chips.push({ label: 'WhatsApp चेक जारी', text: 'हम आपका WhatsApp कनेक्शन चेक कर रहे हैं — कृपया 2 मिनट रुकें।' });
+        } else if (isTech) {
+          chips.push({ label: 'सेटिंग जांच रहे हैं', text: 'हम आपकी POS / अकाउंट सेटिंग अभी चेक कर रहे हैं — कृपया 2 मिनट प्रतीक्षा करें।' });
+          chips.push({ label: 'स्क्रीनशॉट भेजें', text: 'कृपया समस्या का स्क्रीनशॉट या फोटो यहाँ भेजें ताकि हम तुरंत ठीक कर सकें।' });
+        } else {
+          chips.push({ label: 'जांच कर रहे हैं', text: 'नमस्ते! हम आपकी समस्या अभी देख रहे हैं — कृपया 2 मिनट प्रतीक्षा करें।' });
+          chips.push({ label: 'कॉल पर बात करें', text: 'कृपया बताएं किस समय कॉल करें, या आप +91 7821960307 पर सीधे कॉल कर सकते हैं।' });
+        }
+        chips.push({ label: 'हल हो गया ✓', text: 'आपकी समस्या हल हो गई है ✓ अगर कोई और सहायता चाहिए तो बताएं!' });
+        return { lang: 'hi', langLabel: 'हिन्दी Suggestions', chips: chips.slice(0, 4) };
+      }
+
+      if (lang === 'hinglish') {
+        const chips = [];
+        if (isPayment) {
+          chips.push({ label: 'UTR check ho rha hai', text: 'Ji bilkul, hum aapka UTR aur payment abhi check kar rahe hain — please 2 minute wait karein.' });
+          chips.push({ label: 'Payment Verified ✓', text: 'Aapka payment verify ho gaya hai aur plan activate kar diya hai ✓ Please apna dashboard refresh karein.' });
+          chips.push({ label: 'UTR / Screenshot bhejein', text: 'Please apna 12-digit UTR number ya payment screenshot yahan bhejein taaki hum turant activate kar sakein.' });
+        } else if (isWa) {
+          chips.push({ label: 'QR / 8-digit se link karein', text: 'WhatsApp Automation me jaakar naye QR ya 8-digit pairing code se dubara link karein — main yahan live dekh raha hu.' });
+          chips.push({ label: 'WhatsApp check kar rahe hain', text: 'Hum aapka WhatsApp session backend se check kar rahe hain — please 2 minute rukiyega.' });
+        } else if (isTech) {
+          chips.push({ label: 'Abhi check kar rahe hain', text: 'Ji sir, hum aapka outlet setup / POS issue abhi check kar rahe hain — please 2 minute wait karein.' });
+          chips.push({ label: 'Screenshot bhejein', text: 'Please error screen ka photo ya screenshot yahan bhejein taaki team turant fix kar sake.' });
+        } else {
+          chips.push({ label: 'Check kar rahe hain', text: 'Namaste! Hum aapka message dekh rahe hain — abhi 2 minute me update dete hain.' });
+          chips.push({ label: 'Call support', text: 'Aap +91 7821960307 par seedhe call kar sakte hain ya apna time batayein hum callback kar lenge.' });
+        }
+        chips.push({ label: 'Issue Solved ✓', text: 'Aapki samasya solve ho gayi hai ✓ Koi aur madad chahiye to zarur batayein!' });
+        return { lang: 'hinglish', langLabel: 'Hinglish Suggestions', chips: chips.slice(0, 4) };
+      }
+
+      const chips = [];
+      if (isPayment) {
+        chips.push({ label: 'Checking UTR now', text: 'Checking your UTR and payment details right now — please allow 2 minutes.' });
+        chips.push({ label: 'Payment Verified ✓', text: 'Your payment is verified and your plan is now active ✓ Please refresh your dashboard once.' });
+        chips.push({ label: 'Share UTR / Proof', text: 'Please share your 12-digit UTR number or payment screenshot here so we can verify immediately.' });
+      } else if (isWa) {
+        chips.push({ label: 'Re-link WhatsApp', text: 'Please open WhatsApp Automation and re-link using the 8-digit pairing code or QR — I am monitoring live.' });
+        chips.push({ label: 'Checking WA session', text: 'We are inspecting your WhatsApp connection right now — please allow 2 minutes.' });
+      } else if (isTech) {
+        chips.push({ label: 'Checking setup now', text: 'Checking your restaurant POS settings right now — please allow 2 minutes.' });
+        chips.push({ label: 'Share screenshot', text: 'Please share a screenshot or photo of the issue so our team can resolve it right away.' });
+      } else {
+        chips.push({ label: 'Checking now', text: 'Checking this right now for your restaurant — please allow 2 minutes.' });
+        chips.push({ label: 'Schedule Call', text: 'You can reach our live line at +91 7821960307 or reply with a preferred callback time.' });
+      }
+      chips.push({ label: 'Resolved ✓', text: 'Issue resolved ✓ Let us know if you need any further assistance!' });
+      return { lang: 'en', langLabel: 'English Suggestions', chips: chips.slice(0, 4) };
+    }
+
+    async function transferSupportTicketMode(ticketId, nextMode) {
+      const cur = (state.supportTickets || []).find(t => t.id === ticketId);
+      if (!cur) return;
+      const mode = String(nextMode || 'HUMAN').toUpperCase() === 'AI' ? 'AI' : 'HUMAN';
+      const tok = getActiveAuthToken() || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/transfer`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ mode })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            if (typeof showToast === 'function') showToast(d.error || 'Could not transfer chat', 'error');
+            return;
+          }
+          if (d.ticket) upsertSupportTicketLocal(d.ticket);
+          else cur.handlerMode = d.handlerMode || mode;
+        } catch (err) {
+          if (typeof showToast === 'function') showToast(err.message || 'Transfer failed', 'error');
+          return;
+        }
+      } else {
+        cur.handlerMode = mode;
+        cur.messages = cur.messages || [];
+        cur.messages.push({ sender: 'System Transfer', senderRole: 'SYSTEM', text: mode === 'HUMAN' ? 'Transferred to Live Human Support Team!' : 'Automated Assistant resumed.', time: nowTime() });
+      }
+      saveTempTestState();
+      renderSupportView(true);
+      renderSaSupportView(true);
+      renderSaHelpWireframe(true);
+      renderSahTicketModal(true);
+      if (typeof showToast === 'function') {
+        showToast(mode === 'HUMAN' ? 'Chat transferred to Live Human Support Team!' : 'Switched chat back to Auto-Assistant.', 'success');
+      }
+    }
+
     function renderSaHelpWireframe(skipSync = false) {
       const canManageTeamRoles = state.user?.role === 'Superadmin' || (state.user?.role === 'PlatformTeam' && hasSaModulePermission('sa_company_team'));
       const rolesTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="roles"]');
@@ -9415,7 +9539,11 @@ let MENU = [];
       const q = (document.getElementById('sah-search')?.value || '').trim().toLowerCase();
       const stFilter = document.getElementById('sah-status')?.value || 'ALL';
       const filtered = all.filter(t => {
-        if (stFilter !== 'ALL' && t.status !== stFilter) return false;
+        if (stFilter === 'HUMAN') {
+          if (t.handlerMode !== 'HUMAN') return false;
+        } else if (stFilter !== 'ALL' && t.status !== stFilter) {
+          return false;
+        }
         if (q) {
           const hay = `${t.id || ''} ${t.restaurant || ''} ${t.restId || ''} ${t.email || ''} ${t.subject || ''} ${t.category || ''} ${t.mobile || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -9454,7 +9582,10 @@ let MENU = [];
                 </div>
                 <div class="flex items-center justify-between gap-1.5 mt-0.5">
                   <p class="text-[11px] text-slate-500 truncate">${escSup(t.subject || 'Support')}${lastMsg ? ' — ' + escSup(lastMsg.text) : ''}</p>
-                  <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold shrink-0 ${badgeTone}">${escSup(t.status || 'Open')}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${t.handlerMode === 'HUMAN' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}">${t.handlerMode === 'HUMAN' ? 'Human' : 'Bot'}</span>
+                    <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${badgeTone}">${escSup(t.status || 'Open')}</span>
+                  </div>
                 </div>
               </div>
             </button>
@@ -9476,10 +9607,14 @@ let MENU = [];
       const subEl = document.getElementById('sah-active-sub');
       const actEl = document.getElementById('sah-active-actions');
       const pillEl = document.getElementById('sah-active-status-pill');
+      const handlerBadgeEl = document.getElementById('sah-handler-badge');
+      const takeOverBtn = document.getElementById('btn-sah-chat-takeover');
       const inProgBtn = document.getElementById('btn-sah-chat-inprog');
       const togBtn = document.getElementById('btn-sah-chat-toggle');
       const msgFeedEl = document.getElementById('sah-chat-messages');
       const compEl = document.getElementById('sah-chat-composer');
+      const langPillEl = document.getElementById('sah-lang-pill');
+      const cannedWrapEl = document.getElementById('sah-canned-wrap');
 
       if (!cur) {
         if (avEl) avEl.textContent = 'FL';
@@ -9510,6 +9645,22 @@ let MENU = [];
           pillEl.textContent = cur.status || 'Open';
           pillEl.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${getTicketStatusBadgeCls(cur.status)}`;
         }
+        const isHumanMode = cur.handlerMode === 'HUMAN';
+        if (handlerBadgeEl) {
+          handlerBadgeEl.textContent = isHumanMode ? 'Live Human' : 'Auto-AI Bot';
+          handlerBadgeEl.className = `px-2 py-0.5 rounded-full text-[10px] font-bold border ${isHumanMode ? 'bg-indigo-50 text-indigo-800 border-indigo-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`;
+        }
+        if (takeOverBtn) {
+          takeOverBtn.textContent = isHumanMode ? 'Hand Back to AI' : 'Take Over (Human)';
+          takeOverBtn.className = `px-2.5 py-1 rounded-md text-white text-[11px] font-bold ${isHumanMode ? 'bg-slate-700 hover:bg-slate-800' : 'bg-amber-600 hover:bg-amber-700'}`;
+        }
+        const sugg = buildLanguageMatchedReplySuggestions(cur);
+        if (langPillEl) langPillEl.textContent = sugg.langLabel;
+        if (cannedWrapEl) {
+          cannedWrapEl.innerHTML = sugg.chips.map(ch =>
+            `<button type="button" data-sah-canned="${escSup(ch.text)}" class="sah-canned-btn px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:bg-emerald-50 hover:border-emerald-300 text-slate-700 shrink-0 transition">${escSup(ch.label)}</button>`
+          ).join('');
+        }
         const isClosed = cur.status === 'Closed';
         if (inProgBtn) inProgBtn.classList.toggle('hidden', cur.status === 'In Progress' || isClosed);
         if (togBtn) {
@@ -9520,9 +9671,13 @@ let MENU = [];
           const msgs = Array.isArray(cur.messages) ? cur.messages : [];
           const headerPill = `<div class="flex justify-center pb-1"><span class="px-3 py-1 rounded-full bg-white/90 border border-slate-200 text-[10px] font-semibold text-slate-600 shadow-2xs">${escSup(cur.id)} • ${escSup(cur.category || 'Support')} • ${escSup(cur.priority || 'Normal')} Priority</span></div>`;
           const bubbles = msgs.map(m => {
-            const isTeam = m.sender === 'Superadmin' || m.sender === 'PlatformTeam' || m.sender === 'Support Team';
+            if (m.senderRole === 'SYSTEM' || m.sender === 'System Transfer') {
+              return `<div class="flex justify-center py-0.5"><span class="px-3 py-1 rounded-lg bg-amber-50/95 border border-amber-200 text-amber-900 text-[10.5px] font-semibold text-center max-w-[85%] shadow-2xs">${escSup(m.text || '')}</span></div>`;
+            }
+            const isAi = m.senderRole === 'AI' || m.sender === 'FitLite Smart Assistant';
+            const isTeam = isAi || m.sender === 'Superadmin' || m.sender === 'PlatformTeam' || m.sender === 'Support Team';
             return isTeam
-              ? `<div class="flex justify-end"><div class="max-w-[78%] rounded-2xl rounded-tr-xs bg-[#d9fdd3] text-slate-900 px-3.5 py-2 shadow-xs text-xs space-y-1"><div class="flex items-center justify-between gap-3 text-[10px] font-bold text-[#008069]"><span>${escSup(m.sender)}</span></div><p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text || '')}</p><div class="flex items-center justify-end gap-1 text-[9.5px] text-slate-500"><span>${escSup(m.time || '')}</span><span class="text-[#00a884] font-bold">&#10003;&#10003;</span></div></div></div>`
+              ? `<div class="flex justify-end"><div class="max-w-[78%] rounded-2xl rounded-tr-xs ${isAi ? 'bg-sky-50 border border-sky-200' : 'bg-[#d9fdd3]'} text-slate-900 px-3.5 py-2 shadow-xs text-xs space-y-1"><div class="flex items-center justify-between gap-3 text-[10px] font-bold ${isAi ? 'text-sky-800' : 'text-[#008069]'}"><span>${isAi ? 'Auto-AI Assistant' : escSup(m.sender)}</span></div><p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text || '')}</p><div class="flex items-center justify-end gap-1 text-[9.5px] text-slate-500"><span>${escSup(m.time || '')}</span><span class="text-[#00a884] font-bold">&#10003;&#10003;</span></div></div></div>`
               : `<div class="flex justify-start"><div class="max-w-[78%] rounded-2xl rounded-tl-xs bg-white text-slate-900 px-3.5 py-2 shadow-xs text-xs space-y-1"><div class="text-[10px] font-bold text-[#008069]">${escSup(m.sender || restNm)}</div><p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text || '')}</p><div class="text-right text-[9.5px] text-slate-400">${escSup(m.time || '')}</div></div></div>`;
           }).join('');
           msgFeedEl.innerHTML = headerPill + (bubbles || '<p class="text-center text-xs text-slate-500 py-8">No messages yet.</p>');
@@ -14869,30 +15024,41 @@ let MENU = [];
         thrEl.innerHTML = '<p class="text-xs text-slate-400 text-center my-auto">Select or raise a ticket to view support replies.</p>';
       } else {
         const isClosed = cur.status === 'Closed';
+        const isHumanConnected = cur.handlerMode === 'HUMAN';
         thrEl.innerHTML = `
           <div class="space-y-2 max-h-48 overflow-y-auto pr-1" id="sup-msg-scroll">
             <div class="flex flex-wrap items-center justify-between gap-1.5 border-b border-slate-200 pb-1.5">
-              <span class="text-xs font-bold text-slate-900 truncate">${escSup(cur.subject)}</span>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-bold text-slate-900 truncate">${escSup(cur.subject)}</span>
+                <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isHumanConnected ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-sky-50 text-sky-800 border border-sky-200'}">${isHumanConnected ? 'Live Human Team' : 'Auto-Assistant'}</span>
+              </div>
               <div class="flex items-center gap-1.5 shrink-0">
+                ${!isHumanConnected && !isClosed ? '<button id="btn-sup-transfer-human" type="button" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">Talk to Live Human</button>' : ''}
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded ${getTicketStatusBadgeCls(cur.status)}">${escSup(cur.status)}</span>
                 <button id="btn-sup-toggle-status" type="button" data-next="${isClosed ? 'Open' : 'Closed'}" class="px-2 py-0.5 rounded text-[10px] font-semibold ${isClosed ? 'bg-emerald-600 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}">${isClosed ? 'Reopen' : 'Close'}</button>
               </div>
             </div>
             ${(cur.messages || []).map(m => {
-              const isOfficialTeam = m.sender === 'Superadmin' || m.sender === 'Support Team' || m.sender === 'FitLite.Pro Team' || m.sender === 'PlatformTeam';
+              if (m.senderRole === 'SYSTEM' || m.sender === 'System Transfer') {
+                return `<div class="flex justify-center py-0.5"><span class="px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] font-semibold text-center">${escSup(m.text)}</span></div>`;
+              }
+              const isAi = m.senderRole === 'AI' || m.sender === 'FitLite Smart Assistant';
+              const isOfficialTeam = !isAi && (m.sender === 'Superadmin' || m.sender === 'Support Team' || m.sender === 'FitLite.Pro Team' || m.sender === 'PlatformTeam');
               const catSub = `${cur.category || ''} ${cur.subject || ''}`.toLowerCase();
-              const teamName = isOfficialTeam
-                ? (/technical|pos|bug|app|crash|login|printer/.test(catSub)
-                    ? 'FitLite.Pro Technical Team'
-                    : /backend|server|api|sync|qr|store|domain/.test(catSub)
-                      ? 'FitLite.Pro Backend Team'
-                      : /billing|plan|payment|utr|refund|offer/.test(catSub)
-                        ? 'FitLite.Pro Billing Team'
-                        : 'FitLite.Pro Support Team')
-                : m.sender;
+              const teamName = isAi
+                ? 'FitLite Auto-Assistant'
+                : (isOfficialTeam
+                    ? (/technical|pos|bug|app|crash|login|printer/.test(catSub)
+                        ? 'FitLite.Pro Technical Team'
+                        : /backend|server|api|sync|qr|store|domain/.test(catSub)
+                          ? 'FitLite.Pro Backend Team'
+                          : /billing|plan|payment|utr|refund|offer/.test(catSub)
+                            ? 'FitLite.Pro Billing Team'
+                            : 'FitLite.Pro Support Team')
+                    : m.sender);
               return `
-              <div class="p-2 rounded-lg text-xs ${isOfficialTeam ? 'bg-slate-900 text-white ml-4' : 'bg-white border border-slate-200 text-slate-800 mr-4'}">
-                <div class="flex justify-between text-[10px] opacity-75 mb-0.5"><span>${escSup(teamName)}</span><span>${escSup(m.time)}</span></div>
+              <div class="p-2 rounded-lg text-xs ${isOfficialTeam ? 'bg-slate-900 text-white ml-4' : (isAi ? 'bg-sky-50 border border-sky-200 text-slate-900 mr-4' : 'bg-white border border-slate-200 text-slate-800 mr-4')}">
+                <div class="flex justify-between text-[10px] opacity-80 mb-0.5"><span class="font-bold">${escSup(teamName)}</span><span>${escSup(m.time)}</span></div>
                 <p class="whitespace-pre-wrap break-words">${escSup(m.text)}</p>
               </div>`;
             }).join('')}
@@ -14968,7 +15134,7 @@ let MENU = [];
       document.getElementById('sup-tkt-msg').value = '';
       saveTempTestState();
       renderSupportView(true);
-      showToast(`Ticket #${ticketObj.id} submitted to Superadmin!`, 'success');
+      showToast(`Ticket #${ticketObj.id} submitted — FitLite Assistant replied!`, 'success');
     });
 
     document.getElementById('sup-my-tickets')?.addEventListener('click', (e) => {
@@ -14979,6 +15145,11 @@ let MENU = [];
     });
 
     document.getElementById('sup-ticket-thread')?.addEventListener('click', async (e) => {
+      const trBtn = e.target.closest('#btn-sup-transfer-human');
+      if (trBtn && state.selectedTicketId) {
+        await transferSupportTicketMode(state.selectedTicketId, 'HUMAN');
+        return;
+      }
       const sendBtn = e.target.closest('#btn-sup-send-reply');
       if (sendBtn) {
         const inp = document.getElementById('sup-reply-in');
@@ -15240,16 +15411,22 @@ let MENU = [];
     document.getElementById('btn-sah-chat-inprog')?.addEventListener('click', async () => {
       if (state.selectedTicketId) await updateSupportTicketStatus(state.selectedTicketId, 'In Progress');
     });
+    document.getElementById('btn-sah-chat-takeover')?.addEventListener('click', async () => {
+      const cur = (state.supportTickets || []).find(t => t.id === state.selectedTicketId);
+      if (!cur) return;
+      const nextMode = cur.handlerMode === 'HUMAN' ? 'AI' : 'HUMAN';
+      await transferSupportTicketMode(cur.id, nextMode);
+    });
     document.getElementById('btn-sah-chat-toggle')?.addEventListener('click', async () => {
       const cur = (state.supportTickets || []).find(t => t.id === state.selectedTicketId);
       if (!cur) return;
       await updateSupportTicketStatus(cur.id, cur.status === 'Closed' ? 'Open' : 'Closed');
     });
-    document.querySelectorAll('.sah-canned-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const inp = document.getElementById('sah-chat-reply-in');
-        if (inp) { inp.value = btn.dataset.sahCanned || ''; inp.focus(); }
-      });
+    document.getElementById('sah-canned-wrap')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.sah-canned-btn');
+      if (!btn) return;
+      const inp = document.getElementById('sah-chat-reply-in');
+      if (inp) { inp.value = btn.dataset.sahCanned || ''; inp.focus(); }
     });
     document.getElementById('btn-sah-chat-send')?.addEventListener('click', async () => {
       if (state.selectedTicketId) await sendSupportReply(state.selectedTicketId, document.getElementById('sah-chat-reply-in'));

@@ -559,6 +559,45 @@ function reqJson(port, method, urlPath, body, headers = {}) {
     assert.ok(stMeAfter.body.payroll.lateDays >= 3);
     assert.ok(stMeAfter.body.payroll.earnedBasic >= 1350 && stMeAfter.body.payroll.earnedBasic < 1500);
 
+    // 12. Support Auto-AI Reply (Hinglish/Hindi/English), Language Detection & Live Human Handoff
+    const tktRes = await reqJson(port, 'POST', '/api/support/tickets', {
+      subject: 'WhatsApp Connect Help',
+      category: 'Technical Issue',
+      priority: 'Normal',
+      message: 'Sir mera WhatsApp QR link kaise connect karu bataiye plz'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(tktRes.status, 201);
+    assert.strictEqual(tktRes.body.ticket.handlerMode, 'AI');
+    assert.strictEqual(tktRes.body.ticket.lastDetectedLang, 'hinglish');
+    assert.strictEqual(tktRes.body.ticket.messages.length, 2);
+    assert.strictEqual(tktRes.body.ticket.messages[1].senderRole, 'AI');
+
+    const hiReply = await reqJson(port, 'POST', `/api/support/tickets/${tktRes.body.ticket.id}/reply`, {
+      text: 'मेरा पेमेंट अभी तक एक्टिवेट नहीं हुआ है कृपया मदद करें'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(hiReply.status, 200);
+    assert.strictEqual(hiReply.body.ticket.lastDetectedLang, 'hi');
+    assert.strictEqual(hiReply.body.ticket.messages[3].senderRole, 'AI');
+    assert.ok(/[\u0900-\u097F]/.test(hiReply.body.ticket.messages[3].text), 'AI reply should be in Hindi Devanagari');
+
+    const crossTransfer = await reqJson(port, 'POST', `/api/support/tickets/${tktRes.body.ticket.id}/transfer`, { mode: 'HUMAN' }, { Authorization: 'Bearer ' + ownerToken });
+    assert.strictEqual(crossTransfer.status, 403);
+    const forbiddenBackToAi = await reqJson(port, 'POST', `/api/support/tickets/${tktRes.body.ticket.id}/transfer`, { mode: 'AI' }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(forbiddenBackToAi.status, 403);
+
+    const trHuman = await reqJson(port, 'POST', `/api/support/tickets/${tktRes.body.ticket.id}/transfer`, { mode: 'HUMAN' }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(trHuman.status, 200);
+    assert.strictEqual(trHuman.body.handlerMode, 'HUMAN');
+    const lastSys = trHuman.body.ticket.messages[trHuman.body.ticket.messages.length - 1];
+    assert.strictEqual(lastSys.senderRole, 'SYSTEM');
+
+    const postHumanMsg = await reqJson(port, 'POST', `/api/support/tickets/${tktRes.body.ticket.id}/reply`, {
+      text: 'Hello team I am waiting live'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(postHumanMsg.status, 200);
+    assert.strictEqual(postHumanMsg.body.ticket.handlerMode, 'HUMAN');
+    assert.strictEqual(postHumanMsg.body.ticket.messages[postHumanMsg.body.ticket.messages.length - 1].senderRole, undefined);
+
     console.log('ALL_ONLINE_STORE_AND_CUSTOMER_TESTS_PASSED');
   } finally {
     try { server.closeAllConnections && server.closeAllConnections(); } catch (e) {}
