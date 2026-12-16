@@ -622,6 +622,51 @@ function reqJson(port, method, urlPath, body, headers = {}) {
     }, { Authorization: 'Bearer ' + fl101OwnerTok });
     assert.strictEqual(badMediaMsg.status, 400);
 
+    // 13. Non-repeating conversational AI & restaurant cannot close own ticket
+    const aiTkt = await reqJson(port, 'POST', '/api/support/tickets', {
+      subject: 'WhatsApp QR link nahi ho raha',
+      category: 'Technical Issue',
+      priority: 'Normal',
+      message: 'WhatsApp kaise connect karu?'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(aiTkt.status, 201);
+    const ai1 = aiTkt.body.ticket.messages[1].text;
+
+    const aiTurn2 = await reqJson(port, 'POST', `/api/support/tickets/${aiTkt.body.ticket.id}/reply`, {
+      text: 'nahi hua still error aa raha hai'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(aiTurn2.status, 200);
+    const ai2 = aiTurn2.body.ticket.messages[aiTurn2.body.ticket.messages.length - 1].text;
+    assert.notStrictEqual(ai2, ai1, 'AI must not repeat the exact same reply on follow-up');
+
+    const aiTurn3 = await reqJson(port, 'POST', `/api/support/tickets/${aiTkt.body.ticket.id}/reply`, {
+      text: 'ok thanks'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(aiTurn3.status, 200);
+    const ai3 = aiTurn3.body.ticket.messages[aiTurn3.body.ticket.messages.length - 1].text;
+    assert.notStrictEqual(ai3, ai2);
+    assert.notStrictEqual(ai3, ai1);
+
+    // Server-side 4s duplicate-tap protection even with a different clientMsgId
+    const rapid1 = await reqJson(port, 'POST', `/api/support/tickets/${aiTkt.body.ticket.id}/reply`, {
+      text: 'unique test message for rapid double tap check',
+      clientMsgId: 'tap_a'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    const cntAfterRapid1 = rapid1.body.ticket.messages.length;
+    const rapid2 = await reqJson(port, 'POST', `/api/support/tickets/${aiTkt.body.ticket.id}/reply`, {
+      text: 'unique test message for rapid double tap check',
+      clientMsgId: 'tap_b'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(rapid2.status, 200);
+    assert.strictEqual(rapid2.body.deduplicated, true);
+    assert.strictEqual(rapid2.body.ticket.messages.length, cntAfterRapid1);
+
+    // Restaurant owner MUST NOT be able to close its own ticket
+    const restCloseDenied = await reqJson(port, 'PATCH', `/api/support/tickets/${aiTkt.body.ticket.id}/status`, {
+      status: 'Closed'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(restCloseDenied.status, 403);
+
     console.log('ALL_ONLINE_STORE_AND_CUSTOMER_TESTS_PASSED');
   } finally {
     try { server.closeAllConnections && server.closeAllConnections(); } catch (e) {}

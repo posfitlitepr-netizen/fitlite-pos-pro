@@ -3532,67 +3532,227 @@ function sanitizeSupportAttachment(rawAtt) {
 }
 
 function generateSmartSupportReply(rawText, ticket, db) {
-  const combined = `${ticket?.subject || ''} ${ticket?.category || ''} ${rawText || ''}`.toLowerCase();
-  const lang = detectSupportLanguage(rawText || ticket?.subject || '');
+  const msgClean = String(rawText || '').trim();
+  const msgLow = msgClean.toLowerCase();
+  const msgs = Array.isArray(ticket?.messages) ? ticket.messages : [];
+  const prevAiTexts = msgs
+    .filter(m => m && (m.senderRole === 'AI' || m.sender === 'FitLite Smart Assistant'))
+    .map(m => String(m.text || '').trim());
+  const isFirstAiTurn = prevAiTexts.length === 0;
+  const subjLow = `${ticket?.subject || ''} ${ticket?.category || ''}`.toLowerCase();
+  const topicSrc = isFirstAiTurn ? `${subjLow} ${msgLow}` : msgLow;
+  const lang = detectSupportLanguage(msgClean || ticket?.subject || '');
   const companyUpi = String(db?.companyPayment?.upiId || 'sn.tyres@ptaxis').trim();
 
-  if (/\b(utr|payment|pay|upi|refund|billing|plan|upgrade|activate|activation|renewal|paisa|paise)\b/.test(combined)) {
-    if (lang === 'hi') {
-      return `पेमेंट और प्लान एक्टिवेशन के लिए Plans & Billing से कंपनी UPI (${companyUpi}) पर भुगतान करें और 12-अंक का UTR नंबर सबमिट करें। वेरिफिकेशन के तुरंत बाद आपका प्लान सक्रिय हो जाएगा।`;
+  const pickUnique = (candidates) => {
+    for (const c of candidates) {
+      if (c && !prevAiTexts.includes(c.trim())) return c;
     }
-    if (lang === 'hinglish') {
-      return `Payment / Plan upgrade ke liye Plans & Billing me jaakar Company UPI (${companyUpi}) par pay karein aur apna 12-digit UTR number submit karein. Verification ke turant baad aapka plan activate ho jayega. Agar aapko payment check karwana hai to neeche "Talk to Live Human Team" dabayein.`;
-    }
-    return `For plan upgrades or payment checks, pay via Company UPI (${companyUpi}) in Plans & Billing and submit your 12-digit UTR (with optional screenshot). Once verified, your plan unlocks immediately.`;
+    return candidates[candidates.length - 1];
+  };
+
+  // Media-only message with no text
+  if (!msgClean) {
+    return pickUnique([
+      lang === 'hi'
+        ? 'फ़ाइल मिल गई है। कृपया अपनी समस्या संक्षेप में लिखें, या हमारी टीम से तुरंत जांच कराने के लिए "Talk to Live Human" दबाएं।'
+        : (lang === 'hinglish'
+            ? 'File / Photo mil gayi hai! Kripya batayein isme kya check karwana hai, ya team se live verify karwane ke liye "Talk to Live Human" click karein.'
+            : 'Attachment received! Please describe what you need help with, or click "Talk to Live Human" so our team can review it live.'),
+      lang === 'hi'
+        ? 'हमने आपका अटैचमेंट सेव कर लिया है। लाइव सपोर्ट के लिए ऊपर "Talk to Live Human" बटन दबाएं।'
+        : (lang === 'hinglish'
+            ? 'Aapka attachment save ho gaya hai — live verification ke liye upar "Talk to Live Human" click karein.'
+            : 'Your attachment is saved. Tap "Talk to Live Human" above for live team review.')
+    ]);
   }
 
-  if (/\b(whatsapp|wa|image bill|pair|pairing|qr link|link device)\b/.test(combined)) {
-    if (lang === 'hi') {
-      return 'WhatsApp Connect पेड प्लान में उपलब्ध है। साइड मेनू से "WhatsApp Automation" खोलें और QR कोड या 8-अंक के पेयरिंग कोड से अपना नंबर लिंक करें — इसके बाद बिल अपने-आप इमेज में जाएंगे।';
+  // Short greetings or thanks with no specific question
+  const wordCount = msgLow.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean).length;
+  if (wordCount <= 4 && (/\b(thanks|thank you|thx|shukriya|dhanyawad)\b/i.test(msgLow) || /^(hi|hii+|hello+|hey+|hlw|hlo|namaste|sir|bhai|bro|ok|okay|thik|theek|thik hai|theek hai|hm+|hmm+|yes|ji|ha|haan|done|good morning|good afternoon|good evening)$/i.test(msgLow))) {
+    if (/\b(thanks|thank you|thx|shukriya|dhanyawad|done)\b/i.test(msgLow)) {
+      return pickUnique([
+        lang === 'hi'
+          ? 'बहुत-बहुत धन्यवाद! कोई और मदद चाहिए तो बेझिझक यहीं पूछें।'
+          : (lang === 'hinglish'
+              ? 'Shukriya! Agar koi aur help chahiye to yahin likhein, hum 24x7 ready hain.'
+              : 'You are welcome! Feel free to message anytime if you need anything else.'),
+        lang === 'hi'
+          ? 'आपका दिन शुभ हो! ज़रूरत होने पर दोबारा मैसेज करें।'
+          : (lang === 'hinglish'
+              ? 'Bilkul, kabhi bhi madad chahiye ho to bas message kar dijiyega!'
+              : 'Happy to help! Reach out anytime.')
+      ]);
     }
-    if (lang === 'hinglish') {
-      return 'WhatsApp Connect paid plans (Starter aur upar) me active hota hai. Left menu me "WhatsApp Automation" kholkar QR scan ya 8-digit pairing code se apna business WhatsApp connect karein — phir har bill automatic image template me jayega!';
+    if (/^(ok|okay|thik|theek|thik hai|theek hai|hm+|hmm+|yes|ji|ha|haan)$/i.test(msgLow)) {
+      return pickUnique([
+        lang === 'hi'
+          ? 'जी बताइए, क्या आपकी समस्या हल हो गई या अभी भी सहायता चाहिए? (लाइव टीम के लिए "Talk to Live Human" दबाएं)'
+          : (lang === 'hinglish'
+              ? 'Ji batayein, kya aapka kaam ho gaya ya koi aur detail check karni hai? Team se baat karne ke liye "Talk to Live Human" bhi daba sakte hain.'
+              : 'Got it! Did that resolve your issue, or would you like another step / live team help?'),
+        lang === 'hi'
+          ? 'कृपया अपना अगला सवाल लिखें या "+" बटन से स्क्रीनशॉट भेजें।'
+          : (lang === 'hinglish'
+              ? 'Aap "+" button se screenshot bhi bhej sakte hain ya apna next question likh sakte hain.'
+              : 'Feel free to share more details or attach a screenshot using the "+" button.')
+      ]);
     }
-    return 'WhatsApp Connect is available on paid plans. Open "WhatsApp Automation" from the sidebar and scan the QR code or enter the 8-digit pairing code to send automated image bills to customers.';
+    if (!isFirstAiTurn) {
+      return pickUnique([
+        lang === 'hi'
+          ? 'जी बोलिए, बताइए आज क्या दिक्कत आ रही है?'
+          : (lang === 'hinglish'
+              ? 'Haan ji boliyega! Kya dikkat aa rahi hai — WhatsApp, Billing/UTR, Printer, Table QR ya Staff App me?'
+              : 'Hello again! Tell me which feature you need help with (WhatsApp, Billing/UTR, Printer, Table QR, or Staff App).'),
+        lang === 'hi'
+          ? 'कृपया अपनी समस्या लिखें या स्क्रीनशॉट अपलोड करें ताकि हम सही मदद दे सकें।'
+          : (lang === 'hinglish'
+              ? 'Apni problem thoda detail me likhein ya "+" button se photo bhej dein — ya seedha "Talk to Live Human" dabayein.'
+              : 'Please share the exact issue or upload a photo with "+", or click "Talk to Live Human" to chat with our team.')
+      ]);
+    }
   }
 
-  if (/\b(qr|table|standee|online order|store|subdomain|menu|gst|printer|thermal)\b/.test(combined)) {
-    if (lang === 'hi') {
-      return 'टेबल QR और प्रिंटिंग के लिए Table QR / POS सेटिंग्स चेक करें। मेन्यू को आप Excel, PDF या फोटो से Smart Menu Import के ज़रिए सीधे अपलोड कर सकते हैं।';
+  // Follow-up troubleshooting when user reports error / still not working
+  if (/\b(nahi hua|nahi ho rha|nhi ho rha|not working|still|same issue|error|fail|failed|problem|dikkat|issue aa rha|kuch nhi|kuch nahi|kaam nahi|galat|nahi aa rha|nhi aa rha)\b/i.test(msgLow) && !isFirstAiTurn) {
+    if (/(whatsapp|qr|link|pair)/i.test(subjLow + ' ' + msgs.map(m => m.text || '').join(' '))) {
+      return pickUnique([
+        lang === 'hi'
+          ? 'अगर WhatsApp अभी भी लिंक नहीं हो रहा है: 1) फोन में WhatsApp -> Linked Devices से पुराने डिवाइस हटाएं, 2) फोन का इंटरनेट और WhatsApp अपडेट चेक करें, 3) नया 8-अंक का कोड जनरेट करें। फिर भी न हो तो "Talk to Live Human" दबाएं।'
+          : (lang === 'hinglish'
+              ? 'Agar WhatsApp abhi bhi link nahi ho raha hai: 1) Apne phone me WhatsApp -> Linked Devices se purani links hatayein, 2) Phone ka internet aur WhatsApp app latest version par check karein, 3) Naya 8-digit pairing code generate karein. Na ho to error photo "+" se bhejkar "Talk to Live Human" dabayein!'
+              : 'If WhatsApp still fails to link: 1) Clear old sessions in WhatsApp -> Linked Devices on your phone, 2) Ensure WhatsApp is updated & phone has strong internet, 3) Generate a fresh 8-digit code. Still stuck? Upload an error screenshot via "+" and tap "Talk to Live Human".')
+      ]);
     }
-    if (lang === 'hinglish') {
-      return 'Table QR Standee download karne ya POS billing/printer setup ke liye "Table QR & Store" section open karein. Menu jaldi upload karne ke liye "Add Menu -> Smart AI Import (PDF/Excel/Photo)" use kar sakte hain.';
+    if (/(utr|payment|pay|upi|plan|billing|activate)/i.test(subjLow + ' ' + msgs.map(m => m.text || '').join(' '))) {
+      return pickUnique([
+        lang === 'hi'
+          ? 'कृपया अपने पेमेंट का स्क्रीनशॉट नीचे "+" बटन से भेजें और "Talk to Live Human" पर क्लिक करें — हमारी बिलिंग टीम आपका UTR तुरंत मैनुअली वेरिफाई करेगी।'
+          : (lang === 'hinglish'
+              ? 'Kripya apne UPI payment ka screenshot neeche "+" button se upload karein aur upar "Talk to Live Human" click karein — billing team aapka UTR turant verify kar degi!'
+              : 'Please upload your UPI payment screenshot using "+" below and click "Talk to Live Human" — our billing team will verify your UTR right away.')
+      ]);
     }
-    return 'You can generate printable 4x6 Table QR standees and manage your online store from "Table QR & Store", and bulk-import dishes via PDF, Excel, or image using Smart Menu Import.';
+    return pickUnique([
+      lang === 'hi'
+        ? 'असुविधा के लिए खेद है! कृपया स्क्रीनशॉट/वीडियो "+" बटन से भेजें और "Talk to Live Human" पर क्लिक करें ताकि हमारी टीम तुरंत इसे ठीक कर सके।'
+        : (lang === 'hinglish'
+            ? 'Sorry problem abhi tak solve nahi hui! Aap "+" button se ek screenshot ya short screen recording video bhej dein aur "Talk to Live Human" click karein — team live check karke fix kar degi.'
+            : 'Sorry that did not resolve it yet! Please attach a screenshot/video with "+" and tap "Talk to Live Human" so our team can inspect and fix it live.')
+    ]);
   }
 
-  if (/\b(staff|mpin|attendance|punch|salary|leave|employee)\b/.test(combined)) {
-    if (lang === 'hi') {
-      return 'स्टाफ लॉगिन के लिए pos.getfood.store/staff खोलें और Emp ID व MPIN से लॉगिन करें। सैलरी ड्यूटी घंटों (Hours-Based) और लेट पंच के हिसाब से अपने-आप कैलकुलेट होती है।';
-    }
-    if (lang === 'hinglish') {
-      return 'Staff portal (/staff) par staff apni Emp ID aur MPIN se login karke Selfie, Table QR ya GPS se Punch In/Out kar sakte hain. Salary ab working hours aur duty time ke hisaab se automatic calculate hoti hai.';
-    }
-    return 'Staff members can log in at /staff using their Emp ID and MPIN to punch in/out via Selfie, Table QR, or GPS. Salaries are calculated automatically from worked duty hours.';
+  // Topic: Payment / UTR / Plan
+  if (/\b(utr|payment|pay|upi|refund|billing|plan|upgrade|activate|activation|renewal|paisa|paise|trial)\b/.test(topicSrc)) {
+    return pickUnique([
+      lang === 'hi'
+        ? `पेमेंट और प्लान एक्टिवेशन के लिए Plans & Billing से कंपनी UPI (${companyUpi}) पर भुगतान करें और 12-अंक का UTR नंबर सबमिट करें। वेरिफिकेशन के तुरंत बाद आपका प्लान सक्रिय हो जाएगा।`
+        : (lang === 'hinglish'
+            ? `Payment / Plan upgrade ke liye Plans & Billing me jaakar Company UPI (${companyUpi}) par pay karein aur apna 12-digit UTR number submit karein. Verification ke baad aapka plan turant active ho jayega.`
+            : `For plan upgrades or payment checks, pay via Company UPI (${companyUpi}) in Plans & Billing and submit your 12-digit UTR (with optional screenshot).`),
+      lang === 'hi'
+        ? 'अगर आपने UTR पहले ही सबमिट कर दिया है, तो कृपया भुगतान का स्क्रीनशॉट "+" से भेजें और "Talk to Live Human" दबाएं।'
+        : (lang === 'hinglish'
+            ? 'Agar aapne UTR pehle hi submit kar diya hai aur approval pending hai, to "+" se payment screenshot bhejkar "Talk to Live Human" par click karein — hum turant verify kar denge.'
+            : 'If you already submitted your UTR and are waiting for activation, attach the receipt screenshot via "+" and click "Talk to Live Human" for priority approval.')
+    ]);
   }
 
-  if (/\b(login|password|mpin|otp|suspended|ban|restrict|kyc|verification|account)\b/.test(combined)) {
-    if (lang === 'hi') {
-      return 'लॉगिन, KYC या अकाउंट से जुड़ी सहायता के लिए कृपया अपना Restaurant ID और रजिस्टर्ड ईमेल बताएं, या नीचे "Live Human Team" बटन दबाकर टीम से जुड़ें।';
-    }
-    if (lang === 'hinglish') {
-      return 'Login, OTP ya KYC restriction se judi help ke liye apna Restaurant ID / email confirm karein. Agar aapka account review me hai to neeche "Talk to Live Human Team" dabayein, team turant check karegi.';
-    }
-    return 'For login, OTP, or KYC account assistance, please share your Restaurant ID and registered email, or click "Talk to Live Human Team" below for immediate verification.';
+  // Topic: WhatsApp Connect / QR Link
+  if (/\b(whatsapp|wa|image bill|pair|pairing|qr link|link device)\b/.test(topicSrc)) {
+    return pickUnique([
+      lang === 'hi'
+        ? 'WhatsApp Connect पेड प्लान में उपलब्ध है। साइड मेनू से "WhatsApp Automation" खोलें और QR कोड या 8-अंक के पेयरिंग कोड से अपना नंबर लिंक करें।'
+        : (lang === 'hinglish'
+            ? 'WhatsApp Connect paid plans (Starter aur upar) me active hota hai. Left menu me "WhatsApp Connect" kholkar QR scan ya 8-digit pairing code se apna number link karein.'
+            : 'WhatsApp Connect is available on paid plans. Open "WhatsApp Connect" from the sidebar and link using QR scan or the 8-digit pairing code.'),
+      lang === 'hi'
+        ? 'लिंक करने में दिक्कत आ रही हो तो फोन में पुराना Linked Device हटाएं और 8-अंक का नया पेयरिंग कोड ट्राई करें — या "+" से एरर फोटो भेजें।'
+        : (lang === 'hinglish'
+            ? 'Agar device link hone me dikkat aa rahi hai to phone ke WhatsApp Linked Devices me purane sessions clear karke naya 8-digit pairing code dalein, ya error screenshot "+" se bhejein.'
+            : 'Having trouble pairing? Remove stale sessions in WhatsApp -> Linked Devices on your phone, generate a fresh 8-digit pairing code, or send a screenshot via "+".')
+    ]);
   }
 
-  if (lang === 'hi') {
-    return 'नमस्ते! FitLite.Pro सहायता में आपका स्वागत है। कृपया अपनी समस्या विस्तार से बताएं (जैसे पेमेंट/UTR, WhatsApp, POS बिलिंग या स्टाफ ऐप), या लाइव टीम से बात करने के लिए नीचे "Talk to Live Human Team" दबाएं।';
+  // Topic: Thermal Printer / GST / Bill Templates
+  if (/\b(printer|thermal|58mm|80mm|print|bill|invoice|gst|tax)\b/.test(topicSrc)) {
+    return pickUnique([
+      lang === 'hi'
+        ? 'प्रिंटर और बिल सेटिंग्स के लिए Counter POS या Settings में अपने थर्मल प्रिंटर का साइज़ (58mm/80mm) और Bill Theme चुनें। टेस्ट प्रिंट के बाद पेज रीफ़्रेश करें।'
+        : (lang === 'hinglish'
+            ? 'Printer aur Bill setup ke liye Counter POS me Bill Theme / Tax Mode check karein aur browser Print Dialog me 58mm ya 80mm paper size + Margins "None/Minimum" rakhein.'
+            : 'For thermal printing, match your paper size (58mm/80mm) and set Margins to Minimum/None in the print dialog, and pick your preferred Bill Theme in Counter POS.'),
+      lang === 'hi'
+        ? 'यदि प्रिंट में अक्षर कट रहे हैं, तो कृपया बिल की फोटो "+" बटन से भेजें — हमारी टेक टीम सही मार्जिन सेट करा देगी।'
+        : (lang === 'hinglish'
+            ? 'Agar bill cut ho raha hai ya font issue hai, to ek printed bill photo "+" se bhej dein aur "Talk to Live Human" click karein.'
+            : 'If bill margins are still clipping, share a quick photo using "+" and click "Talk to Live Human" so our tech team can calibrate it.')
+    ]);
   }
-  if (lang === 'hinglish') {
-    return 'Namaste! FitLite.Pro Assistant me aapka swagat hai. Kripya apni samasya detail me batayein (Plan/UTR, WhatsApp, Table QR, POS ya Staff App) — ya direct hamari team se baat karne ke liye "Talk to Live Human Team" dabayein.';
+
+  // Topic: Menu Upload / Smart AI Import / Dishes
+  if (/\b(menu|dish|excel|pdf|import|price|item)\b/.test(topicSrc)) {
+    return pickUnique([
+      lang === 'hi'
+        ? 'नया मेन्यू जोड़ने के लिए "Menu & Pricing" खोलें — आप Excel, PDF या मेन्यू फोटो सीधे Smart AI Import से अपलोड करके एडिट और सेव कर सकते हैं।'
+        : (lang === 'hinglish'
+            ? 'Menu fast upload karne ke liye "Menu & Pricing" -> Smart AI Import kholein. Aap apne menu ki Photo, Excel ya PDF upload karke rate edit karke ek click me save kar sakte hain!'
+            : 'Open "Menu & Pricing" -> Smart AI Import to upload your menu from a Photo, Excel, or PDF, then review prices and save cleanly.')
+    ]);
   }
-  return 'Hello! Welcome to FitLite.Pro Support. Tell me a bit more about your question (Billing/UTR, WhatsApp Connect, Table QR, POS, or Staff App), or tap "Talk to Live Human Team" anytime to chat live with our support team.';
+
+  // Topic: Table QR / Online Store / Subdomain
+  if (/\b(qr|table|standee|online order|store|subdomain|domain|website)\b/.test(topicSrc)) {
+    return pickUnique([
+      lang === 'hi'
+        ? 'Table QR और Online Store लिंक के लिए "Table QRs & Online" खोलें — वहाँ से आप 4x6 QR स्टैंडी डाउनलोड और स्टोर ऑर्डर मैनेज कर सकते हैं।'
+        : (lang === 'hinglish'
+            ? '"Table QRs & Online" section me jaakar aap apne har table ke 4x6 QR standees download kar sakte hain aur Online Store subdomain orders real-time track kar sakte hain.'
+            : 'Go to "Table QRs & Online" in the sidebar to download print-ready 4x6 Table QR standees and manage your subdomain Online Store.')
+    ]);
+  }
+
+  // Topic: Staff / Attendance / MPIN / Salary
+  if (/\b(staff|mpin|attendance|punch|salary|leave|employee)\b/.test(topicSrc)) {
+    return pickUnique([
+      lang === 'hi'
+        ? 'स्टाफ लॉगिन के लिए pos.getfood.store/staff खोलें और Emp ID व MPIN से लॉगिन करें। सैलरी ड्यूटी घंटों (Hours-Based) के हिसाब से अपने-आप कैलकुलेट होती है।'
+        : (lang === 'hinglish'
+            ? 'Staff portal (pos.getfood.store/staff) par staff apni Emp ID aur MPIN se login karke Selfie, Table QR ya GPS se Punch In/Out kar sakte hain. Salary working hours ke hisaab se auto-calculate hoti hai.'
+            : 'Staff can sign in at pos.getfood.store/staff using Emp ID & MPIN to punch via Selfie, Table QR, or GPS, with automatic hours-based salary calculation.')
+    ]);
+  }
+
+  // Topic: Account / Login / KYC / Security
+  if (/\b(login|password|otp|suspended|ban|restrict|kyc|verification|account)\b/.test(topicSrc)) {
+    return pickUnique([
+      lang === 'hi'
+        ? 'लॉगिन, OTP या KYC वेरिफिकेशन के लिए कृपया अपना Restaurant ID (FL-...) बताएं, या लाइव टीम से जांच के लिए "Talk to Live Human" दबाएं।'
+        : (lang === 'hinglish'
+            ? 'Login, OTP ya KYC restriction se judi help ke liye apna Restaurant ID confirm karein ya neeche "Talk to Live Human" click karein — team turant verify karegi.'
+            : 'For login, OTP, or KYC checks, share your Restaurant ID or click "Talk to Live Human" for immediate review.')
+    ]);
+  }
+
+  // Dynamic non-repeating general responses
+  return pickUnique([
+    lang === 'hi'
+      ? 'जी, कृपया अपनी समस्या थोड़ा और स्पष्ट लिखें (जैसे WhatsApp, पेमेंट/UTR, बिल प्रिंटर, Table QR या स्टाफ ऐप), या लाइव एजेंट से बात करने के लिए "Talk to Live Human" दबाएं।'
+      : (lang === 'hinglish'
+          ? `Aapka message "${msgClean.slice(0, 45)}" mil gaya hai! Kripya batayein kya yeh WhatsApp Connect, Billing/UTR, Printer/POS, Menu ya Staff App se juda hai — ya turant team se baat karne ke liye "Talk to Live Human" click karein.`
+          : `I received your message about "${msgClean.slice(0, 45)}". Could you tell me which module it relates to (WhatsApp, Billing/UTR, POS/Printer, Table QR, or Staff App), or click "Talk to Live Human" anytime?`),
+    lang === 'hi'
+      ? 'कृपया अपनी स्क्रीन की फोटो/वीडियो "+" बटन से साझा करें और "Talk to Live Human" चुनें ताकि हमारी टीम लाइव मदद कर सके।'
+      : (lang === 'hinglish'
+          ? 'Isse aur behtar samajhne ke liye aap "+" button se photo/screen video bhej sakte hain, ya upar "Talk to Live Human" dabakar seedha hamari team se live chat kar sakte hain.'
+          : 'You can attach a photo or short video with the "+" button to help us diagnose this faster, or tap "Talk to Live Human" to connect directly with support.'),
+    lang === 'hi'
+      ? 'हमारी सपोर्ट टीम आपकी सहायता के लिए उपलब्ध है — लाइव जुड़ने के लिए ऊपर "Talk to Live Human" पर क्लिक करें (आपातकाल: +91 7821960307)।'
+      : (lang === 'hinglish'
+          ? 'Live team se direct baat karne ke liye upar "Talk to Live Human" par click karein, ya urgent madad ke liye +91 7821960307 par call karein.'
+          : 'Tap "Talk to Live Human" above to connect directly with our support team right in this chat (Urgent: +91 7821960307).')
+  ]);
 }
 
 // Authenticated Restaurant <-> Superadmin Support Tickets
@@ -3649,7 +3809,7 @@ app.post('/api/support/tickets', authMiddleware, async (req, res) => {
   db.auditLogs = db.auditLogs || [];
   db.auditLogs.unshift({ time: nowIso, actor: ticket.restaurant, action: `Raised Support Ticket ${ticket.id}: ${ticket.subject}` });
   writeDb(db);
-  await flushPersistence();
+  flushPersistence().catch(() => {});
   io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'created', actorRole: req.user.role, ticket });
 
   const ownerEmail = ticket.email;
@@ -3749,6 +3909,16 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
   if (clientMsgId && ticket.messages.some(m => m.clientMsgId === clientMsgId)) {
     return res.json({ ok: true, ticket, deduplicated: true });
   }
+  // Rapid duplicate-tap guard (same text & senderRole within 4 seconds without a new attachment)
+  if (!attachment && txt) {
+    const expectedRole = isSa ? 'HUMAN' : 'RESTAURANT';
+    const lastUserLike = [...ticket.messages].reverse().find(m => m && m.senderRole !== 'AI' && m.senderRole !== 'SYSTEM');
+    const ageMs = ticket.updatedAt ? (Date.now() - new Date(ticket.updatedAt).getTime()) : 999999;
+    const sameRole = isSa ? (lastUserLike?.senderRole === 'HUMAN') : (lastUserLike?.sender === 'Restaurant' || lastUserLike?.senderRole === 'RESTAURANT');
+    if (lastUserLike && sameRole && String(lastUserLike.text || '').trim() === txt && ageMs >= 0 && ageMs < 4000) {
+      return res.json({ ok: true, ticket, deduplicated: true });
+    }
+  }
   const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
   const msgLang = detectSupportLanguage(txt || ticket.subject || '');
   if (isSa) {
@@ -3804,30 +3974,29 @@ async function handleTicketStatusChange(req, res) {
   const db = readDb();
   const tid = String(req.params.id || '').trim();
   const isSa = hasSaPortalAccess(req.user, db, ['sa_support', 'sa_help']);
+  if (!isSa) {
+    return res.status(403).json({ ok: false, error: 'Only FitLite Support Team can resolve or change ticket status.' });
+  }
   const rawNext = String(req.body?.status || '').trim();
-  const allowedStatuses = isSa ? ['Open', 'In Progress', 'Closed'] : ['Open', 'Closed'];
+  const allowedStatuses = ['Open', 'In Progress', 'Closed'];
   const nextStatus = allowedStatuses.includes(rawNext) ? rawNext : 'Open';
   const ticket = (db.supportTickets || []).find(t => t.id === tid);
   if (!ticket) {
-    if (!isSa) return res.status(404).json({ ok: false, error: 'Ticket not found.' });
     const pub = (db.grievances || []).find(g => g.refId === tid) || (db.supportSubmissions || []).find(s => s.refId === tid);
     if (!pub) return res.status(404).json({ ok: false, error: 'Ticket not found.' });
     pub.status = nextStatus === 'Closed' ? 'Resolved' : nextStatus;
     pub.updatedAt = new Date().toISOString();
     writeDb(db);
-    await flushPersistence();
+    flushPersistence().catch(() => {});
     const combinedTicket = getCombinedSupportTickets(db).find(x => x.id === tid) || null;
-    io.to('superadmin').emit('support_ticket_updated', { action: 'status', actorRole: 'Superadmin', ticketId: tid, status: nextStatus, ticket: combinedTicket });
+    io.to('superadmin').emit('support_ticket_updated', { action: 'status', actorRole: req.user.role, ticketId: tid, status: nextStatus, ticket: combinedTicket });
     return res.json({ ok: true, status: nextStatus, ticket: combinedTicket });
-  }
-  if (!isSa && ticket.restId !== req.user.restId) {
-    return res.status(403).json({ ok: false, error: 'Cannot update another restaurant ticket.' });
   }
   const prevStatus = ticket.status;
   ticket.status = nextStatus;
   ticket.updatedAt = new Date().toISOString();
   writeDb(db);
-  await flushPersistence();
+  flushPersistence().catch(() => {});
   io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'status', actorRole: req.user.role, ticket });
   if (ticket.email && ticket.email.includes('@') && prevStatus !== nextStatus && (nextStatus === 'Closed' || (prevStatus === 'Closed' && nextStatus === 'Open'))) {
     const tplId = nextStatus === 'Closed' ? 'sup_ticket_closed' : 'sup_ticket_reopened';
@@ -3841,7 +4010,7 @@ async function handleTicketStatusChange(req, res) {
   res.json({ ok: true, ticket });
 }
 
-app.patch('/api/superadmin/tickets/:id/status', authMiddleware, requireSuperadmin, handleTicketStatusChange);
+app.patch('/api/superadmin/tickets/:id/status', authMiddleware, handleTicketStatusChange);
 app.patch('/api/support/tickets/:id/status', authMiddleware, handleTicketStatusChange);
 
 // Live Human Chat Handover / Mode Switch (AI <-> Live Human Team)
@@ -3861,7 +4030,7 @@ app.post('/api/support/tickets/:id/transfer', authMiddleware, async (req, res) =
     pub.handlerMode = requestedMode;
     pub.updatedAt = new Date().toISOString();
     writeDb(db);
-    await flushPersistence();
+    flushPersistence().catch(() => {});
     const combinedTicket = getCombinedSupportTickets(db).find(x => x.id === tid) || null;
     io.to('superadmin').emit('support_ticket_updated', { action: 'transferred', actorRole: req.user.role, ticketId: tid, ticket: combinedTicket });
     return res.json({ ok: true, handlerMode: requestedMode, ticket: combinedTicket });
@@ -3886,7 +4055,7 @@ app.post('/api/support/tickets/:id/transfer', authMiddleware, async (req, res) =
   }
   ticket.updatedAt = new Date().toISOString();
   writeDb(db);
-  await flushPersistence();
+  flushPersistence().catch(() => {});
   io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'transferred', actorRole: req.user.role, ticket });
   return res.json({ ok: true, handlerMode: ticket.handlerMode, ticket });
 });

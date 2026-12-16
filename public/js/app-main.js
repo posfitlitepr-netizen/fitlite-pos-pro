@@ -9425,13 +9425,25 @@ let MENU = [];
       return { lang: 'en', langLabel: 'English Suggestions', chips: chips.slice(0, 4) };
     }
 
+    const _supTransferLocks = new Set();
+
     async function transferSupportTicketMode(ticketId, nextMode) {
       const cur = (state.supportTickets || []).find(t => t.id === ticketId);
-      if (!cur) return;
+      if (!cur || _supTransferLocks.has(ticketId)) return;
+      _supTransferLocks.add(ticketId);
       const mode = String(nextMode || 'HUMAN').toUpperCase() === 'AI' ? 'AI' : 'HUMAN';
-      const tok = getActiveAuthToken() || '';
-      if (tok && !window.__FITLITE_PREVIEW__) {
-        try {
+      const prevMode = cur.handlerMode;
+      const prevStatus = cur.status;
+      cur.handlerMode = mode;
+      if (mode === 'HUMAN' && cur.status === 'Closed') cur.status = 'Open';
+      renderSupportView(true);
+      renderSaSupportView(true);
+      renderSaHelpWireframe(true);
+      renderSahTicketModal(true);
+
+      try {
+        const tok = getActiveAuthToken() || '';
+        if (tok && !window.__FITLITE_PREVIEW__) {
           const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/transfer`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
@@ -9439,27 +9451,37 @@ let MENU = [];
           });
           const d = await res.json().catch(() => ({}));
           if (!res.ok) {
+            cur.handlerMode = prevMode;
+            cur.status = prevStatus;
+            renderSupportView(true);
+            renderSaSupportView(true);
+            renderSaHelpWireframe(true);
+            renderSahTicketModal(true);
             if (typeof showToast === 'function') showToast(d.error || 'Could not transfer chat', 'error');
             return;
           }
           if (d.ticket) upsertSupportTicketLocal(d.ticket);
           else cur.handlerMode = d.handlerMode || mode;
-        } catch (err) {
-          if (typeof showToast === 'function') showToast(err.message || 'Transfer failed', 'error');
-          return;
+        } else {
+          cur.messages = cur.messages || [];
+          cur.messages.push({ sender: 'System Transfer', senderRole: 'SYSTEM', text: mode === 'HUMAN' ? 'Connected to Live Support Team • Urgent: +91 7821960307' : 'FitLite Auto-Assistant resumed', time: nowTime() });
         }
-      } else {
-        cur.handlerMode = mode;
-        cur.messages = cur.messages || [];
-        cur.messages.push({ sender: 'System Transfer', senderRole: 'SYSTEM', text: mode === 'HUMAN' ? 'Transferred to Live Human Support Team!' : 'Automated Assistant resumed.', time: nowTime() });
-      }
-      saveTempTestState();
-      renderSupportView(true);
-      renderSaSupportView(true);
-      renderSaHelpWireframe(true);
-      renderSahTicketModal(true);
-      if (typeof showToast === 'function') {
-        showToast(mode === 'HUMAN' ? 'Chat transferred to Live Human Support Team!' : 'Switched chat back to Auto-Assistant.', 'success');
+        saveTempTestState();
+        renderSupportView(true);
+        renderSaSupportView(true);
+        renderSaHelpWireframe(true);
+        renderSahTicketModal(true);
+        if (typeof showToast === 'function') {
+          showToast(mode === 'HUMAN' ? 'Chat transferred to Live Human Support Team!' : 'Switched chat back to Auto-Assistant.', 'success');
+        }
+      } catch (err) {
+        cur.handlerMode = prevMode;
+        cur.status = prevStatus;
+        renderSupportView(true);
+        renderSaHelpWireframe(true);
+        if (typeof showToast === 'function') showToast(err.message || 'Transfer failed', 'error');
+      } finally {
+        _supTransferLocks.delete(ticketId);
       }
     }
 
@@ -10261,23 +10283,31 @@ let MENU = [];
           if (ev && ev.ticket && ev.ticket.id) {
             if (!Array.isArray(state.supportTickets)) state.supportTickets = [];
             const idx = state.supportTickets.findIndex(x => x.id === ev.ticket.id);
-            if (idx >= 0) state.supportTickets[idx] = { ...state.supportTickets[idx], ...ev.ticket };
-            else state.supportTickets.unshift(ev.ticket);
+            let nextTkt = { ...ev.ticket };
+            if (idx >= 0) {
+              const localMsgs = Array.isArray(state.supportTickets[idx].messages) ? state.supportTickets[idx].messages : [];
+              const serverIds = new Set((nextTkt.messages || []).map(m => m.clientMsgId).filter(Boolean));
+              const pendingLocal = localMsgs.filter(m => m._optimistic && m.clientMsgId && !serverIds.has(m.clientMsgId));
+              if (pendingLocal.length) nextTkt.messages = [...(nextTkt.messages || []), ...pendingLocal];
+              state.supportTickets[idx] = { ...state.supportTickets[idx], ...nextTkt };
+            } else {
+              state.supportTickets.unshift(nextTkt);
+            }
             if (typeof saveTempTestState === 'function') saveTempTestState(true);
             const isSa = isPlatformPortalUser(state.user);
-            const fromOther = ev.actorRole && ((isSa && ev.actorRole !== 'Superadmin') || (!isSa && ev.actorRole === 'Superadmin'));
+            const fromOther = ev.actorRole && ((isSa && ev.actorRole !== 'Superadmin' && ev.actorRole !== 'PlatformTeam') || (!isSa && (ev.actorRole === 'Superadmin' || ev.actorRole === 'PlatformTeam')));
             if (fromOther && typeof showToast === 'function') {
               if (ev.action === 'created') showToast(`New support ticket ${ev.ticket.id} from ${ev.ticket.restaurant}`, 'info');
-              else if (ev.action === 'replied') showToast(`New reply on ${ev.ticket.id} (${ev.ticket.subject || 'Support'})`, 'info');
+              else if (ev.action === 'replied') showToast(`New reply on ${ev.ticket.id} (${formatCleanSupportSubject(ev.ticket.subject || 'Support')})`, 'info');
               else if (ev.action === 'status') showToast(`Ticket ${ev.ticket.id} marked ${ev.ticket.status}`, 'info');
             }
             if (state.activeView === 'support' && typeof renderSupportView === 'function') renderSupportView(true);
             if (state.activeView === 'sa_support' && typeof renderSaSupportView === 'function') renderSaSupportView(true);
             if (state.activeView === 'sa_help' && typeof renderSaHelpWireframe === 'function') renderSaHelpWireframe(true);
             if (typeof renderSahTicketModal === 'function') renderSahTicketModal(true);
+            return;
           }
           if (typeof syncSupportTicketsFromBackend === 'function') syncSupportTicketsFromBackend(true);
-          else if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
         });
       } catch (e) {}
     }
@@ -14815,36 +14845,57 @@ let MENU = [];
       else state.supportTickets.unshift(t);
     }
 
+    const _supStatusLocks = new Set();
+
     async function updateSupportTicketStatus(ticketId, nextStatus) {
       const cur = (state.supportTickets || []).find(t => t.id === ticketId);
-      if (!cur) return;
-      const tok = getActiveAuthToken() || '';
-      const isSa = isPlatformPortalUser(state.user);
-      if (tok && !window.__FITLITE_PREVIEW__) {
-        const url = isSa
-          ? `/api/superadmin/tickets/${encodeURIComponent(ticketId)}/status`
-          : `/api/support/tickets/${encodeURIComponent(ticketId)}/status`;
-        const res = await fetch(url, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-          body: JSON.stringify({ status: nextStatus })
-        });
-        const d = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          if (typeof showToast === 'function') showToast(d.error || 'Failed to update ticket status', 'error');
-          return;
-        }
-        if (d.ticket) upsertSupportTicketLocal(d.ticket);
-        else cur.status = d.status || nextStatus;
-      } else {
-        cur.status = nextStatus;
-      }
-      saveTempTestState();
+      if (!cur || _supStatusLocks.has(ticketId)) return;
+      _supStatusLocks.add(ticketId);
+      const prevStatus = cur.status;
+      cur.status = nextStatus;
       renderSupportView(true);
       renderSaSupportView(true);
       renderSaHelpWireframe(true);
       renderSahTicketModal(true);
-      if (typeof showToast === 'function') showToast(`Ticket ${ticketId} marked ${cur.status}`, 'success');
+
+      try {
+        const tok = getActiveAuthToken() || '';
+        const isSa = isPlatformPortalUser(state.user);
+        if (tok && !window.__FITLITE_PREVIEW__) {
+          const url = isSa
+            ? `/api/superadmin/tickets/${encodeURIComponent(ticketId)}/status`
+            : `/api/support/tickets/${encodeURIComponent(ticketId)}/status`;
+          const res = await fetch(url, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({ status: nextStatus })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            cur.status = prevStatus;
+            renderSupportView(true);
+            renderSaSupportView(true);
+            renderSaHelpWireframe(true);
+            renderSahTicketModal(true);
+            if (typeof showToast === 'function') showToast(d.error || 'Failed to update ticket status', 'error');
+            return;
+          }
+          if (d.ticket) upsertSupportTicketLocal(d.ticket);
+          else cur.status = d.status || nextStatus;
+        }
+        saveTempTestState();
+        renderSupportView(true);
+        renderSaSupportView(true);
+        renderSaHelpWireframe(true);
+        renderSahTicketModal(true);
+        if (typeof showToast === 'function') showToast(`Ticket ${ticketId} marked ${cur.status}`, 'success');
+      } catch (err) {
+        cur.status = prevStatus;
+        renderSaHelpWireframe(true);
+        if (typeof showToast === 'function') showToast(err.message || 'Status update failed', 'error');
+      } finally {
+        _supStatusLocks.delete(ticketId);
+      }
     }
 
     const _pendingSupportMedia = { rest: null, sah: null };
@@ -14958,6 +15009,8 @@ let MENU = [];
       }
     }
 
+    const _supReplyInFlight = new Set();
+
     async function sendSupportReply(ticketId, inputEl, explicitScope) {
       const txt = (inputEl?.value || '').trim();
       const scope = explicitScope || (inputEl?.id === 'sah-chat-reply-in' ? 'sah' : 'rest');
@@ -14965,12 +15018,14 @@ let MENU = [];
       const cur = (state.supportTickets || []).find(t => t.id === ticketId);
       if ((!txt && !att) || !cur) return;
 
+      const lockKey = `${cur.id}::${scope}`;
       const dedupeKey = `${cur.id}::${txt}::${att ? att.name + att.size : ''}`;
       const nowMs = Date.now();
-      if (dedupeKey === _lastSupSendKey && nowMs - _lastSupSendAt < 1000) {
+      if (_supReplyInFlight.has(lockKey) || (dedupeKey === _lastSupSendKey && nowMs - _lastSupSendAt < 4000)) {
         if (inputEl) inputEl.value = '';
         return;
       }
+      _supReplyInFlight.add(lockKey);
       _lastSupSendKey = dedupeKey;
       _lastSupSendAt = nowMs;
 
@@ -15028,7 +15083,11 @@ let MENU = [];
           }
         } catch (err) {
           if (typeof showToast === 'function') showToast(err.message || 'Message delivery failed', 'error');
+        } finally {
+          _supReplyInFlight.delete(lockKey);
         }
+      } else {
+        _supReplyInFlight.delete(lockKey);
       }
     }
 
@@ -15249,7 +15308,7 @@ let MENU = [];
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             ${!isHumanConnected && !isClosed ? '<button id="btn-sup-transfer-human" type="button" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs">Talk to Live Human</button>' : ''}
-            <button id="btn-sup-toggle-status" type="button" data-next="${isClosed ? 'Open' : 'Closed'}" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isClosed ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}">${isClosed ? 'Reopen' : 'Close'}</button>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${getTicketStatusBadgeCls(cur.status)}">${escSup(cur.status || 'Open')}</span>
           </div>
         </div>
 
@@ -15304,9 +15363,8 @@ let MENU = [];
               <button id="btn-sup-send-reply" type="button" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1.5"><span>Send</span><span>&#10148;</span></button>
             </div>
           ` : `
-            <div class="flex items-center justify-between gap-2">
-              <p class="text-[11px] text-slate-500">This support chat is resolved &amp; closed.</p>
-              <button id="btn-sup-toggle-status" type="button" data-next="Open" class="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Reopen Chat</button>
+            <div class="flex items-center justify-center py-1">
+              <p class="text-[11px] font-semibold text-slate-500">This support chat was resolved &amp; closed by FitLite Support Team. Click &ldquo;+ New Ticket&rdquo; if you need help.</p>
             </div>
           `}
         </div>
