@@ -479,17 +479,24 @@
         </div>
 
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;">
             <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.3"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
               Today's Attendance
             </strong>
-            <span id="hm-today-status" style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--bg-subtle);color:var(--text-muted);">Not Punched</span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <span id="hm-late-pill" class="hidden" style="font-size:9.5px;font-weight:800;padding:3px 7px;border-radius:999px;">On Time</span>
+              <span id="hm-today-status" style="font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--bg-subtle);color:var(--text-muted);">Not Punched</span>
+            </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px;">
             <div style="background:var(--bg-subtle);padding:8px 4px;border-radius:10px;"><span style="font-size:10px;color:var(--text-muted);display:block;">In</span><strong id="hm-in" class="mono" style="color:var(--green);">--:--</strong></div>
             <div style="background:var(--bg-subtle);padding:8px 4px;border-radius:10px;"><span style="font-size:10px;color:var(--text-muted);display:block;">Out</span><strong id="hm-out" class="mono" style="color:var(--red);">--:--</strong></div>
             <div style="background:var(--bg-subtle);padding:8px 4px;border-radius:10px;"><span style="font-size:10px;color:var(--text-muted);display:block;">Worked</span><strong id="hm-hrs" class="mono">0h 0m</strong></div>
+          </div>
+          <div id="hm-duty-info" style="margin-top:7px;font-size:10.5px;color:var(--text-muted);display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span>Duty: 09:00 am – 05:00 pm (8h)</span>
+            <span id="hm-live-rate" class="mono" style="color:var(--primary);font-weight:700;">--</span>
           </div>
         </div>
 
@@ -636,21 +643,24 @@
         </div>
       </section>
 
-      <!-- 4. SALARY -->
+      <!-- 4. SALARY (LIVE HOURS-BASED PAYROLL) -->
       <section id="view-salary" class="staff-view hidden" style="display:flex;flex-direction:column;gap:10px;">
-        <div class="card" style="background:var(--primary-soft);border-color:var(--primary-border);display:flex;justify-content:space-between;align-items:center;">
+        <div class="card" style="background:var(--primary-soft);border-color:var(--primary-border);display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
-            <div style="font-size:11px;font-weight:700;color:var(--text-muted);">Net Salary</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);">Earned Net Salary (Hours-Based)</div>
             <div id="sal-net" class="mono" style="font-size:24px;font-weight:800;color:var(--primary);">₹0</div>
           </div>
-          <span style="font-size:11px;font-weight:700;color:var(--primary);">Current Month</span>
+          <span id="sal-rate-pill" style="font-size:10.5px;font-weight:800;color:var(--primary);background:var(--bg-card);border:1px solid var(--primary-border);padding:4px 9px;border-radius:999px;white-space:nowrap;">₹0/hr</span>
         </div>
 
         <div class="card" style="font-size:12px;">
-          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Basic Salary</span><strong id="sal-basic" class="mono">₹0</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Monthly Base Salary</span><strong id="sal-monthly" class="mono">₹0</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Hours Worked (Credited)</span><strong id="sal-hours" class="mono" style="color:var(--primary);">0h / 240h</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Hours-Earned Salary</span><strong id="sal-basic" class="mono">₹0</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Late Punches</span><strong id="sal-late" class="mono">0 days</strong></div>
           <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Allowances</span><strong id="sal-allow" class="mono">₹0</strong></div>
           <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Overtime &amp; Incentives</span><strong id="sal-ot" class="mono" style="color:var(--green);">₹0</strong></div>
-          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Leave Deduction</span><strong id="sal-lded" class="mono" style="color:var(--red);">- ₹0</strong></div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);"><span style="color:var(--text-muted);">Statutory / Other Deduction</span><strong id="sal-lded" class="mono" style="color:var(--red);">- ₹0</strong></div>
           <div style="display:flex;justify-content:space-between;padding:6px 0;"><span style="color:var(--text-muted);">Advance Deduction</span><strong id="sal-aded" class="mono" style="color:var(--red);">- ₹0</strong></div>
         </div>
 

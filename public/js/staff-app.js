@@ -34,8 +34,10 @@
     leaveFilter: 'ALL',
     shiftTab: 'Current',
     shifts: [],
+    shiftWindow: { startStr: '09:00 am', endStr: '05:00 pm', dutyHours: 8, graceMins: 15 },
+    serverOffsetMs: 0,
     notifications: [],
-    payroll: { basic: 0, allowance: 0, overtime: 0, leaveDed: 0, advanceDed: 0, records: [] },
+    payroll: { basic: 0, monthlyBasic: 0, earnedBasic: 0, hourlyRate: 0, dutyHoursPerDay: 8, salaryDaysBasis: 30, workedHours: 0, creditedHours: 0, lateDays: 0, totalLateMins: 0, allowance: 0, overtime: 0, leaveDed: 0, statutoryDed: 0, advanceDed: 0, records: [] },
     calYear: new Date().getFullYear(),
     calMonth: new Date().getMonth()
   };
@@ -61,9 +63,16 @@
     return d.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
   }
 
-  function fmtDur(ms) {
+  function fmtDur(ms, withSecs) {
     const s = Math.max(0, Math.floor(Number(ms || 0) / 1000));
-    return `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return withSecs ? `${h}h ${String(m).padStart(2, '0')}m ${String(sec).padStart(2, '0')}s` : `${h}h ${m}m`;
+  }
+
+  function nowSyncedMs() {
+    return Date.now() + Number(st.serverOffsetMs || 0);
   }
 
   function escHtml(v) {
@@ -277,10 +286,14 @@
 
   function applyServerStatePayload(d) {
     if (!d || !d.user) return;
+    if (Number.isFinite(Number(d.serverNowMs))) {
+      st.serverOffsetMs = Number(d.serverNowMs) - Date.now();
+    }
     st.user = d.user;
     st.restaurantName = d.restaurantName || st.restaurantName || 'FitLite.Pro Outlet';
     if (d.restaurantSlug !== undefined) st.restaurantSlug = String(d.restaurantSlug || '').toLowerCase();
     if (d.configuredQrCode) st.configuredQrCode = String(d.configuredQrCode);
+    if (d.shiftWindow) st.shiftWindow = d.shiftWindow;
     st.punchedIn = Boolean(d.user.onDuty);
     if (d.logs && typeof d.logs === 'object') st.logs = d.logs;
     const tLog = st.logs[todayKey()];
@@ -288,7 +301,7 @@
     if (Array.isArray(d.leaves)) st.leaves = d.leaves;
     if (d.allowedMethods) st.allowedMethods = Object.assign({ punch: true, selfie: true, qr: true, gps: true }, d.allowedMethods);
     if (d.payroll) {
-      st.payroll = Object.assign({ basic: 0, allowance: 0, overtime: 0, leaveDed: 0, advanceDed: 0, records: [] }, d.payroll);
+      st.payroll = Object.assign({ basic: 0, monthlyBasic: 0, earnedBasic: 0, hourlyRate: 0, dutyHoursPerDay: 8, salaryDaysBasis: 30, workedHours: 0, creditedHours: 0, lateDays: 0, totalLateMins: 0, allowance: 0, overtime: 0, leaveDed: 0, statutoryDed: 0, advanceDed: 0, records: [] }, d.payroll);
     } else if (d.user.salary) {
       st.payroll.basic = Number(d.user.salary);
     }
@@ -664,10 +677,13 @@
       const d = await r.json().catch(() => ({}));
       if (r.status === 401) { forceStaffLogout('Session expired. Please sign in again.'); return; }
       if (!r.ok) { showToast(d.error || 'Could not update punch status.'); return; }
+      if (Number.isFinite(Number(d.serverNowMs))) st.serverOffsetMs = Number(d.serverNowMs) - Date.now();
       st.punchedIn = Boolean(d.onDuty);
       if (d.attendanceLogs) st.logs = d.attendanceLogs;
+      if (d.shiftWindow) st.shiftWindow = d.shiftWindow;
+      if (d.payroll) st.payroll = Object.assign({}, st.payroll || {}, d.payroll);
       const tLog = st.logs[todayKey()];
-      st.punchInTs = st.punchedIn ? Number(tLog?.inTs || Date.now()) : null;
+      st.punchInTs = st.punchedIn ? Number(tLog?.inTs || nowSyncedMs()) : null;
       if (st.user) {
         st.user.onDuty = st.punchedIn;
         st.user.inTime = d.inTime || st.user.inTime;
@@ -675,7 +691,8 @@
         st.user.daysPresent = Number(d.daysPresent ?? st.user.daysPresent ?? 0);
       }
       saveLocal();
-      showToast(action === 'PUNCH_IN' ? `Punched In at ${d.inTime || fmtTime(new Date())}` : `Punched Out at ${d.outTime || fmtTime(new Date())}`);
+      const lateNote = (action === 'PUNCH_IN' && Number(d.log?.lateMins || 0) > 0) ? ` (Late +${d.log.lateMins}m)` : '';
+      showToast(action === 'PUNCH_IN' ? `Punched In at ${d.inTime || fmtTime(new Date())}${lateNote}` : `Punched Out at ${d.outTime || fmtTime(new Date())}`);
       goBackStaff();
     } catch (e) {
       showToast('Network error saving attendance. Please retry.');
@@ -826,13 +843,105 @@
     renderAll();
   });
 
+  function computeClientHoursPayroll() {
+    const p = st.payroll || {};
+    const monthlyBasic = Math.max(0, Number(p.monthlyBasic ?? p.basic ?? st.user?.salary ?? 0));
+    const basis = Math.max(1, Number(p.salaryDaysBasis || 30));
+    const dutyH = Math.max(1, Number(p.dutyHoursPerDay || st.shiftWindow?.dutyHours || 8));
+    const hourlyRate = (monthlyBasic / basis) / dutyH;
+    const ym = todayKey().slice(0, 7);
+    const tKey = todayKey();
+    let workedHrs = 0;
+    let creditedHrs = 0;
+    let lateDays = 0;
+    let totalLateMins = 0;
+
+    for (const [k, r] of Object.entries(st.logs || {})) {
+      if (!k.startsWith(ym) || !r) continue;
+      const status = String(r.status || '');
+      const liveMs = (k === tKey && st.punchedIn && (st.punchInTs || r.inTs))
+        ? (Number(r.totalMs || 0) + Math.max(0, nowSyncedMs() - Number(st.punchInTs || r.inTs)))
+        : Number(r.totalMs || 0);
+      let dWork = liveMs > 0 ? (liveMs / 3600000) : 0;
+      let dCred = 0;
+      if (status === 'Absent' || status === 'Unpaid Leave') {
+        dCred = 0;
+      } else if (status === 'Paid Leave' || status === 'Weekly Off' || status === 'Holiday') {
+        dCred = dutyH;
+        if (dWork <= 0) dWork = dutyH;
+      } else if (liveMs > 0) {
+        dCred = Math.min(dutyH, dWork);
+      } else if (status === 'Half Day') {
+        dCred = dutyH * 0.5;
+        dWork = dCred;
+      } else if (status === 'Present') {
+        dCred = dutyH;
+        dWork = dCred;
+      }
+      if (Number(r.lateMins || 0) > 0) {
+        lateDays += 1;
+        totalLateMins += Number(r.lateMins || 0);
+      }
+      workedHrs += dWork;
+      creditedHrs += dCred;
+    }
+
+    const earnedBasic = Math.round(creditedHrs * hourlyRate);
+    const overtime = Math.max(0, Number(p.overtime || 0));
+    const allow = Math.max(0, Number(p.allowance || 0));
+    const statPct = Math.max(0, Number(p.statutoryPct || 0));
+    const statDed = statPct > 0 ? Math.round((earnedBasic + overtime) * (statPct / 100)) : Math.max(0, Number(p.statutoryDed || 0));
+    const leaveDed = Math.max(0, Number(p.leaveDed || 0));
+    const advDed = Math.max(0, Number(p.advanceDed || 0));
+    const net = Math.max(0, earnedBasic + allow + overtime - leaveDed - statDed - advDed);
+    const expectedMonthHrs = Math.round(basis * dutyH);
+
+    return {
+      monthlyBasic,
+      hourlyRate: +hourlyRate.toFixed(2),
+      dutyH,
+      expectedMonthHrs,
+      workedHrs: +workedHrs.toFixed(2),
+      creditedHrs: +creditedHrs.toFixed(2),
+      lateDays,
+      totalLateMins,
+      earnedBasic,
+      allow,
+      overtime,
+      otherDed: leaveDed + statDed,
+      advDed,
+      net
+    };
+  }
+
   function updateLiveWorkedDisplay() {
     const tRec = st.logs[todayKey()];
     const activeMs = (st.punchedIn && (st.punchInTs || tRec?.inTs))
-      ? Math.max(0, Date.now() - Number(st.punchInTs || tRec.inTs)) + Number(tRec?.totalMs || 0)
+      ? Math.max(0, nowSyncedMs() - Number(st.punchInTs || tRec.inTs)) + Number(tRec?.totalMs || 0)
       : Number(tRec?.totalMs || 0);
     const hrsEl = document.getElementById('hm-hrs');
-    if (hrsEl) hrsEl.textContent = fmtDur(activeMs);
+    if (hrsEl) hrsEl.textContent = fmtDur(activeMs, st.punchedIn);
+
+    const ym = todayKey().slice(0, 7);
+    const mRecs = Object.entries(st.logs).filter(([k]) => k.startsWith(ym)).map(([, v]) => v);
+    const activeSessionMs = (st.punchedIn && (st.punchInTs || tRec?.inTs)) ? Math.max(0, nowSyncedMs() - Number(st.punchInTs || tRec.inTs)) : 0;
+    const totalMonthMs = mRecs.reduce((s, r) => s + Number(r.totalMs || 0), 0) + activeSessionMs;
+    const hrsFloat = (totalMonthMs / 3600000);
+    const hrsTxt = hrsFloat >= 10 ? Math.round(hrsFloat) + 'h' : (hrsFloat > 0 ? hrsFloat.toFixed(1) + 'h' : '0h');
+    const kHrs = document.getElementById('kpi-hours');
+    const attHrs = document.getElementById('att-month-hrs');
+    if (kHrs) kHrs.textContent = hrsTxt;
+    if (attHrs) attHrs.textContent = hrsTxt;
+
+    const sal = computeClientHoursPayroll();
+    const setSal = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setSal('sal-net', '₹' + sal.net.toLocaleString('en-IN'));
+    setSal('sal-basic', '₹' + sal.earnedBasic.toLocaleString('en-IN'));
+    setSal('sal-hours', `${sal.creditedHrs.toFixed(1)}h / ${sal.expectedMonthHrs}h`);
+    setSal('sal-rate-pill', `₹${sal.hourlyRate}/hr`);
+    setSal('ps-net', '₹' + sal.net.toLocaleString('en-IN'));
+    const lrEl = document.getElementById('hm-live-rate');
+    if (lrEl) lrEl.textContent = sal.hourlyRate > 0 ? `₹${sal.hourlyRate}/hr` : '';
   }
 
   function renderAll() {
@@ -861,27 +970,45 @@
     const inEl = document.getElementById('hm-in');
     const outEl = document.getElementById('hm-out');
     const statEl = document.getElementById('hm-today-status');
+    const lateEl = document.getElementById('hm-late-pill');
+    const dutyEl = document.getElementById('hm-duty-info');
     if (inEl) inEl.textContent = tRec?.inTime || (st.punchedIn ? (u?.inTime || '--:--') : '--:--');
-    if (outEl) outEl.textContent = tRec?.outTime || '--:--';
+    if (outEl) outEl.textContent = st.punchedIn ? 'Live' : (tRec?.outTime || '--:--');
     if (statEl) statEl.textContent = st.punchedIn ? 'Active Shift' : (tRec?.status || 'Not Punched');
+    if (lateEl) {
+      const lm = Number(tRec?.lateMins || 0);
+      if (!tRec || tRec.status === 'Absent') {
+        lateEl.classList.add('hidden');
+      } else if (lm > 0) {
+        lateEl.textContent = `Late +${lm}m`;
+        lateEl.style.background = 'var(--amber-soft)';
+        lateEl.style.color = 'var(--amber)';
+        lateEl.classList.remove('hidden');
+      } else if (tRec.inTime && tRec.inTime !== '--:--' && tRec.inTime !== '—' && tRec.inTime !== 'Paid Off') {
+        lateEl.textContent = 'On Time';
+        lateEl.style.background = 'var(--green-soft)';
+        lateEl.style.color = 'var(--green)';
+        lateEl.classList.remove('hidden');
+      } else {
+        lateEl.classList.add('hidden');
+      }
+    }
+    if (dutyEl && dutyEl.firstElementChild) {
+      const sw = st.shiftWindow || { startStr: '09:00 am', endStr: '05:00 pm', dutyHours: 8 };
+      dutyEl.firstElementChild.textContent = `Duty: ${sw.startStr} – ${sw.endStr} (${sw.dutyHours}h)`;
+    }
     updateLiveWorkedDisplay();
 
     const ym = todayKey().slice(0, 7);
     const mRecs = Object.entries(st.logs).filter(([k]) => k.startsWith(ym)).map(([, v]) => v);
-    const pres = mRecs.filter(r => r.status === 'Present' || r.status === 'Half Day').length;
-    const abs = mRecs.filter(r => r.status === 'Absent').length;
-    const totalMonthMs = mRecs.reduce((s, r) => s + Number(r.totalMs || 0), 0) + ((st.punchedIn && st.punchInTs) ? Math.max(0, Date.now() - Number(st.punchInTs)) : 0);
-    const hrs = Math.floor(totalMonthMs / 3600000);
+    const pres = mRecs.filter(r => ['Present', 'Half Day', 'Paid Leave', 'Weekly Off', 'Holiday'].includes(r.status)).length;
+    const abs = mRecs.filter(r => r.status === 'Absent' || r.status === 'Unpaid Leave').length;
     const kTotal = document.getElementById('kpi-total');
     const kPres = document.getElementById('kpi-present');
     const kAbs = document.getElementById('kpi-absent');
-    const kHrs = document.getElementById('kpi-hours');
-    const attHrs = document.getElementById('att-month-hrs');
     if (kTotal) kTotal.textContent = new Date(st.calYear, st.calMonth + 1, 0).getDate();
     if (kPres) kPres.textContent = pres;
     if (kAbs) kAbs.textContent = abs;
-    if (kHrs) kHrs.textContent = hrs + 'h';
-    if (attHrs) attHrs.textContent = hrs + 'h';
 
     const grid = document.getElementById('cal-grid');
     const lbl = document.getElementById('cal-month-lbl');
@@ -894,7 +1021,7 @@
       for (let d = 1; d <= dim; d++) {
         const k = `${st.calYear}-${String(st.calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const r = st.logs[k];
-        const cls = k === todayKey() ? 'today' : (r?.status === 'Present' ? 'present' : r?.status === 'Absent' ? 'absent' : r?.status === 'Half Day' ? 'half' : r?.status === 'Leave' ? 'leave' : '');
+        const cls = k === todayKey() ? 'today' : (r?.status === 'Present' ? 'present' : r?.status === 'Absent' ? 'absent' : r?.status === 'Half Day' ? 'half' : ['Leave', 'Paid Leave', 'Weekly Off', 'Holiday'].includes(r?.status) ? 'leave' : '');
         ch += `<div class="cal-day ${cls}">${d}</div>`;
       }
       grid.innerHTML = ch;
@@ -904,7 +1031,11 @@
     if (histEl) {
       const entries = Object.entries(st.logs).sort((a, b) => b[0].localeCompare(a[0]));
       histEl.innerHTML = entries.length
-        ? entries.map(([k, v]) => `<div class="card" style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${escHtml(k)}</strong> <span style="color:var(--text-muted);">(${escHtml(v.method || 'POS')})</span><div style="font-size:10px;color:var(--text-muted);">${escHtml(v.status || 'Present')} ${v.totalMs ? '• ' + fmtDur(v.totalMs) : ''}</div></div><div class="mono">${escHtml(v.inTime || '--:--')} – ${escHtml(v.outTime || '--:--')}</div></div>`).join('')
+        ? entries.map(([k, v]) => {
+            const lateTag = Number(v.lateMins || 0) > 0 ? ` • <span style="color:var(--amber);font-weight:700;">Late +${Number(v.lateMins)}m</span>` : '';
+            const durTag = v.totalMs ? ` • ${fmtDur(v.totalMs)}` : '';
+            return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;"><div><strong>${escHtml(k)}</strong> <span style="color:var(--text-muted);">(${escHtml(v.method || 'POS')})</span><div style="font-size:10px;color:var(--text-muted);">${escHtml(v.status || 'Present')}${durTag}${lateTag}</div></div><div class="mono">${escHtml(v.inTime || '--:--')} – ${escHtml(v.outTime || '--:--')}</div></div>`;
+          }).join('')
         : '<div class="card" style="color:var(--text-muted);text-align:center;">No check-in history yet.</div>';
     }
 
@@ -917,21 +1048,25 @@
     }
 
     const p = st.payroll;
-    const net = Math.max(0, Number(p.basic || 0) + Number(p.allowance || 0) + Number(p.overtime || 0) - Number(p.leaveDed || 0) - Number(p.advanceDed || 0));
+    const sal = computeClientHoursPayroll();
     const setSal = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    setSal('sal-net', '₹' + net.toLocaleString('en-IN'));
-    setSal('sal-basic', '₹' + Number(p.basic || 0).toLocaleString('en-IN'));
-    setSal('sal-allow', '₹' + Number(p.allowance || 0).toLocaleString('en-IN'));
-    setSal('sal-ot', '₹' + Number(p.overtime || 0).toLocaleString('en-IN'));
-    setSal('sal-lded', '- ₹' + Number(p.leaveDed || 0).toLocaleString('en-IN'));
-    setSal('sal-aded', '- ₹' + Number(p.advanceDed || 0).toLocaleString('en-IN'));
+    setSal('sal-net', '₹' + sal.net.toLocaleString('en-IN'));
+    setSal('sal-rate-pill', `₹${sal.hourlyRate}/hr`);
+    setSal('sal-monthly', '₹' + sal.monthlyBasic.toLocaleString('en-IN'));
+    setSal('sal-hours', `${sal.creditedHrs.toFixed(1)}h / ${sal.expectedMonthHrs}h`);
+    setSal('sal-basic', '₹' + sal.earnedBasic.toLocaleString('en-IN'));
+    setSal('sal-late', sal.lateDays > 0 ? `${sal.lateDays}d (+${sal.totalLateMins}m)` : '0 days (On Time)');
+    setSal('sal-allow', '₹' + sal.allow.toLocaleString('en-IN'));
+    setSal('sal-ot', '₹' + sal.overtime.toLocaleString('en-IN'));
+    setSal('sal-lded', '- ₹' + sal.otherDed.toLocaleString('en-IN'));
+    setSal('sal-aded', '- ₹' + sal.advDed.toLocaleString('en-IN'));
     setSal('ps-name', u?.name || '--');
     setSal('ps-id', u?.empId || u?.id || '--');
     setSal('ps-role', u?.role || '--');
-    setSal('ps-net', '₹' + net.toLocaleString('en-IN'));
+    setSal('ps-net', '₹' + sal.net.toLocaleString('en-IN'));
     const psRows = document.getElementById('ps-rows');
     if (psRows) {
-      psRows.innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Basic Salary</span><strong class="mono">₹${Number(p.basic || 0).toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;"><span>Allowances</span><strong class="mono">₹${Number(p.allowance || 0).toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;"><span>Overtime &amp; Incentives</span><strong class="mono">₹${Number(p.overtime || 0).toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;color:var(--red);"><span>Deductions</span><strong class="mono">- ₹${(Number(p.leaveDed || 0) + Number(p.advanceDed || 0)).toLocaleString('en-IN')}</strong></div>`;
+      psRows.innerHTML = `<div style="display:flex;justify-content:space-between;"><span>Monthly Base (${sal.dutyH}h/day @ ₹${sal.hourlyRate}/hr)</span><strong class="mono">₹${sal.monthlyBasic.toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;"><span>Worked Hours (${sal.creditedHrs.toFixed(1)}h / ${sal.expectedMonthHrs}h)</span><strong class="mono">₹${sal.earnedBasic.toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;"><span>Late Punches</span><strong class="mono">${sal.lateDays}d (+${sal.totalLateMins}m)</strong></div><div style="display:flex;justify-content:space-between;"><span>Overtime &amp; Incentives</span><strong class="mono">₹${sal.overtime.toLocaleString('en-IN')}</strong></div><div style="display:flex;justify-content:space-between;color:var(--red);"><span>Deductions</span><strong class="mono">- ₹${(sal.otherDed + sal.advDed).toLocaleString('en-IN')}</strong></div>`;
     }
 
     const salHistEl = document.getElementById('sal-history-list');

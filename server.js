@@ -1646,6 +1646,7 @@ app.get('/api/state', authMiddleware, (req, res) => {
     return true;
   });
   res.json({
+    serverNowMs: Date.now(),
     restaurant: getSafeRestaurantPayload(rest, db),
     syncVersion: Number(rest.syncVersion || 1),
     staff: (db.staff || []).filter(s => s.restId === rest.id).map(s => {
@@ -2055,6 +2056,124 @@ app.put('/api/restaurant/staff/permissions', authMiddleware, (req, res) => {
   writeDb(db);
   io.to(`rest_${req.user.restId}`).to('superadmin').emit('state:updated', { restId: req.user.restId, updatedAt: new Date().toISOString(), staffPermissionsUpdated: rec.id });
   res.json({ ok: true, staffId: rec.id, permissions: rec.permissions });
+});
+
+// 1-Click Multi-Date & Multi-Staff Bulk Attendance Endpoint
+app.post('/api/restaurant/staff/attendance-bulk', authMiddleware, async (req, res) => {
+  if (req.user.role === 'Superadmin' || req.user.tokenScope === 'CUSTOMER') {
+    return res.status(403).json({ error: 'Use appropriate restaurant session' });
+  }
+  if (!['Restaurant Owner', 'Co-Founder', 'Counter Manager', 'Manager', 'Admin'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only authorized restaurant managers can mark bulk attendance.' });
+  }
+  const b = req.body || {};
+  const rawStaffIds = Array.isArray(b.staffIds) ? b.staffIds.map(x => String(x || '').trim()).filter(Boolean) : [];
+  const rawDates = Array.isArray(b.dates) ? [...new Set(b.dates.map(x => String(x || '').trim()).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].slice(0, 62) : [];
+  const ALLOWED_STATUSES = new Set(['Present', 'Half Day', 'Absent', 'Paid Leave', 'Weekly Off', 'Holiday']);
+  const status = ALLOWED_STATUSES.has(String(b.status || '')) ? String(b.status) : 'Present';
+  const customInRaw = String(b.inTime || '').trim();
+  const customOutRaw = String(b.outTime || '').trim();
+  const note = String(b.note || 'Manager 1-click attendance').trim().slice(0, 120);
+
+  if (!rawStaffIds.length || !rawDates.length) {
+    return res.status(400).json({ error: 'Select at least one staff member and one date.' });
+  }
+
+  const db = readDb();
+  const rest = (db.restaurants || []).find(r => r.id === req.user.restId);
+  if (!rest) return res.status(404).json({ error: 'Restaurant not found.' });
+
+  const todayIst = getIstDateStr(new Date());
+  const nowIso = new Date().toISOString();
+  let updatedCount = 0;
+  const updatedStaff = [];
+
+  for (const sId of rawStaffIds) {
+    const member = (db.staff || []).find(s => s.restId === req.user.restId && (s.id === sId || (s.empId && s.empId === sId)));
+    if (!member) continue;
+    member.attendanceLogs = member.attendanceLogs || {};
+    const shiftWin = resolveStaffShiftWindow(rest, member);
+    const inMinsParsed = parseClockToMins(customInRaw);
+    const outMinsParsed = parseClockToMins(customOutRaw);
+
+    for (const dt of rawDates) {
+      let inTime = '—';
+      let outTime = '—';
+      let totalMs = 0;
+      let lateMins = 0;
+      let isLate = false;
+
+      if (status === 'Present' || status === 'Half Day') {
+        const effInMins = inMinsParsed !== null ? inMinsParsed : shiftWin.startMins;
+        const defaultSpanMins = status === 'Half Day' ? Math.round((shiftWin.dutyHours * 60) / 2) : Math.round(shiftWin.dutyHours * 60);
+        const effOutMins = outMinsParsed !== null ? outMinsParsed : ((effInMins + defaultSpanMins) % 1440);
+        const spanMins = effOutMins > effInMins ? (effOutMins - effInMins) : (1440 - effInMins + effOutMins);
+        totalMs = Math.max(0, spanMins * 60000);
+        inTime = formatMinsTo12h(effInMins);
+        outTime = formatMinsTo12h(effOutMins);
+        let delay = effInMins - shiftWin.startMins;
+        if (delay < -720) delay += 1440;
+        if (delay > shiftWin.graceMins) {
+          isLate = true;
+          lateMins = delay;
+        }
+      } else if (status === 'Paid Leave' || status === 'Weekly Off' || status === 'Holiday') {
+        totalMs = Math.round(shiftWin.dutyHours * 3600000);
+        inTime = 'Paid Off';
+        outTime = `${shiftWin.dutyHours}h`;
+      } else {
+        totalMs = 0;
+        inTime = '—';
+        outTime = '—';
+      }
+
+      member.attendanceLogs[dt] = {
+        status,
+        inTime,
+        outTime,
+        totalMs,
+        workedMs: totalMs,
+        scheduledStart: shiftWin.startStr,
+        scheduledEnd: shiftWin.endStr,
+        dutyHours: shiftWin.dutyHours,
+        graceMins: shiftWin.graceMins,
+        lateMins,
+        isLate,
+        method: rawDates.length > 1 ? 'Owner Multi-Date' : 'Owner Manual',
+        note,
+        markedBy: req.user.name || req.user.role || 'Manager',
+        markedAt: nowIso
+      };
+      if (dt === todayIst) {
+        member.onDuty = false;
+        member.inTime = inTime;
+        member.outTime = outTime;
+      }
+      updatedCount++;
+    }
+
+    recomputeMemberPresentCount(member, shiftWin);
+    const { mpinHash, passwordHash, mpin, ...safe } = member;
+    updatedStaff.push(safe);
+  }
+
+  if (updatedCount === 0) {
+    return res.status(404).json({ error: 'No matching staff members found for this restaurant.' });
+  }
+
+  rest.syncVersion = Number(rest.syncVersion || 1) + 1;
+  rest.updatedAt = nowIso;
+  writeDb(db);
+  await flushPersistence();
+  io.to(`rest_${req.user.restId}`).emit('staff_attendance_updated', {
+    restId: req.user.restId,
+    bulk: true,
+    dates: rawDates,
+    staffIds: updatedStaff.map(x => x.id),
+    status
+  });
+  io.to(`rest_${req.user.restId}`).emit('state:updated', { restId: req.user.restId, updatedAt: nowIso, syncVersion: rest.syncVersion });
+  return res.json({ ok: true, updatedCount, dates: rawDates, status, staff: updatedStaff, syncVersion: rest.syncVersion });
 });
 
 // Dedicated Authorized Restaurant Profile Edit & Verified Contact Change
@@ -8000,6 +8119,182 @@ app.get('/staff', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'staff.html'));
 });
 
+function parseClockToMins(raw) {
+  const s = String(raw || '').trim().toUpperCase();
+  if (!s) return null;
+  const m = s.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/);
+  if (!m) return null;
+  let hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (!Number.isFinite(hh) || !Number.isFinite(mm) || mm < 0 || mm > 59) return null;
+  const ap = m[3];
+  if (ap === 'PM' && hh < 12) hh += 12;
+  else if (ap === 'AM' && hh === 12) hh = 0;
+  if (hh < 0 || hh > 23) return null;
+  return hh * 60 + mm;
+}
+
+function formatMinsTo12h(totalMins) {
+  const m = ((Math.round(Number(totalMins || 0)) % 1440) + 1440) % 1440;
+  const hh24 = Math.floor(m / 60);
+  const mm = m % 60;
+  const ap = hh24 >= 12 ? 'pm' : 'am';
+  const hh12 = hh24 % 12 === 0 ? 12 : hh24 % 12;
+  return `${String(hh12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ap}`;
+}
+
+function getIstMinutesOfDay(dateObj) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).format(dateObj || new Date());
+  const m = String(parts).match(/(\d{2}):(\d{2})/);
+  if (!m) return 9 * 60;
+  return (Number(m[1]) % 24) * 60 + Number(m[2]);
+}
+
+function resolveStaffShiftWindow(rest, member) {
+  const shifts = Array.isArray(rest?.staffModule?.shifts) ? rest.staffModule.shifts : [];
+  const memberShift = String(member?.shift || 'Morning Shift (09:00 AM – 05:00 PM)').trim();
+  const low = memberShift.toLowerCase();
+  const matched = shifts.find(sh => {
+    const nm = String(sh?.name || '').trim().toLowerCase();
+    return nm && (low === nm || low.startsWith(nm + ' ') || low.startsWith(nm + '(') || low.includes(nm));
+  });
+  let startMins = matched ? parseClockToMins(matched.start) : null;
+  let endMins = matched ? parseClockToMins(matched.end) : null;
+  let graceMins = matched && Number.isFinite(Number(matched.graceMins)) ? Math.max(0, Number(matched.graceMins)) : 15;
+  if (startMins === null || endMins === null) {
+    const rangeM = memberShift.match(/(\d{1,2}:\d{2}(?:\s*[AP]M)?)\s*[–\-to]+\s*(\d{1,2}:\d{2}(?:\s*[AP]M)?)/i);
+    if (rangeM) {
+      if (startMins === null) startMins = parseClockToMins(rangeM[1]);
+      if (endMins === null) endMins = parseClockToMins(rangeM[2]);
+    }
+  }
+  if (startMins === null) startMins = 9 * 60;
+  if (endMins === null) endMins = 17 * 60;
+  const spanMins = endMins > startMins ? (endMins - startMins) : (1440 - startMins + endMins);
+  const dutyHours = Math.max(1, +(Math.max(60, spanMins) / 60).toFixed(2));
+  return {
+    name: matched?.name || memberShift.split('(')[0].trim() || 'Morning Shift',
+    startMins,
+    endMins,
+    startStr: formatMinsTo12h(startMins),
+    endStr: formatMinsTo12h(endMins),
+    graceMins,
+    dutyHours
+  };
+}
+
+function recomputeMemberPresentCount(member, shiftWin) {
+  const logs = member?.attendanceLogs || {};
+  const dutyMs = Math.max(1, Number(shiftWin?.dutyHours || 8)) * 3600000;
+  let totalEq = 0;
+  for (const rec of Object.values(logs)) {
+    if (!rec) continue;
+    const st = String(rec.status || '');
+    if (st === 'Absent' || st === 'Unpaid Leave') continue;
+    if (st === 'Half Day') { totalEq += 0.5; continue; }
+    if (['Present', 'Paid Leave', 'Weekly Off', 'Holiday'].includes(st)) {
+      if (Number(rec.totalMs || 0) > 0 && st === 'Present') {
+        totalEq += Math.min(1, Number(rec.totalMs) / dutyMs);
+      } else {
+        totalEq += 1;
+      }
+    }
+  }
+  member.daysPresent = +totalEq.toFixed(2);
+}
+
+function computeStaffMonthlyPayroll(rest, member, monthKey, otList, advList, payList, nowMs) {
+  const sm = (rest && rest.staffModule && typeof rest.staffModule === 'object') ? rest.staffModule : {};
+  const basis = Math.max(1, Number(sm?.settings?.salaryDaysBasis || 30));
+  const statutoryPct = Math.max(0, Number(sm?.settings?.statutoryPct || 0));
+  const shiftWin = resolveStaffShiftWindow(rest, member);
+  const monthlyBasic = Math.max(0, Number(member?.salary || 0));
+  const dailyRate = monthlyBasic / basis;
+  const hourlyRate = dailyRate / shiftWin.dutyHours;
+
+  const todayStr = getIstDateStr(new Date(nowMs || Date.now()));
+  const rawLogs = member?.attendanceLogs || {};
+  let workedHoursTotal = 0;
+  let creditedHoursTotal = 0;
+  let lateDays = 0;
+  let totalLateMins = 0;
+  let presentDaysCount = 0;
+
+  for (const [k, rec] of Object.entries(rawLogs)) {
+    if (!k.startsWith(monthKey) || !rec) continue;
+    const st = String(rec.status || '');
+    const isTodayActive = (k === todayStr && Boolean(member?.onDuty) && Number(rec.inTs || 0) > 0);
+    const liveMs = isTodayActive
+      ? (Number(rec.totalMs || 0) + Math.max(0, (nowMs || Date.now()) - Number(rec.inTs)))
+      : Number(rec.totalMs || 0);
+
+    let dayHoursWorked = liveMs > 0 ? (liveMs / 3600000) : 0;
+    let dayHoursCredit = 0;
+    if (st === 'Absent' || st === 'Unpaid Leave') {
+      dayHoursCredit = 0;
+    } else if (st === 'Paid Leave' || st === 'Weekly Off' || st === 'Holiday') {
+      dayHoursCredit = shiftWin.dutyHours;
+      if (dayHoursWorked <= 0) dayHoursWorked = shiftWin.dutyHours;
+    } else if (liveMs > 0) {
+      dayHoursCredit = Math.min(shiftWin.dutyHours, dayHoursWorked);
+    } else if (st === 'Half Day') {
+      dayHoursCredit = shiftWin.dutyHours * 0.5;
+      dayHoursWorked = dayHoursCredit;
+    } else if (st === 'Present') {
+      dayHoursCredit = shiftWin.dutyHours;
+      dayHoursWorked = dayHoursCredit;
+    }
+
+    if (dayHoursCredit > 0) presentDaysCount += (dayHoursCredit / shiftWin.dutyHours);
+    if (Number(rec.lateMins || 0) > 0) {
+      lateDays += 1;
+      totalLateMins += Number(rec.lateMins || 0);
+    }
+    workedHoursTotal += dayHoursWorked;
+    creditedHoursTotal += dayHoursCredit;
+  }
+
+  const overtimeSum = (Array.isArray(otList) ? otList : []).reduce((s, x) => s + Math.max(0, Number(x.amount || 0)), 0);
+  const advanceSum = (Array.isArray(advList) ? advList : []).reduce((s, x) => s + Math.max(0, Number(x.balance ?? x.amount ?? 0)), 0);
+  const earnedBasic = Math.round(creditedHoursTotal * hourlyRate);
+  const statutoryDed = Math.round((earnedBasic + overtimeSum) * (statutoryPct / 100));
+  const netPayable = Math.max(0, earnedBasic + overtimeSum - advanceSum - statutoryDed);
+  const payoutSum = (Array.isArray(payList) ? payList : []).filter(p => !p.month || p.month === monthKey).reduce((s, p) => s + Math.max(0, Number(p.netPaid ?? p.paidAmount ?? p.amount ?? 0)), 0);
+
+  return {
+    basic: monthlyBasic,
+    monthlyBasic,
+    earnedBasic,
+    allowance: 0,
+    overtime: overtimeSum,
+    leaveDed: 0,
+    advanceDed: advanceSum,
+    statutoryDed,
+    statutoryPct,
+    netPayable,
+    paidAmount: payoutSum,
+    balance: Math.max(0, netPayable - payoutSum),
+    dailyRate: +dailyRate.toFixed(2),
+    hourlyRate: +hourlyRate.toFixed(2),
+    dutyHoursPerDay: shiftWin.dutyHours,
+    scheduledStart: shiftWin.startStr,
+    scheduledEnd: shiftWin.endStr,
+    graceMins: shiftWin.graceMins,
+    salaryDaysBasis: basis,
+    workedHours: +workedHoursTotal.toFixed(2),
+    creditedHours: +creditedHoursTotal.toFixed(2),
+    lateDays,
+    totalLateMins,
+    daysWorkedEq: +presentDaysCount.toFixed(2),
+    monthKey
+  };
+}
+
 function buildStaffAppStatePayload(db, rest, member) {
   const perms = member.customPerms || member.permissions || {};
   const sm = (rest && rest.staffModule && typeof rest.staffModule === 'object') ? rest.staffModule : {};
@@ -8013,8 +8308,6 @@ function buildStaffAppStatePayload(db, rest, member) {
   const otList = (Array.isArray(sm.overtime) ? sm.overtime : []).filter(matchesStaff);
   const advList = (Array.isArray(sm.advances) ? sm.advances : []).filter(matchesStaff);
   const payList = (Array.isArray(sm.payouts) ? sm.payouts : []).filter(matchesStaff);
-  const overtimeSum = otList.reduce((s, x) => s + Math.max(0, Number(x.amount || 0)), 0);
-  const advanceSum = advList.reduce((s, x) => s + Math.max(0, Number(x.balance ?? x.amount ?? 0)), 0);
   const payrollRecords = [
     ...otList.map(x => ({ kind: 'Overtime / Incentive', title: x.reason || 'Overtime', amount: Number(x.amount || 0), date: x.date || '' })),
     ...advList.map(x => ({ kind: 'Advance', title: x.reason || 'Salary Advance', amount: -Number(x.balance ?? x.amount ?? 0), date: x.date || '' })),
@@ -8026,14 +8319,20 @@ function buildStaffAppStatePayload(db, rest, member) {
     (!l.staffId && member.name && l.staffName === member.name)
   ));
   const rawLogs = member.attendanceLogs || {};
-  const todayStr = getIstDateStr(new Date());
+  const nowMs = Date.now();
+  const todayStr = getIstDateStr(new Date(nowMs));
   const todayLog = rawLogs[todayStr] || null;
-  const activeShiftTxt = member.shift || 'Morning Shift (09:00 AM – 05:00 PM)';
+  const shiftWin = resolveStaffShiftWindow(rest, member);
+  const activeShiftTxt = member.shift || `${shiftWin.name} (${shiftWin.startStr} – ${shiftWin.endStr})`;
+  const calcPayroll = computeStaffMonthlyPayroll(rest, member, todayStr.slice(0, 7), otList, advList, payList, nowMs);
+
   return {
     ok: true,
+    serverNowMs: nowMs,
     restaurantName: rest?.name || 'FitLite.Pro Outlet',
     restaurantSlug: rest?.slug || '',
     configuredQrCode: String(rest?.staffModule?.settings?.qrCode || 'FITLITE-QR-01'),
+    shiftWindow: shiftWin,
     user: {
       id: member.id,
       empId: member.empId || member.id,
@@ -8066,16 +8365,18 @@ function buildStaffAppStatePayload(db, rest, member) {
     logs: rawLogs,
     leaves,
     payroll: {
-      basic: Number(member.salary || 0),
-      allowance: 0,
-      overtime: overtimeSum,
-      leaveDed: 0,
-      advanceDed: advanceSum,
+      ...calcPayroll,
       records: payrollRecords
     },
-    shifts: [
-      { tab: 'Current', title: activeShiftTxt, mgr: rest?.ownerName || rest?.name || 'Manager' }
-    ],
+    shifts: (Array.isArray(sm.shifts) && sm.shifts.length)
+      ? sm.shifts.map(sh => ({
+          tab: String(sh.name || '').toLowerCase() === shiftWin.name.toLowerCase() ? 'Current' : 'All Shifts',
+          title: `${sh.name} (${formatMinsTo12h(parseClockToMins(sh.start) ?? 540)} – ${formatMinsTo12h(parseClockToMins(sh.end) ?? 1020)}) • Grace ${sh.graceMins ?? 15}m`,
+          mgr: rest?.ownerName || rest?.name || 'Manager'
+        }))
+      : [
+          { tab: 'Current', title: activeShiftTxt, mgr: rest?.ownerName || rest?.name || 'Manager' }
+        ],
     notifications: (db.notifications || []).filter(n => n.restId === member.restId).slice(0, 20)
   };
 }
@@ -8187,7 +8488,8 @@ app.post('/api/staff/punch', authMiddleware, async (req, res) => {
 
   const now = new Date();
   const key = getIstDateStr(now);
-  const tStr = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+  const tStr = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+  const shiftWin = resolveStaffShiftWindow(rest, member);
   member.attendanceLogs = member.attendanceLogs || {};
   const existingToday = member.attendanceLogs[key];
 
@@ -8195,15 +8497,29 @@ app.post('/api/staff/punch', authMiddleware, async (req, res) => {
     if (member.onDuty) {
       return res.status(400).json({ error: 'You are already punched in. Tap Punch Out to end your shift.' });
     }
+    const istMins = getIstMinutesOfDay(now);
+    let delayMins = istMins - shiftWin.startMins;
+    if (delayMins < -720) delayMins += 1440;
+    const isLate = delayMins > shiftWin.graceMins;
+    const lateMins = isLate ? delayMins : 0;
+
     member.onDuty = true;
     member.inTime = tStr;
     member.outTime = '—';
-    member.daysPresent = Number(member.daysPresent || 0) + (existingToday ? 0 : 1);
     member.attendanceLogs[key] = {
-      inTime: tStr,
+      inTime: existingToday?.inTime && existingToday.inTs ? existingToday.inTime : tStr,
       inTs: now.getTime(),
+      firstInTs: Number(existingToday?.firstInTs || existingToday?.inTs || now.getTime()),
       outTime: '--:--',
       totalMs: Number(existingToday?.totalMs || 0),
+      workedMs: Number(existingToday?.totalMs || 0),
+      scheduledStart: shiftWin.startStr,
+      scheduledEnd: shiftWin.endStr,
+      dutyHours: shiftWin.dutyHours,
+      graceMins: shiftWin.graceMins,
+      delayMins: existingToday?.delayMins !== undefined ? existingToday.delayMins : Math.max(0, delayMins),
+      lateMins: existingToday?.lateMins !== undefined ? existingToday.lateMins : lateMins,
+      isLate: existingToday?.isLate !== undefined ? existingToday.isLate : isLate,
       status: 'Present',
       method: qrLabel ? `QR (${qrLabel})` : method,
       gps: String(req.body?.gps || '').slice(0, 80),
@@ -8220,24 +8536,46 @@ app.post('/api/staff/punch', authMiddleware, async (req, res) => {
     const prevRec = existingToday || { inTime: member.inTime || '--:--', inTs: now.getTime() };
     const sessionMs = prevRec.inTs ? Math.max(0, now.getTime() - Number(prevRec.inTs)) : 0;
     const totalMs = Number(prevRec.totalMs || 0) + sessionMs;
+    const halfCutoffMs = Math.max(1, shiftWin.dutyHours * 0.5) * 3600000;
     member.attendanceLogs[key] = Object.assign({}, prevRec, {
       outTime: tStr,
       outTs: now.getTime(),
       totalMs,
-      status: totalMs > 0 && totalMs < 4 * 3600000 ? 'Half Day' : 'Present'
+      workedMs: totalMs,
+      scheduledStart: prevRec.scheduledStart || shiftWin.startStr,
+      scheduledEnd: prevRec.scheduledEnd || shiftWin.endStr,
+      dutyHours: prevRec.dutyHours || shiftWin.dutyHours,
+      status: totalMs > 0 && totalMs < halfCutoffMs ? 'Half Day' : 'Present'
     });
   }
+  recomputeMemberPresentCount(member, shiftWin);
   writeDb(db);
   await flushPersistence();
-  io.to(`rest_${member.restId}`).emit('staff_attendance_updated', { restId: member.restId, staffId: member.id, action, time: tStr });
+  const payload = buildStaffAppStatePayload(db, rest, member);
+  io.to(`rest_${member.restId}`).emit('staff_attendance_updated', {
+    restId: member.restId,
+    staffId: member.id,
+    staffName: member.name,
+    action,
+    date: key,
+    time: tStr,
+    inTs: now.getTime(),
+    lateMins: Number(member.attendanceLogs[key]?.lateMins || 0),
+    isLate: Boolean(member.attendanceLogs[key]?.isLate),
+    log: member.attendanceLogs[key],
+    onDuty: member.onDuty
+  });
   res.json({
     ok: true,
+    serverNowMs: Date.now(),
     onDuty: member.onDuty,
     inTime: member.inTime,
     outTime: member.outTime,
     daysPresent: member.daysPresent,
     log: member.attendanceLogs[key],
-    attendanceLogs: member.attendanceLogs
+    attendanceLogs: member.attendanceLogs,
+    payroll: payload.payroll,
+    shiftWindow: payload.shiftWindow
   });
 });
 

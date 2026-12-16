@@ -2951,23 +2951,391 @@ let MENU = [];
       if (typeof showToast === 'function') showToast(`${action} completed for ${s.name}`, 'success');
     };
 
-    window.smMarkAtt = function(idx, status) {
-      const s = state.staff[idx]; if (!s) return;
-      const dt = document.getElementById('sm-att-date')?.value || new Date().toISOString().slice(0, 10);
-      const tNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
-      s.attendanceByDate = s.attendanceByDate || {};
-      const prev = s.attendanceByDate[dt];
-      s.attendanceByDate[dt] = { status, inTime: status === 'Present' || status === 'Half Day' ? (prev?.inTime || tNow) : '—', outTime: prev?.outTime || '—', method: 'Owner Manual' };
-      s.onDuty = status === 'Present';
-      s.daysPresent = Object.values(s.attendanceByDate).filter(x => x.status === 'Present').length + (Object.values(s.attendanceByDate).filter(x => x.status === 'Half Day').length * 0.5);
-      smLogActivity(`Marked ${status} (${dt})`, s.name, 'Manual owner update');
-      if (typeof saveTempTestState === 'function') saveTempTestState();
+    let _smServerOffsetMs = 0;
+    const _smMultiState = {
+      staffIds: new Set(),
+      dates: new Set(),
+      year: new Date().getFullYear(),
+      month: new Date().getMonth(),
+      initializedStaff: false
+    };
+
+    function smIstTodayStr() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(Date.now() + _smServerOffsetMs));
+        if (/^\d{4}-\d{2}-\d{2}$/.test(parts)) return parts;
+      } catch (_) {}
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function smParseClockMins(raw) {
+      const s = String(raw || '').trim().toUpperCase();
+      if (!s) return null;
+      const m = s.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM))?/);
+      if (!m) return null;
+      let hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (!Number.isFinite(hh) || !Number.isFinite(mm) || mm < 0 || mm > 59) return null;
+      if (m[3] === 'PM' && hh < 12) hh += 12;
+      else if (m[3] === 'AM' && hh === 12) hh = 0;
+      return hh >= 0 && hh <= 23 ? hh * 60 + mm : null;
+    }
+
+    function smFmtMins12h(totalMins) {
+      const m = ((Math.round(Number(totalMins || 0)) % 1440) + 1440) % 1440;
+      const hh24 = Math.floor(m / 60);
+      const mm = m % 60;
+      const ap = hh24 >= 12 ? 'pm' : 'am';
+      const hh12 = hh24 % 12 === 0 ? 12 : hh24 % 12;
+      return `${String(hh12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${ap}`;
+    }
+
+    function smFmtDur(ms, withSecs) {
+      const s = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return withSecs ? `${h}h ${String(m).padStart(2, '0')}m ${String(sec).padStart(2, '0')}s` : `${h}h ${m}m`;
+    }
+
+    function smResolveShiftWindow(s) {
+      const mod = ensureSmState();
+      const shifts = Array.isArray(mod.shifts) ? mod.shifts : [];
+      const memberShift = String(s?.shift || 'Morning Shift (09:00 AM – 05:00 PM)').trim();
+      const low = memberShift.toLowerCase();
+      const matched = shifts.find(sh => {
+        const nm = String(sh?.name || '').trim().toLowerCase();
+        return nm && (low === nm || low.startsWith(nm + ' ') || low.startsWith(nm + '(') || low.includes(nm));
+      });
+      let startMins = matched ? smParseClockMins(matched.start) : null;
+      let endMins = matched ? smParseClockMins(matched.end) : null;
+      const graceMins = matched && Number.isFinite(Number(matched.graceMins)) ? Math.max(0, Number(matched.graceMins)) : 15;
+      if (startMins === null || endMins === null) {
+        const rm = memberShift.match(/(\d{1,2}:\d{2}(?:\s*[AP]M)?)\s*[–\-to]+\s*(\d{1,2}:\d{2}(?:\s*[AP]M)?)/i);
+        if (rm) {
+          if (startMins === null) startMins = smParseClockMins(rm[1]);
+          if (endMins === null) endMins = smParseClockMins(rm[2]);
+        }
+      }
+      if (startMins === null) startMins = 9 * 60;
+      if (endMins === null) endMins = 17 * 60;
+      const span = endMins > startMins ? (endMins - startMins) : (1440 - startMins + endMins);
+      const dutyHours = Math.max(1, +(Math.max(60, span) / 60).toFixed(2));
+      return {
+        name: matched?.name || memberShift.split('(')[0].trim() || 'Morning Shift',
+        startMins,
+        endMins,
+        startStr: smFmtMins12h(startMins),
+        endStr: smFmtMins12h(endMins),
+        graceMins,
+        dutyHours
+      };
+    }
+
+    function smGetMergedLogs(s) {
+      return Object.assign({}, s?.attendanceByDate || {}, s?.attendanceLogs || {});
+    }
+
+    function smCalcMonthlyPayroll(s, monthKey) {
+      const mod = ensureSmState();
+      const basis = Math.max(1, Number(mod.settings?.salaryDaysBasis || 30));
+      const statPct = Math.max(0, Number(mod.settings?.statutoryPct || 0));
+      const shiftWin = smResolveShiftWindow(s);
+      const monthlySalary = Math.max(0, Number(s?.salary || 0));
+      const dailyRate = monthlySalary / basis;
+      const hourlyRate = dailyRate / shiftWin.dutyHours;
+      const nowMs = Date.now() + _smServerOffsetMs;
+      const todayIst = smIstTodayStr();
+      const logs = smGetMergedLogs(s);
+
+      let workedHours = 0;
+      let creditedHours = 0;
+      let lateDays = 0;
+      let totalLateMins = 0;
+
+      for (const [k, rec] of Object.entries(logs)) {
+        if (!k.startsWith(monthKey) || !rec) continue;
+        const st = String(rec.status || '');
+        const isLive = (k === todayIst && Boolean(s?.onDuty) && Number(rec.inTs || 0) > 0);
+        const liveMs = isLive
+          ? (Number(rec.totalMs || 0) + Math.max(0, nowMs - Number(rec.inTs)))
+          : Number(rec.totalMs || 0);
+        let dWork = liveMs > 0 ? (liveMs / 3600000) : 0;
+        let dCred = 0;
+        if (st === 'Absent' || st === 'Unpaid Leave') {
+          dCred = 0;
+        } else if (['Paid Leave', 'Weekly Off', 'Holiday'].includes(st)) {
+          dCred = shiftWin.dutyHours;
+          if (dWork <= 0) dWork = shiftWin.dutyHours;
+        } else if (liveMs > 0) {
+          dCred = Math.min(shiftWin.dutyHours, dWork);
+        } else if (st === 'Half Day') {
+          dCred = shiftWin.dutyHours * 0.5;
+          dWork = dCred;
+        } else if (st === 'Present') {
+          dCred = shiftWin.dutyHours;
+          dWork = dCred;
+        }
+        if (Number(rec.lateMins || 0) > 0) {
+          lateDays += 1;
+          totalLateMins += Number(rec.lateMins || 0);
+        }
+        workedHours += dWork;
+        creditedHours += dCred;
+      }
+
+      const otSum = (mod.overtime || []).filter(o => o.staffId === s.id).reduce((a, b) => a + Number(b.amount || 0), 0);
+      const advDed = (mod.advances || []).filter(a => a.staffId === s.id).reduce((a, b) => a + Number(b.balance ?? b.amount ?? 0), 0);
+      const earnedBasic = Math.round(creditedHours * hourlyRate);
+      const gross = earnedBasic + otSum;
+      const statDed = Math.round(gross * (statPct / 100));
+      const net = Math.max(0, gross - advDed - statDed);
+      return {
+        monthlySalary,
+        hourlyRate: +hourlyRate.toFixed(2),
+        dutyHours: shiftWin.dutyHours,
+        expectedMonthHrs: Math.round(basis * shiftWin.dutyHours),
+        workedHours: +workedHours.toFixed(2),
+        creditedHours: +creditedHours.toFixed(2),
+        lateDays,
+        totalLateMins,
+        earnedBasic,
+        otSum,
+        gross,
+        advDed,
+        statDed,
+        net
+      };
+    }
+
+    async function smPersistBulkAttendance(staffIds, dates, status, customIn, customOut) {
+      const cleanIds = (staffIds || []).map(x => String(x || '').trim()).filter(Boolean);
+      const cleanDates = [...new Set((dates || []).map(x => String(x || '').trim()).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))];
+      if (!cleanIds.length || !cleanDates.length) {
+        if (typeof showToast === 'function') showToast('Select at least 1 staff and 1 date.', 'error');
+        return false;
+      }
+      const todayIst = smIstTodayStr();
+      // Optimistic local update for immediate crisp UX
+      for (const sId of cleanIds) {
+        const s = (state.staff || []).find(x => x.id === sId || x.empId === sId);
+        if (!s) continue;
+        s.attendanceLogs = s.attendanceLogs || {};
+        s.attendanceByDate = s.attendanceByDate || {};
+        const shiftWin = smResolveShiftWindow(s);
+        const inM = smParseClockMins(customIn);
+        const outM = smParseClockMins(customOut);
+        for (const dt of cleanDates) {
+          let inTime = '—', outTime = '—', totalMs = 0, lateMins = 0, isLate = false;
+          if (status === 'Present' || status === 'Half Day') {
+            const effIn = inM !== null ? inM : shiftWin.startMins;
+            const defSpan = status === 'Half Day' ? Math.round((shiftWin.dutyHours * 60) / 2) : Math.round(shiftWin.dutyHours * 60);
+            const effOut = outM !== null ? outM : ((effIn + defSpan) % 1440);
+            const span = effOut > effIn ? (effOut - effIn) : (1440 - effIn + effOut);
+            totalMs = Math.max(0, span * 60000);
+            inTime = smFmtMins12h(effIn);
+            outTime = smFmtMins12h(effOut);
+            let delay = effIn - shiftWin.startMins;
+            if (delay < -720) delay += 1440;
+            if (delay > shiftWin.graceMins) { isLate = true; lateMins = delay; }
+          } else if (['Paid Leave', 'Weekly Off', 'Holiday'].includes(status)) {
+            totalMs = Math.round(shiftWin.dutyHours * 3600000);
+            inTime = 'Paid Off';
+            outTime = `${shiftWin.dutyHours}h`;
+          }
+          const recObj = { status, inTime, outTime, totalMs, workedMs: totalMs, lateMins, isLate, scheduledStart: shiftWin.startStr, scheduledEnd: shiftWin.endStr, dutyHours: shiftWin.dutyHours, method: cleanDates.length > 1 ? 'Owner Multi-Date' : 'Owner Manual' };
+          s.attendanceLogs[dt] = recObj;
+          s.attendanceByDate[dt] = recObj;
+          if (dt === todayIst) {
+            s.onDuty = false;
+            s.inTime = inTime;
+            s.outTime = outTime;
+          }
+        }
+        const logsAll = Object.values(smGetMergedLogs(s));
+        s.daysPresent = +(logsAll.filter(x => ['Present', 'Paid Leave', 'Weekly Off', 'Holiday'].includes(x.status)).length + logsAll.filter(x => x.status === 'Half Day').length * 0.5).toFixed(2);
+      }
+
+      const tok = typeof getActiveAuthToken === 'function' ? getActiveAuthToken() : (localStorage.getItem('fitlite_token') || '');
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          const r = await fetch('/api/restaurant/staff/attendance-bulk', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify({
+              staffIds: cleanIds,
+              dates: cleanDates,
+              status,
+              inTime: customIn || '',
+              outTime: customOut || ''
+            })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && Array.isArray(d.staff)) {
+            if (Number.isFinite(Number(d.syncVersion))) state.syncVersion = Number(d.syncVersion);
+            d.staff.forEach(srvS => {
+              const idx = (state.staff || []).findIndex(x => x.id === srvS.id);
+              if (idx >= 0) state.staff[idx] = Object.assign({}, state.staff[idx], srvS);
+            });
+          } else if (!r.ok && typeof showToast === 'function') {
+            showToast(d.error || 'Could not sync attendance to server.', 'error');
+          }
+        } catch (_) {}
+      }
+      smLogActivity(`Marked ${status} (${cleanDates.length} date${cleanDates.length > 1 ? 's' : ''})`, `${cleanIds.length} staff`, cleanDates.slice(0, 5).join(', '));
+      if (typeof saveTempTestState === 'function') saveTempTestState(true);
       renderStaffView();
+      return true;
+    }
+
+    function smRenderMultiDateBuilder(activeStaff) {
+      const stListEl = document.getElementById('sm-md-staff-list');
+      const calGridEl = document.getElementById('sm-md-cal-grid');
+      const calTitleEl = document.getElementById('sm-md-cal-title');
+      const sumPill = document.getElementById('sm-md-summary-pill');
+      if (!stListEl || !calGridEl) return;
+
+      if (!_smMultiState.initializedStaff && activeStaff.length) {
+        activeStaff.forEach(s => _smMultiState.staffIds.add(s.id));
+        _smMultiState.initializedStaff = true;
+      }
+
+      stListEl.innerHTML = activeStaff.length ? activeStaff.map(s => {
+        const checked = _smMultiState.staffIds.has(s.id);
+        return `<button type="button" data-fl-click="smToggleMultiStaff" data-fl-a="${escHtml(s.id)}" class="w-full text-left px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center justify-between gap-2 transition ${checked ? 'bg-emerald-700 text-white border-emerald-700 font-bold' : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-100'}">
+          <span class="truncate">${checked ? '✓ ' : ''}${escHtml(s.name)} <span class="opacity-75">(${escHtml(s.empId)})</span></span>
+          <span class="text-[9.5px] opacity-80 shrink-0">${escHtml(s.role || 'Staff')}</span>
+        </button>`;
+      }).join('') : '<p class="text-[11px] text-slate-400 py-3 text-center">No active staff yet.</p>';
+
+      const y = _smMultiState.year;
+      const m = _smMultiState.month;
+      if (calTitleEl) calTitleEl.textContent = new Date(y, m, 1).toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+      const firstDay = new Date(y, m, 1).getDay();
+      const dim = new Date(y, m + 1, 0).getDate();
+      const todayIso = smIstTodayStr();
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += '<div></div>';
+      for (let d = 1; d <= dim; d++) {
+        const dtIso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const sel = _smMultiState.dates.has(dtIso);
+        const isToday = dtIso === todayIso;
+        cells += `<button type="button" data-fl-click="smToggleMultiDate" data-fl-a="${dtIso}" class="py-1.5 rounded-lg text-[11px] font-bold border transition ${sel ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs' : (isToday ? 'bg-emerald-50 text-emerald-900 border-emerald-400' : 'bg-white text-slate-800 border-slate-200 hover:bg-slate-100')}">${d}</button>`;
+      }
+      calGridEl.innerHTML = cells;
+      if (sumPill) {
+        const dc = _smMultiState.dates.size;
+        const sc = [..._smMultiState.staffIds].filter(id => activeStaff.some(x => x.id === id)).length;
+        sumPill.textContent = `${dc} date${dc === 1 ? '' : 's'} • ${sc} staff`;
+      }
+    }
+
+    window.smToggleMultiStaff = function(staffId) {
+      if (!staffId) return;
+      if (_smMultiState.staffIds.has(staffId)) _smMultiState.staffIds.delete(staffId);
+      else _smMultiState.staffIds.add(staffId);
+      smRenderMultiDateBuilder((state.staff || []).filter(s => s.accountStatus !== 'Removed'));
+    };
+
+    window.smToggleAllMultiStaff = function() {
+      const activeStaff = (state.staff || []).filter(s => s.accountStatus !== 'Removed');
+      const allSelected = activeStaff.length > 0 && activeStaff.every(s => _smMultiState.staffIds.has(s.id));
+      _smMultiState.staffIds.clear();
+      if (!allSelected) activeStaff.forEach(s => _smMultiState.staffIds.add(s.id));
+      smRenderMultiDateBuilder(activeStaff);
+    };
+
+    window.smToggleMultiDate = function(dtIso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dtIso || ''))) return;
+      if (_smMultiState.dates.has(dtIso)) _smMultiState.dates.delete(dtIso);
+      else _smMultiState.dates.add(dtIso);
+      smRenderMultiDateBuilder((state.staff || []).filter(s => s.accountStatus !== 'Removed'));
+    };
+
+    window.smShiftMultiCalMonth = function(delta) {
+      const d = Number(delta || 0);
+      _smMultiState.month += d;
+      if (_smMultiState.month < 0) { _smMultiState.month = 11; _smMultiState.year--; }
+      else if (_smMultiState.month > 11) { _smMultiState.month = 0; _smMultiState.year++; }
+      smRenderMultiDateBuilder((state.staff || []).filter(s => s.accountStatus !== 'Removed'));
+    };
+
+    window.smClearMultiDates = function() {
+      _smMultiState.dates.clear();
+      smRenderMultiDateBuilder((state.staff || []).filter(s => s.accountStatus !== 'Removed'));
+    };
+
+    window.smAddMultiDateRange = function() {
+      const f = document.getElementById('sm-md-range-from')?.value || '';
+      const t = document.getElementById('sm-md-range-to')?.value || f;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{4}-\d{2}-\d{2}$/.test(t) || t < f) {
+        if (typeof showToast === 'function') showToast('Select valid From and To dates.', 'error');
+        return;
+      }
+      let cur = new Date(f + 'T00:00:00Z');
+      const end = new Date(t + 'T00:00:00Z');
+      let added = 0;
+      while (cur <= end && added < 62) {
+        _smMultiState.dates.add(cur.toISOString().slice(0, 10));
+        cur.setUTCDate(cur.getUTCDate() + 1);
+        added++;
+      }
+      smRenderMultiDateBuilder((state.staff || []).filter(s => s.accountStatus !== 'Removed'));
+    };
+
+    window.smApplyMultiDateAttendance = async function() {
+      const activeStaff = (state.staff || []).filter(s => s.accountStatus !== 'Removed');
+      const staffIds = [..._smMultiState.staffIds].filter(id => activeStaff.some(x => x.id === id));
+      const dates = [..._smMultiState.dates].sort();
+      const status = document.getElementById('sm-md-status')?.value || 'Present';
+      const customIn = document.getElementById('sm-md-in')?.value || '';
+      const customOut = document.getElementById('sm-md-out')?.value || '';
+      if (!staffIds.length || !dates.length) {
+        if (typeof showToast === 'function') showToast('Please select at least 1 staff and 1 calendar date.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-sm-apply-multi');
+      if (btn) { btn.disabled = true; btn.textContent = 'Applying...'; }
+      try {
+        const ok = await smPersistBulkAttendance(staffIds, dates, status, customIn, customOut);
+        if (ok && typeof showToast === 'function') {
+          showToast(`Marked ${status} for ${staffIds.length} staff across ${dates.length} date${dates.length > 1 ? 's' : ''} in 1 click!`, 'success');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = 'Apply Attendance (1 Click) &rarr;'; }
+      }
+    };
+
+    window.smMarkAtt = function(idx, status) {
+      const activeStaff = (state.staff || []).filter(s => s.accountStatus !== 'Removed');
+      const s = activeStaff[idx] || state.staff[idx];
+      if (!s) return;
+      const dt = document.getElementById('sm-att-date')?.value || smIstTodayStr();
+      smPersistBulkAttendance([s.id], [dt], status, '', '').then((ok) => {
+        if (ok && typeof showToast === 'function') showToast(`${s.name} marked ${status} (${dt})`, 'success');
+      });
     };
 
     window.smBulkMarkAttendance = function(status) {
-      state.staff.forEach((s, i) => { if (s.accountStatus === 'Active') smMarkAtt(i, status); });
+      const activeStaff = (state.staff || []).filter(s => s.accountStatus !== 'Removed' && s.accountStatus === 'Active');
+      const ids = activeStaff.map(s => s.id);
+      const dt = document.getElementById('sm-att-date')?.value || smIstTodayStr();
+      if (!ids.length) return;
+      smPersistBulkAttendance(ids, [dt], status, '', '').then((ok) => {
+        if (ok && typeof showToast === 'function') showToast(`Marked ${ids.length} active staff ${status} (${dt})`, 'success');
+      });
     };
+
+    setInterval(() => {
+      if (state.activeView !== 'staff') return;
+      const nowMs = Date.now() + _smServerOffsetMs;
+      document.querySelectorAll('[data-sm-live-worked]').forEach(el => {
+        const inTs = Number(el.dataset.inTs || 0);
+        const baseMs = Number(el.dataset.baseMs || 0);
+        const elMs = inTs > 0 ? (baseMs + Math.max(0, nowMs - inTs)) : baseMs;
+        el.textContent = smFmtDur(elMs, inTs > 0);
+      });
+    }, 1000);
 
     window.smAddShift = function() {
       const mod = ensureSmState();
@@ -3428,13 +3796,13 @@ let MENU = [];
       const activeStaff = staff.filter(s => s.accountStatus !== 'Removed');
 
       const attDateEl = document.getElementById('sm-att-date');
-      if (attDateEl && !attDateEl.value) attDateEl.value = new Date().toISOString().slice(0, 10);
+      if (attDateEl && !attDateEl.value) attDateEl.value = smIstTodayStr();
       const payMonthEl = document.getElementById('sm-pay-month');
-      if (payMonthEl && !payMonthEl.value) payMonthEl.value = new Date().toISOString().slice(0, 7);
+      if (payMonthEl && !payMonthEl.value) payMonthEl.value = smIstTodayStr().slice(0, 7);
+      const kpiMonth = payMonthEl?.value || smIstTodayStr().slice(0, 7);
 
-      // KPIs
-      const basis = mod.settings.salaryDaysBasis || 30;
-      const estPayroll = activeStaff.reduce((sum, s) => sum + Math.round(((s.salary || 0) / basis) * (s.daysPresent || 0)), 0);
+      // KPIs (Hours-based real-time payroll estimate)
+      const estPayroll = activeStaff.reduce((sum, s) => sum + smCalcMonthlyPayroll(s, kpiMonth).net, 0);
       const pendLeaves = (state.leaveRequests || []).filter(l => l.status === 'Pending').length;
       const pendAdv = mod.advances.reduce((sum, a) => sum + Number(a.balance || 0), 0);
       document.getElementById('sm-kpi-total').textContent = activeStaff.length;
@@ -3492,25 +3860,60 @@ let MENU = [];
         }
       }
 
-      // Attendance Table
-      const attDt = attDateEl?.value || new Date().toISOString().slice(0, 10);
+      // 1-Click Multi-Date Attendance Builder
+      smRenderMultiDateBuilder(activeStaff);
+
+      // Real-Time Attendance Table (merges live /staff punch logs + owner marks)
+      const attDt = attDateEl?.value || smIstTodayStr();
+      const todayIst = smIstTodayStr();
+      const nowMs = Date.now() + _smServerOffsetMs;
       const attBody = document.getElementById('sm-att-tbody');
       if (attBody) {
-        attBody.innerHTML = activeStaff.map((s, i) => {
-          const rec = s.attendanceByDate?.[attDt] || { status: s.onDuty ? 'Present' : 'Absent', inTime: s.inTime || '—', outTime: s.outTime || '—', method: '—' };
+        attBody.innerHTML = activeStaff.length ? activeStaff.map((s, i) => {
+          const logs = smGetMergedLogs(s);
+          const rec = logs[attDt] || null;
+          const shiftWin = smResolveShiftWindow(s);
+          const isLiveToday = attDt === todayIst && Boolean(s.onDuty) && Number(rec?.inTs || 0) > 0;
+          const baseMs = Number(rec?.totalMs || 0);
+          const liveMs = isLiveToday ? (baseMs + Math.max(0, nowMs - Number(rec.inTs))) : baseMs;
+          const statusTxt = isLiveToday ? 'On Duty' : (rec?.status || 'Not Marked');
+          const lateM = Number(rec?.lateMins || 0);
+          const lateBadge = lateM > 0
+            ? `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">Late +${lateM}m</span>`
+            : (rec && rec.inTime && rec.inTime !== '—' && rec.inTime !== '--:--' && rec.inTime !== 'Paid Off'
+                ? `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">On Time</span>`
+                : `<span class="text-[10px] text-slate-400">Grace ${shiftWin.graceMins}m</span>`);
+          const statCls = isLiveToday || statusTxt === 'Present'
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : (statusTxt === 'Half Day' ? 'bg-amber-50 text-amber-800 border border-amber-200'
+              : (statusTxt === 'Absent' ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                : (['Paid Leave', 'Weekly Off', 'Holiday'].includes(statusTxt) ? 'bg-sky-50 text-sky-700 border border-sky-200' : 'bg-slate-100 text-slate-600')));
           return `<tr>
-            <td class="p-2.5 font-bold">${escHtml(s.name)}</td>
-            <td class="p-2.5 text-slate-500">${escHtml(s.shift || 'Morning')}</td>
-            <td class="p-2.5 font-mono-bill">${escHtml(rec.inTime)} / ${escHtml(rec.outTime)}</td>
-            <td class="p-2.5">${escHtml(rec.method || 'POS')}</td>
-            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100">${escHtml(rec.status)}</span></td>
+            <td class="p-2.5 font-bold">
+              <div class="flex items-center gap-1.5">
+                ${isLiveToday ? '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="Live on duty"></span>' : ''}
+                <span>${escHtml(s.name)}</span>
+              </div>
+              <span class="text-[10px] font-normal text-slate-500">${escHtml(s.empId || '')} • ${escHtml(s.role || 'Staff')}</span>
+            </td>
+            <td class="p-2.5 text-slate-700">
+              <div class="font-medium">${escHtml(shiftWin.startStr)} – ${escHtml(shiftWin.endStr)} (${shiftWin.dutyHours}h)</div>
+              <div class="mt-0.5">${lateBadge}</div>
+            </td>
+            <td class="p-2.5 font-mono-bill">
+              <div>${escHtml(rec?.inTime || (isLiveToday ? s.inTime : '—'))} / ${isLiveToday ? '<span class="text-emerald-700 font-bold">Live</span>' : escHtml(rec?.outTime || '—')}</div>
+              <div class="text-[10.5px] font-bold ${isLiveToday ? 'text-emerald-700' : 'text-slate-500'}" data-sm-live-worked="${isLiveToday ? '1' : '0'}" data-in-ts="${isLiveToday ? Number(rec.inTs) : 0}" data-base-ms="${baseMs}">${liveMs > 0 ? smFmtDur(liveMs, isLiveToday) : (rec?.outTime && rec.outTime.endsWith('h') ? escHtml(rec.outTime) : '0h 0m')}</div>
+            </td>
+            <td class="p-2.5 text-[11px]">${escHtml(rec?.method || '—')}${rec?.gps ? `<div class="text-[9.5px] text-slate-400 font-mono-bill truncate max-w-[120px]">${escHtml(rec.gps)}</div>` : ''}</td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statCls}">${escHtml(statusTxt)}</span></td>
             <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
               <button type="button" data-fl-click="smMarkAtt" data-fl-a="${i}" data-fl-b="Present" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">P</button>
               <button type="button" data-fl-click="smMarkAtt" data-fl-a="${i}" data-fl-b="Half Day" class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold">HD</button>
               <button type="button" data-fl-click="smMarkAtt" data-fl-a="${i}" data-fl-b="Absent" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold">A</button>
+              <button type="button" data-fl-click="smMarkAtt" data-fl-a="${i}" data-fl-b="Paid Leave" class="px-2 py-0.5 rounded bg-sky-50 text-sky-700 font-bold" title="Paid Leave">PL</button>
             </td>
           </tr>`;
-        }).join('');
+        }).join('') : '<tr><td colspan="6" class="p-6 text-center text-slate-400">No active staff accounts yet. Click + Add Staff Account.</td></tr>';
       }
 
       // Shifts & Holidays
@@ -3534,26 +3937,29 @@ let MENU = [];
         </tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center text-slate-400">No leave requests yet.</td></tr>';
       }
 
-      // Payroll
-      const pm = payMonthEl?.value || new Date().toISOString().slice(0, 7);
+      // Payroll (Hours-Based Salary Calculation with Late Punch Deduction)
+      const pm = payMonthEl?.value || smIstTodayStr().slice(0, 7);
       const payBody = document.getElementById('sm-payroll-tbody');
       if (payBody) {
         payBody.innerHTML = staff.map(s => {
-          const otSum = mod.overtime.filter(o => o.staffId === s.id).reduce((a, b) => a + b.amount, 0);
-          const advDed = mod.advances.filter(a => a.staffId === s.id).reduce((a, b) => a + b.balance, 0);
-          const gross = Math.round(((s.salary || 0) / basis) * (s.daysPresent || 0)) + otSum;
-          const statDed = Math.round(gross * ((mod.settings.statutoryPct || 0) / 100));
-          const net = Math.max(0, gross - advDed - statDed);
+          const calc = smCalcMonthlyPayroll(s, pm);
           const rec = mod.payrollRecords.find(p => p.staffId === s.id && p.month === pm);
           const paid = rec ? rec.paidAmount : 0;
-          const bal = Math.max(0, net - paid);
+          const bal = Math.max(0, calc.net - paid);
           return `<tr>
-            <td class="p-2.5 font-bold">${escHtml(s.name)} <span class="block text-[10px] font-normal text-slate-500">${escHtml(s.empId)} • ${s.daysPresent||0}d</span></td>
-            <td class="p-2.5 font-mono-bill">₹${gross.toLocaleString('en-IN')}</td>
-            <td class="p-2.5 font-mono-bill text-rose-700">- ₹${(advDed + statDed).toLocaleString('en-IN')}</td>
-            <td class="p-2.5 font-mono-bill font-bold">₹${net.toLocaleString('en-IN')}</td>
+            <td class="p-2.5 font-bold">
+              ${escHtml(s.name)}
+              <span class="block text-[10px] font-normal text-slate-500">${escHtml(s.empId)} • Base ₹${calc.monthlySalary.toLocaleString('en-IN')} (<span class="font-mono-bill">₹${calc.hourlyRate}/hr</span>)</span>
+            </td>
+            <td class="p-2.5 font-mono-bill">
+              <div><strong>${calc.creditedHours.toFixed(1)}h</strong> / ${calc.expectedMonthHrs}h</div>
+              <div class="text-[10px] ${calc.lateDays > 0 ? 'text-amber-700 font-bold' : 'text-emerald-700'}">${calc.lateDays > 0 ? `Late ${calc.lateDays}d (+${calc.totalLateMins}m)` : 'On Time'}</div>
+            </td>
+            <td class="p-2.5 font-mono-bill">₹${calc.earnedBasic.toLocaleString('en-IN')}${calc.otSum > 0 ? ` + ₹${calc.otSum.toLocaleString('en-IN')} OT` : ''}</td>
+            <td class="p-2.5 font-mono-bill text-rose-700">- ₹${(calc.advDed + calc.statDed).toLocaleString('en-IN')}</td>
+            <td class="p-2.5 font-mono-bill font-bold text-emerald-800">₹${calc.net.toLocaleString('en-IN')}</td>
             <td class="p-2.5 font-mono-bill">Paid: ₹${paid.toLocaleString('en-IN')} / Bal: <strong>₹${bal.toLocaleString('en-IN')}</strong></td>
-            <td class="p-2.5 text-right"><button type="button" data-fl-click="smRecordSalaryPayment" data-fl-a="${escHtml(s.id)}" data-fl-b="${net}" class="px-2.5 py-1 rounded bg-slate-900 text-white font-bold">${bal === 0 && paid > 0 ? 'Paid ✓' : 'Record Pay'}</button></td>
+            <td class="p-2.5 text-right"><button type="button" data-fl-click="smRecordSalaryPayment" data-fl-a="${escHtml(s.id)}" data-fl-b="${calc.net}" class="px-2.5 py-1 rounded bg-slate-900 text-white font-bold">${bal === 0 && paid > 0 ? 'Paid ✓' : 'Record Pay'}</button></td>
           </tr>`;
         }).join('');
       }
@@ -9593,8 +9999,25 @@ let MENU = [];
         _fitliteSocket.on('staff_attendance_updated', (ev) => {
           const myId = state.user?.restId || state.user?.restaurantId;
           if (!ev || !myId || ev.restId === myId) {
+            if (ev && ev.staffId && ev.log && ev.date && Array.isArray(state.staff)) {
+              const target = state.staff.find(x => x.id === ev.staffId);
+              if (target) {
+                target.attendanceLogs = target.attendanceLogs || {};
+                target.attendanceLogs[ev.date] = ev.log;
+                target.attendanceByDate = target.attendanceByDate || {};
+                target.attendanceByDate[ev.date] = ev.log;
+                target.onDuty = Boolean(ev.onDuty);
+                if (ev.log.inTime) target.inTime = ev.log.inTime;
+                if (ev.log.outTime) target.outTime = ev.log.outTime;
+                if (state.activeView === 'staff') renderStaffView();
+              }
+            }
             if (typeof hydrateFromBackend === 'function') hydrateFromBackend(true);
-            if (typeof showToast === 'function') showToast(`Staff attendance updated (${ev.action || 'Punch'})`, 'info');
+            if (typeof showToast === 'function') {
+              const nm = ev?.staffName ? `${ev.staffName}: ` : '';
+              const lateTxt = Number(ev?.lateMins || 0) > 0 ? ` (Late +${ev.lateMins}m)` : '';
+              showToast(`${nm}Attendance updated (${ev?.bulk ? 'Bulk Mark' : (ev?.action || 'Punch')})${lateTxt}`, 'info');
+            }
           }
         });
         _fitliteSocket.on('staff_leave_requested', (lv) => {
@@ -9759,6 +10182,9 @@ let MENU = [];
           return true;
         }
         if (data && data.restaurant) {
+          if (Number.isFinite(Number(data.serverNowMs))) {
+            _smServerOffsetMs = Number(data.serverNowMs) - Date.now();
+          }
           if (!isLoginForce && (_restSyncTimer || _restSyncInFlight || _restSyncQueued || _localMutationSeq > seqBeforeFetch || (Date.now() - _lastRestMutationAt < 2500))) {
             return true;
           }

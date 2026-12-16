@@ -169,6 +169,27 @@
     smMarkAtt: function (el) {
       if (typeof smMarkAtt === 'function') smMarkAtt(Number(el.dataset.flA || 0), el.dataset.flB || 'Present');
     },
+    smToggleMultiStaff: function (el) {
+      if (typeof window.smToggleMultiStaff === 'function') window.smToggleMultiStaff(el.dataset.flA || '');
+    },
+    smToggleAllMultiStaff: function () {
+      if (typeof window.smToggleAllMultiStaff === 'function') window.smToggleAllMultiStaff();
+    },
+    smToggleMultiDate: function (el) {
+      if (typeof window.smToggleMultiDate === 'function') window.smToggleMultiDate(el.dataset.flA || '');
+    },
+    smShiftMultiCalMonth: function (el) {
+      if (typeof window.smShiftMultiCalMonth === 'function') window.smShiftMultiCalMonth(Number(el.dataset.flA || 0));
+    },
+    smClearMultiDates: function () {
+      if (typeof window.smClearMultiDates === 'function') window.smClearMultiDates();
+    },
+    smAddMultiDateRange: function () {
+      if (typeof window.smAddMultiDateRange === 'function') window.smAddMultiDateRange();
+    },
+    smApplyMultiDateAttendance: function () {
+      if (typeof window.smApplyMultiDateAttendance === 'function') window.smApplyMultiDateAttendance();
+    },
     smDecideLeave: function (el) {
       if (typeof smDecideLeave === 'function') smDecideLeave(el.dataset.flA || '', el.dataset.flB || 'Approved');
     },

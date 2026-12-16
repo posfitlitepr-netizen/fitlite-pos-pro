@@ -516,6 +516,48 @@ function reqJson(port, method, urlPath, body, headers = {}) {
     assert.strictEqual(stMe.status, 200);
     assert.strictEqual(stMe.body.leaves[0].status, 'Approved');
     assert.strictEqual(stMe.body.user.onDuty, false);
+    assert.ok(stMe.body.shiftWindow && Number(stMe.body.shiftWindow.dutyHours) === 8);
+
+    // 11. Multi-date 1-click attendance security & hours-based salary with late punch tracking
+    const unauthBulk = await reqJson(port, 'POST', '/api/restaurant/staff/attendance-bulk', {
+      staffIds: ['st_qa_1'],
+      dates: ['2026-12-01', '2026-12-02'],
+      status: 'Present'
+    }, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(unauthBulk.status, 403);
+
+    const crossRestBulk = await reqJson(port, 'POST', '/api/restaurant/staff/attendance-bulk', {
+      staffIds: ['st_qa_1'],
+      dates: ['2026-12-01'],
+      status: 'Present'
+    }, { Authorization: 'Bearer ' + ownerToken });
+    assert.strictEqual(crossRestBulk.status, 404);
+
+    // Mark 3 dates in current IST month Present with late In 11:00 -> Out 17:00 (6h worked out of 8h duty => 120m late, ₹75/hr * 18h = ₹1,350)
+    const curYm = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()).slice(0, 7);
+    const multiDates = [`${curYm}-01`, `${curYm}-02`, `${curYm}-03`];
+    const bulkRes = await reqJson(port, 'POST', '/api/restaurant/staff/attendance-bulk', {
+      staffIds: ['st_qa_1'],
+      dates: multiDates,
+      status: 'Present',
+      inTime: '11:00',
+      outTime: '17:00'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(bulkRes.status, 200);
+    assert.strictEqual(bulkRes.body.updatedCount, 3);
+
+    const stMeAfter = await reqJson(port, 'GET', '/api/staff/me', null, { Authorization: 'Bearer ' + stLogin.body.token });
+    assert.strictEqual(stMeAfter.status, 200);
+    for (const dt of multiDates) {
+      assert.strictEqual(stMeAfter.body.logs[dt].status, 'Present');
+      assert.strictEqual(stMeAfter.body.logs[dt].isLate, true);
+      assert.strictEqual(stMeAfter.body.logs[dt].lateMins, 120);
+      assert.strictEqual(stMeAfter.body.logs[dt].totalMs, 6 * 3600000);
+    }
+    assert.strictEqual(stMeAfter.body.payroll.hourlyRate, 75);
+    assert.ok(stMeAfter.body.payroll.creditedHours >= 18 && stMeAfter.body.payroll.creditedHours < 19);
+    assert.ok(stMeAfter.body.payroll.lateDays >= 3);
+    assert.ok(stMeAfter.body.payroll.earnedBasic >= 1350 && stMeAfter.body.payroll.earnedBasic < 1500);
 
     console.log('ALL_ONLINE_STORE_AND_CUSTOMER_TESTS_PASSED');
   } finally {
