@@ -1860,6 +1860,15 @@
       transform: rotate(180deg);
     }
     body.dark-mode #sidebar-plan-card { background: #111116 !important; border-color: #27272a !important; }
+    #sah-chat-messages {
+      background-color: #efeae2;
+      background-image: radial-gradient(rgba(11, 20, 26, 0.055) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    body.dark-mode #sah-left-pane, body.dark-mode #sah-chat-list button { background: #111b21 !important; border-color: #222e35 !important; }
+    body.dark-mode #sah-left-pane > div:first-child, body.dark-mode #sah-chat-header, body.dark-mode #sah-chat-composer { background: #202c33 !important; border-color: #2a3942 !important; }
+    body.dark-mode #sah-right-pane, body.dark-mode #sah-chat-messages { background-color: #0b141a !important; background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
+    body.dark-mode .sah-canned-btn, body.dark-mode #sah-chat-reply-in, body.dark-mode #sah-search { background: #2a3942 !important; color: #e9edef !important; border-color: #3b4a54 !important; }
 
 
     /* === RESPONSIVE SCALE & COMFORTABLE LEGIBILITY (ALL DEVICES) === */
@@ -4764,66 +4773,88 @@
 
 
       
-      <!-- VIEW 8H: SUPPORT & HELP (Reference Wireframe) -->
+      <!-- VIEW 8H: SUPPORT & HELP (WhatsApp Desktop Split Chat Desk) -->
       <section id="view-sa_help" class="view-section hidden">
-        <div class="space-y-3">
+        <div class="space-y-2.5">
+          <!-- Compact Top Summary Bar -->
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Support &amp; Help</h2>
-              <p class="text-[11px] text-slate-500">Manage customer support, help content, FAQs and inquiries from all outlets.</p>
-            </div>
-            <button id="btn-sah-goto-tickets" type="button" class="px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">+ Reply / Manage Tickets</button>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            <div class="liquid-glass rounded-lg p-3"><p class="text-[11px] text-slate-500">Total Tickets</p><p id="sah-kpi-total" class="text-xl font-extrabold text-slate-900 mt-1">0</p></div>
-            <div class="liquid-glass rounded-lg p-3"><p class="text-[11px] text-slate-500">Open</p><p id="sah-kpi-open" class="text-xl font-extrabold text-amber-700 mt-1">0</p></div>
-            <div class="liquid-glass rounded-lg p-3"><p class="text-[11px] text-slate-500">In Progress</p><p id="sah-kpi-prog" class="text-xl font-extrabold text-indigo-700 mt-1">0</p></div>
-            <div class="liquid-glass rounded-lg p-3"><p class="text-[11px] text-slate-500">Resolved</p><p id="sah-kpi-res" class="text-xl font-extrabold text-emerald-700 mt-1">0</p></div>
-            <div class="liquid-glass rounded-lg p-3"><p class="text-[11px] text-slate-500">Support Line</p><p class="text-xs font-mono-bill font-bold text-slate-900 mt-2">+91 7821960307</p></div>
-          </div>
-
-          <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
-            <div class="xl:col-span-9 liquid-glass rounded-lg p-3.5 space-y-2.5 min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <input id="sah-search" type="text" placeholder="Search by Ticket ID, Outlet, Subject..." class="flex-1 min-w-[200px] rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
-                <select id="sah-status" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold">
-                  <option value="ALL">All Status</option>
-                  <option value="Open">Open</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Closed">Resolved / Closed</option>
-                </select>
-                <button id="btn-sah-reset" type="button" class="px-2.5 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-600">Reset</button>
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-[#00a884] text-white flex items-center justify-center shrink-0 shadow-xs">
+                <i data-lucide="message-square" class="w-4 h-4"></i>
               </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead class="border-b border-slate-200 text-[11px] text-slate-500">
-                    <tr>
-                      <th class="py-2 pr-2">#</th>
-                      <th class="py-2 pr-2">Ticket ID</th>
-                      <th class="py-2 pr-2">Subject</th>
-                      <th class="py-2 pr-2">Outlet / User</th>
-                      <th class="py-2 pr-2">Category</th>
-                      <th class="py-2 pr-2">Status</th>
-                      <th class="py-2 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="sah-tickets-body" class="divide-y divide-slate-100"></tbody>
-                </table>
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Support &amp; Help Chat Desk</h2>
+                <p class="text-[11px] text-slate-500">WhatsApp-style live ticket inbox · Support Line: <strong class="font-mono-bill text-slate-700">+91 7821960307</strong> · <strong>contactpos.pr@gmail.com</strong></p>
               </div>
             </div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700">Total: <span id="sah-kpi-total">0</span></span>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800">Open: <span id="sah-kpi-open">0</span></span>
+              <span class="px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-800">Active: <span id="sah-kpi-prog">0</span></span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800">Closed: <span id="sah-kpi-res">0</span></span>
+            </div>
+          </div>
 
-            <div class="xl:col-span-3 space-y-3 min-w-0">
-              <div class="liquid-glass rounded-lg p-3.5 space-y-1.5 text-xs">
-                <h3 class="font-bold text-slate-900 mb-1">Quick Actions</h3>
-                <button type="button" data-fl-click="saSupportTicketsTab" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold">Open Ticket Chat Desk</button>
-                <button type="button" data-fl-click="switchView" data-fl-a="sa_features" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold">Support Settings</button>
+          <!-- WhatsApp Web Style Split Chat Container -->
+          <div class="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-sm grid grid-cols-1 lg:grid-cols-12 h-[calc(100vh-175px)] min-h-[520px]">
+            <!-- LEFT PANE: Conversations Sidebar (Chats List) -->
+            <div id="sah-left-pane" class="lg:col-span-4 border-r border-slate-200 bg-white flex flex-col min-h-0">
+              <div class="bg-[#f0f2f5] p-3 space-y-2 border-b border-slate-200 shrink-0">
+                <div class="flex items-center gap-1.5">
+                  <div class="relative flex-1">
+                    <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="sah-search" type="text" placeholder="Search chat, restaurant, mobile, SUP-..." class="w-full rounded-full border border-slate-200 bg-white pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-[#00a884]" />
+                  </div>
+                  <button id="btn-sah-reset" type="button" title="Reset Filters" class="px-2.5 py-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-600 shrink-0">Reset</button>
+                </div>
+                <div class="flex items-center gap-1 overflow-x-auto text-[11px] font-bold">
+                  <button type="button" data-sah-chip="ALL" class="sah-chip-btn px-2.5 py-1 rounded-full bg-[#00a884] text-white shrink-0">All</button>
+                  <button type="button" data-sah-chip="Open" class="sah-chip-btn px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0">Open</button>
+                  <button type="button" data-sah-chip="In Progress" class="sah-chip-btn px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0">Active</button>
+                  <button type="button" data-sah-chip="Closed" class="sah-chip-btn px-2.5 py-1 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0">Closed</button>
+                </div>
+                <select id="sah-status" class="hidden"><option value="ALL">ALL</option><option value="Open">Open</option><option value="In Progress">In Progress</option><option value="Closed">Closed</option></select>
               </div>
-              <div class="liquid-glass rounded-lg p-3.5 space-y-1.5 text-xs">
-                <h3 class="font-bold text-slate-900">Support Summary</h3>
-                <div class="flex justify-between"><span class="text-slate-500">Open Tickets</span><strong id="sah-sum-open">0</strong></div>
-                <div class="flex justify-between"><span class="text-slate-500">Resolved</span><strong id="sah-sum-res">0</strong></div>
-                <div class="flex justify-between"><span class="text-slate-500">Email</span><strong class="text-[10px]">contactpos.pr@gmail.com</strong></div>
+              <div id="sah-chat-list" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
+
+            <!-- RIGHT PANE: Active Conversation Thread -->
+            <div id="sah-right-pane" class="hidden lg:flex lg:col-span-8 flex-col min-h-0 bg-[#efeae2]">
+              <!-- Active Chat Top Header -->
+              <div id="sah-chat-header" class="bg-[#f0f2f5] px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <button id="btn-sah-mobile-back" type="button" class="lg:hidden px-2 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 shrink-0">&larr;</button>
+                  <div id="sah-active-avatar" class="w-9 h-9 rounded-full bg-[#00a884] text-white font-extrabold text-xs flex items-center justify-center shrink-0">FL</div>
+                  <div class="min-w-0">
+                    <div id="sah-active-title" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">Select a ticket conversation</div>
+                    <div id="sah-active-sub" class="text-[10.5px] text-slate-500 truncate">Click any chat on the left to view messages &amp; reply</div>
+                  </div>
+                </div>
+                <div id="sah-active-actions" class="hidden flex items-center gap-1.5 shrink-0">
+                  <span id="sah-active-status-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold">Open</span>
+                  <button id="btn-sah-chat-inprog" type="button" class="px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold">In Progress</button>
+                  <button id="btn-sah-chat-toggle" type="button" class="px-2.5 py-1 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Resolve &amp; Close</button>
+                </div>
+              </div>
+
+              <!-- Messages Feed (WhatsApp Cream Canvas + Green Outgoing / White Incoming Bubbles) -->
+              <div id="sah-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+
+              <!-- Bottom Reply Composer -->
+              <div id="sah-chat-composer" class="hidden bg-[#f0f2f5] px-3.5 py-2.5 border-t border-slate-200 space-y-2 shrink-0">
+                <div class="flex items-center gap-1.5 overflow-x-auto text-[10.5px] font-semibold">
+                  <span class="text-slate-500 shrink-0">Quick Reply:</span>
+                  <button type="button" data-sah-canned="Checking this right now for your restaurant — please allow 2 minutes." class="sah-canned-btn px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:bg-emerald-50 text-slate-700 shrink-0">Checking now</button>
+                  <button type="button" data-sah-canned="Payment verified & plan activated! Please refresh your dashboard once." class="sah-canned-btn px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:bg-emerald-50 text-slate-700 shrink-0">Payment Verified</button>
+                  <button type="button" data-sah-canned="Please share your 12-digit UTR number or screenshot here so we can verify immediately." class="sah-canned-btn px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:bg-emerald-50 text-slate-700 shrink-0">Share UTR</button>
+                  <button type="button" data-sah-canned="Issue resolved! Let us know if you need any further help." class="sah-canned-btn px-2.5 py-0.5 rounded-full bg-white border border-slate-200 hover:bg-emerald-50 text-slate-700 shrink-0">Resolved ✓</button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <input id="sah-chat-reply-in" type="text" placeholder="Type a message to restaurant... (Press Enter to send)" class="flex-1 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#00a884]" />
+                  <button id="btn-sah-chat-send" type="button" class="px-4 py-2 rounded-full bg-[#00a884] hover:bg-[#008f70] text-white text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1.5">
+                    <span>Send</span><span>&#10148;</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>

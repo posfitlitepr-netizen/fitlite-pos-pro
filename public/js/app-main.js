@@ -9411,8 +9411,6 @@ let MENU = [];
       if (document.getElementById('sah-kpi-open')) document.getElementById('sah-kpi-open').textContent = openCnt;
       if (document.getElementById('sah-kpi-prog')) document.getElementById('sah-kpi-prog').textContent = progCnt;
       if (document.getElementById('sah-kpi-res')) document.getElementById('sah-kpi-res').textContent = closedCnt;
-      if (document.getElementById('sah-sum-open')) document.getElementById('sah-sum-open').textContent = openCnt + progCnt;
-      if (document.getElementById('sah-sum-res')) document.getElementById('sah-sum-res').textContent = closedCnt;
 
       const q = (document.getElementById('sah-search')?.value || '').trim().toLowerCase();
       const stFilter = document.getElementById('sah-status')?.value || 'ALL';
@@ -9425,40 +9423,115 @@ let MENU = [];
         return true;
       });
 
-      const tbody = document.getElementById('sah-tickets-body');
-      if (tbody) {
-        tbody.innerHTML = filtered.length ? filtered.map((t, idx) => {
+      const drafts = typeof captureSupportDrafts === 'function' ? captureSupportDrafts() : null;
+
+      if (filtered.length && (!state.selectedTicketId || !filtered.some(t => t.id === state.selectedTicketId))) {
+        state.selectedTicketId = filtered[0].id;
+      }
+
+      const listEl = document.getElementById('sah-chat-list');
+      if (listEl) {
+        listEl.innerHTML = filtered.length ? filtered.map(t => {
           const msgs = Array.isArray(t.messages) ? t.messages : [];
           const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
-          const isClosed = t.status === 'Closed';
+          const active = t.id === state.selectedTicketId;
+          const restNm = t.restaurant || 'Restaurant';
+          const ini = restNm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'RS';
+          const dotColor = t.status === 'Closed' ? 'bg-slate-400' : (t.status === 'In Progress' ? 'bg-sky-500' : 'bg-[#00a884]');
+          const badgeTone = t.status === 'Closed'
+            ? 'bg-emerald-50 text-emerald-700'
+            : (t.status === 'In Progress' ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-800');
           return `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2.5 pr-2 font-mono-bill text-slate-500">${idx + 1}</td>
-              <td class="py-2.5 pr-2 whitespace-nowrap">
-                <div class="font-mono-bill font-bold text-slate-900 whitespace-nowrap">${escSup(t.id)}</div>
-                <div class="text-[10px] text-slate-400">${escSup(t.time || 'Just now')}</div>
-              </td>
-              <td class="py-2.5 pr-2 max-w-[230px]">
-                <div class="font-bold text-slate-900 truncate">${escSup(t.subject || 'Support Ticket')}</div>
-                <div class="text-[10px] text-slate-500 truncate">${lastMsg ? escSup(lastMsg.sender + ': ' + lastMsg.text) : 'No messages'} (${msgs.length})</div>
-              </td>
-              <td class="py-2.5 pr-2">
-                <div class="font-semibold text-slate-900">${escSup(t.restaurant || 'Restaurant')}</div>
-                <div class="text-[10px] text-slate-500 font-mono-bill">${escSup(t.restId || '—')}${t.mobile ? ' · ' + escSup(t.mobile) : ''}</div>
-              </td>
-              <td class="py-2.5 pr-2">
-                <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-semibold">${escSup(t.category || 'General')}</span>
-                <div class="text-[10px] text-slate-500 mt-0.5">${escSup(t.priority || 'Normal')} Priority</div>
-              </td>
-              <td class="py-2.5 pr-2 whitespace-nowrap"><span class="inline-block whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold ${getTicketStatusBadgeCls(t.status)}">${escSup(t.status || 'Open')}</span></td>
-              <td class="py-2.5 text-right whitespace-nowrap space-x-1">
-                <button type="button" data-sah-open="${escSup(t.id)}" class="px-2 py-1 rounded bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-semibold">Reply / Chat</button>
-                <button type="button" data-sah-status="${escSup(t.id)}" data-next="${isClosed ? 'Open' : 'Closed'}" class="px-2 py-1 rounded border text-[10px] font-semibold ${isClosed ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'}">${isClosed ? 'Reopen' : 'Close'}</button>
-              </td>
-            </tr>
+            <button type="button" data-sah-chat-id="${escSup(t.id)}" class="w-full text-left px-3.5 py-2.5 flex items-center gap-3 transition ${active ? 'bg-[#f0f2f5] border-l-4 border-l-[#00a884]' : 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent'}">
+              <div class="relative shrink-0">
+                <div class="w-10 h-10 rounded-full ${active ? 'bg-[#00a884] text-white' : 'bg-emerald-100 text-emerald-800'} font-extrabold text-xs flex items-center justify-center">${escSup(ini)}</div>
+                <span class="absolute right-0 bottom-0 w-2.5 h-2.5 rounded-full ${dotColor} ring-2 ring-white"></span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-extrabold text-slate-900 truncate">${escSup(restNm)}</span>
+                  <span class="text-[10px] font-mono-bill ${t.status === 'Open' ? 'text-[#00a884] font-bold' : 'text-slate-400'} shrink-0">${escSup(lastMsg?.time || t.time || t.id)}</span>
+                </div>
+                <div class="flex items-center justify-between gap-1.5 mt-0.5">
+                  <p class="text-[11px] text-slate-500 truncate">${escSup(t.subject || 'Support')}${lastMsg ? ' — ' + escSup(lastMsg.text) : ''}</p>
+                  <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold shrink-0 ${badgeTone}">${escSup(t.status || 'Open')}</span>
+                </div>
+              </div>
+            </button>
           `;
-        }).join('') : '<tr><td colspan="7" class="py-6 text-center text-slate-400">No support tickets match this filter.</td></tr>';
+        }).join('') : `
+          <div class="p-8 text-center space-y-2 text-xs text-slate-400">
+            <div class="w-11 h-11 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+              <i data-lucide="message-circle" class="w-5 h-5"></i>
+            </div>
+            <p class="font-bold text-slate-600">No ticket conversations</p>
+            <p class="text-[11px]">New outlet tickets and customer inquiries appear here automatically.</p>
+          </div>
+        `;
       }
+
+      const cur = (state.supportTickets || []).find(t => t.id === state.selectedTicketId);
+      const avEl = document.getElementById('sah-active-avatar');
+      const titleEl = document.getElementById('sah-active-title');
+      const subEl = document.getElementById('sah-active-sub');
+      const actEl = document.getElementById('sah-active-actions');
+      const pillEl = document.getElementById('sah-active-status-pill');
+      const inProgBtn = document.getElementById('btn-sah-chat-inprog');
+      const togBtn = document.getElementById('btn-sah-chat-toggle');
+      const msgFeedEl = document.getElementById('sah-chat-messages');
+      const compEl = document.getElementById('sah-chat-composer');
+
+      if (!cur) {
+        if (avEl) avEl.textContent = 'FL';
+        if (titleEl) titleEl.textContent = 'FitLite.Pro Support Desk';
+        if (subEl) subEl.textContent = 'Select a conversation on the left to chat like WhatsApp Desktop';
+        actEl?.classList.add('hidden');
+        compEl?.classList.add('hidden');
+        if (msgFeedEl) {
+          msgFeedEl.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center text-center px-6 space-y-2">
+              <div class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-[#00a884]">
+                <i data-lucide="messages-square" class="w-7 h-7"></i>
+              </div>
+              <p class="text-sm font-extrabold text-slate-800">WhatsApp-Style Support Desk</p>
+              <p class="text-xs text-slate-600 max-w-sm">When a restaurant raises a support ticket or grievance, pick their chat on the left to read history &amp; reply live.</p>
+            </div>
+          `;
+        }
+      } else {
+        const restNm = cur.restaurant || 'Restaurant';
+        const ini = restNm.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'RS';
+        if (avEl) avEl.textContent = ini;
+        if (titleEl) titleEl.textContent = `${restNm} • ${cur.subject || 'Support Ticket'}`;
+        if (subEl) subEl.textContent = `${cur.id} • ${cur.restId || 'Outlet'}${cur.mobile ? ' • +91 ' + cur.mobile : ''}${cur.email ? ' • ' + cur.email : ''}`;
+        actEl?.classList.remove('hidden');
+        compEl?.classList.remove('hidden');
+        if (pillEl) {
+          pillEl.textContent = cur.status || 'Open';
+          pillEl.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${getTicketStatusBadgeCls(cur.status)}`;
+        }
+        const isClosed = cur.status === 'Closed';
+        if (inProgBtn) inProgBtn.classList.toggle('hidden', cur.status === 'In Progress' || isClosed);
+        if (togBtn) {
+          togBtn.textContent = isClosed ? 'Reopen Chat' : 'Resolve & Close';
+          togBtn.className = `px-2.5 py-1 rounded-md text-white text-[11px] font-bold ${isClosed ? 'bg-[#00a884] hover:bg-[#008f70]' : 'bg-rose-600 hover:bg-rose-700'}`;
+        }
+        if (msgFeedEl) {
+          const msgs = Array.isArray(cur.messages) ? cur.messages : [];
+          const headerPill = `<div class="flex justify-center pb-1"><span class="px-3 py-1 rounded-full bg-white/90 border border-slate-200 text-[10px] font-semibold text-slate-600 shadow-2xs">${escSup(cur.id)} • ${escSup(cur.category || 'Support')} • ${escSup(cur.priority || 'Normal')} Priority</span></div>`;
+          const bubbles = msgs.map(m => {
+            const isTeam = m.sender === 'Superadmin' || m.sender === 'PlatformTeam' || m.sender === 'Support Team';
+            return isTeam
+              ? `<div class="flex justify-end"><div class="max-w-[78%] rounded-2xl rounded-tr-xs bg-[#d9fdd3] text-slate-900 px-3.5 py-2 shadow-xs text-xs space-y-1"><div class="flex items-center justify-between gap-3 text-[10px] font-bold text-[#008069]"><span>${escSup(m.sender)}</span></div><p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text || '')}</p><div class="flex items-center justify-end gap-1 text-[9.5px] text-slate-500"><span>${escSup(m.time || '')}</span><span class="text-[#00a884] font-bold">&#10003;&#10003;</span></div></div></div>`
+              : `<div class="flex justify-start"><div class="max-w-[78%] rounded-2xl rounded-tl-xs bg-white text-slate-900 px-3.5 py-2 shadow-xs text-xs space-y-1"><div class="text-[10px] font-bold text-[#008069]">${escSup(m.sender || restNm)}</div><p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text || '')}</p><div class="text-right text-[9.5px] text-slate-400">${escSup(m.time || '')}</div></div></div>`;
+          }).join('');
+          msgFeedEl.innerHTML = headerPill + (bubbles || '<p class="text-center text-xs text-slate-500 py-8">No messages yet.</p>');
+          msgFeedEl.scrollTop = msgFeedEl.scrollHeight;
+        }
+      }
+
+      if (drafts && typeof restoreSupportDrafts === 'function') restoreSupportDrafts(drafts);
+      if (window.lucide) lucide.createIcons();
       renderSahTicketModal(true);
     }
     function renderLinkedDevices() {
@@ -14550,7 +14623,7 @@ let MENU = [];
 
     function captureSupportDrafts() {
       const drafts = {};
-      ['sup-reply-in', 'sa-tkt-reply-in', 'sah-modal-reply-in'].forEach(id => {
+      ['sup-reply-in', 'sa-tkt-reply-in', 'sah-modal-reply-in', 'sah-chat-reply-in'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           drafts[id] = {
@@ -15124,23 +15197,67 @@ let MENU = [];
       }
     });
 
-    // Support & Help (view-sa_help) Filter, Table Actions & Modal Wiring
+    // Support & Help (view-sa_help WhatsApp Split Chat) Handlers
     document.getElementById('sah-search')?.addEventListener('input', () => renderSaHelpWireframe(true));
     document.getElementById('sah-status')?.addEventListener('change', () => renderSaHelpWireframe(true));
     document.getElementById('btn-sah-reset')?.addEventListener('click', () => {
       if (document.getElementById('sah-search')) document.getElementById('sah-search').value = '';
       if (document.getElementById('sah-status')) document.getElementById('sah-status').value = 'ALL';
+      document.querySelectorAll('.sah-chip-btn').forEach(b => {
+        const act = b.dataset.sahChip === 'ALL';
+        b.className = `sah-chip-btn px-2.5 py-1 rounded-full shrink-0 ${act ? 'bg-[#00a884] text-white' : 'bg-white text-slate-700 border border-slate-200'}`;
+      });
       renderSaHelpWireframe(true);
     });
-    document.getElementById('sah-tickets-body')?.addEventListener('click', async (e) => {
-      const openBtn = e.target.closest('[data-sah-open]');
-      if (openBtn) {
-        openSahTicketModal(openBtn.dataset.sahOpen);
-        return;
+    document.querySelectorAll('.sah-chip-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        const stVal = b.dataset.sahChip || 'ALL';
+        if (document.getElementById('sah-status')) document.getElementById('sah-status').value = stVal;
+        document.querySelectorAll('.sah-chip-btn').forEach(x => {
+          const act = x.dataset.sahChip === stVal;
+          x.className = `sah-chip-btn px-2.5 py-1 rounded-full shrink-0 ${act ? 'bg-[#00a884] text-white' : 'bg-white text-slate-700 border border-slate-200'}`;
+        });
+        renderSaHelpWireframe(true);
+      });
+    });
+    document.getElementById('sah-chat-list')?.addEventListener('click', (e) => {
+      const chatBtn = e.target.closest('[data-sah-chat-id]');
+      if (!chatBtn) return;
+      state.selectedTicketId = chatBtn.dataset.sahChatId;
+      if (window.innerWidth < 1024) {
+        document.getElementById('sah-left-pane')?.classList.add('hidden');
+        document.getElementById('sah-right-pane')?.classList.remove('hidden');
+        document.getElementById('sah-right-pane')?.classList.add('flex');
       }
-      const stBtn = e.target.closest('[data-sah-status]');
-      if (stBtn) {
-        await updateSupportTicketStatus(stBtn.dataset.sahStatus, stBtn.dataset.next || 'Closed');
+      renderSaHelpWireframe(true);
+      document.getElementById('sah-chat-reply-in')?.focus();
+    });
+    document.getElementById('btn-sah-mobile-back')?.addEventListener('click', () => {
+      document.getElementById('sah-right-pane')?.classList.add('hidden');
+      document.getElementById('sah-right-pane')?.classList.remove('flex');
+      document.getElementById('sah-left-pane')?.classList.remove('hidden');
+    });
+    document.getElementById('btn-sah-chat-inprog')?.addEventListener('click', async () => {
+      if (state.selectedTicketId) await updateSupportTicketStatus(state.selectedTicketId, 'In Progress');
+    });
+    document.getElementById('btn-sah-chat-toggle')?.addEventListener('click', async () => {
+      const cur = (state.supportTickets || []).find(t => t.id === state.selectedTicketId);
+      if (!cur) return;
+      await updateSupportTicketStatus(cur.id, cur.status === 'Closed' ? 'Open' : 'Closed');
+    });
+    document.querySelectorAll('.sah-canned-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById('sah-chat-reply-in');
+        if (inp) { inp.value = btn.dataset.sahCanned || ''; inp.focus(); }
+      });
+    });
+    document.getElementById('btn-sah-chat-send')?.addEventListener('click', async () => {
+      if (state.selectedTicketId) await sendSupportReply(state.selectedTicketId, document.getElementById('sah-chat-reply-in'));
+    });
+    document.getElementById('sah-chat-reply-in')?.addEventListener('keydown', async (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (state.selectedTicketId) await sendSupportReply(state.selectedTicketId, e.target);
       }
     });
     document.getElementById('btn-sah-modal-close')?.addEventListener('click', closeSahTicketModal);
