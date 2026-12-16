@@ -190,7 +190,7 @@ let MENU = [];
           id: 'FREE', name: '7-Day Free Trial', price: 0, yearlyPrice: 0, badge: '7-Day Trial', popular: false,
           limits: { monthlyVisits: 100, tables: 3, menuItems: Infinity, staffAccounts: 0, adminAccounts: 1, caAccounts: 0, desktopDevices: 1, outlets: 1, billThemes: 1, uiThemes: 1 },
           features: { counterPos: true, manualItemAdd: true, cashSettlement: true, counterUpi: true, gstBilling: true, staticTableQr: false, qrDownloadPrint: false, liveQrSync: false, dynamicUpiQr: false, seatWiseBilling: false, groupBillMerge: false, onlineOrdering: false, waitlist: false, fullHouseAlerts: false, staffManagement: false, attendanceKiosk: false, mpinAttendance: false, leaveManagement: false, salaryPayroll: false, coFounderAccess: false, caAccess: false, billHistory: true, itemizedBillViewer: true, advancedDateFilters: false, paymentModeFilters: false, stayDuration: false, csvExport: false, advancedRolePermissions: false, logoUpload: false, googleMapsLink: true, desktopQrLogin: true, remoteDeviceLogout: true, removeBranding: false, multiOutlet: false, prioritySupport: false, whatsappConnect: false, themeGallery: false },
-          highlights: ['7-Day Free Trial (Auto-deletes after 7 days)', '100 visits · 3 Tables · Unlimited Menu', '1 Free Theme UI • Counter POS & UPI', 'Upgrade to keep data & unlock WhatsApp']
+          highlights: ['Free 7-Day Full Evaluation (Upgrade anytime)', '100 visits · 3 Tables · Unlimited Menu', '1 Free Theme UI • Counter POS & UPI', 'Seamless upgrade to unlock WhatsApp & all themes']
         },
         {
           id: 'STARTER', name: 'Starter', price: 349, yearlyPrice: 3490, badge: 'Save 17%', popular: false,
@@ -2365,7 +2365,7 @@ let MENU = [];
       const expMs = Date.parse(String(rawExp));
       const daysLeft = Number.isFinite(expMs) ? Math.max(0, Math.ceil((expMs - Date.now()) / 86400000)) : 7;
       document.getElementById('plan-reset-note').textContent = sub.planId === 'FREE'
-        ? `7-Day Free Trial started ${actLabel} • ${daysLeft} day${daysLeft === 1 ? '' : 's'} remaining (Auto-deletes on expiry)`
+        ? `7-Day Free Trial started ${actLabel} • ${daysLeft} day${daysLeft === 1 ? '' : 's'} remaining — upgrade anytime to continue seamlessly`
         : `Activated: ${actLabel} • ${daysLeft} days remaining`;
       const validSumEl = document.getElementById('plan-valid-summary');
       if (validSumEl) {
@@ -4064,7 +4064,7 @@ let MENU = [];
       const expMs = Date.parse(String(rawExp));
       const daysLeft = Number.isFinite(expMs) ? Math.max(0, Math.ceil((expMs - Date.now()) / 86400000)) : 7;
       document.getElementById('plan-reset-note').textContent = sub.planId === 'FREE'
-        ? `7-Day Free Trial started ${actLabel} • ${daysLeft} day${daysLeft === 1 ? '' : 's'} remaining (Auto-deletes on expiry)`
+        ? `7-Day Free Trial started ${actLabel} • ${daysLeft} day${daysLeft === 1 ? '' : 's'} remaining — upgrade anytime to continue seamlessly`
         : `Activated: ${actLabel} • ${daysLeft} days remaining`;
       const validSumEl = document.getElementById('plan-valid-summary');
       if (validSumEl) {
@@ -6595,7 +6595,7 @@ let MENU = [];
       }
       const expEl = document.getElementById('trial-modal-expdate');
       if (expEl) {
-        expEl.textContent = `Auto-deletes on: ${new Date(effMs).toLocaleString('en-IN')}`;
+        expEl.textContent = `Trial concludes on: ${new Date(effMs).toLocaleString('en-IN')}`;
       }
       const tick = () => {
         const diff = Math.max(0, effMs - Date.now());
@@ -14432,14 +14432,20 @@ let MENU = [];
       const btn = document.getElementById('btn-sidebar-collapse');
       if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     });
-    document.getElementById('sidebar-plan-card')?.addEventListener('click', () => switchView('plans'));
+    document.getElementById('sidebar-plan-card')?.addEventListener('click', () => {
+      if (isPlatformPortalUser(state.user) && !state.saInspecting) return;
+      switchView('plans');
+    });
 
     function updateSidebarPlanCard() {
       const card = document.getElementById('sidebar-plan-card');
       if (!card) return;
       const isSa = isPlatformPortalUser(state.user) && !state.saInspecting;
+      if (isSa) {
+        card.classList.add('hidden');
+        return;
+      }
       card.classList.remove('hidden');
-      if (isSa) { if (document.getElementById('sb-plan-name')) document.getElementById('sb-plan-name').textContent = 'Super Admin'; if (document.getElementById('sb-plan-sub')) document.getElementById('sb-plan-sub').textContent = 'Manage entire platform'; return; }
       const curPid = String(state.subscription?.planId || 'FREE').toUpperCase();
       const plan = curPid === 'CUSTOM'
         ? { id: 'CUSTOM', name: 'Custom Plan' }
