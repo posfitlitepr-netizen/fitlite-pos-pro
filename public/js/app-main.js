@@ -9581,7 +9581,7 @@ let MENU = [];
                   <span class="text-[10px] font-mono-bill ${t.status === 'Open' ? 'text-[#00a884] font-bold' : 'text-slate-400'} shrink-0">${escSup(lastMsg?.time || t.time || t.id)}</span>
                 </div>
                 <div class="flex items-center justify-between gap-1.5 mt-0.5">
-                  <p class="text-[11px] text-slate-500 truncate">${escSup(t.subject || 'Support')}${lastMsg ? ' — ' + escSup(lastMsg.text) : ''}</p>
+                  <p class="text-[11px] text-slate-500 truncate">${escSup(t.subject || 'Support')}${lastMsg ? ' — ' + escSup(lastMsg.text || (lastMsg.attachment ? (lastMsg.attachment.kind === 'video' ? '🎥 Video' : '📷 Photo') : '')) : ''}</p>
                   <div class="flex items-center gap-1 shrink-0">
                     <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${t.handlerMode === 'HUMAN' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}">${t.handlerMode === 'HUMAN' ? 'Human' : 'Bot'}</span>
                     <span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${badgeTone}">${escSup(t.status || 'Open')}</span>
@@ -9672,13 +9672,15 @@ let MENU = [];
           const headerPill = `<div class="flex justify-center pb-1"><span class="px-3 py-1 rounded-full bg-white/90 border border-slate-200 text-[10px] font-semibold text-slate-600 shadow-2xs">${escSup(cur.id)} • ${escSup(cur.category || 'Support')} • ${escSup(cur.priority || 'Normal')} Priority</span></div>`;
           const bubbles = msgs.map(m => {
             if (m.senderRole === 'SYSTEM' || m.sender === 'System Transfer') {
-              return `<div class="flex justify-center py-0.5"><span class="px-3 py-1 rounded-lg bg-amber-50/95 border border-amber-200 text-amber-900 text-[10.5px] font-semibold text-center max-w-[85%] shadow-2xs">${escSup(m.text || '')}</span></div>`;
+              return `<div class="flex justify-center py-0.5"><span class="px-3 py-1 rounded-full bg-white/90 border border-slate-200 text-slate-700 text-[10.5px] font-semibold text-center max-w-[85%] shadow-2xs">${escSup(formatCleanSystemNotice(m.text || ''))}</span></div>`;
             }
             const isAi = m.senderRole === 'AI' || m.sender === 'FitLite Smart Assistant';
             const isTeam = isAi || m.sender === 'Superadmin' || m.sender === 'PlatformTeam' || m.sender === 'Support Team';
+            const attHtml = m.attachment ? renderSupportAttachmentMarkup(m.attachment) : '';
+            const txtHtml = m.text ? `<p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text)}</p>` : '';
             return isTeam
-              ? `<div class="flex justify-end"><div class="max-w-[78%] rounded-2xl rounded-tr-xs ${isAi ? 'bg-sky-50 border border-sky-200' : 'bg-[#d9fdd3]'} text-slate-900 px-3.5 py-2 shadow-xs text-xs space-y-1"><div class="flex items-center justify-between gap-3 text-[10px] font-bold ${isAi ? 'text-sky-800' : 'text-[#008069]'}"><span>${isAi ? 'Auto-AI Assistant' : escSup(m.sender)}</span></div><p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text || '')}</p><div class="flex items-center justify-end gap-1 text-[9.5px] text-slate-500"><span>${escSup(m.time || '')}</span><span class="text-[#00a884] font-bold">&#10003;&#10003;</span></div></div></div>`
-              : `<div class="flex justify-start"><div class="max-w-[78%] rounded-2xl rounded-tl-xs bg-white text-slate-900 px-3.5 py-2 shadow-xs text-xs space-y-1"><div class="text-[10px] font-bold text-[#008069]">${escSup(m.sender || restNm)}</div><p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text || '')}</p><div class="text-right text-[9.5px] text-slate-400">${escSup(m.time || '')}</div></div></div>`;
+              ? `<div class="flex justify-end"><div class="max-w-[78%] rounded-2xl rounded-tr-xs ${isAi ? 'bg-sky-50 border border-sky-200' : 'bg-[#d9fdd3]'} text-slate-900 px-3.5 py-2 shadow-xs text-xs space-y-1.5"><div class="flex items-center justify-between gap-3 text-[10px] font-bold ${isAi ? 'text-sky-800' : 'text-[#008069]'}"><span>${isAi ? 'Auto-AI Assistant' : escSup(m.sender)}</span></div>${attHtml}${txtHtml}<div class="flex items-center justify-end gap-1 text-[9.5px] text-slate-500"><span>${escSup(m.time || '')}</span><span class="text-[#00a884] font-bold">${m._optimistic ? '&#9711;' : '&#10003;&#10003;'}</span></div></div></div>`
+              : `<div class="flex justify-start"><div class="max-w-[78%] rounded-2xl rounded-tl-xs bg-white text-slate-900 px-3.5 py-2 shadow-xs text-xs space-y-1.5"><div class="text-[10px] font-bold text-[#008069]">${escSup(m.sender || restNm)}</div>${attHtml}${txtHtml}<div class="text-right text-[9.5px] text-slate-400">${escSup(m.time || '')}</div></div></div>`;
           }).join('');
           msgFeedEl.innerHTML = headerPill + (bubbles || '<p class="text-center text-xs text-slate-500 py-8">No messages yet.</p>');
           msgFeedEl.scrollTop = msgFeedEl.scrollHeight;
@@ -14845,45 +14847,189 @@ let MENU = [];
       if (typeof showToast === 'function') showToast(`Ticket ${ticketId} marked ${cur.status}`, 'success');
     }
 
-    async function sendSupportReply(ticketId, inputEl) {
-      const txt = inputEl?.value.trim();
-      const cur = (state.supportTickets || []).find(t => t.id === ticketId);
-      if (!txt || !cur) return;
-      const isSa = isPlatformPortalUser(state.user);
-      const tok = getActiveAuthToken() || '';
-      if (tok && !window.__FITLITE_PREVIEW__) {
-        try {
-          const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/reply`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ text: txt })
-          });
-          const d = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(d.error || 'Reply failed');
-          if (d.ticket) upsertSupportTicketLocal(d.ticket);
-          else {
-            cur.messages = cur.messages || [];
-            cur.messages.push({ sender: isSa ? 'Superadmin' : 'Restaurant', text: txt, time: nowTime() });
-            if (isSa && (cur.status === 'Closed' || cur.status === 'Open')) cur.status = 'In Progress';
-            else if (!isSa && cur.status === 'Closed') cur.status = 'Open';
-          }
-        } catch (err) {
-          if (typeof showToast === 'function') showToast(err.message || 'Reply failed', 'error');
-          return;
-        }
-      } else {
-        cur.messages = cur.messages || [];
-        cur.messages.push({ sender: isSa ? 'Superadmin' : 'Restaurant', text: txt, time: nowTime() });
-        if (isSa && (cur.status === 'Closed' || cur.status === 'Open')) cur.status = 'In Progress';
-        else if (!isSa && cur.status === 'Closed') cur.status = 'Open';
+    const _pendingSupportMedia = { rest: null, sah: null };
+    let _lastSupSendKey = '';
+    let _lastSupSendAt = 0;
+
+    function formatCleanSupportSubject(rawSub) {
+      const cleaned = String(rawSub || '').replace(/^Fitly\s*AI\s*Handover\s*[—\-–:]+\s*/i, '').trim();
+      return cleaned || 'Support Chat';
+    }
+
+    function formatCleanSystemNotice(rawTxt) {
+      const s = String(rawTxt || '').trim();
+      if (/Aapki chat Live Support Team ko transfer/i.test(s) || /Your chat has been transferred to our Live Human/i.test(s)) {
+        return 'Connected to Live Support Team • Urgent: +91 7821960307';
       }
+      if (/Automated FitLite Assistant resumed/i.test(s)) {
+        return 'FitLite Auto-Assistant resumed';
+      }
+      return s;
+    }
+
+    function renderSupportAttachmentMarkup(att) {
+      if (!att || typeof att !== 'object') return '';
+      const src = String(att.dataUrl || '').trim();
+      const name = String(att.name || 'Attachment').trim();
+      if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(src)) {
+        return `<div class="pt-0.5"><img src="${src}" alt="${escSup(name)}" class="sup-att-thumb rounded-xl max-h-56 w-auto max-w-full object-cover border border-black/10 cursor-pointer" /></div>`;
+      }
+      if (/^data:video\/(mp4|webm|quicktime);base64,/i.test(src)) {
+        return `<div class="pt-0.5 space-y-1"><video controls preload="metadata" playsinline class="rounded-xl max-h-56 w-full max-w-[280px] bg-black" src="${src}"></video><div class="text-[10px] opacity-75 truncate">${escSup(name)}</div></div>`;
+      }
+      return '';
+    }
+
+    function readSupportAttachmentFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error('No file selected.'));
+        const mime = String(file.type || '').toLowerCase();
+        const isImg = /^image\/(png|jpeg|jpg|webp|gif)$/.test(mime);
+        const isVid = /^video\/(mp4|webm|quicktime)$/.test(mime);
+        if (!isImg && !isVid) {
+          return reject(new Error('Only PNG, JPG, WEBP, GIF photos or MP4/WEBM/MOV videos are supported.'));
+        }
+        if (isVid && file.size > 9 * 1024 * 1024) {
+          return reject(new Error('Video max size is 9MB.'));
+        }
+        if (isImg && file.size > 12 * 1024 * 1024) {
+          return reject(new Error('Photo max size is 12MB.'));
+        }
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Could not read file.'));
+        reader.onload = () => {
+          const dataUrl = String(reader.result || '');
+          if (isImg && mime !== 'image/gif' && file.size > 260 * 1024) {
+            const img = new Image();
+            img.onload = () => {
+              try {
+                const maxDim = 1280;
+                const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+                const cw = Math.max(1, Math.round((img.width || 1) * scale));
+                const ch = Math.max(1, Math.round((img.height || 1) * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = cw;
+                canvas.height = ch;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, cw, ch);
+                const compressed = canvas.toDataURL('image/jpeg', 0.82);
+                resolve({ kind: 'image', mime: 'image/jpeg', name: file.name, size: compressed.length, dataUrl: compressed });
+              } catch {
+                resolve({ kind: 'image', mime, name: file.name, size: file.size, dataUrl });
+              }
+            };
+            img.onerror = () => resolve({ kind: 'image', mime, name: file.name, size: file.size, dataUrl });
+            img.src = dataUrl;
+          } else {
+            resolve({ kind: isVid ? 'video' : 'image', mime, name: file.name, size: file.size, dataUrl });
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderSupportMediaPreviewStrip(scope) {
+      const box = document.getElementById(scope === 'sah' ? 'sah-media-preview' : 'sup-media-preview');
+      if (!box) return;
+      const att = _pendingSupportMedia[scope];
+      if (!att) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.classList.remove('hidden');
+      const iconLabel = att.kind === 'video' ? '🎥 Video' : '📷 Photo';
+      box.innerHTML = `<span class="font-semibold truncate">${iconLabel}: ${escSup(att.name)}</span><button type="button" data-sup-clear-att="${scope}" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 hover:bg-rose-100 font-bold text-[10px] shrink-0">Remove</button>`;
+    }
+
+    async function handleSupportFilePicked(scope, inputEl) {
+      const file = inputEl?.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = await readSupportAttachmentFile(file);
+        _pendingSupportMedia[scope] = parsed;
+        renderSupportMediaPreviewStrip(scope);
+        const replyInp = document.getElementById(scope === 'sah' ? 'sah-chat-reply-in' : 'sup-reply-in');
+        if (replyInp) replyInp.focus();
+      } catch (err) {
+        showToast(err.message || 'Could not attach media.', 'error');
+      } finally {
+        if (inputEl) inputEl.value = '';
+      }
+    }
+
+    async function sendSupportReply(ticketId, inputEl, explicitScope) {
+      const txt = (inputEl?.value || '').trim();
+      const scope = explicitScope || (inputEl?.id === 'sah-chat-reply-in' ? 'sah' : 'rest');
+      const att = _pendingSupportMedia[scope] || null;
+      const cur = (state.supportTickets || []).find(t => t.id === ticketId);
+      if ((!txt && !att) || !cur) return;
+
+      const dedupeKey = `${cur.id}::${txt}::${att ? att.name + att.size : ''}`;
+      const nowMs = Date.now();
+      if (dedupeKey === _lastSupSendKey && nowMs - _lastSupSendAt < 1000) {
+        if (inputEl) inputEl.value = '';
+        return;
+      }
+      _lastSupSendKey = dedupeKey;
+      _lastSupSendAt = nowMs;
+
+      const isSa = isPlatformPortalUser(state.user);
+      const clientMsgId = 'cmsg_' + nowMs + '_' + Math.random().toString(36).slice(2, 7);
+      const timeStr = nowTime();
+
+      // Instant 0ms clear & optimistic bubble BEFORE network fetch
       if (inputEl) inputEl.value = '';
+      _pendingSupportMedia[scope] = null;
+      renderSupportMediaPreviewStrip(scope);
+
+      cur.messages = cur.messages || [];
+      const optMsg = {
+        clientMsgId,
+        sender: isSa ? (state.user?.name || 'Superadmin') : 'Restaurant',
+        senderRole: isSa ? 'HUMAN' : 'RESTAURANT',
+        text: txt,
+        time: timeStr,
+        _optimistic: true
+      };
+      if (att) optMsg.attachment = att;
+      cur.messages.push(optMsg);
+      if (isSa && (cur.status === 'Closed' || cur.status === 'Open')) cur.status = 'In Progress';
+      else if (!isSa && cur.status === 'Closed') cur.status = 'Open';
+
       saveTempTestState();
       renderSupportView(true);
       renderSaSupportView(true);
       renderSaHelpWireframe(true);
       renderSahTicketModal(true);
-      if (typeof showToast === 'function') showToast(isSa ? 'Reply sent to restaurant (live + email)!' : 'Follow-up message sent to Support!', 'success');
+
+      const tok = getActiveAuthToken() || '';
+      if (tok && !window.__FITLITE_PREVIEW__) {
+        try {
+          const payload = { text: txt, clientMsgId };
+          if (att) payload.attachment = att;
+          const res = await fetch(`/api/support/tickets/${encodeURIComponent(cur.id)}/reply`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
+            body: JSON.stringify(payload)
+          });
+          const d = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(d.error || 'Reply failed');
+          if (d.ticket) {
+            const existingOpt = (cur.messages || []).filter(m => m._optimistic && m.clientMsgId !== clientMsgId && !(d.ticket.messages || []).some(sm => sm.clientMsgId === m.clientMsgId));
+            if (existingOpt.length) {
+              d.ticket.messages = [...(d.ticket.messages || []), ...existingOpt];
+            }
+            upsertSupportTicketLocal(d.ticket);
+            renderSupportView(true);
+            renderSaSupportView(true);
+            renderSaHelpWireframe(true);
+            renderSahTicketModal(true);
+          }
+        } catch (err) {
+          if (typeof showToast === 'function') showToast(err.message || 'Message delivery failed', 'error');
+        }
+      }
     }
 
     let _lastSupportTicketsJson = '';
@@ -15014,18 +15160,8 @@ let MENU = [];
       const openBadge = document.getElementById('sup-open-count');
       if (openBadge) openBadge.textContent = `${openCnt} Open`;
 
-      document.querySelectorAll('.sup-chip-btn').forEach(btn => {
-        const active = btn.dataset.supChip === _supChipFilter;
-        btn.className = active
-          ? 'sup-chip-btn px-2 py-0.5 rounded-full bg-slate-900 text-white shrink-0'
-          : 'sup-chip-btn px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 shrink-0';
-      });
-
       const sq = (document.getElementById('sup-search')?.value || '').trim().toLowerCase();
       const filteredTkts = allTkts.filter(t => {
-        if (_supChipFilter === 'HUMAN' && t.handlerMode !== 'HUMAN') return false;
-        if (_supChipFilter === 'Open' && t.status !== 'Open' && t.status !== 'In Progress') return false;
-        if (_supChipFilter === 'Closed' && t.status !== 'Closed') return false;
         if (!sq) return true;
         const msgHay = (t.messages || []).map(m => m.text || '').join(' ');
         const hay = `${t.id || ''} ${t.subject || ''} ${t.category || ''} ${msgHay}`.toLowerCase();
@@ -15046,22 +15182,28 @@ let MENU = [];
         listEl.innerHTML = filteredTkts.map(t => {
           const sel = t.id === state.selectedTicketId;
           const isHuman = t.handlerMode === 'HUMAN';
-          const lastMsg = (t.messages || [])[Math.max(0, (t.messages || []).length - 1)] || {};
-          const preview = (lastMsg.text || t.category || 'Open chat').replace(/\s+/g, ' ').trim();
-          const avText = isHuman ? 'HM' : 'AI';
+          const isClosedRow = t.status === 'Closed';
+          const msgsArr = Array.isArray(t.messages) ? t.messages : [];
+          const lastMsg = msgsArr.length ? msgsArr[msgsArr.length - 1] : {};
+          const rawPrev = lastMsg.text ? formatCleanSystemNotice(lastMsg.text) : (lastMsg.attachment ? (lastMsg.attachment.kind === 'video' ? '🎥 Video attachment' : '📷 Photo attachment') : (t.category || 'Open chat'));
+          const preview = rawPrev.replace(/\s+/g, ' ').trim();
+          const cleanTitle = formatCleanSupportSubject(t.subject);
+          const avText = isHuman ? 'FL' : 'AI';
+          const dotCls = isClosedRow ? 'bg-slate-400' : (isHuman ? 'bg-emerald-500' : 'bg-sky-500');
           return `
-            <button type="button" data-tkt-id="${escSup(t.id)}" class="sup-tkt-row w-full text-left px-3.5 py-3 flex items-start gap-2.5 transition hover:bg-slate-50 ${sel ? 'sup-tkt-active bg-slate-100/90 border-l-4 border-l-slate-900' : 'bg-white'}">
-              <div class="w-10 h-10 rounded-full ${isHuman ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-white'} font-extrabold text-[11px] flex items-center justify-center shrink-0 shadow-xs">${avText}</div>
+            <button type="button" data-tkt-id="${escSup(t.id)}" class="sup-tkt-row w-full text-left px-3.5 py-2.5 flex items-center gap-3 transition hover:bg-slate-50 ${sel ? 'sup-tkt-active bg-slate-100/90 border-l-4 border-l-slate-900' : 'bg-white border-l-4 border-l-transparent'}">
+              <div class="relative shrink-0">
+                <div class="w-10 h-10 rounded-full ${isHuman ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-white'} font-extrabold text-xs flex items-center justify-center shadow-2xs">${avText}</div>
+                <span class="absolute right-0 bottom-0 w-2.5 h-2.5 rounded-full ${dotCls} ring-2 ring-white"></span>
+              </div>
               <div class="flex-1 min-w-0">
-                <div class="flex items-center justify-between gap-1.5">
-                  <span class="text-xs font-extrabold text-slate-900 truncate">${escSup(t.subject)}</span>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-slate-900 truncate">${escSup(cleanTitle)}</span>
                   <span class="text-[10px] text-slate-400 shrink-0">${escSup(lastMsg.time || t.time || '')}</span>
                 </div>
-                <p class="text-[11px] text-slate-500 truncate mt-0.5">${escSup(preview)}</p>
-                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
-                  <span class="text-[10px] font-mono-bill text-slate-500">${escSup(t.id)}</span>
-                  <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full ${isHuman ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-sky-50 text-sky-800 border border-sky-200'}">${isHuman ? 'Live Human' : 'Auto-AI'}</span>
-                  <span class="text-[9.5px] px-1.5 py-0.5 rounded-full font-bold ml-auto ${getTicketStatusBadgeCls(t.status)}">${escSup(t.status)}</span>
+                <div class="flex items-center justify-between gap-2 mt-0.5">
+                  <p class="text-[11px] text-slate-500 truncate">${escSup(preview)}</p>
+                  <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${getTicketStatusBadgeCls(t.status)}">${escSup(t.status)}</span>
                 </div>
               </div>
             </button>
@@ -15086,34 +15228,40 @@ let MENU = [];
       const isClosed = cur.status === 'Closed';
       const isHumanConnected = cur.handlerMode === 'HUMAN';
       const catSub = `${cur.category || ''} ${cur.subject || ''}`.toLowerCase();
-      const headerAvatar = isHumanConnected ? 'HM' : 'AI';
+      const cleanHdrTitle = formatCleanSupportSubject(cur.subject);
+      const headerAvatar = isHumanConnected ? 'FL' : 'AI';
       thrEl.innerHTML = `
-        <div id="sup-chat-header" class="bg-slate-50/90 px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div id="sup-chat-header" class="bg-white px-4 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
             <button id="btn-sup-mobile-back" type="button" class="lg:hidden px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 shrink-0">&larr;</button>
-            <div class="w-9 h-9 rounded-full ${isHumanConnected ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-white'} font-extrabold text-xs flex items-center justify-center shrink-0">${headerAvatar}</div>
+            <div class="relative shrink-0">
+              <div class="w-10 h-10 rounded-full ${isHumanConnected ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-white'} font-extrabold text-xs flex items-center justify-center shadow-2xs">${headerAvatar}</div>
+              ${!isClosed ? `<span class="absolute right-0 bottom-0 w-2.5 h-2.5 rounded-full ${isHumanConnected ? 'bg-emerald-500' : 'bg-sky-500'} ring-2 ring-white"></span>` : ''}
+            </div>
             <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escSup(cur.subject)}</span>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isHumanConnected ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-sky-50 text-sky-800 border border-sky-200'}">${isHumanConnected ? 'Live Human Team' : 'Auto-Assistant'}</span>
+              <div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">${escSup(cleanHdrTitle)}</div>
+              <div class="flex items-center gap-1.5 text-[10.5px] truncate">
+                <span class="font-bold ${isHumanConnected ? 'text-emerald-600' : 'text-sky-600'}">${isClosed ? 'Closed' : (isHumanConnected ? '● Online · Live Support' : '● Instant Reply · Auto-Assistant')}</span>
+                <span class="text-slate-400">·</span>
+                <span class="font-mono-bill text-slate-500">${escSup(cur.id)}</span>
               </div>
-              <p class="text-[10.5px] text-slate-500 truncate">${escSup(cur.id)} • ${escSup(cur.category)} • Priority: ${escSup(cur.priority)}</p>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            ${!isHumanConnected && !isClosed ? '<button id="btn-sup-transfer-human" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs">Talk to Live Human</button>' : ''}
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${getTicketStatusBadgeCls(cur.status)}">${escSup(cur.status)}</span>
-            <button id="btn-sup-toggle-status" type="button" data-next="${isClosed ? 'Open' : 'Closed'}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${isClosed ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}">${isClosed ? 'Reopen' : 'Close'}</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${!isHumanConnected && !isClosed ? '<button id="btn-sup-transfer-human" type="button" class="px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs">Talk to Live Human</button>' : ''}
+            <button id="btn-sup-toggle-status" type="button" data-next="${isClosed ? 'Open' : 'Closed'}" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${isClosed ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-100'}">${isClosed ? 'Reopen' : 'Close'}</button>
           </div>
         </div>
 
-        <div id="sup-msg-scroll" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
+        <div id="sup-msg-scroll" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-2.5">
           ${(cur.messages || []).map(m => {
             if (m.senderRole === 'SYSTEM' || m.sender === 'System Transfer') {
-              return `<div class="flex justify-center py-0.5"><span class="px-3.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[10.5px] font-semibold text-center shadow-2xs">${escSup(m.text)}</span></div>`;
+              return `<div class="flex justify-center py-0.5"><span class="px-3 py-1 rounded-full bg-slate-200/80 border border-slate-300/60 text-slate-700 text-[10.5px] font-semibold text-center">${escSup(formatCleanSystemNotice(m.text))}</span></div>`;
             }
             const isAi = m.senderRole === 'AI' || m.sender === 'FitLite Smart Assistant';
             const isOfficialTeam = !isAi && (m.sender === 'Superadmin' || m.sender === 'Support Team' || m.sender === 'FitLite.Pro Team' || m.sender === 'PlatformTeam');
+            const attHtml = m.attachment ? renderSupportAttachmentMarkup(m.attachment) : '';
+            const txtHtml = m.text ? `<p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text)}</p>` : '';
             if (isAi || isOfficialTeam) {
               const teamName = isAi
                 ? 'FitLite Auto-Assistant'
@@ -15125,30 +15273,33 @@ let MENU = [];
                         ? 'FitLite.Pro Billing Team'
                         : 'FitLite.Pro Support Team');
               return `<div class="flex justify-start">
-                <div class="sup-msg-in rounded-2xl rounded-bl-sm px-3.5 py-2.5 max-w-[85%] sm:max-w-[75%] text-xs space-y-1">
+                <div class="sup-msg-in rounded-2xl rounded-bl-sm px-3.5 py-2.5 max-w-[85%] sm:max-w-[75%] text-xs space-y-1.5">
                   <div class="flex items-center justify-between gap-3 text-[10px]">
                     <span class="font-extrabold ${isAi ? 'text-sky-700' : 'text-emerald-700'}">${escSup(teamName)}</span>
                     <span class="text-slate-400 shrink-0">${escSup(m.time)}</span>
                   </div>
-                  <p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text)}</p>
+                  ${attHtml}${txtHtml}
                 </div>
               </div>`;
             }
             return `<div class="flex justify-end">
-              <div class="sup-msg-out rounded-2xl rounded-br-sm px-3.5 py-2.5 max-w-[85%] sm:max-w-[75%] text-xs space-y-1">
+              <div class="sup-msg-out rounded-2xl rounded-br-sm px-3.5 py-2.5 max-w-[85%] sm:max-w-[75%] text-xs space-y-1.5">
                 <div class="flex items-center justify-between gap-3 text-[10px] opacity-80">
                   <span class="font-bold">You</span>
-                  <span class="shrink-0">${escSup(m.time)}</span>
+                  <span class="shrink-0">${escSup(m.time)} ${m._optimistic ? '&#9711;' : '&#10003;&#10003;'}</span>
                 </div>
-                <p class="whitespace-pre-wrap break-words leading-relaxed">${escSup(m.text)}</p>
+                ${attHtml}${txtHtml}
               </div>
             </div>`;
           }).join('')}
         </div>
 
-        <div id="sup-chat-composer" class="bg-slate-50/90 px-3.5 py-2.5 border-t border-slate-200 shrink-0">
+        <div id="sup-chat-composer" class="bg-slate-50/90 px-3.5 py-2.5 border-t border-slate-200 space-y-2 shrink-0">
+          <div id="sup-media-preview" class="hidden flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-800"></div>
           ${!isClosed ? `
             <div class="flex items-center gap-2">
+              <input id="sup-file-in" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,video/quicktime" class="hidden" />
+              <button id="btn-sup-attach" type="button" title="Attach Photo or Video" class="w-8 h-8 rounded-full border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-base flex items-center justify-center shrink-0">+</button>
               <input id="sup-reply-in" type="text" placeholder="${isHumanConnected ? 'Message Live Support Team... (Press Enter to send)' : 'Ask FitLite Assistant or type &quot;human&quot; for live team...'}" class="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs focus:outline-none focus:border-slate-900" />
               <button id="btn-sup-send-reply" type="button" class="px-4 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs shrink-0 flex items-center gap-1.5"><span>Send</span><span>&#10148;</span></button>
             </div>
@@ -15161,6 +15312,7 @@ let MENU = [];
         </div>
       `;
       syncSupportPaneVisibility();
+      renderSupportMediaPreviewStrip('rest');
       const sc = document.getElementById('sup-msg-scroll');
       if (sc) sc.scrollTop = sc.scrollHeight;
       restoreSupportDrafts(drafts);
@@ -15189,12 +15341,6 @@ let MENU = [];
       document.getElementById('sup-track-drawer')?.classList.add('hidden');
     });
     document.getElementById('sup-search')?.addEventListener('input', () => renderSupportView(true));
-    document.querySelectorAll('.sup-chip-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        _supChipFilter = btn.dataset.supChip || 'ALL';
-        renderSupportView(true);
-      });
-    });
 
     document.getElementById('btn-sup-submit-tkt')?.addEventListener('click', async () => {
       const subject = document.getElementById('sup-tkt-subject').value.trim();
@@ -15273,6 +15419,22 @@ let MENU = [];
         syncSupportPaneVisibility();
         return;
       }
+      const clrAtt = e.target.closest('[data-sup-clear-att]');
+      if (clrAtt) {
+        const sc = clrAtt.dataset.supClearAtt || 'rest';
+        _pendingSupportMedia[sc] = null;
+        renderSupportMediaPreviewStrip(sc);
+        return;
+      }
+      if (e.target.closest('#btn-sup-attach')) {
+        document.getElementById('sup-file-in')?.click();
+        return;
+      }
+      const thumbImg = e.target.closest('.sup-att-thumb');
+      if (thumbImg && thumbImg.src) {
+        try { window.open(thumbImg.src, '_blank', 'noopener,noreferrer'); } catch {}
+        return;
+      }
       const trBtn = e.target.closest('#btn-sup-transfer-human');
       if (trBtn && state.selectedTicketId) {
         await transferSupportTicketMode(state.selectedTicketId, 'HUMAN');
@@ -15281,7 +15443,7 @@ let MENU = [];
       const sendBtn = e.target.closest('#btn-sup-send-reply');
       if (sendBtn) {
         const inp = document.getElementById('sup-reply-in');
-        await sendSupportReply(state.selectedTicketId, inp);
+        await sendSupportReply(state.selectedTicketId, inp, 'rest');
         return;
       }
       const togBtn = e.target.closest('#btn-sup-toggle-status');
@@ -15289,10 +15451,16 @@ let MENU = [];
         await updateSupportTicketStatus(state.selectedTicketId, togBtn.dataset.next || 'Closed');
       }
     });
+    document.getElementById('sup-ticket-thread')?.addEventListener('change', async (e) => {
+      if (e.target.id === 'sup-file-in') {
+        await handleSupportFilePicked('rest', e.target);
+      }
+    });
     document.getElementById('sup-ticket-thread')?.addEventListener('keydown', async (e) => {
       if (e.key === 'Enter' && e.target.id === 'sup-reply-in' && !e.shiftKey) {
         e.preventDefault();
-        await sendSupportReply(state.selectedTicketId, e.target);
+        if (e.repeat) return;
+        await sendSupportReply(state.selectedTicketId, e.target, 'rest');
       }
     });
 
@@ -15556,13 +15724,32 @@ let MENU = [];
       const inp = document.getElementById('sah-chat-reply-in');
       if (inp) { inp.value = btn.dataset.sahCanned || ''; inp.focus(); }
     });
+    document.getElementById('btn-sah-attach')?.addEventListener('click', () => {
+      document.getElementById('sah-file-in')?.click();
+    });
+    document.getElementById('sah-file-in')?.addEventListener('change', async (e) => {
+      await handleSupportFilePicked('sah', e.target);
+    });
+    document.getElementById('sah-media-preview')?.addEventListener('click', (e) => {
+      const clr = e.target.closest('[data-sup-clear-att]');
+      if (!clr) return;
+      _pendingSupportMedia.sah = null;
+      renderSupportMediaPreviewStrip('sah');
+    });
+    document.getElementById('sah-chat-messages')?.addEventListener('click', (e) => {
+      const thumbImg = e.target.closest('.sup-att-thumb');
+      if (thumbImg && thumbImg.src) {
+        try { window.open(thumbImg.src, '_blank', 'noopener,noreferrer'); } catch {}
+      }
+    });
     document.getElementById('btn-sah-chat-send')?.addEventListener('click', async () => {
-      if (state.selectedTicketId) await sendSupportReply(state.selectedTicketId, document.getElementById('sah-chat-reply-in'));
+      if (state.selectedTicketId) await sendSupportReply(state.selectedTicketId, document.getElementById('sah-chat-reply-in'), 'sah');
     });
     document.getElementById('sah-chat-reply-in')?.addEventListener('keydown', async (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
-        if (state.selectedTicketId) await sendSupportReply(state.selectedTicketId, e.target);
+        if (e.repeat) return;
+        if (state.selectedTicketId) await sendSupportReply(state.selectedTicketId, e.target, 'sah');
       }
     });
     document.getElementById('btn-sah-modal-close')?.addEventListener('click', closeSahTicketModal);

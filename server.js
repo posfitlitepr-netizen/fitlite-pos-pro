@@ -110,7 +110,7 @@ app.use((req, res, next) => {
   }
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' https://sdk.cashfree.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com wss: ws:; frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; upgrade-insecure-requests"
+    "default-src 'self'; script-src 'self' https://sdk.cashfree.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://sdk.cashfree.com https://api.cashfree.com https://sandbox.cashfree.com wss: ws:; frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; upgrade-insecure-requests"
   );
   next();
 });
@@ -124,7 +124,7 @@ const jsonParserMenuImport = express.json({ limit: '14mb' });
 const jsonParserKycSubmit = express.json({ limit: '18mb' });
 app.use((req, res, next) => (
   req.path === '/api/menu/parse-import' ? jsonParserMenuImport :
-  req.path === '/api/restaurant/kyc/submit' ? jsonParserKycSubmit :
+  (req.path === '/api/restaurant/kyc/submit' || /^\/api\/support\/tickets\/[^/]+\/reply$/.test(req.path)) ? jsonParserKycSubmit :
   jsonParserDefault
 )(req, res, next));
 
@@ -3499,12 +3499,36 @@ function isHumanTransferRequestText(rawText) {
 
 function buildHumanTransferNotice(lang) {
   if (lang === 'hi') {
-    return 'आपकी चैट लाइव सपोर्ट टीम को ट्रांसफर कर दी गई है। हमारे टीम एग्जीक्यूटिव जल्द ही यहीं चैट पर आपसे जुड़ेंगे (आपातकाल: +91 7821960307)।';
+    return 'लाइव सपोर्ट टीम जुड़ गई है • सहायता: +91 7821960307';
   }
-  if (lang === 'hinglish') {
-    return 'Aapki chat Live Support Team ko transfer kar di gayi hai! Hamare team executive jaldi hi yahin live reply karenge (Urgent call: +91 7821960307).';
+  return 'Connected to Live Support Team • Urgent: +91 7821960307';
+}
+
+function sanitizeSupportAttachment(rawAtt) {
+  if (!rawAtt || typeof rawAtt !== 'object') return null;
+  const dataUrl = String(rawAtt.dataUrl || '').trim();
+  const mime = String(rawAtt.mime || rawAtt.type || '').trim().toLowerCase();
+  const name = String(rawAtt.name || 'attachment').replace(/[^\w.\-\s()]/g, '_').slice(0, 80) || 'attachment';
+  if (!dataUrl || !mime) return null;
+  const isImage = /^image\/(png|jpeg|jpg|webp|gif)$/.test(mime);
+  const isVideo = /^video\/(mp4|webm|quicktime)$/.test(mime);
+  if (!isImage && !isVideo) {
+    throw new Error('Only PNG, JPG, WEBP, GIF images or MP4/WEBM/MOV videos are supported.');
   }
-  return 'Your chat has been transferred to our Live Human Support Team! A team executive will reply here shortly (Urgent support: +91 7821960307).';
+  const m = dataUrl.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif)|video\/(?:mp4|webm|quicktime));base64,([A-Za-z0-9+/=]+)$/i);
+  if (!m) {
+    throw new Error('Invalid image or video format.');
+  }
+  if (dataUrl.length > 13 * 1024 * 1024) {
+    throw new Error('Attachment too large (max ~9MB).');
+  }
+  return {
+    kind: isVideo ? 'video' : 'image',
+    mime: m[1].toLowerCase(),
+    name,
+    size: Number(rawAtt.size) || Math.round((m[2].length * 3) / 4),
+    dataUrl
+  };
 }
 
 function generateSmartSupportReply(rawText, ticket, db) {
@@ -3678,7 +3702,14 @@ app.post('/api/support/tickets', authMiddleware, async (req, res) => {
 
 app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
   const txt = String(req.body?.text || req.body?.message || '').trim();
-  if (!txt) return res.status(400).json({ ok: false, error: 'Reply message is required.' });
+  const clientMsgId = String(req.body?.clientMsgId || '').trim().slice(0, 64);
+  let attachment = null;
+  try {
+    attachment = req.body?.attachment ? sanitizeSupportAttachment(req.body.attachment) : null;
+  } catch (err) {
+    return res.status(400).json({ ok: false, error: err.message || 'Invalid attachment.' });
+  }
+  if (!txt && !attachment) return res.status(400).json({ ok: false, error: 'Reply message or attachment is required.' });
   const db = readDb();
   const tid = String(req.params.id || '').trim();
   const ticket = (db.supportTickets || []).find(t => t.id === tid);
@@ -3691,9 +3722,9 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
     pub.updatedAt = new Date().toISOString();
     if (!pub.status || pub.status === 'Open' || pub.status === 'Closed' || pub.status === 'Resolved') pub.status = 'In Progress';
     if (!Array.isArray(pub.timeline)) pub.timeline = [];
-    pub.timeline.push({ time: pub.updatedAt, actor: 'Superadmin', status: pub.status, note: txt });
+    pub.timeline.push({ time: pub.updatedAt, actor: 'Superadmin', status: pub.status, note: txt || `[${attachment.kind}] ${attachment.name}` });
     writeDb(db);
-    await flushPersistence();
+    flushPersistence().catch(() => {});
     const combinedTicket = getCombinedSupportTickets(db).find(x => x.id === tid) || null;
     io.to('superadmin').emit('support_ticket_updated', { action: 'replied', actorRole: 'Superadmin', ticketId: tid, ticket: combinedTicket });
     if (pub.email && pub.email.includes('@')) {
@@ -3705,7 +3736,7 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
           user_name: pub.name || 'Partner',
           restaurant_name: pub.restaurantName || pub.name || 'Partner',
           ticket_id: tid,
-          reply_message: txt
+          reply_message: txt || `Attachment: ${attachment.name}`
         }
       }).catch(() => {});
     }
@@ -3714,33 +3745,42 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
   if (!isSa && ticket.restId !== req.user.restId) {
     return res.status(403).json({ ok: false, error: 'Cannot reply to another restaurant ticket.' });
   }
-  const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
-  const msgLang = detectSupportLanguage(txt);
   ticket.messages = ticket.messages || [];
+  if (clientMsgId && ticket.messages.some(m => m.clientMsgId === clientMsgId)) {
+    return res.json({ ok: true, ticket, deduplicated: true });
+  }
+  const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+  const msgLang = detectSupportLanguage(txt || ticket.subject || '');
   if (isSa) {
     const teamSender = req.user.role === 'PlatformTeam' ? (req.user.name || 'Support Team') : 'Superadmin';
-    ticket.messages.push({ sender: teamSender, senderRole: 'HUMAN', text: txt, time: timeStr, lang: msgLang });
+    const teamMsg = { sender: teamSender, senderRole: 'HUMAN', text: txt, time: timeStr, lang: msgLang };
+    if (clientMsgId) teamMsg.clientMsgId = clientMsgId;
+    if (attachment) teamMsg.attachment = attachment;
+    ticket.messages.push(teamMsg);
     ticket.handlerMode = 'HUMAN';
     ticket.humanAgentName = teamSender;
     if (ticket.status === 'Closed' || ticket.status === 'Open') ticket.status = 'In Progress';
   } else {
     ticket.lastDetectedLang = msgLang;
-    ticket.messages.push({ sender: 'Restaurant', text: txt, time: timeStr, lang: msgLang });
+    const custMsg = { sender: 'Restaurant', text: txt, time: timeStr, lang: msgLang };
+    if (clientMsgId) custMsg.clientMsgId = clientMsgId;
+    if (attachment) custMsg.attachment = attachment;
+    ticket.messages.push(custMsg);
     if (ticket.status === 'Closed') ticket.status = 'Open';
-    if (isHumanTransferRequestText(txt)) {
+    if (txt && isHumanTransferRequestText(txt)) {
       if (ticket.handlerMode !== 'HUMAN') {
         ticket.handlerMode = 'HUMAN';
         ticket.priority = ticket.priority === 'Normal' ? 'High' : ticket.priority;
         ticket.messages.push({ sender: 'System Transfer', senderRole: 'SYSTEM', text: buildHumanTransferNotice(msgLang), time: timeStr, lang: msgLang });
       }
-    } else if (ticket.handlerMode !== 'HUMAN') {
+    } else if (txt && ticket.handlerMode !== 'HUMAN') {
       ticket.handlerMode = 'AI';
       ticket.messages.push({ sender: 'FitLite Smart Assistant', senderRole: 'AI', text: generateSmartSupportReply(txt, ticket, db), time: timeStr, lang: msgLang });
     }
   }
   ticket.updatedAt = new Date().toISOString();
   writeDb(db);
-  await flushPersistence();
+  flushPersistence().catch(() => {});
   io.to('superadmin').to(`rest_${ticket.restId}`).emit('support_ticket_updated', { action: 'replied', actorRole: req.user.role, ticket });
 
   if (isSa && ticket.email && ticket.email.includes('@')) {
@@ -3752,7 +3792,7 @@ app.post('/api/support/tickets/:id/reply', authMiddleware, async (req, res) => {
         user_name: ticket.restaurant,
         restaurant_name: ticket.restaurant,
         ticket_id: ticket.id,
-        reply_message: txt
+        reply_message: txt || `Attachment: ${attachment?.name || 'Media file'}`
       },
       extra: { details: [['Ticket ID', ticket.id], ['Status', ticket.status]] }
     }).catch(() => {});

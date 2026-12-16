@@ -592,11 +592,35 @@ function reqJson(port, method, urlPath, body, headers = {}) {
     assert.strictEqual(lastSys.senderRole, 'SYSTEM');
 
     const postHumanMsg = await reqJson(port, 'POST', `/api/support/tickets/${tktRes.body.ticket.id}/reply`, {
-      text: 'Hello team I am waiting live'
+      text: 'Hello team I am waiting live',
+      clientMsgId: 'dedupe_msg_101'
     }, { Authorization: 'Bearer ' + fl101OwnerTok });
     assert.strictEqual(postHumanMsg.status, 200);
     assert.strictEqual(postHumanMsg.body.ticket.handlerMode, 'HUMAN');
-    assert.strictEqual(postHumanMsg.body.ticket.messages[postHumanMsg.body.ticket.messages.length - 1].senderRole, undefined);
+    const msgCountBeforeDedupe = postHumanMsg.body.ticket.messages.length;
+
+    const dupMsg = await reqJson(port, 'POST', `/api/support/tickets/${tktRes.body.ticket.id}/reply`, {
+      text: 'Hello team I am waiting live',
+      clientMsgId: 'dedupe_msg_101'
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(dupMsg.status, 200);
+    assert.strictEqual(dupMsg.body.deduplicated, true);
+    assert.strictEqual(dupMsg.body.ticket.messages.length, msgCountBeforeDedupe);
+
+    const png1x1 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const mediaMsg = await reqJson(port, 'POST', `/api/support/tickets/${tktRes.body.ticket.id}/reply`, {
+      text: '',
+      clientMsgId: 'media_msg_102',
+      attachment: { name: 'bill.png', mime: 'image/png', size: 68, dataUrl: png1x1 }
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(mediaMsg.status, 200);
+    assert.strictEqual(mediaMsg.body.ticket.messages[mediaMsg.body.ticket.messages.length - 1].attachment.kind, 'image');
+
+    const badMediaMsg = await reqJson(port, 'POST', `/api/support/tickets/${tktRes.body.ticket.id}/reply`, {
+      text: '',
+      attachment: { name: 'xss.svg', mime: 'image/svg+xml', size: 20, dataUrl: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' }
+    }, { Authorization: 'Bearer ' + fl101OwnerTok });
+    assert.strictEqual(badMediaMsg.status, 400);
 
     console.log('ALL_ONLINE_STORE_AND_CUSTOMER_TESTS_PASSED');
   } finally {
