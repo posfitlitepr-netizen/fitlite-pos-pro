@@ -8681,11 +8681,13 @@ let MENU = [];
         cfSumEl.className = cfOn ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold';
       }
       if (document.getElementById('sat-sum-upi')) document.getElementById('sat-sum-upi').textContent = state.companyPayment?.upiId || 'Not Set';
+      if (document.getElementById('sat-pending-tab-pill')) document.getElementById('sat-pending-tab-pill').textContent = String(pending.length);
       if (document.getElementById('sat-cfg-comp-upi')) document.getElementById('sat-cfg-comp-upi').value = getCompanyUpiId();
-      if (document.getElementById('sa-cfg-comp-upi') && document.activeElement?.id !== 'sa-cfg-comp-upi') {
-        document.getElementById('sa-cfg-comp-upi').value = getCompanyUpiId();
+      if (document.getElementById('sa-cfg-comp-name') && document.activeElement?.id !== 'sa-cfg-comp-name') {
+        document.getElementById('sa-cfg-comp-name').value = state.companyPayment?.name || 'fitlite.pro';
       }
 
+      if (state.satTabFilter === 'SUBSCRIPTIONS') state.satTabFilter = 'ALL';
       const tab = state.satTabFilter || 'ALL';
       const q = (document.getElementById('sat-filter-q')?.value || '').trim().toLowerCase();
       const planFilter = document.getElementById('sat-filter-plan')?.value || 'ALL';
@@ -8694,70 +8696,6 @@ let MENU = [];
       const thead = document.getElementById('sat-txns-head');
       const tbody = document.getElementById('sat-txns-body');
       if (!tbody) return;
-
-      if (tab === 'SUBSCRIPTIONS') {
-        if (thead) {
-          thead.innerHTML = `
-            <tr>
-              <th class="py-2 pr-2">#</th>
-              <th class="py-2 pr-2">Restaurant / Outlet</th>
-              <th class="py-2 pr-2">Current Plan</th>
-              <th class="py-2 pr-2">Purchased / Activated</th>
-              <th class="py-2 pr-2">Next Renewal / Expiry</th>
-              <th class="py-2 pr-2">Last Payment</th>
-              <th class="py-2 pr-2">Subscription Status</th>
-              <th class="py-2 text-right">Actions</th>
-            </tr>
-          `;
-        }
-        const latestPayByRest = new Map();
-        purchases.forEach(p => { if (p.restId && !latestPayByRest.has(p.restId)) latestPayByRest.set(p.restId, p); });
-        const filteredSubs = restaurants.filter(r => {
-          const planId = r.subscription?.planId || r.plan || 'FREE';
-          if (planFilter !== 'ALL' && planFilter !== 'ADDON' && planId !== planFilter) return false;
-          if (q) {
-            const hay = `${r.id} ${r.name} ${r.city || ''} ${r.mobile || ''} ${planId}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        });
-        tbody.innerHTML = filteredSubs.length ? filteredSubs.map((r, idx) => {
-          const planId = r.subscription?.planId || r.plan || 'FREE';
-          const cycle = r.subscription?.billingCycle || 'monthly';
-          const actIso = r.subscription?.activatedAt || r.createdAt || '';
-          const expIso = r.subscription?.expiresAt || null;
-          const liveSub = computeLiveSubMeta(r);
-          const lastPay = latestPayByRest.get(r.id);
-          const lastPayBadge = lastPay
-            ? `<div class="flex flex-wrap items-center gap-1">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${lastPay.payStatus === 'Approved' ? 'bg-emerald-50 text-emerald-700' : lastPay.payStatus === 'Pending' ? 'bg-amber-50 text-amber-700' : lastPay.payStatus === 'Failed' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700'}">${escSat(lastPay.payStatus)} · ₹${Number(lastPay.amount || 0).toLocaleString('en-IN')}</span>
-                ${lastPay.screenshotDataUrl ? `<button type="button" data-pay-view-ss="${escSat(lastPay.id)}" class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-800 hover:bg-sky-100 text-[10px] font-bold">Screenshot</button>` : ''}
-              </div>`
-            : `<span class="text-[11px] text-slate-400">${planId === 'FREE' ? 'Free Tier' : 'Admin Assigned'}</span>`;
-          return `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2.5 pr-2 font-mono-bill text-slate-500">${idx + 1}</td>
-              <td class="py-2.5 pr-2">
-                <div class="font-bold text-slate-900">${escSat(r.name)}</div>
-                <div class="text-[10px] text-slate-500 font-mono-bill">${escSat(r.id)}${r.city ? ' · ' + escSat(r.city) : ''}</div>
-              </td>
-              <td class="py-2.5 pr-2">
-                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 text-[10px] font-bold">${escSat(planId)}</span>
-                <div class="text-[10px] text-slate-500 capitalize mt-0.5">${escSat(cycle)}</div>
-              </td>
-              <td class="py-2.5 pr-2 text-[11px] text-slate-700">${escSat(fmtSatDate(actIso, false))}</td>
-              <td class="py-2.5 pr-2 text-[11px] text-slate-700 font-medium">${planId === 'FREE' ? '7-Day Trial' : escSat(fmtSatDate(expIso, false))}</td>
-              <td class="py-2.5 pr-2">${lastPayBadge}</td>
-              <td class="py-2.5 pr-2"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${liveSub.tone}">${escSat(liveSub.label)}</span></td>
-              <td class="py-2.5 text-right whitespace-nowrap space-x-1">
-                <button type="button" data-sarp-open="${escSat(r.id)}" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">+ Payment</button>
-                <button type="button" data-fl-click="openRestProfile" data-fl-a="${escSat(r.id)}" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold text-slate-700">Manage</button>
-              </td>
-            </tr>
-          `;
-        }).join('') : '<tr><td colspan="8" class="py-6 text-center text-slate-400">No outlets match this filter.</td></tr>';
-        return;
-      }
 
       if (thead) {
         thead.innerHTML = `
@@ -9408,12 +9346,52 @@ let MENU = [];
       const tktTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="tickets"]');
       if (rolesTabBtn) rolesTabBtn.classList.toggle('hidden', !canManageTeamRoles);
       if (usersTabBtn) usersTabBtn.classList.toggle('hidden', !canManageTeamRoles);
+      if (tktTabBtn) tktTabBtn.classList.toggle('hidden', canManageTeamRoles);
       const saurTitle = document.getElementById('saur-view-title');
       const saurSub = document.getElementById('saur-view-sub');
       if (saurTitle) saurTitle.textContent = canManageTeamRoles ? 'Users & Roles' : 'Support Tickets';
       if (saurSub) saurSub.textContent = canManageTeamRoles
-        ? 'Manage user roles, permissions, superadmin team & support tickets.'
+        ? 'Configure platform & outlet role permissions or browse registered outlet owner accounts.'
         : 'Reply to restaurant tickets & resolve support issues.';
+      const restsAll = state.restaurants || [];
+      if (document.getElementById('saur-owners-cnt-pill')) {
+        document.getElementById('saur-owners-cnt-pill').textContent = String(restsAll.length);
+      }
+      const ownersBody = document.getElementById('saur-owners-tbody');
+      if (ownersBody) {
+        const oq = (document.getElementById('saur-owner-search')?.value || '').trim().toLowerCase();
+        const oList = restsAll.filter(r => {
+          if (!oq) return true;
+          const hay = `${r.ownerName || ''} ${r.name || ''} ${r.id || ''} ${r.mobile || ''} ${r.email || ''}`.toLowerCase();
+          return hay.includes(oq);
+        });
+        ownersBody.innerHTML = oList.length ? oList.map((r, i) => {
+          const vStat = r.verificationStatus || (r.email ? 'Verified' : 'Pending');
+          return `<tr class="hover:bg-slate-50">
+            <td class="py-2 pl-3 pr-2 font-mono-bill text-slate-500">${i + 1}</td>
+            <td class="py-2 pr-2">
+              <div class="font-bold text-slate-900">${escSup(r.ownerName || (r.name + ' Owner'))}</div>
+              <div class="text-[10px] text-slate-500">Registered ${r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN') : 'Active'}</div>
+            </td>
+            <td class="py-2 pr-2">
+              <div class="font-semibold text-slate-900">${escSup(r.name)}</div>
+              <div class="text-[10px] font-mono-bill text-slate-500">${escSup(r.id)} • ${escSup(r.plan || 'FREE')}</div>
+            </td>
+            <td class="py-2 pr-2">
+              <div class="font-mono-bill text-slate-800">${r.mobile ? '+91 ' + escSup(r.mobile) : '—'}</div>
+              <div class="text-[10.5px] text-slate-500 break-all">${escSup(r.email || '—')}</div>
+            </td>
+            <td class="py-2 pr-2">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold">Restaurant Owner</span>
+              <div class="mt-0.5"><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${vStat === 'Verified' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${escSup(vStat)}</span></div>
+            </td>
+            <td class="py-2 pr-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" data-fl-click="openRestProfile" data-fl-a="${escSup(r.id)}" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Manage</button>
+              <button type="button" data-fl-click="inspectRestPos" data-fl-a="${escSup(r.id)}" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">Inspect</button>
+            </td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No matching outlet owners found.</td></tr>';
+      }
       if (!canManageTeamRoles) {
         saurActiveTab = 'tickets';
         document.getElementById('saur-panel-roles')?.classList.add('hidden');
@@ -14722,12 +14700,52 @@ let MENU = [];
       const tktTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="tickets"]');
       if (rolesTabBtn) rolesTabBtn.classList.toggle('hidden', !canManageTeamRoles);
       if (usersTabBtn) usersTabBtn.classList.toggle('hidden', !canManageTeamRoles);
+      if (tktTabBtn) tktTabBtn.classList.toggle('hidden', canManageTeamRoles);
       const saurTitle = document.getElementById('saur-view-title');
       const saurSub = document.getElementById('saur-view-sub');
       if (saurTitle) saurTitle.textContent = canManageTeamRoles ? 'Users & Roles' : 'Support Tickets';
       if (saurSub) saurSub.textContent = canManageTeamRoles
-        ? 'Manage user roles, permissions, superadmin team & support tickets.'
+        ? 'Configure platform & outlet role permissions or browse registered outlet owner accounts.'
         : 'Reply to restaurant tickets & resolve support issues.';
+      const restsAll = state.restaurants || [];
+      if (document.getElementById('saur-owners-cnt-pill')) {
+        document.getElementById('saur-owners-cnt-pill').textContent = String(restsAll.length);
+      }
+      const ownersBody = document.getElementById('saur-owners-tbody');
+      if (ownersBody) {
+        const oq = (document.getElementById('saur-owner-search')?.value || '').trim().toLowerCase();
+        const oList = restsAll.filter(r => {
+          if (!oq) return true;
+          const hay = `${r.ownerName || ''} ${r.name || ''} ${r.id || ''} ${r.mobile || ''} ${r.email || ''}`.toLowerCase();
+          return hay.includes(oq);
+        });
+        ownersBody.innerHTML = oList.length ? oList.map((r, i) => {
+          const vStat = r.verificationStatus || (r.email ? 'Verified' : 'Pending');
+          return `<tr class="hover:bg-slate-50">
+            <td class="py-2 pl-3 pr-2 font-mono-bill text-slate-500">${i + 1}</td>
+            <td class="py-2 pr-2">
+              <div class="font-bold text-slate-900">${escSup(r.ownerName || (r.name + ' Owner'))}</div>
+              <div class="text-[10px] text-slate-500">Registered ${r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN') : 'Active'}</div>
+            </td>
+            <td class="py-2 pr-2">
+              <div class="font-semibold text-slate-900">${escSup(r.name)}</div>
+              <div class="text-[10px] font-mono-bill text-slate-500">${escSup(r.id)} • ${escSup(r.plan || 'FREE')}</div>
+            </td>
+            <td class="py-2 pr-2">
+              <div class="font-mono-bill text-slate-800">${r.mobile ? '+91 ' + escSup(r.mobile) : '—'}</div>
+              <div class="text-[10.5px] text-slate-500 break-all">${escSup(r.email || '—')}</div>
+            </td>
+            <td class="py-2 pr-2">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold">Restaurant Owner</span>
+              <div class="mt-0.5"><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${vStat === 'Verified' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${escSup(vStat)}</span></div>
+            </td>
+            <td class="py-2 pr-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" data-fl-click="openRestProfile" data-fl-a="${escSup(r.id)}" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Manage</button>
+              <button type="button" data-fl-click="inspectRestPos" data-fl-a="${escSup(r.id)}" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">Inspect</button>
+            </td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No matching outlet owners found.</td></tr>';
+      }
       if (!canManageTeamRoles) {
         saurActiveTab = 'tickets';
         document.getElementById('saur-panel-roles')?.classList.add('hidden');
@@ -14923,12 +14941,52 @@ let MENU = [];
       const tktTabBtn = document.querySelector('.saur-tab-btn[data-saur-tab="tickets"]');
       if (rolesTabBtn) rolesTabBtn.classList.toggle('hidden', !canManageTeamRoles);
       if (usersTabBtn) usersTabBtn.classList.toggle('hidden', !canManageTeamRoles);
+      if (tktTabBtn) tktTabBtn.classList.toggle('hidden', canManageTeamRoles);
       const saurTitle = document.getElementById('saur-view-title');
       const saurSub = document.getElementById('saur-view-sub');
       if (saurTitle) saurTitle.textContent = canManageTeamRoles ? 'Users & Roles' : 'Support Tickets';
       if (saurSub) saurSub.textContent = canManageTeamRoles
-        ? 'Manage user roles, permissions, superadmin team & support tickets.'
+        ? 'Configure platform & outlet role permissions or browse registered outlet owner accounts.'
         : 'Reply to restaurant tickets & resolve support issues.';
+      const restsAll = state.restaurants || [];
+      if (document.getElementById('saur-owners-cnt-pill')) {
+        document.getElementById('saur-owners-cnt-pill').textContent = String(restsAll.length);
+      }
+      const ownersBody = document.getElementById('saur-owners-tbody');
+      if (ownersBody) {
+        const oq = (document.getElementById('saur-owner-search')?.value || '').trim().toLowerCase();
+        const oList = restsAll.filter(r => {
+          if (!oq) return true;
+          const hay = `${r.ownerName || ''} ${r.name || ''} ${r.id || ''} ${r.mobile || ''} ${r.email || ''}`.toLowerCase();
+          return hay.includes(oq);
+        });
+        ownersBody.innerHTML = oList.length ? oList.map((r, i) => {
+          const vStat = r.verificationStatus || (r.email ? 'Verified' : 'Pending');
+          return `<tr class="hover:bg-slate-50">
+            <td class="py-2 pl-3 pr-2 font-mono-bill text-slate-500">${i + 1}</td>
+            <td class="py-2 pr-2">
+              <div class="font-bold text-slate-900">${escSup(r.ownerName || (r.name + ' Owner'))}</div>
+              <div class="text-[10px] text-slate-500">Registered ${r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN') : 'Active'}</div>
+            </td>
+            <td class="py-2 pr-2">
+              <div class="font-semibold text-slate-900">${escSup(r.name)}</div>
+              <div class="text-[10px] font-mono-bill text-slate-500">${escSup(r.id)} • ${escSup(r.plan || 'FREE')}</div>
+            </td>
+            <td class="py-2 pr-2">
+              <div class="font-mono-bill text-slate-800">${r.mobile ? '+91 ' + escSup(r.mobile) : '—'}</div>
+              <div class="text-[10.5px] text-slate-500 break-all">${escSup(r.email || '—')}</div>
+            </td>
+            <td class="py-2 pr-2">
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[10px] font-bold">Restaurant Owner</span>
+              <div class="mt-0.5"><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${vStat === 'Verified' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${escSup(vStat)}</span></div>
+            </td>
+            <td class="py-2 pr-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" data-fl-click="openRestProfile" data-fl-a="${escSup(r.id)}" class="px-2 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-[10px] font-semibold">Manage</button>
+              <button type="button" data-fl-click="inspectRestPos" data-fl-a="${escSup(r.id)}" class="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-semibold">Inspect</button>
+            </td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-400">No matching outlet owners found.</td></tr>';
+      }
       if (!canManageTeamRoles) {
         saurActiveTab = 'tickets';
         document.getElementById('saur-panel-roles')?.classList.add('hidden');
@@ -15313,7 +15371,8 @@ let MENU = [];
         saurActiveTab = reqTab;
         document.querySelectorAll('.saur-tab-btn').forEach(x => {
           const act = x.dataset.saurTab === saurActiveTab;
-          x.className = `saur-tab-btn px-3 py-1.5 rounded-md ${act ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'}`;
+          const wasHidden = x.classList.contains('hidden');
+          x.className = `saur-tab-btn px-3 py-1.5 rounded-md ${act ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'}${wasHidden ? ' hidden' : ''}`;
         });
         document.getElementById('saur-panel-roles')?.classList.toggle('hidden', saurActiveTab !== 'roles');
         document.getElementById('saur-panel-users')?.classList.toggle('hidden', saurActiveTab !== 'users');
@@ -16688,17 +16747,25 @@ let MENU = [];
     });
 
 
-    document.getElementById('btn-sat-open-upi-cfg')?.addEventListener('click', () => {
-      switchView('sa_plans');
-      document.querySelector('.sap-tab-btn[data-sap-tab="settings"]')?.click();
-    });
-    document.getElementById('btn-sat-view-subs')?.addEventListener('click', () => {
-      state.satTabFilter = 'SUBSCRIPTIONS';
+    document.getElementById('saur-owner-search')?.addEventListener('input', () => renderSaSupportView(true));
+
+    document.getElementById('btn-sap-goto-pending-txns')?.addEventListener('click', () => {
+      switchView('sa_transactions');
+      state.satTabFilter = 'Pending Verification';
       document.querySelectorAll('.sat-tab-btn').forEach(b => {
-        const act = b.dataset.satTab === 'SUBSCRIPTIONS';
+        const act = b.dataset.satTab === 'Pending Verification';
         b.className = `sat-tab-btn px-3 py-1.5 rounded-md ${act ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700'}`;
       });
       renderSaTransactionsWireframe();
+    });
+
+    document.getElementById('btn-sat-open-upi-cfg')?.addEventListener('click', () => {
+      const upiEl = document.getElementById('sat-cfg-comp-upi');
+      if (upiEl) { upiEl.focus(); upiEl.select(); }
+    });
+    document.getElementById('btn-sat-view-subs')?.addEventListener('click', () => {
+      switchView('sa_plans');
+      document.querySelector('.sap-tab-btn[data-sap-tab="subs"]')?.click();
     });
     document.getElementById('btn-sat-record-in')?.addEventListener('click', () => {
       openSaRecordPayModal();

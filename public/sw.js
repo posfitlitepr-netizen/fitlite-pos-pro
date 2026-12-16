@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fitlite-pos-pwa-v109';
+const CACHE_NAME = 'fitlite-pos-pwa-v110';
 const PRECACHE_ASSETS = [
   '/',
   '/js/boot.js',

@@ -4058,7 +4058,10 @@
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add New Outlet
                   </button>
                   <button type="button" data-sa-qa="sa_plans" class="sa-qa-btn w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 flex items-center gap-2">
-                    <i data-lucide="layers" class="w-3.5 h-3.5"></i> Plans &amp; UPI Verify
+                    <i data-lucide="layers" class="w-3.5 h-3.5"></i> Plans &amp; Subscriptions
+                  </button>
+                  <button type="button" data-sa-qa="sa_transactions" class="sa-qa-btn w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Verify UPI &amp; Payments
                   </button>
                   <button type="button" data-sa-qa="sa_company_team" class="sa-qa-btn w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-semibold text-slate-800 flex items-center gap-2">
                     <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add Team Member
@@ -4092,8 +4095,11 @@
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Outlets / Businesses</h2>
-              <p class="text-[11px] text-slate-500">Manage all restaurant outlets, their plans, status and access.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Outlets / Businesses</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Onboarding, KYC &amp; Status</span>
+              </div>
+              <p class="text-[11px] text-slate-500">Onboard new outlets, verify business KYC &amp; setup status, suspend/activate accounts, or inspect outlet POS.</p>
             </div>
             <button id="btn-sa-toggle-add-outlet" type="button" class="px-3.5 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add New Outlet
@@ -4364,14 +4370,16 @@
         <div class="space-y-3">
           <div class="liquid-glass rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Plans &amp; Subscriptions</h2>
-              <p class="text-[11px] text-slate-600">Manage pricing tiers, active outlet subscriptions, UPI approvals &amp; billing settings.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Plans &amp; Subscriptions</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">Tiers, Quotas &amp; Outlet Validity</span>
+              </div>
+              <p class="text-[11px] text-slate-600">Configure SaaS pricing tiers, trial quotas, and track every outlet&apos;s active subscription validity.</p>
             </div>
             <div class="flex flex-wrap gap-1.5 text-xs font-bold">
-              <button type="button" data-sap-tab="plans" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-slate-900 text-white">Plans</button>
-              <button type="button" data-sap-tab="subs" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 hover:bg-slate-50">Subscriptions <span id="sa-subs-count-pill" class="ml-1 px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-900 text-[10px] font-bold">0</span></button>
-              <button type="button" data-sap-tab="approvals" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 hover:bg-slate-50">UPI Approvals <span id="sa-pending-pay-tab-badge" class="ml-1 px-1.5 py-0.2 rounded-full bg-amber-300 text-black text-[10px] font-extrabold">0</span></button>
-              <button type="button" data-sap-tab="settings" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 hover:bg-slate-50">Settings</button>
+              <button type="button" data-sap-tab="plans" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-slate-900 text-white">Plans Catalog</button>
+              <button type="button" data-sap-tab="subs" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 hover:bg-slate-50">Active Subscriptions <span id="sa-subs-count-pill" class="ml-1 px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-900 text-[10px] font-bold">0</span></button>
+              <button type="button" data-sap-tab="settings" class="sap-tab-btn px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 hover:bg-slate-50">Pricing &amp; Limits</button>
             </div>
           </div>
 
@@ -4386,12 +4394,12 @@
                 <p class="text-[11px] font-bold text-slate-600">7-Day Free Trial Outlets</p>
                 <p id="sap-kpi-trial" class="text-xl font-extrabold text-slate-900 mt-0.5 tabular-nums">0</p>
               </div>
-              <button type="button" data-fl-click="saPlansTab" data-fl-a="approvals" class="text-left liquid-glass rounded-xl p-3 border border-slate-300 bg-white hover:border-slate-500 transition">
-                <p class="text-[11px] font-bold text-slate-600">Pending UTR Approvals</p>
+              <button id="btn-sap-goto-pending-txns" type="button" class="text-left liquid-glass rounded-xl p-3 border border-slate-300 bg-white hover:border-slate-500 transition">
+                <p class="text-[11px] font-bold text-slate-600">Pending Payment Approvals &rarr;</p>
                 <p id="sap-kpi-pending" class="text-xl font-extrabold text-red-600 mt-0.5 tabular-nums">0</p>
               </button>
-              <button type="button" data-fl-click="saPlansTab" data-fl-a="settings" class="text-left liquid-glass rounded-xl p-3 border border-slate-300 bg-white hover:border-slate-500 transition">
-                <p class="text-[11px] font-bold text-slate-600">Company UPI ID</p>
+              <button type="button" data-sa-qa="sa_transactions" class="text-left liquid-glass rounded-xl p-3 border border-slate-300 bg-white hover:border-slate-500 transition">
+                <p class="text-[11px] font-bold text-slate-600">Receiving UPI (In Payments) &rarr;</p>
                 <p id="sap-kpi-upi" class="text-sm font-extrabold font-mono-bill text-slate-900 mt-1 truncate">Not Configured</p>
               </button>
             </div>
@@ -4405,7 +4413,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="text-sm font-extrabold text-slate-900">Active Outlet Subscriptions</h3>
-                  <p class="text-[11px] text-slate-500">Search outlets, check live plan &amp; billing status, or open profile to upgrade/manage.</p>
+                  <p class="text-[11px] text-slate-500">Search outlets, check live plan &amp; validity dates, or open profile to upgrade/grant discounts.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                   <select id="sap-sub-plan-filter" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700">
@@ -4435,53 +4443,9 @@
             </div>
           </div>
 
-          <!-- Flow Step 3: Payment Verification Requests Queue (Dedicated, internally scrollable) -->
-          <div id="sap-panel-approvals" class="hidden">
-            <div class="liquid-glass rounded-xl p-4 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
-                <div>
-                  <h3 class="text-sm font-extrabold text-slate-900">UPI &amp; UTR Payment Verification Queue</h3>
-                  <p class="text-[11px] text-slate-500">Verify UTR &amp; attached screenshot before approving plan or add-on activation.</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span id="sa-pending-pay-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">0 Pending</span>
-                </div>
-              </div>
-              <div id="sa-payment-requests-list" class="space-y-2 max-h-[calc(100vh-280px)] overflow-y-auto pr-1"></div>
-            </div>
-          </div>
-
-          <!-- Flow Step 4: Company UPI & Pricing Setup (Compact 2-Column, 0 page scroll) -->
+          <!-- Flow Step 3: Pricing Tiers, Trial Quotas & Global Feature Switches -->
           <div id="sap-panel-settings" class="hidden">
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
-              <div class="space-y-3">
-                <div class="liquid-glass rounded-xl p-4 space-y-3">
-                  <div>
-                    <h3 class="text-sm font-extrabold text-slate-900">Official Company UPI &amp; Payment QR</h3>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Restaurants pay subscription &amp; add-on fees to this UPI ID via GPay / PhonePe / Paytm QR.</p>
-                  </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <label class="block text-[11px] font-semibold text-slate-700 mb-1">Display / Merchant Name</label>
-                      <input id="sa-cfg-comp-name" type="text" value="fitlite.pro" placeholder="Company Name" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold" />
-                    </div>
-                    <div>
-                      <label class="block text-[11px] font-semibold text-slate-700 mb-1">Receiving UPI ID</label>
-                      <input id="sa-cfg-comp-upi" type="text" value="" placeholder="Company UPI ID (e.g. sn.tyres@ptaxis)" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-mono-bill" />
-                    </div>
-                  </div>
-                  <button id="btn-sa-save-comp-upi" type="button" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-lg text-xs">Save Company UPI</button>
-                </div>
-
-                <div class="liquid-glass rounded-xl p-4 space-y-2.5">
-                  <div>
-                    <h3 class="text-sm font-extrabold text-slate-900">Global Feature Availability (Kill-Switch)</h3>
-                    <p class="text-[11px] text-slate-500">Live payment &amp; integration gateway status across all outlets.</p>
-                  </div>
-                  <div id="sa-global-features-list" class="flex flex-wrap gap-2"></div>
-                </div>
-              </div>
-
               <div class="liquid-glass rounded-xl p-4 space-y-3">
                 <div>
                   <h3 class="text-sm font-extrabold text-slate-900">Global SaaS Plan Pricing &amp; Trial Limits</h3>
@@ -4506,6 +4470,23 @@
                   <button id="btn-sa-save-pricing" type="button" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-5 rounded-lg text-xs">Save Global Pricing</button>
                 </div>
               </div>
+
+              <div class="space-y-3">
+                <div class="liquid-glass rounded-xl p-4 space-y-2.5">
+                  <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Global Feature Availability (Kill-Switch)</h3>
+                    <p class="text-[11px] text-slate-500">Live payment &amp; integration status across all outlets.</p>
+                  </div>
+                  <div id="sa-global-features-list" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div class="liquid-glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <h3 class="font-bold text-slate-900">UPI Approvals &amp; Company Receiving UPI</h3>
+                    <p class="text-[11px] text-slate-500">Manage UTR screenshot verifications &amp; merchant UPI ID inside Transactions &amp; Payments.</p>
+                  </div>
+                  <button type="button" data-sa-qa="sa_transactions" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold shrink-0">Open Payments &rarr;</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -4524,12 +4505,11 @@
               <p class="text-[11px] text-slate-500">Track every restaurant&apos;s software plan &amp; add-on purchases, purchase date, payment status (Approved / Pending / Failed / Refunded) and active subscription validity.</p>
             </div>
             <div class="flex flex-wrap gap-1.5 text-xs font-semibold">
-              <button data-sat-tab="ALL" class="sat-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white">All Purchases</button>
+              <button data-sat-tab="ALL" class="sat-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white">All Payments</button>
+              <button data-sat-tab="Pending Verification" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Pending UTR &amp; PG <span id="sat-pending-tab-pill" class="ml-1 px-1.5 py-0.2 rounded-full bg-amber-200 text-amber-950 text-[10px] font-extrabold">0</span></button>
               <button data-sat-tab="Approved" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Approved / Paid</button>
-              <button data-sat-tab="Pending Verification" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Pending</button>
               <button data-sat-tab="Failed" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Failed / Rejected</button>
               <button data-sat-tab="Refund" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Refunded</button>
-              <button data-sat-tab="SUBSCRIPTIONS" class="sat-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Outlet Subscriptions</button>
             </div>
           </div>
 
@@ -4596,13 +4576,13 @@
 
             <div class="xl:col-span-3 space-y-3 min-w-0">
               <div class="liquid-glass rounded-lg p-3.5 space-y-2">
-                <h3 class="text-xs font-bold text-slate-900">Billing Quick Actions</h3>
-                <button id="btn-sat-record-in" type="button" class="w-full text-left px-3 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white">+ Record Software Payment</button>
-                <button id="btn-sat-view-subs" type="button" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800">View Outlet Subscriptions</button>
-                <button id="btn-sat-open-upi-cfg" type="button" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800">Configure Company UPI</button>
+                <h3 class="text-xs font-bold text-slate-900">Payment Quick Actions</h3>
+                <button id="btn-sat-record-in" type="button" class="w-full text-left px-3 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white">+ Record Manual Payment</button>
+                <button id="btn-sat-view-subs" type="button" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800">Manage Plans &amp; Subscriptions &rarr;</button>
+                <button id="btn-sat-open-upi-cfg" type="button" class="w-full text-left px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800">Edit Receiving UPI Below</button>
               </div>
               <div class="liquid-glass rounded-lg p-3.5 space-y-2 text-xs">
-                <h3 class="font-bold text-slate-900">SaaS Billing Summary</h3>
+                <h3 class="font-bold text-slate-900">Payment Ledger Summary</h3>
                 <div class="flex justify-between"><span class="text-slate-600">Approved Purchases</span><strong id="sat-sum-verified" class="text-emerald-700">0</strong></div>
                 <div class="flex justify-between"><span class="text-slate-600">Pending Queue</span><strong id="sat-sum-pending" class="text-amber-700">0</strong></div>
                 <div class="flex justify-between"><span class="text-slate-600">Failed / Rejected</span><strong id="sat-sum-failed" class="text-rose-700">0</strong></div>
@@ -4610,7 +4590,9 @@
                 <div class="flex justify-between"><span class="text-slate-600">Cashfree PG</span><strong id="sat-sum-cf" class="text-emerald-700">Active</strong></div>
                 <div class="flex justify-between gap-2"><span class="text-slate-600">Company UPI</span><strong id="sat-sum-upi" class="font-mono-bill text-[11px] truncate max-w-[140px]">Not Set</strong></div>
                 <div class="pt-2.5 mt-1 border-t border-slate-200 space-y-1.5">
-                  <label for="sat-cfg-comp-upi" class="block text-[11px] font-bold text-slate-800">Change Receiving UPI ID</label>
+                  <label for="sa-cfg-comp-name" class="block text-[10.5px] font-semibold text-slate-600">Merchant Name</label>
+                  <input id="sa-cfg-comp-name" type="text" value="fitlite.pro" placeholder="Company Name" class="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-900" />
+                  <label for="sat-cfg-comp-upi" class="block text-[11px] font-bold text-slate-800">Official Receiving UPI ID</label>
                   <div class="flex gap-1.5">
                     <input id="sat-cfg-comp-upi" type="text" placeholder="e.g. sn.tyres@ptaxis" class="flex-1 min-w-0 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-mono-bill text-slate-900" />
                     <button id="btn-sat-save-upi" type="button" class="px-2.5 py-1.5 rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold shrink-0">Save</button>
@@ -4623,22 +4605,26 @@
       </section>
 
 
-      <!-- VIEW 8F: USERS & ROLES + SUPPORT TICKETS (Reference Wireframe) -->
+      <!-- VIEW 8F: USERS & ROLES (Role Matrix + Registered Outlet Owners Directory) -->
       <section id="view-sa_support" class="view-section hidden">
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 id="saur-view-title" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Users &amp; Roles</h2>
-              <p id="saur-view-sub" class="text-[11px] text-slate-500">Manage user roles, permissions, superadmin team &amp; support tickets.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="saur-view-title" class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Users &amp; Roles</h2>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Permissions &amp; Account Owners</span>
+              </div>
+              <p id="saur-view-sub" class="text-[11px] text-slate-500">Configure platform &amp; outlet role permissions or browse registered outlet owner accounts.</p>
             </div>
             <div id="saur-tabs-bar" class="flex flex-wrap gap-1.5 text-xs font-semibold">
               <button data-saur-tab="roles" class="saur-tab-btn px-3 py-1.5 rounded-md bg-slate-900 text-white">Roles &amp; Permissions</button>
-              <button data-saur-tab="users" class="saur-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Team &amp; Users</button>
-              <button data-saur-tab="tickets" class="saur-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Support Tickets</button>
+              <button data-saur-tab="users" class="saur-tab-btn px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Outlet Owners Directory <span id="saur-owners-cnt-pill" class="ml-1 px-1.5 rounded-full bg-slate-100 text-slate-800 text-[10px] font-bold">0</span></button>
+              <button type="button" data-sa-qa="sa_company_team" class="px-3 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100">Company Team &rarr;</button>
+              <button data-saur-tab="tickets" class="saur-tab-btn hidden px-3 py-1.5 rounded-md bg-white border border-slate-200 text-slate-700">Support Tickets</button>
             </div>
           </div>
 
-          <!-- Sub-tab 1: Roles & Permissions (Exact image_a15f6f.jpg 2-Col Matrix) -->
+          <!-- Sub-tab 1: Roles & Permissions -->
           <div id="saur-panel-roles" class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
             <div class="xl:col-span-4 liquid-glass rounded-lg p-3.5 space-y-2 min-w-0">
               <div class="flex items-center justify-between border-b border-slate-200 pb-2">
@@ -4649,25 +4635,30 @@
             <div id="saur-role-editor" class="xl:col-span-8 liquid-glass rounded-lg p-4 space-y-3 min-w-0"></div>
           </div>
 
-          <!-- Sub-tab 2: Superadmin Team & Service Access -->
+          <!-- Sub-tab 2: Registered Outlet Owners & Accounts Directory -->
           <div id="saur-panel-users" class="hidden liquid-glass rounded-lg p-4 space-y-3">
-            <div class="border-b border-slate-200 pb-2">
-              <h3 class="text-sm font-bold text-slate-900">Superadmin Team &amp; Service Access</h3>
-              <p class="text-[11px] text-slate-500">Add internal team members &amp; assign specific platform tools</p>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Registered Outlet Owners &amp; Account Directory</h3>
+                <p class="text-[11px] text-slate-500">View owner contact emails, mobiles, login verification status, and manage outlet profiles.</p>
+              </div>
+              <input id="saur-owner-search" type="text" placeholder="Search owner name, mobile, email, outlet..." class="w-64 max-w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
-              <input id="sa-tm-name" type="text" placeholder="Team Member Name" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
-              <input id="sa-tm-mobile" type="tel" maxlength="10" placeholder="10-Digit Mobile" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
-              <input id="sa-tm-mpin" type="password" maxlength="6" placeholder="MPIN" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5" />
-              <select id="sa-tm-role" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 font-semibold">
-                <option value="Support Executive">Support Executive</option>
-                <option value="KYC Officer">KYC Officer</option>
-                <option value="Billing Manager">Billing Manager</option>
-                <option value="Tech Ops">Tech Ops</option>
-              </select>
-              <button id="btn-sa-add-team" type="button" class="py-1.5 px-3 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-semibold">+ Add Member</button>
+            <div class="overflow-x-auto max-h-[calc(100vh-300px)] overflow-y-auto border border-slate-200 rounded-lg bg-white">
+              <table class="w-full text-left text-xs">
+                <thead class="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-600">
+                  <tr>
+                    <th class="py-2 pl-3 pr-2">#</th>
+                    <th class="py-2 pr-2">Owner / User</th>
+                    <th class="py-2 pr-2">Outlet &amp; ID</th>
+                    <th class="py-2 pr-2">Contact (Mobile / Email)</th>
+                    <th class="py-2 pr-2">Role &amp; Verification</th>
+                    <th class="py-2 pr-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="saur-owners-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
             </div>
-            <div id="sa-team-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
           </div>
 
           <!-- Sub-tab 3: Restaurant Support Tickets Desk -->
